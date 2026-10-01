@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:wayflo_mobile/features/splash/presentation/pages/splash_page.dart';
 
 void main() {
   runApp(const MyApp());
@@ -10,7 +11,8 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const MaterialApp(
-      home: Scaffold(body: Center(child: Text('WayFlo Mobile'))),
+      debugShowCheckedModeBanner: false,
+      home: SplashPage(),
     );
   }
 }
