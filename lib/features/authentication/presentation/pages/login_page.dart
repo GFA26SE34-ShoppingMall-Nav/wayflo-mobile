@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/features/authentication/presentation/pages/forgot_password_page.dart';
+import 'package:wayflo_mobile/features/authentication/presentation/pages/register_page.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -59,7 +60,7 @@ class _LoginPageState extends State<LoginPage> {
                 const Text(
                   'ĐĂNG NHẬP',
                   style: TextStyle(
-                    color: Color(0xFF07172E),
+                    color: Color(0xFF075BDE),
                     fontSize: 30,
                     height: 1.1,
                     fontWeight: FontWeight.w900,
@@ -443,7 +444,11 @@ class _LoginPageState extends State<LoginPage> {
         ),
         GestureDetector(
           onTap: () {
-            // Màn đăng ký sẽ làm sau.
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (context) => const RegisterPage(),
+              ),
+            );
           },
           child: const Text(
             'Đăng ký',
