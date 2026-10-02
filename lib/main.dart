@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:wayflo_mobile/app/theme/app_colors.dart';
+import 'package:wayflo_mobile/app/theme/app_theme.dart';
 import 'package:wayflo_mobile/features/splash/presentation/pages/splash_page.dart';
 
 void main() {
@@ -12,27 +14,23 @@ class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
   static const SystemUiOverlayStyle _defaultSystemUiStyle =
-  SystemUiOverlayStyle(
-    statusBarColor: Colors.transparent,
-    statusBarIconBrightness: Brightness.dark,
+      SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.dark,
 
-    statusBarBrightness: Brightness.light,
+        statusBarBrightness: Brightness.light,
 
-    systemNavigationBarColor: Color(0xFFF7F8FE),
-    systemNavigationBarIconBrightness: Brightness.dark,
-    systemNavigationBarDividerColor: Colors.transparent,
-  );
+        systemNavigationBarColor: AppColors.background,
+        systemNavigationBarIconBrightness: Brightness.dark,
+        systemNavigationBarDividerColor: Colors.transparent,
+      );
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
 
-      theme: ThemeData(
-        useMaterial3: true,
-        scaffoldBackgroundColor:
-        const Color(0xFFF7F8FE),
-      ),
+      theme: AppTheme.light,
 
       builder: (context, child) {
         return AnnotatedRegion<SystemUiOverlayStyle>(

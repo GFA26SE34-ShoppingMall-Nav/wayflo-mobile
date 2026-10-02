@@ -13,17 +13,14 @@ class ResetPasswordPage extends StatefulWidget {
   });
 
   @override
-  State<ResetPasswordPage> createState() =>
-      _ResetPasswordPageState();
+  State<ResetPasswordPage> createState() => _ResetPasswordPageState();
 }
 
-class _ResetPasswordPageState
-    extends State<ResetPasswordPage> {
+class _ResetPasswordPageState extends State<ResetPasswordPage> {
   final _formKey = GlobalKey<FormState>();
 
   final _newPasswordController = TextEditingController();
-  final _confirmPasswordController =
-  TextEditingController();
+  final _confirmPasswordController = TextEditingController();
 
   final _newPasswordFocusNode = FocusNode();
   final _confirmPasswordFocusNode = FocusNode();
@@ -32,11 +29,9 @@ class _ResetPasswordPageState
   bool _hideConfirmPassword = true;
   bool _isSaving = false;
 
-  String get _newPassword =>
-      _newPasswordController.text;
+  String get _newPassword => _newPasswordController.text;
 
-  String get _confirmPassword =>
-      _confirmPasswordController.text;
+  String get _confirmPassword => _confirmPasswordController.text;
 
   bool get _hasMinimumLength {
     return _newPassword.length >= 8;
@@ -48,14 +43,11 @@ class _ResetPasswordPageState
   }
 
   bool get _hasNumberOrSpecialCharacter {
-    return RegExp(
-      r'[0-9!@#$%^&*(),.?":{}|<>_\-+=/\\]',
-    ).hasMatch(_newPassword);
+    return RegExp(r'[0-9!@#$%^&*(),.?":{}|<>_\-+=/\\]').hasMatch(_newPassword);
   }
 
   bool get _passwordsMatch {
-    return _confirmPassword.isNotEmpty &&
-        _newPassword == _confirmPassword;
+    return _confirmPassword.isNotEmpty && _newPassword == _confirmPassword;
   }
 
   bool get _isPasswordValid {
@@ -65,9 +57,7 @@ class _ResetPasswordPageState
   }
 
   bool get _canSubmit {
-    return _isPasswordValid &&
-        _passwordsMatch &&
-        !_isSaving;
+    return _isPasswordValid && _passwordsMatch && !_isSaving;
   }
 
   @override
@@ -94,9 +84,7 @@ class _ResetPasswordPageState
 
     FocusManager.instance.primaryFocus?.unfocus();
 
-    await Future<void>.delayed(
-      const Duration(milliseconds: 50),
-    );
+    await Future<void>.delayed(const Duration(milliseconds: 50));
 
     if (!mounted) return;
 
@@ -113,9 +101,7 @@ class _ResetPasswordPageState
     });
 
     // Sau này gọi API đặt lại mật khẩu ở đây.
-    await Future<void>.delayed(
-      const Duration(milliseconds: 500),
-    );
+    await Future<void>.delayed(const Duration(milliseconds: 500));
 
     if (!mounted) return;
 
@@ -124,16 +110,12 @@ class _ResetPasswordPageState
     });
 
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Đặt lại mật khẩu thành công'),
-      ),
+      const SnackBar(content: Text('Đặt lại mật khẩu thành công')),
     );
 
     Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute<void>(
-        builder: (context) => const LoginPage(),
-      ),
-          (route) => false,
+      MaterialPageRoute<void>(builder: (context) => const LoginPage()),
+      (route) => false,
     );
   }
 
@@ -143,19 +125,12 @@ class _ResetPasswordPageState
       backgroundColor: const Color(0xFFF7F8FE),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(
-            20,
-            22,
-            20,
-            24,
-          ),
-          keyboardDismissBehavior:
-          ScrollViewKeyboardDismissBehavior.onDrag,
+          padding: const EdgeInsets.fromLTRB(20, 22, 20, 24),
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           child: Form(
             key: _formKey,
             child: Column(
-              crossAxisAlignment:
-              CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 IconButton(
                   onPressed: () {
@@ -184,8 +159,8 @@ class _ResetPasswordPageState
 
                 const Text(
                   'Mật khẩu mới của bạn phải khác với các mật khẩu '
-                      'đã sử dụng trước đó. Vui lòng nhập để hoàn tất '
-                      'bảo mật tài khoản.',
+                  'đã sử dụng trước đó. Vui lòng nhập để hoàn tất '
+                  'bảo mật tài khoản.',
                   style: TextStyle(
                     color: Color(0xFF626B7F),
                     fontSize: 14,
@@ -210,22 +185,18 @@ class _ResetPasswordPageState
                   controller: _newPasswordController,
                   focusNode: _newPasswordFocusNode,
                   obscureText: _hideNewPassword,
-                  textInputAction:
-                  TextInputAction.next,
+                  textInputAction: TextInputAction.next,
                   onChanged: _onPasswordChanged,
                   onFieldSubmitted: (_) {
-                    _confirmPasswordFocusNode
-                        .requestFocus();
+                    _confirmPasswordFocusNode.requestFocus();
                   },
                   onVisibilityPressed: () {
                     setState(() {
-                      _hideNewPassword =
-                      !_hideNewPassword;
+                      _hideNewPassword = !_hideNewPassword;
                     });
                   },
                   validator: (value) {
-                    if (value == null ||
-                        value.isEmpty) {
+                    if (value == null || value.isEmpty) {
                       return 'Vui lòng nhập mật khẩu mới';
                     }
 
@@ -259,18 +230,12 @@ class _ResetPasswordPageState
                 const SizedBox(height: 8),
 
                 _buildPasswordField(
-                  controller:
-                  _confirmPasswordController,
-                  focusNode:
-                  _confirmPasswordFocusNode,
-                  obscureText:
-                  _hideConfirmPassword,
-                  textInputAction:
-                  TextInputAction.done,
-                  autovalidateMode:
-                  AutovalidateMode.onUserInteraction,
-                  onChanged:
-                  _onConfirmPasswordChanged,
+                  controller: _confirmPasswordController,
+                  focusNode: _confirmPasswordFocusNode,
+                  obscureText: _hideConfirmPassword,
+                  textInputAction: TextInputAction.done,
+                  autovalidateMode: AutovalidateMode.onUserInteraction,
+                  onChanged: _onConfirmPasswordChanged,
                   onFieldSubmitted: (_) {
                     if (_canSubmit) {
                       _savePassword();
@@ -278,18 +243,15 @@ class _ResetPasswordPageState
                   },
                   onVisibilityPressed: () {
                     setState(() {
-                      _hideConfirmPassword =
-                      !_hideConfirmPassword;
+                      _hideConfirmPassword = !_hideConfirmPassword;
                     });
                   },
                   validator: (value) {
-                    if (value == null ||
-                        value.isEmpty) {
+                    if (value == null || value.isEmpty) {
                       return 'Vui lòng nhập lại mật khẩu';
                     }
 
-                    if (value !=
-                        _newPasswordController.text) {
+                    if (value != _newPasswordController.text) {
                       return 'Hai mật khẩu chưa trùng nhau';
                     }
 
@@ -307,41 +269,33 @@ class _ResetPasswordPageState
                   width: double.infinity,
                   height: 54,
                   child: ElevatedButton(
-                    onPressed: _canSubmit
-                        ? _savePassword
-                        : null,
+                    onPressed: _canSubmit ? _savePassword : null,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor:
-                      const Color(0xFF2D6BEA),
+                      backgroundColor: const Color(0xFF2D6BEA),
                       foregroundColor: Colors.white,
-                      disabledBackgroundColor:
-                      const Color(0xFFB8C8E9),
-                      disabledForegroundColor:
-                      Colors.white70,
+                      disabledBackgroundColor: const Color(0xFFB8C8E9),
+                      disabledForegroundColor: Colors.white70,
                       elevation: _canSubmit ? 3 : 0,
                       shape: RoundedRectangleBorder(
-                        borderRadius:
-                        BorderRadius.circular(11),
+                        borderRadius: BorderRadius.circular(11),
                       ),
                     ),
                     child: _isSaving
                         ? const SizedBox(
-                      width: 22,
-                      height: 22,
-                      child:
-                      CircularProgressIndicator(
-                        color: Colors.white,
-                        strokeWidth: 2.5,
-                      ),
-                    )
+                            width: 22,
+                            height: 22,
+                            child: CircularProgressIndicator(
+                              color: Colors.white,
+                              strokeWidth: 2.5,
+                            ),
+                          )
                         : const Text(
-                      'LƯU VÀ ĐĂNG NHẬP',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight:
-                        FontWeight.w800,
-                      ),
-                    ),
+                            'LƯU VÀ ĐĂNG NHẬP',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
                   ),
                 ),
               ],
@@ -361,23 +315,20 @@ class _ResetPasswordPageState
     required ValueChanged<String> onFieldSubmitted,
     required VoidCallback onVisibilityPressed,
     required String? Function(String?) validator,
-    AutovalidateMode autovalidateMode =
-    AutovalidateMode.disabled,
+    AutovalidateMode autovalidateMode = AutovalidateMode.disabled,
   }) {
     return Focus(
       onKeyEvent: (node, event) {
         final isBackspace =
             event is KeyDownEvent &&
-                event.logicalKey ==
-                    LogicalKeyboardKey.backspace;
+            event.logicalKey == LogicalKeyboardKey.backspace;
 
         /*
          * Trên Flutter Web, TextField password đôi khi
          * không xoá ký tự cuối cùng. Khi chỉ còn đúng
          * một ký tự, ta chủ động xoá controller.
          */
-        if (isBackspace &&
-            controller.text.length == 1) {
+        if (isBackspace && controller.text.length == 1) {
           controller.clear();
 
           // Cập nhật lại các dấu tick.
@@ -435,44 +386,29 @@ class _ResetPasswordPageState
               color: const Color(0xFF626B7F),
             ),
           ),
-          contentPadding:
-          const EdgeInsets.symmetric(
+          contentPadding: const EdgeInsets.symmetric(
             horizontal: 16,
             vertical: 18,
           ),
           border: OutlineInputBorder(
-            borderRadius:
-            BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(12),
             borderSide: BorderSide.none,
           ),
           enabledBorder: OutlineInputBorder(
-            borderRadius:
-            BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(12),
             borderSide: BorderSide.none,
           ),
           focusedBorder: OutlineInputBorder(
-            borderRadius:
-            BorderRadius.circular(12),
-            borderSide: const BorderSide(
-              color: Color(0xFF2D6BEA),
-              width: 1.5,
-            ),
+            borderRadius: BorderRadius.circular(12),
+            borderSide: const BorderSide(color: Color(0xFF2D6BEA), width: 1.5),
           ),
           errorBorder: OutlineInputBorder(
-            borderRadius:
-            BorderRadius.circular(12),
-            borderSide: const BorderSide(
-              color: Color(0xFFE53935),
-            ),
+            borderRadius: BorderRadius.circular(12),
+            borderSide: const BorderSide(color: Color(0xFFE53935)),
           ),
-          focusedErrorBorder:
-          OutlineInputBorder(
-            borderRadius:
-            BorderRadius.circular(12),
-            borderSide: const BorderSide(
-              color: Color(0xFFE53935),
-              width: 1.5,
-            ),
+          focusedErrorBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: const BorderSide(color: Color(0xFFE53935), width: 1.5),
           ),
         ),
       ),
@@ -482,17 +418,13 @@ class _ResetPasswordPageState
   Widget _buildPasswordRules() {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(
-        horizontal: 13,
-        vertical: 11,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
       decoration: BoxDecoration(
         color: const Color(0xFFEDF2FC),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Column(
-        crossAxisAlignment:
-        CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
             'Mật khẩu cần có:',
@@ -513,18 +445,15 @@ class _ResetPasswordPageState
           const SizedBox(height: 5),
 
           _PasswordRule(
-            text:
-            'Bao gồm cả chữ in hoa và in thường',
+            text: 'Bao gồm cả chữ in hoa và in thường',
             isCompleted: _hasUpperAndLowercase,
           ),
 
           const SizedBox(height: 5),
 
           _PasswordRule(
-            text:
-            'Có ít nhất 1 chữ số hoặc ký tự đặc biệt',
-            isCompleted:
-            _hasNumberOrSpecialCharacter,
+            text: 'Có ít nhất 1 chữ số hoặc ký tự đặc biệt',
+            isCompleted: _hasNumberOrSpecialCharacter,
           ),
         ],
       ),
@@ -536,10 +465,7 @@ class _PasswordRule extends StatelessWidget {
   final String text;
   final bool isCompleted;
 
-  const _PasswordRule({
-    required this.text,
-    required this.isCompleted,
-  });
+  const _PasswordRule({required this.text, required this.isCompleted});
 
   @override
   Widget build(BuildContext context) {
@@ -555,21 +481,12 @@ class _PasswordRule extends StatelessWidget {
           width: 16,
           height: 16,
           decoration: BoxDecoration(
-            color: isCompleted
-                ? const Color(0xFF16A34A)
-                : Colors.transparent,
+            color: isCompleted ? const Color(0xFF16A34A) : Colors.transparent,
             shape: BoxShape.circle,
-            border: Border.all(
-              color: color,
-              width: 1.5,
-            ),
+            border: Border.all(color: color, width: 1.5),
           ),
           child: isCompleted
-              ? const Icon(
-                  Icons.check_rounded,
-                  color: Colors.white,
-                  size: 11,
-                )
+              ? const Icon(Icons.check_rounded, color: Colors.white, size: 11)
               : null,
         ),
         const SizedBox(width: 8),
@@ -580,9 +497,7 @@ class _PasswordRule extends StatelessWidget {
               color: color,
               fontSize: 11.5,
               height: 1.25,
-              fontWeight: isCompleted
-                  ? FontWeight.w700
-                  : FontWeight.w400,
+              fontWeight: isCompleted ? FontWeight.w700 : FontWeight.w400,
             ),
           ),
         ),

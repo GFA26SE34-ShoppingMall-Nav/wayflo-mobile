@@ -3,7 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lottie/lottie.dart';
-import 'package:wayflo_mobile/features/authentication/presentation/pages/login_page.dart';
+import 'package:wayflo_mobile/core/constants/asset_constants.dart';
+import 'package:wayflo_mobile/features/personalization/presentation/pages/experience_setup_intro_page.dart';
 
 class RegisterOtpPage extends StatefulWidget {
   final String fullName;
@@ -18,22 +19,16 @@ class RegisterOtpPage extends StatefulWidget {
   });
 
   @override
-  State<RegisterOtpPage> createState() =>
-      _RegisterOtpPageState();
+  State<RegisterOtpPage> createState() => _RegisterOtpPageState();
 }
 
-class _RegisterOtpPageState
-    extends State<RegisterOtpPage> {
-  final List<TextEditingController> _otpControllers =
-  List.generate(
+class _RegisterOtpPageState extends State<RegisterOtpPage> {
+  final List<TextEditingController> _otpControllers = List.generate(
     6,
-        (_) => TextEditingController(),
+    (_) => TextEditingController(),
   );
 
-  final List<FocusNode> _focusNodes = List.generate(
-    6,
-        (_) => FocusNode(),
-  );
+  final List<FocusNode> _focusNodes = List.generate(6, (_) => FocusNode());
 
   Timer? _timer;
 
@@ -56,9 +51,7 @@ class _RegisterOtpPageState
   }
 
   String get _otpCode {
-    return _otpControllers
-        .map((controller) => controller.text.trim())
-        .join();
+    return _otpControllers.map((controller) => controller.text.trim()).join();
   }
 
   String get _formattedTime {
@@ -74,24 +67,21 @@ class _RegisterOtpPageState
 
     _remainingSeconds = 90;
 
-    _timer = Timer.periodic(
-      const Duration(seconds: 1),
-          (timer) {
-        if (!mounted) {
-          timer.cancel();
-          return;
-        }
+    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
 
-        if (_remainingSeconds <= 0) {
-          timer.cancel();
-          return;
-        }
+      if (_remainingSeconds <= 0) {
+        timer.cancel();
+        return;
+      }
 
-        setState(() {
-          _remainingSeconds--;
-        });
-      },
-    );
+      setState(() {
+        _remainingSeconds--;
+      });
+    });
   }
 
   void _clearOtp() {
@@ -119,9 +109,7 @@ class _RegisterOtpPageState
 
     FocusManager.instance.primaryFocus?.unfocus();
 
-    await Future<void>.delayed(
-      const Duration(milliseconds: 100),
-    );
+    await Future<void>.delayed(const Duration(milliseconds: 100));
 
     if (!mounted) return;
 
@@ -152,8 +140,7 @@ class _RegisterOtpPageState
 
       await _showWarningDialog(
         message: 'Mã xác thực không chính xác!',
-        description:
-        'Bạn còn $_remainingAttempts lần nhập mã xác thực.',
+        description: 'Bạn còn $_remainingAttempts lần nhập mã xác thực.',
       );
 
       return;
@@ -179,20 +166,11 @@ class _RegisterOtpPageState
       builder: (dialogContext) {
         return Dialog(
           backgroundColor: Colors.transparent,
-          insetPadding: const EdgeInsets.symmetric(
-            horizontal: 28,
-          ),
+          insetPadding: const EdgeInsets.symmetric(horizontal: 28),
           child: Container(
             width: double.infinity,
-            constraints: const BoxConstraints(
-              maxWidth: 360,
-            ),
-            padding: const EdgeInsets.fromLTRB(
-              24,
-              22,
-              24,
-              20,
-            ),
+            constraints: const BoxConstraints(maxWidth: 360),
+            padding: const EdgeInsets.fromLTRB(24, 22, 24, 20),
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(24),
@@ -211,7 +189,7 @@ class _RegisterOtpPageState
                   width: 92,
                   height: 92,
                   child: Lottie.asset(
-                    'assets/animations/warning.json',
+                    AssetConstants.warningAnimation,
                     fit: BoxFit.contain,
                     repeat: true,
                   ),
@@ -244,10 +222,7 @@ class _RegisterOtpPageState
 
                 const SizedBox(height: 24),
 
-                const Divider(
-                  height: 1,
-                  color: Color(0xFFEDF0F5),
-                ),
+                const Divider(height: 1, color: Color(0xFFEDF0F5)),
 
                 const SizedBox(height: 16),
 
@@ -260,13 +235,11 @@ class _RegisterOtpPageState
                       _clearOtp();
                     },
                     style: ElevatedButton.styleFrom(
-                      backgroundColor:
-                      const Color(0xFF075BDE),
+                      backgroundColor: const Color(0xFF075BDE),
                       foregroundColor: Colors.white,
                       elevation: 0,
                       shape: RoundedRectangleBorder(
-                        borderRadius:
-                        BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(12),
                       ),
                     ),
                     child: const Text(
@@ -294,14 +267,10 @@ class _RegisterOtpPageState
       builder: (dialogContext) {
         return Dialog(
           backgroundColor: Colors.transparent,
-          insetPadding: const EdgeInsets.symmetric(
-            horizontal: 28,
-          ),
+          insetPadding: const EdgeInsets.symmetric(horizontal: 28),
           child: Container(
             width: double.infinity,
-            constraints: const BoxConstraints(
-              maxWidth: 360,
-            ),
+            constraints: const BoxConstraints(maxWidth: 360),
             padding: const EdgeInsets.all(24),
             decoration: BoxDecoration(
               color: Colors.white,
@@ -357,27 +326,26 @@ class _RegisterOtpPageState
                     onPressed: () {
                       Navigator.of(dialogContext).pop();
 
-                      Navigator.of(context)
-                          .pushAndRemoveUntil(
+                      Navigator.of(context).pushAndRemoveUntil(
                         MaterialPageRoute<void>(
-                          builder: (context) =>
-                          const LoginPage(),
+                          builder: (context) => ExperienceSetupIntroPage(
+                            fullName: widget.fullName,
+                            email: widget.email,
+                          ),
                         ),
-                            (route) => false,
+                        (route) => false,
                       );
                     },
                     style: ElevatedButton.styleFrom(
-                      backgroundColor:
-                      const Color(0xFF075BDE),
+                      backgroundColor: const Color(0xFF075BDE),
                       foregroundColor: Colors.white,
                       elevation: 0,
                       shape: RoundedRectangleBorder(
-                        borderRadius:
-                        BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(12),
                       ),
                     ),
                     child: const Text(
-                      'ĐẾN TRANG ĐĂNG NHẬP',
+                      'TIẾP TỤC THIẾT LẬP',
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w800,
@@ -407,11 +375,9 @@ class _RegisterOtpPageState
     _clearOtp();
     _startCountdown();
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Đã yêu cầu gửi lại mã OTP'),
-      ),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('Đã yêu cầu gửi lại mã OTP')));
   }
 
   @override
@@ -435,17 +401,10 @@ class _RegisterOtpPageState
       backgroundColor: const Color(0xFFF7F8FE),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(
-            20,
-            22,
-            20,
-            24,
-          ),
-          keyboardDismissBehavior:
-          ScrollViewKeyboardDismissBehavior.onDrag,
+          padding: const EdgeInsets.fromLTRB(20, 22, 20, 24),
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           child: Column(
-            crossAxisAlignment:
-            CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               IconButton(
                 onPressed: () {
@@ -496,7 +455,7 @@ class _RegisterOtpPageState
 
               const Text(
                 'Vui lòng nhập mã xác thực để hoàn tất '
-                    'quá trình đăng ký tài khoản.',
+                'quá trình đăng ký tài khoản.',
                 style: TextStyle(
                   color: Color(0xFF8A93A5),
                   fontSize: 13,
@@ -507,12 +466,8 @@ class _RegisterOtpPageState
               const SizedBox(height: 28),
 
               Row(
-                mainAxisAlignment:
-                MainAxisAlignment.spaceBetween,
-                children: List.generate(
-                  6,
-                      (index) => _buildOtpField(index),
-                ),
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: List.generate(6, (index) => _buildOtpField(index)),
               ),
 
               const SizedBox(height: 18),
@@ -522,7 +477,7 @@ class _RegisterOtpPageState
                 child: Text(
                   _remainingSeconds > 0
                       ? 'Gửi lại mã xác thực '
-                      '($_formattedTime)'
+                            '($_formattedTime)'
                       : 'Gửi lại mã xác thực',
                   style: TextStyle(
                     color: _remainingSeconds > 0
@@ -541,44 +496,36 @@ class _RegisterOtpPageState
                 width: double.infinity,
                 height: 52,
                 child: ElevatedButton(
-                  onPressed:
-                  _remainingAttempts > 0 &&
-                      !_isVerifying
+                  onPressed: _remainingAttempts > 0 && !_isVerifying
                       ? _verifyOtp
                       : null,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor:
-                    const Color(0xFF075BDE),
+                    backgroundColor: const Color(0xFF075BDE),
                     foregroundColor: Colors.white,
-                    disabledBackgroundColor:
-                    const Color(0xFF9BB6E8),
-                    disabledForegroundColor:
-                    Colors.white70,
+                    disabledBackgroundColor: const Color(0xFF9BB6E8),
+                    disabledForegroundColor: Colors.white70,
                     shape: RoundedRectangleBorder(
-                      borderRadius:
-                      BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(10),
                     ),
                   ),
                   child: _isVerifying
                       ? const SizedBox(
-                    width: 22,
-                    height: 22,
-                    child:
-                    CircularProgressIndicator(
-                      color: Colors.white,
-                      strokeWidth: 2.5,
-                    ),
-                  )
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(
+                            color: Colors.white,
+                            strokeWidth: 2.5,
+                          ),
+                        )
                       : Text(
-                    _remainingAttempts > 0
-                        ? 'XÁC NHẬN'
-                        : 'ĐÃ HẾT LƯỢT THỬ',
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight:
-                      FontWeight.w800,
-                    ),
-                  ),
+                          _remainingAttempts > 0
+                              ? 'XÁC NHẬN'
+                              : 'ĐÃ HẾT LƯỢT THỬ',
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
                 ),
               ),
             ],
@@ -598,12 +545,9 @@ class _RegisterOtpPageState
         onKeyEvent: (node, event) {
           final isBackspace =
               event is KeyDownEvent &&
-                  event.logicalKey ==
-                      LogicalKeyboardKey.backspace;
+              event.logicalKey == LogicalKeyboardKey.backspace;
 
-          if (isBackspace &&
-              _otpControllers[index].text.isEmpty &&
-              index > 0) {
+          if (isBackspace && _otpControllers[index].text.isEmpty && index > 0) {
             _otpControllers[index - 1].clear();
             _focusNodes[index - 1].requestFocus();
 
@@ -621,19 +565,16 @@ class _RegisterOtpPageState
               : TextInputAction.next,
           textAlign: TextAlign.center,
           maxLength: 1,
-          maxLengthEnforcement:
-          MaxLengthEnforcement.enforced,
+          maxLengthEnforcement: MaxLengthEnforcement.enforced,
           inputFormatters: [
             FilteringTextInputFormatter.digitsOnly,
             LengthLimitingTextInputFormatter(1),
           ],
           onTap: () {
-            _otpControllers[index].selection =
-                TextSelection(
-                  baseOffset: 0,
-                  extentOffset:
-                  _otpControllers[index].text.length,
-                );
+            _otpControllers[index].selection = TextSelection(
+              baseOffset: 0,
+              extentOffset: _otpControllers[index].text.length,
+            );
           },
           onTapOutside: (event) {
             FocusManager.instance.primaryFocus?.unfocus();
@@ -655,15 +596,11 @@ class _RegisterOtpPageState
             contentPadding: EdgeInsets.zero,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
-              borderSide: const BorderSide(
-                color: Color(0xFFDCE3EF),
-              ),
+              borderSide: const BorderSide(color: Color(0xFFDCE3EF)),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
-              borderSide: const BorderSide(
-                color: Color(0xFFDCE3EF),
-              ),
+              borderSide: const BorderSide(color: Color(0xFFDCE3EF)),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
@@ -677,24 +614,17 @@ class _RegisterOtpPageState
             if (value.isEmpty) return;
 
             if (index < 5) {
-              Future<void>.delayed(
-                const Duration(milliseconds: 50),
-                    () {
-                  if (!mounted) return;
+              Future<void>.delayed(const Duration(milliseconds: 50), () {
+                if (!mounted) return;
 
-                  _focusNodes[index + 1].requestFocus();
-                },
-              );
+                _focusNodes[index + 1].requestFocus();
+              });
             } else {
-              Future<void>.delayed(
-                const Duration(milliseconds: 50),
-                    () {
-                  if (!mounted) return;
+              Future<void>.delayed(const Duration(milliseconds: 50), () {
+                if (!mounted) return;
 
-                  FocusManager.instance.primaryFocus
-                      ?.unfocus();
-                },
-              );
+                FocusManager.instance.primaryFocus?.unfocus();
+              });
             }
           },
         ),

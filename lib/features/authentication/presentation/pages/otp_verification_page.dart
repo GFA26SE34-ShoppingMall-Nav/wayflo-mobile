@@ -3,33 +3,25 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lottie/lottie.dart';
+import 'package:wayflo_mobile/core/constants/asset_constants.dart';
 import 'package:wayflo_mobile/features/authentication/presentation/pages/reset_password_page.dart';
 
 class OtpVerificationPage extends StatefulWidget {
   final String email;
 
-  const OtpVerificationPage({
-    super.key,
-    required this.email,
-  });
+  const OtpVerificationPage({super.key, required this.email});
 
   @override
-  State<OtpVerificationPage> createState() =>
-      _OtpVerificationPageState();
+  State<OtpVerificationPage> createState() => _OtpVerificationPageState();
 }
 
-class _OtpVerificationPageState
-    extends State<OtpVerificationPage> {
-  final List<TextEditingController> _otpControllers =
-  List.generate(
+class _OtpVerificationPageState extends State<OtpVerificationPage> {
+  final List<TextEditingController> _otpControllers = List.generate(
     6,
-        (_) => TextEditingController(),
+    (_) => TextEditingController(),
   );
 
-  final List<FocusNode> _focusNodes = List.generate(
-    6,
-        (_) => FocusNode(),
-  );
+  final List<FocusNode> _focusNodes = List.generate(6, (_) => FocusNode());
 
   Timer? _timer;
 
@@ -56,24 +48,21 @@ class _OtpVerificationPageState
 
     _remainingSeconds = 90;
 
-    _timer = Timer.periodic(
-      const Duration(seconds: 1),
-          (timer) {
-        if (!mounted) {
-          timer.cancel();
-          return;
-        }
+    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
 
-        if (_remainingSeconds <= 0) {
-          timer.cancel();
-          return;
-        }
+      if (_remainingSeconds <= 0) {
+        timer.cancel();
+        return;
+      }
 
-        setState(() {
-          _remainingSeconds--;
-        });
-      },
-    );
+      setState(() {
+        _remainingSeconds--;
+      });
+    });
   }
 
   String get _formattedTime {
@@ -85,9 +74,7 @@ class _OtpVerificationPageState
   }
 
   String get _otpCode {
-    return _otpControllers
-        .map((controller) => controller.text.trim())
-        .join();
+    return _otpControllers.map((controller) => controller.text.trim()).join();
   }
 
   void _clearOtp() {
@@ -115,9 +102,7 @@ class _OtpVerificationPageState
 
     FocusManager.instance.primaryFocus?.unfocus();
 
-    await Future<void>.delayed(
-      const Duration(milliseconds: 100),
-    );
+    await Future<void>.delayed(const Duration(milliseconds: 100));
 
     if (!mounted) return;
 
@@ -163,10 +148,8 @@ class _OtpVerificationPageState
 
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (context) => ResetPasswordPage(
-          email: widget.email,
-          otpCode: otpCode,
-        ),
+        builder: (context) =>
+            ResetPasswordPage(email: widget.email, otpCode: otpCode),
       ),
     );
   }
@@ -182,20 +165,11 @@ class _OtpVerificationPageState
       builder: (dialogContext) {
         return Dialog(
           backgroundColor: Colors.transparent,
-          insetPadding: const EdgeInsets.symmetric(
-            horizontal: 28,
-          ),
+          insetPadding: const EdgeInsets.symmetric(horizontal: 28),
           child: Container(
             width: double.infinity,
-            constraints: const BoxConstraints(
-              maxWidth: 360,
-            ),
-            padding: const EdgeInsets.fromLTRB(
-              24,
-              22,
-              24,
-              20,
-            ),
+            constraints: const BoxConstraints(maxWidth: 360),
+            padding: const EdgeInsets.fromLTRB(24, 22, 24, 20),
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(24),
@@ -214,7 +188,7 @@ class _OtpVerificationPageState
                   width: 92,
                   height: 92,
                   child: Lottie.asset(
-                    'assets/animations/warning.json',
+                    AssetConstants.warningAnimation,
                     fit: BoxFit.contain,
                     repeat: true,
                   ),
@@ -268,14 +242,10 @@ class _OtpVerificationPageState
                             Navigator.of(dialogContext).pop();
                           },
                           style: OutlinedButton.styleFrom(
-                            foregroundColor:
-                            const Color(0xFF4D576B),
-                            side: const BorderSide(
-                              color: Color(0xFFDCE3EF),
-                            ),
+                            foregroundColor: const Color(0xFF4D576B),
+                            side: const BorderSide(color: Color(0xFFDCE3EF)),
                             shape: RoundedRectangleBorder(
-                              borderRadius:
-                              BorderRadius.circular(12),
+                              borderRadius: BorderRadius.circular(12),
                             ),
                           ),
                           child: const Text(
@@ -300,13 +270,11 @@ class _OtpVerificationPageState
                             _clearOtp();
                           },
                           style: ElevatedButton.styleFrom(
-                            backgroundColor:
-                            const Color(0xFF075BDE),
+                            backgroundColor: const Color(0xFF075BDE),
                             foregroundColor: Colors.white,
                             elevation: 0,
                             shape: RoundedRectangleBorder(
-                              borderRadius:
-                              BorderRadius.circular(12),
+                              borderRadius: BorderRadius.circular(12),
                             ),
                           ),
                           child: const Text(
@@ -343,11 +311,9 @@ class _OtpVerificationPageState
     _clearOtp();
     _startCountdown();
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Đã yêu cầu gửi lại mã OTP'),
-      ),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('Đã yêu cầu gửi lại mã OTP')));
   }
 
   @override
@@ -371,14 +337,8 @@ class _OtpVerificationPageState
       backgroundColor: const Color(0xFFF7F8FE),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(
-            20,
-            22,
-            20,
-            24,
-          ),
-          keyboardDismissBehavior:
-          ScrollViewKeyboardDismissBehavior.onDrag,
+          padding: const EdgeInsets.fromLTRB(20, 22, 20, 24),
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -431,7 +391,7 @@ class _OtpVerificationPageState
 
               const Text(
                 'Vui lòng nhập mã xác thực để tiếp tục '
-                    'quy trình lấy lại mật khẩu.',
+                'quy trình lấy lại mật khẩu.',
                 style: TextStyle(
                   color: Color(0xFF8A93A5),
                   fontSize: 13,
@@ -442,12 +402,8 @@ class _OtpVerificationPageState
               const SizedBox(height: 28),
 
               Row(
-                mainAxisAlignment:
-                MainAxisAlignment.spaceBetween,
-                children: List.generate(
-                  6,
-                      (index) => _buildOtpField(index),
-                ),
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: List.generate(6, (index) => _buildOtpField(index)),
               ),
 
               const SizedBox(height: 18),
@@ -457,7 +413,7 @@ class _OtpVerificationPageState
                 child: Text(
                   _remainingSeconds > 0
                       ? 'Gửi lại mã xác thực '
-                      '($_formattedTime)'
+                            '($_formattedTime)'
                       : 'Gửi lại mã xác thực',
                   style: TextStyle(
                     color: _remainingSeconds > 0
@@ -476,42 +432,36 @@ class _OtpVerificationPageState
                 width: double.infinity,
                 height: 52,
                 child: ElevatedButton(
-                  onPressed:
-                  _remainingAttempts > 0 &&
-                      !_isVerifying
+                  onPressed: _remainingAttempts > 0 && !_isVerifying
                       ? _verifyOtp
                       : null,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor:
-                    const Color(0xFF075BDE),
+                    backgroundColor: const Color(0xFF075BDE),
                     foregroundColor: Colors.white,
-                    disabledBackgroundColor:
-                    const Color(0xFF9BB6E8),
-                    disabledForegroundColor:
-                    Colors.white70,
+                    disabledBackgroundColor: const Color(0xFF9BB6E8),
+                    disabledForegroundColor: Colors.white70,
                     shape: RoundedRectangleBorder(
-                      borderRadius:
-                      BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(10),
                     ),
                   ),
                   child: _isVerifying
                       ? const SizedBox(
-                    width: 22,
-                    height: 22,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2.5,
-                      color: Colors.white,
-                    ),
-                  )
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.5,
+                            color: Colors.white,
+                          ),
+                        )
                       : Text(
-                    _remainingAttempts > 0
-                        ? 'XÁC NHẬN'
-                        : 'ĐÃ HẾT LƯỢT THỬ',
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
+                          _remainingAttempts > 0
+                              ? 'XÁC NHẬN'
+                              : 'ĐÃ HẾT LƯỢT THỬ',
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
                 ),
               ),
             ],
@@ -531,12 +481,9 @@ class _OtpVerificationPageState
         onKeyEvent: (node, event) {
           final isBackspace =
               event is KeyDownEvent &&
-                  event.logicalKey ==
-                      LogicalKeyboardKey.backspace;
+              event.logicalKey == LogicalKeyboardKey.backspace;
 
-          if (isBackspace &&
-              _otpControllers[index].text.isEmpty &&
-              index > 0) {
+          if (isBackspace && _otpControllers[index].text.isEmpty && index > 0) {
             _otpControllers[index - 1].clear();
             _focusNodes[index - 1].requestFocus();
 
@@ -554,19 +501,16 @@ class _OtpVerificationPageState
               : TextInputAction.next,
           textAlign: TextAlign.center,
           maxLength: 1,
-          maxLengthEnforcement:
-          MaxLengthEnforcement.enforced,
+          maxLengthEnforcement: MaxLengthEnforcement.enforced,
           inputFormatters: [
             FilteringTextInputFormatter.digitsOnly,
             LengthLimitingTextInputFormatter(1),
           ],
           onTap: () {
-            _otpControllers[index].selection =
-                TextSelection(
-                  baseOffset: 0,
-                  extentOffset:
-                  _otpControllers[index].text.length,
-                );
+            _otpControllers[index].selection = TextSelection(
+              baseOffset: 0,
+              extentOffset: _otpControllers[index].text.length,
+            );
           },
           onTapOutside: (event) {
             FocusManager.instance.primaryFocus?.unfocus();
@@ -588,15 +532,11 @@ class _OtpVerificationPageState
             contentPadding: EdgeInsets.zero,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
-              borderSide: const BorderSide(
-                color: Color(0xFFDCE3EF),
-              ),
+              borderSide: const BorderSide(color: Color(0xFFDCE3EF)),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
-              borderSide: const BorderSide(
-                color: Color(0xFFDCE3EF),
-              ),
+              borderSide: const BorderSide(color: Color(0xFFDCE3EF)),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
@@ -612,24 +552,17 @@ class _OtpVerificationPageState
             }
 
             if (index < 5) {
-              Future<void>.delayed(
-                const Duration(milliseconds: 50),
-                    () {
-                  if (!mounted) return;
+              Future<void>.delayed(const Duration(milliseconds: 50), () {
+                if (!mounted) return;
 
-                  _focusNodes[index + 1].requestFocus();
-                },
-              );
+                _focusNodes[index + 1].requestFocus();
+              });
             } else {
-              Future<void>.delayed(
-                const Duration(milliseconds: 50),
-                    () {
-                  if (!mounted) return;
+              Future<void>.delayed(const Duration(milliseconds: 50), () {
+                if (!mounted) return;
 
-                  FocusManager.instance.primaryFocus
-                      ?.unfocus();
-                },
-              );
+                FocusManager.instance.primaryFocus?.unfocus();
+              });
             }
           },
         ),
