@@ -2,16 +2,20 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/features/authentication/presentation/pages/login_page.dart';
+import 'package:wayflo_mobile/features/authentication/presentation/pages/register_page.dart';
 
 class OnboardingPage extends StatefulWidget {
   const OnboardingPage({super.key});
 
   @override
-  State<OnboardingPage> createState() => _OnboardingPageState();
+  State<OnboardingPage> createState() =>
+      _OnboardingPageState();
 }
 
-class _OnboardingPageState extends State<OnboardingPage> {
-  final PageController _pageController = PageController();
+class _OnboardingPageState
+    extends State<OnboardingPage> {
+  final PageController _pageController =
+  PageController();
 
   final List<String> _images = [
     'assets/images/onboarding_1.png',
@@ -29,16 +33,23 @@ class _OnboardingPageState extends State<OnboardingPage> {
   }
 
   void _startAutoSlide() {
+    _autoSlideTimer?.cancel();
+
     _autoSlideTimer = Timer.periodic(
       const Duration(seconds: 3),
           (timer) {
-        if (!_pageController.hasClients) return;
+        if (!mounted ||
+            !_pageController.hasClients) {
+          return;
+        }
 
-        final nextPage = (_currentPage + 1) % _images.length;
+        final nextPage =
+            (_currentPage + 1) % _images.length;
 
         _pageController.animateToPage(
           nextPage,
-          duration: const Duration(milliseconds: 500),
+          duration:
+          const Duration(milliseconds: 500),
           curve: Curves.easeInOut,
         );
       },
@@ -53,10 +64,19 @@ class _OnboardingPageState extends State<OnboardingPage> {
     );
   }
 
+  void _openRegisterPage() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (context) => const RegisterPage(),
+      ),
+    );
+  }
+
   @override
   void dispose() {
     _autoSlideTimer?.cancel();
     _pageController.dispose();
+
     super.dispose();
   }
 
@@ -66,9 +86,15 @@ class _OnboardingPageState extends State<OnboardingPage> {
       backgroundColor: const Color(0xFFFCFCFD),
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 18, 24, 20),
+          padding: const EdgeInsets.fromLTRB(
+            24,
+            18,
+            24,
+            20,
+          ),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment:
+            CrossAxisAlignment.start,
             children: [
               Align(
                 alignment: Alignment.centerLeft,
@@ -76,7 +102,8 @@ class _OnboardingPageState extends State<OnboardingPage> {
                   onPressed: _openLoginPage,
                   style: TextButton.styleFrom(
                     padding: EdgeInsets.zero,
-                    foregroundColor: const Color(0xFF8D96A8),
+                    foregroundColor:
+                    const Color(0xFF8D96A8),
                   ),
                   child: const Text(
                     'Bỏ qua',
@@ -129,8 +156,8 @@ class _OnboardingPageState extends State<OnboardingPage> {
               const SizedBox(height: 14),
 
               const Text(
-                'Khám phá và điều hướng bản đồ 2D và bản đồ 3D trong nhà thông minh, '
-                    'nhanh chóng và chuẩn xác.',
+                'Khám phá và điều hướng bản đồ 2D và bản đồ 3D '
+                    'trong nhà thông minh, nhanh chóng và chuẩn xác.',
                 style: TextStyle(
                   color: Color(0xFF7A8395),
                   fontSize: 15,
@@ -148,31 +175,40 @@ class _OnboardingPageState extends State<OnboardingPage> {
                         width: double.infinity,
                         decoration: BoxDecoration(
                           color: Colors.white,
-                          borderRadius: BorderRadius.circular(28),
+                          borderRadius:
+                          BorderRadius.circular(28),
                           border: Border.all(
-                            color: const Color(0xFFEDF0F5),
+                            color:
+                            const Color(0xFFEDF0F5),
                           ),
                           boxShadow: const [
                             BoxShadow(
-                              color: Color(0x10000000),
+                              color:
+                              Color(0x10000000),
                               blurRadius: 20,
                               offset: Offset(0, 8),
                             ),
                           ],
                         ),
                         child: ClipRRect(
-                          borderRadius: BorderRadius.circular(28),
+                          borderRadius:
+                          BorderRadius.circular(28),
                           child: PageView.builder(
-                            controller: _pageController,
+                            controller:
+                            _pageController,
                             itemCount: _images.length,
                             onPageChanged: (index) {
                               setState(() {
                                 _currentPage = index;
                               });
                             },
-                            itemBuilder: (context, index) {
+                            itemBuilder:
+                                (context, index) {
                               return Padding(
-                                padding: const EdgeInsets.all(12),
+                                padding:
+                                const EdgeInsets.all(
+                                  12,
+                                ),
                                 child: Image.asset(
                                   _images[index],
                                   fit: BoxFit.contain,
@@ -207,19 +243,23 @@ class _OnboardingPageState extends State<OnboardingPage> {
                 width: double.infinity,
                 height: 58,
                 child: ElevatedButton(
-                  onPressed: () {
-                  },
+                  onPressed: _openRegisterPage,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF245DE0),
+                    backgroundColor:
+                    const Color(0xFF245DE0),
                     foregroundColor: Colors.white,
                     elevation: 7,
-                    shadowColor: const Color(0x55245DE0),
+                    shadowColor:
+                    const Color(0x55245DE0),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(17),
+                      borderRadius:
+                      BorderRadius.circular(17),
                     ),
                   ),
                   child: const Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisAlignment:
+                    MainAxisAlignment.center,
+                    mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
                         'Đăng ký ngay!',
@@ -229,7 +269,9 @@ class _OnboardingPageState extends State<OnboardingPage> {
                         ),
                       ),
                       SizedBox(width: 12),
-                      Icon(Icons.arrow_forward_rounded),
+                      Icon(
+                        Icons.arrow_forward_rounded,
+                      ),
                     ],
                   ),
                 ),
@@ -238,7 +280,8 @@ class _OnboardingPageState extends State<OnboardingPage> {
               const SizedBox(height: 16),
 
               Row(
-                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisAlignment:
+                MainAxisAlignment.center,
                 children: [
                   const Text(
                     'Bạn đã có tài khoản? ',
@@ -273,18 +316,23 @@ class _OnboardingPageState extends State<OnboardingPage> {
       children: List.generate(
         _images.length,
             (index) {
-          final isSelected = index == _currentPage;
+          final isSelected =
+              index == _currentPage;
 
           return AnimatedContainer(
-            duration: const Duration(milliseconds: 250),
+            duration:
+            const Duration(milliseconds: 250),
             width: isSelected ? 28 : 7,
             height: 7,
-            margin: const EdgeInsets.symmetric(horizontal: 4),
+            margin: const EdgeInsets.symmetric(
+              horizontal: 4,
+            ),
             decoration: BoxDecoration(
               color: isSelected
                   ? const Color(0xFF245DE0)
                   : const Color(0xFFE6E9EF),
-              borderRadius: BorderRadius.circular(10),
+              borderRadius:
+              BorderRadius.circular(10),
             ),
           );
         },

@@ -267,6 +267,8 @@ class _ResetPasswordPageState
                   _hideConfirmPassword,
                   textInputAction:
                   TextInputAction.done,
+                  autovalidateMode:
+                  AutovalidateMode.onUserInteraction,
                   onChanged:
                   _onConfirmPasswordChanged,
                   onFieldSubmitted: (_) {
@@ -359,6 +361,8 @@ class _ResetPasswordPageState
     required ValueChanged<String> onFieldSubmitted,
     required VoidCallback onVisibilityPressed,
     required String? Function(String?) validator,
+    AutovalidateMode autovalidateMode =
+    AutovalidateMode.disabled,
   }) {
     return Focus(
       onKeyEvent: (node, event) {
@@ -401,6 +405,7 @@ class _ResetPasswordPageState
         onChanged: onChanged,
         onFieldSubmitted: onFieldSubmitted,
         validator: validator,
+        autovalidateMode: autovalidateMode,
 
         onTapOutside: (event) {
           FocusManager.instance.primaryFocus?.unfocus();
@@ -477,7 +482,10 @@ class _ResetPasswordPageState
   Widget _buildPasswordRules() {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.symmetric(
+        horizontal: 13,
+        vertical: 11,
+      ),
       decoration: BoxDecoration(
         color: const Color(0xFFEDF2FC),
         borderRadius: BorderRadius.circular(12),
@@ -487,22 +495,22 @@ class _ResetPasswordPageState
         CrossAxisAlignment.start,
         children: [
           const Text(
-            'Mật khẩu an toàn cần đáp ứng:',
+            'Mật khẩu cần có:',
             style: TextStyle(
               color: Color(0xFF626B7F),
-              fontSize: 13,
+              fontSize: 12,
               fontWeight: FontWeight.w700,
             ),
           ),
 
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
 
           _PasswordRule(
             text: 'Tối thiểu 8 ký tự',
             isCompleted: _hasMinimumLength,
           ),
 
-          const SizedBox(height: 9),
+          const SizedBox(height: 5),
 
           _PasswordRule(
             text:
@@ -510,20 +518,13 @@ class _ResetPasswordPageState
             isCompleted: _hasUpperAndLowercase,
           ),
 
-          const SizedBox(height: 9),
+          const SizedBox(height: 5),
 
           _PasswordRule(
             text:
             'Có ít nhất 1 chữ số hoặc ký tự đặc biệt',
             isCompleted:
             _hasNumberOrSpecialCharacter,
-          ),
-
-          const SizedBox(height: 9),
-
-          _PasswordRule(
-            text: 'Hai mật khẩu trùng khớp',
-            isCompleted: _passwordsMatch,
           ),
         ],
       ),
@@ -546,41 +547,46 @@ class _PasswordRule extends StatelessWidget {
         ? const Color(0xFF16A34A)
         : const Color(0xFF7B8497);
 
-    return AnimatedContainer(
-      duration:
-      const Duration(milliseconds: 200),
-      child: Row(
-        children: [
-          AnimatedSwitcher(
-            duration:
-            const Duration(milliseconds: 200),
-            child: Icon(
-              isCompleted
-                  ? Icons.check_circle_rounded
-                  : Icons
-                  .radio_button_unchecked_rounded,
-              key: ValueKey<bool>(isCompleted),
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          width: 16,
+          height: 16,
+          decoration: BoxDecoration(
+            color: isCompleted
+                ? const Color(0xFF16A34A)
+                : Colors.transparent,
+            shape: BoxShape.circle,
+            border: Border.all(
               color: color,
-              size: 18,
+              width: 1.5,
             ),
           ),
-
-          const SizedBox(width: 9),
-
-          Expanded(
-            child: Text(
-              text,
-              style: TextStyle(
-                color: color,
-                fontSize: 12,
-                fontWeight: isCompleted
-                    ? FontWeight.w600
-                    : FontWeight.w400,
-              ),
+          child: isCompleted
+              ? const Icon(
+                  Icons.check_rounded,
+                  color: Colors.white,
+                  size: 11,
+                )
+              : null,
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            text,
+            style: TextStyle(
+              color: color,
+              fontSize: 11.5,
+              height: 1.25,
+              fontWeight: isCompleted
+                  ? FontWeight.w700
+                  : FontWeight.w400,
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
