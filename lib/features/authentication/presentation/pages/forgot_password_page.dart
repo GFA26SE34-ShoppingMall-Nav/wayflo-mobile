@@ -5,15 +5,13 @@ class ForgotPasswordPage extends StatefulWidget {
   const ForgotPasswordPage({super.key});
 
   @override
-  State<ForgotPasswordPage> createState() =>
-      _ForgotPasswordPageState();
+  State<ForgotPasswordPage> createState() => _ForgotPasswordPageState();
 }
 
 class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
   final _formKey = GlobalKey<FormState>();
 
-  final _emailController = TextEditingController(
-  );
+  final _emailController = TextEditingController();
 
   @override
   void dispose() {
@@ -30,9 +28,8 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
 
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (context) => OtpVerificationPage(
-          email: _emailController.text.trim(),
-        ),
+        builder: (context) =>
+            OtpVerificationPage(email: _emailController.text.trim()),
       ),
     );
   }
@@ -44,8 +41,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-          keyboardDismissBehavior:
-          ScrollViewKeyboardDismissBehavior.onDrag,
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           child: Form(
             key: _formKey,
             child: Column(
@@ -68,8 +64,8 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
 
                 const Text(
                   'Vui lòng cung cấp email mà bạn đã đăng ký. '
-                      'Chúng tôi sẽ gửi mã xác nhận (OTP) đến email này '
-                      'để xác thực cho thao tác lấy lại mật khẩu.',
+                  'Chúng tôi sẽ gửi mã xác nhận (OTP) đến email này '
+                  'để xác thực cho thao tác lấy lại mật khẩu.',
                   style: TextStyle(
                     color: Color(0xFF626B7F),
                     fontSize: 14,
@@ -109,15 +105,11 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                     ),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(
-                        color: Color(0xFFDCE3EF),
-                      ),
+                      borderSide: const BorderSide(color: Color(0xFFDCE3EF)),
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(
-                        color: Color(0xFFDCE3EF),
-                      ),
+                      borderSide: const BorderSide(color: Color(0xFFDCE3EF)),
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
@@ -134,8 +126,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                       return 'Vui lòng nhập email';
                     }
 
-                    if (!email.contains('@') ||
-                        !email.contains('.')) {
+                    if (!email.contains('@') || !email.contains('.')) {
                       return 'Email chưa đúng định dạng';
                     }
 
@@ -174,10 +165,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                     onPressed: () {
                       Navigator.of(context).pop();
                     },
-                    icon: const Icon(
-                      Icons.arrow_back_rounded,
-                      size: 18,
-                    ),
+                    icon: const Icon(Icons.arrow_back_rounded, size: 18),
                     label: const Text('Quay lại đăng nhập'),
                     style: TextButton.styleFrom(
                       foregroundColor: const Color(0xFF626B7F),

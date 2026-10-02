@@ -1,0 +1,51 @@
+import 'package:flutter/material.dart';
+import 'package:wayflo_mobile/app/theme/app_colors.dart';
+
+class AppPrimaryButton extends StatelessWidget {
+  const AppPrimaryButton({
+    super.key,
+    required this.text,
+    required this.onPressed,
+    this.icon = Icons.arrow_forward_rounded,
+    this.height = 50,
+    this.backgroundColor = AppColors.primary,
+  });
+
+  final String text;
+  final VoidCallback? onPressed;
+  final IconData? icon;
+  final double height;
+  final Color backgroundColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: double.infinity,
+      height: height,
+      child: ElevatedButton(
+        onPressed: onPressed,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: backgroundColor,
+          foregroundColor: Colors.white,
+          disabledBackgroundColor: AppColors.primaryDisabled,
+          disabledForegroundColor: Colors.white70,
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(text, style: const TextStyle(fontWeight: FontWeight.w800)),
+            if (icon != null) ...[
+              const SizedBox(width: 7),
+              Icon(icon, size: 19),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}

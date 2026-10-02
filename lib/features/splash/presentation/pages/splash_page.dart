@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lottie/lottie.dart';
+import 'package:wayflo_mobile/core/constants/asset_constants.dart';
 import 'package:wayflo_mobile/features/onboarding/presentation/pages/onboarding_page.dart';
 
 class SplashPage extends StatefulWidget {
@@ -40,9 +41,7 @@ class _SplashPageState extends State<SplashPage>
     _hasNavigated = true;
 
     Navigator.of(context).pushReplacement(
-      MaterialPageRoute<void>(
-        builder: (context) => const OnboardingPage(),
-      ),
+      MaterialPageRoute<void>(builder: (context) => const OnboardingPage()),
     );
   }
 
@@ -57,10 +56,8 @@ class _SplashPageState extends State<SplashPage>
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light.copyWith(
         statusBarColor: Colors.transparent,
-        systemNavigationBarColor:
-        const Color(0xFF102B63),
-        systemNavigationBarIconBrightness:
-        Brightness.light,
+        systemNavigationBarColor: const Color(0xFF102B63),
+        systemNavigationBarIconBrightness: Brightness.light,
       ),
       child: Scaffold(
         body: Container(
@@ -70,16 +67,8 @@ class _SplashPageState extends State<SplashPage>
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [
-                Color(0xFF23439A),
-                Color(0xFF1C3C88),
-                Color(0xFF102B63),
-              ],
-              stops: [
-                0,
-                0.55,
-                1,
-              ],
+              colors: [Color(0xFF23439A), Color(0xFF1C3C88), Color(0xFF102B63)],
+              stops: [0, 0.55, 1],
             ),
           ),
           child: SafeArea(
@@ -119,7 +108,7 @@ class _SplashPageState extends State<SplashPage>
                   width: 280,
                   height: 160,
                   child: Lottie.asset(
-                    'assets/animations/loading.json',
+                    AssetConstants.loadingAnimation,
                     controller: _animationController,
                     fit: BoxFit.contain,
                     repeat: false,
@@ -165,10 +154,7 @@ class _WayfloLogo extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(18),
-        child: Image.asset(
-          'assets/images/wayflo_logo.jpg',
-          fit: BoxFit.contain,
-        ),
+        child: Image.asset(AssetConstants.wayFloLogo, fit: BoxFit.contain),
       ),
     );
   }

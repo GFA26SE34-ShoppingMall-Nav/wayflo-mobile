@@ -1,6 +1,7 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:wayflo_mobile/core/constants/asset_constants.dart';
 import 'package:wayflo_mobile/features/authentication/presentation/pages/login_page.dart';
 import 'package:wayflo_mobile/features/authentication/presentation/pages/register_otp_page.dart';
 
@@ -8,8 +9,7 @@ class RegisterPage extends StatefulWidget {
   const RegisterPage({super.key});
 
   @override
-  State<RegisterPage> createState() =>
-      _RegisterPageState();
+  State<RegisterPage> createState() => _RegisterPageState();
 }
 
 class _RegisterPageState extends State<RegisterPage> {
@@ -18,8 +18,7 @@ class _RegisterPageState extends State<RegisterPage> {
   final _fullNameController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
-  final _confirmPasswordController =
-  TextEditingController();
+  final _confirmPasswordController = TextEditingController();
 
   final _passwordFocusNode = FocusNode();
   final _confirmPasswordFocusNode = FocusNode();
@@ -27,7 +26,7 @@ class _RegisterPageState extends State<RegisterPage> {
   bool _hidePassword = true;
   bool _hideConfirmPassword = true;
   bool _agreedToTerms = false;
-  bool _isRegistering = false;
+  final bool _isRegistering = false;
 
   late final TapGestureRecognizer _termsRecognizer;
   late final TapGestureRecognizer _privacyRecognizer;
@@ -43,9 +42,7 @@ class _RegisterPageState extends State<RegisterPage> {
       ..onTap = () {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text(
-              'Trang điều khoản dịch vụ sẽ được làm sau',
-            ),
+            content: Text('Trang điều khoản dịch vụ sẽ được làm sau'),
           ),
         );
       };
@@ -54,9 +51,7 @@ class _RegisterPageState extends State<RegisterPage> {
       ..onTap = () {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text(
-              'Trang chính sách quyền riêng tư sẽ được làm sau',
-            ),
+            content: Text('Trang chính sách quyền riêng tư sẽ được làm sau'),
           ),
         );
       };
@@ -87,8 +82,7 @@ class _RegisterPageState extends State<RegisterPage> {
     setState(() {});
   }
 
-  bool get _hasMinimumLength =>
-      _passwordController.text.length >= 8;
+  bool get _hasMinimumLength => _passwordController.text.length >= 8;
 
   bool get _hasUpperAndLowercase {
     final password = _passwordController.text;
@@ -104,17 +98,13 @@ class _RegisterPageState extends State<RegisterPage> {
   }
 
   bool _isValidEmail(String email) {
-    return RegExp(
-      r'^[^@\s]+@[^@\s]+\.[^@\s]+$',
-    ).hasMatch(email);
+    return RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email);
   }
 
   bool _isStrongPassword(String password) {
     final hasMinimumLength = password.length >= 8;
-    final hasUppercase =
-    RegExp(r'[A-Z]').hasMatch(password);
-    final hasLowercase =
-    RegExp(r'[a-z]').hasMatch(password);
+    final hasUppercase = RegExp(r'[A-Z]').hasMatch(password);
+    final hasLowercase = RegExp(r'[a-z]').hasMatch(password);
     final hasNumberOrSpecial = RegExp(
       r'[0-9!@#$%^&*(),.?":{}|<>_\-+=/\\]',
     ).hasMatch(password);
@@ -130,9 +120,7 @@ class _RegisterPageState extends State<RegisterPage> {
 
     FocusManager.instance.primaryFocus?.unfocus();
 
-    await Future<void>.delayed(
-      const Duration(milliseconds: 50),
-    );
+    await Future<void>.delayed(const Duration(milliseconds: 50));
 
     if (!mounted) return;
 
@@ -142,11 +130,7 @@ class _RegisterPageState extends State<RegisterPage> {
 
     if (!_agreedToTerms) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Bạn cần đồng ý với điều khoản dịch vụ',
-          ),
-        ),
+        const SnackBar(content: Text('Bạn cần đồng ý với điều khoản dịch vụ')),
       );
 
       return;
@@ -165,9 +149,7 @@ class _RegisterPageState extends State<RegisterPage> {
 
   void _openLoginPage() {
     Navigator.of(context).pushReplacement(
-      MaterialPageRoute<void>(
-        builder: (context) => const LoginPage(),
-      ),
+      MaterialPageRoute<void>(builder: (context) => const LoginPage()),
     );
   }
 
@@ -177,19 +159,12 @@ class _RegisterPageState extends State<RegisterPage> {
       backgroundColor: const Color(0xFFF7F8FE),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(
-            20,
-            16,
-            20,
-            24,
-          ),
-          keyboardDismissBehavior:
-          ScrollViewKeyboardDismissBehavior.onDrag,
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           child: Form(
             key: _formKey,
             child: Column(
-              crossAxisAlignment:
-              CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 _buildBackButton(),
 
@@ -208,7 +183,7 @@ class _RegisterPageState extends State<RegisterPage> {
 
                 const Text(
                   'Tạo tài khoản WayFlo để lưu sơ đồ tòa nhà '
-                      'và đồng bộ lộ trình điều hướng thông minh.',
+                  'và đồng bộ lộ trình điều hướng thông minh.',
                   style: TextStyle(
                     color: Color(0xFF626B7F),
                     fontSize: 14,
@@ -225,11 +200,9 @@ class _RegisterPageState extends State<RegisterPage> {
                 _buildTextField(
                   controller: _fullNameController,
                   hintText: 'Nhập họ và tên của bạn',
-                  prefixIcon:
-                  Icons.person_outline_rounded,
+                  prefixIcon: Icons.person_outline_rounded,
                   keyboardType: TextInputType.name,
-                  textInputAction:
-                  TextInputAction.next,
+                  textInputAction: TextInputAction.next,
                   validator: (value) {
                     final name = value?.trim() ?? '';
 
@@ -254,12 +227,9 @@ class _RegisterPageState extends State<RegisterPage> {
                 _buildTextField(
                   controller: _emailController,
                   hintText: 'Nhập email của bạn',
-                  prefixIcon:
-                  Icons.mail_outline_rounded,
-                  keyboardType:
-                  TextInputType.emailAddress,
-                  textInputAction:
-                  TextInputAction.next,
+                  prefixIcon: Icons.mail_outline_rounded,
+                  keyboardType: TextInputType.emailAddress,
+                  textInputAction: TextInputAction.next,
                   validator: (value) {
                     final email = value?.trim() ?? '';
 
@@ -286,17 +256,14 @@ class _RegisterPageState extends State<RegisterPage> {
                   focusNode: _passwordFocusNode,
                   hintText: 'Nhập mật khẩu',
                   obscureText: _hidePassword,
-                  textInputAction:
-                  TextInputAction.next,
+                  textInputAction: TextInputAction.next,
                   onVisibilityPressed: () {
                     setState(() {
-                      _hidePassword =
-                      !_hidePassword;
+                      _hidePassword = !_hidePassword;
                     });
                   },
                   onSubmitted: (_) {
-                    _confirmPasswordFocusNode
-                        .requestFocus();
+                    _confirmPasswordFocusNode.requestFocus();
                   },
                   validator: (value) {
                     final password = value ?? '';
@@ -320,34 +287,26 @@ class _RegisterPageState extends State<RegisterPage> {
                 const SizedBox(height: 7),
 
                 _buildPasswordField(
-                  controller:
-                  _confirmPasswordController,
-                  focusNode:
-                  _confirmPasswordFocusNode,
+                  controller: _confirmPasswordController,
+                  focusNode: _confirmPasswordFocusNode,
                   hintText: 'Nhập lại mật khẩu',
-                  obscureText:
-                  _hideConfirmPassword,
-                  textInputAction:
-                  TextInputAction.done,
-                  autovalidateMode:
-                  AutovalidateMode.onUserInteraction,
+                  obscureText: _hideConfirmPassword,
+                  textInputAction: TextInputAction.done,
+                  autovalidateMode: AutovalidateMode.onUserInteraction,
                   onVisibilityPressed: () {
                     setState(() {
-                      _hideConfirmPassword =
-                      !_hideConfirmPassword;
+                      _hideConfirmPassword = !_hideConfirmPassword;
                     });
                   },
                   onSubmitted: (_) {
                     _handleRegister();
                   },
                   validator: (value) {
-                    if (value == null ||
-                        value.isEmpty) {
+                    if (value == null || value.isEmpty) {
                       return 'Vui lòng nhập lại mật khẩu';
                     }
 
-                    if (value !=
-                        _passwordController.text) {
+                    if (value != _passwordController.text) {
                       return 'Hai mật khẩu chưa trùng nhau';
                     }
 
@@ -442,14 +401,8 @@ class _RegisterPageState extends State<RegisterPage> {
       onTapOutside: (event) {
         FocusManager.instance.primaryFocus?.unfocus();
       },
-      style: const TextStyle(
-        color: Color(0xFF07172E),
-        fontSize: 15,
-      ),
-      decoration: _inputDecoration(
-        hintText: hintText,
-        prefixIcon: prefixIcon,
-      ),
+      style: const TextStyle(color: Color(0xFF07172E), fontSize: 15),
+      decoration: _inputDecoration(hintText: hintText, prefixIcon: prefixIcon),
     );
   }
 
@@ -462,18 +415,15 @@ class _RegisterPageState extends State<RegisterPage> {
     required VoidCallback onVisibilityPressed,
     required ValueChanged<String> onSubmitted,
     required String? Function(String?) validator,
-    AutovalidateMode autovalidateMode =
-    AutovalidateMode.disabled,
+    AutovalidateMode autovalidateMode = AutovalidateMode.disabled,
   }) {
     return Focus(
       onKeyEvent: (node, event) {
         final isBackspace =
             event is KeyDownEvent &&
-                event.logicalKey ==
-                    LogicalKeyboardKey.backspace;
+            event.logicalKey == LogicalKeyboardKey.backspace;
 
-        if (isBackspace &&
-            controller.text.length == 1) {
+        if (isBackspace && controller.text.length == 1) {
           controller.clear();
           return KeyEventResult.handled;
         }
@@ -504,8 +454,7 @@ class _RegisterPageState extends State<RegisterPage> {
         ),
         decoration: _inputDecoration(
           hintText: hintText,
-          prefixIcon:
-          Icons.lock_outline_rounded,
+          prefixIcon: Icons.lock_outline_rounded,
           suffixIcon: IconButton(
             onPressed: onVisibilityPressed,
             icon: Icon(
@@ -532,18 +481,11 @@ class _RegisterPageState extends State<RegisterPage> {
         fontSize: 14,
         letterSpacing: 0,
       ),
-      prefixIcon: Icon(
-        prefixIcon,
-        color: const Color(0xFF626B7F),
-        size: 20,
-      ),
+      prefixIcon: Icon(prefixIcon, color: const Color(0xFF626B7F), size: 20),
       suffixIcon: suffixIcon,
       filled: true,
       fillColor: const Color(0xFFEDF2FC),
-      contentPadding: const EdgeInsets.symmetric(
-        horizontal: 14,
-        vertical: 16,
-      ),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
         borderSide: BorderSide.none,
@@ -554,23 +496,15 @@ class _RegisterPageState extends State<RegisterPage> {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(
-          color: Color(0xFF2D6BEA),
-          width: 1.5,
-        ),
+        borderSide: const BorderSide(color: Color(0xFF2D6BEA), width: 1.5),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(
-          color: Color(0xFFE53935),
-        ),
+        borderSide: const BorderSide(color: Color(0xFFE53935)),
       ),
       focusedErrorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(
-          color: Color(0xFFE53935),
-          width: 1.5,
-        ),
+        borderSide: const BorderSide(color: Color(0xFFE53935), width: 1.5),
       ),
     );
   }
@@ -578,10 +512,7 @@ class _RegisterPageState extends State<RegisterPage> {
   Widget _buildPasswordRules() {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(
-        horizontal: 13,
-        vertical: 11,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
       decoration: BoxDecoration(
         color: const Color(0xFFEDF2FC),
         borderRadius: BorderRadius.circular(12),
@@ -627,9 +558,7 @@ class _RegisterPageState extends State<RegisterPage> {
           child: Checkbox(
             value: _agreedToTerms,
             activeColor: const Color(0xFF2D6BEA),
-            side: const BorderSide(
-              color: Color(0xFF9AA3B5),
-            ),
+            side: const BorderSide(color: Color(0xFF9AA3B5)),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(5),
             ),
@@ -652,9 +581,7 @@ class _RegisterPageState extends State<RegisterPage> {
                 height: 1.5,
               ),
               children: [
-                const TextSpan(
-                  text: 'Tôi đồng ý với ',
-                ),
+                const TextSpan(text: 'Tôi đồng ý với '),
                 TextSpan(
                   text: 'Điều khoản dịch vụ',
                   recognizer: _termsRecognizer,
@@ -663,9 +590,7 @@ class _RegisterPageState extends State<RegisterPage> {
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                const TextSpan(
-                  text: ' và ',
-                ),
+                const TextSpan(text: ' và '),
                 TextSpan(
                   text: 'Chính sách quyền riêng tư',
                   recognizer: _privacyRecognizer,
@@ -674,9 +599,7 @@ class _RegisterPageState extends State<RegisterPage> {
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                const TextSpan(
-                  text: ' của WayFlo.',
-                ),
+                const TextSpan(text: ' của WayFlo.'),
               ],
             ),
           ),
@@ -690,15 +613,11 @@ class _RegisterPageState extends State<RegisterPage> {
       width: double.infinity,
       height: 54,
       child: ElevatedButton(
-        onPressed:
-        !_isRegistering
-            ? _handleRegister
-            : null,
+        onPressed: !_isRegistering ? _handleRegister : null,
         style: ElevatedButton.styleFrom(
           backgroundColor: const Color(0xFF2D6BEA),
           foregroundColor: Colors.white,
-          disabledBackgroundColor:
-          const Color(0xFF9BB6E8),
+          disabledBackgroundColor: const Color(0xFF9BB6E8),
           disabledForegroundColor: Colors.white70,
           elevation: 4,
           shadowColor: const Color(0x552D6BEA),
@@ -708,32 +627,25 @@ class _RegisterPageState extends State<RegisterPage> {
         ),
         child: _isRegistering
             ? const SizedBox(
-          width: 22,
-          height: 22,
-          child: CircularProgressIndicator(
-            color: Colors.white,
-            strokeWidth: 2.5,
-          ),
-        )
+                width: 22,
+                height: 22,
+                child: CircularProgressIndicator(
+                  color: Colors.white,
+                  strokeWidth: 2.5,
+                ),
+              )
             : const Row(
-          mainAxisAlignment:
-          MainAxisAlignment.center,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              'ĐĂNG KÝ',
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w800,
+                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'ĐĂNG KÝ',
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+                  ),
+                  SizedBox(width: 8),
+                  Icon(Icons.arrow_forward_rounded, size: 20),
+                ],
               ),
-            ),
-            SizedBox(width: 8),
-            Icon(
-              Icons.arrow_forward_rounded,
-              size: 20,
-            ),
-          ],
-        ),
       ),
     );
   }
@@ -741,15 +653,9 @@ class _RegisterPageState extends State<RegisterPage> {
   Widget _buildDivider() {
     return const Row(
       children: [
-        Expanded(
-          child: Divider(
-            color: Color(0xFFD9E0EC),
-          ),
-        ),
+        Expanded(child: Divider(color: Color(0xFFD9E0EC))),
         Padding(
-          padding: EdgeInsets.symmetric(
-            horizontal: 16,
-          ),
+          padding: EdgeInsets.symmetric(horizontal: 16),
           child: Text(
             'HOẶC',
             style: TextStyle(
@@ -759,11 +665,7 @@ class _RegisterPageState extends State<RegisterPage> {
             ),
           ),
         ),
-        Expanded(
-          child: Divider(
-            color: Color(0xFFD9E0EC),
-          ),
-        ),
+        Expanded(child: Divider(color: Color(0xFFD9E0EC))),
       ],
     );
   }
@@ -779,9 +681,7 @@ class _RegisterPageState extends State<RegisterPage> {
         style: OutlinedButton.styleFrom(
           backgroundColor: Colors.white,
           foregroundColor: const Color(0xFF07172E),
-          side: const BorderSide(
-            color: Color(0xFFE9EDF4),
-          ),
+          side: const BorderSide(color: Color(0xFFE9EDF4)),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
@@ -791,15 +691,11 @@ class _RegisterPageState extends State<RegisterPage> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Image.asset(
-              'assets/images/google_logo.png',
+              AssetConstants.googleLogo,
               width: 22,
               height: 22,
               fit: BoxFit.contain,
-              errorBuilder: (
-                  context,
-                  error,
-                  stackTrace,
-                  ) {
+              errorBuilder: (context, error, stackTrace) {
                 return const Icon(
                   Icons.account_circle_outlined,
                   color: Color(0xFF4285F4),
@@ -811,10 +707,7 @@ class _RegisterPageState extends State<RegisterPage> {
             const Text(
               'Đăng ký với Google',
               maxLines: 1,
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-              ),
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
             ),
           ],
         ),
@@ -828,10 +721,7 @@ class _RegisterPageState extends State<RegisterPage> {
       children: [
         const Text(
           'Đã có tài khoản? ',
-          style: TextStyle(
-            color: Color(0xFF737D90),
-            fontSize: 13,
-          ),
+          style: TextStyle(color: Color(0xFF737D90), fontSize: 13),
         ),
         GestureDetector(
           onTap: _openLoginPage,
@@ -863,10 +753,7 @@ class _PasswordRule extends StatelessWidget {
   final String text;
   final bool isCompleted;
 
-  const _PasswordRule({
-    required this.text,
-    required this.isCompleted,
-  });
+  const _PasswordRule({required this.text, required this.isCompleted});
 
   @override
   Widget build(BuildContext context) {
@@ -882,21 +769,12 @@ class _PasswordRule extends StatelessWidget {
           width: 16,
           height: 16,
           decoration: BoxDecoration(
-            color: isCompleted
-                ? const Color(0xFF16A34A)
-                : Colors.transparent,
+            color: isCompleted ? const Color(0xFF16A34A) : Colors.transparent,
             shape: BoxShape.circle,
-            border: Border.all(
-              color: color,
-              width: 1.5,
-            ),
+            border: Border.all(color: color, width: 1.5),
           ),
           child: isCompleted
-              ? const Icon(
-                  Icons.check_rounded,
-                  color: Colors.white,
-                  size: 11,
-                )
+              ? const Icon(Icons.check_rounded, color: Colors.white, size: 11)
               : null,
         ),
         const SizedBox(width: 8),
@@ -907,9 +785,7 @@ class _PasswordRule extends StatelessWidget {
               color: color,
               fontSize: 11.5,
               height: 1.25,
-              fontWeight: isCompleted
-                  ? FontWeight.w700
-                  : FontWeight.w400,
+              fontWeight: isCompleted ? FontWeight.w700 : FontWeight.w400,
             ),
           ),
         ),

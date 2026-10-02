@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:wayflo_mobile/core/constants/asset_constants.dart';
+import 'package:wayflo_mobile/features/authentication/data/mock/demo_accounts.dart';
 import 'package:wayflo_mobile/features/authentication/presentation/pages/forgot_password_page.dart';
 import 'package:wayflo_mobile/features/authentication/presentation/pages/register_page.dart';
+import 'package:wayflo_mobile/features/personalization/presentation/pages/experience_setup_intro_page.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -12,9 +15,13 @@ class LoginPage extends StatefulWidget {
 class _LoginPageState extends State<LoginPage> {
   final _formKey = GlobalKey<FormState>();
 
-  final _emailController = TextEditingController();
+  final _emailController = TextEditingController(
+    text: DemoAccounts.visitor.email,
+  );
 
-  final _passwordController = TextEditingController();
+  final _passwordController = TextEditingController(
+    text: DemoAccounts.visitor.password,
+  );
 
   bool _obscurePassword = true;
 
@@ -28,15 +35,32 @@ class _LoginPageState extends State<LoginPage> {
   void _handleLogin() {
     FocusScope.of(context).unfocus();
 
-    if (_formKey.currentState!.validate()) {
+    if (!_formKey.currentState!.validate()) return;
+
+    final account = DemoAccounts.authenticate(
+      email: _emailController.text,
+      password: _passwordController.text,
+    );
+
+    if (account == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text(
-            'Thông tin hợp lệ, bước sau sẽ kết nối API',
-          ),
+          content: Text('Email hoặc mật khẩu không chính xác'),
+          backgroundColor: Colors.red,
         ),
       );
+      return;
     }
+
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute<void>(
+        builder: (_) => ExperienceSetupIntroPage(
+          fullName: account.fullName,
+          email: account.email,
+        ),
+      ),
+      (route) => false,
+    );
   }
 
   @override
@@ -46,8 +70,7 @@ class _LoginPageState extends State<LoginPage> {
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-          keyboardDismissBehavior:
-          ScrollViewKeyboardDismissBehavior.onDrag,
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           child: Form(
             key: _formKey,
             child: Column(
@@ -186,10 +209,7 @@ class _LoginPageState extends State<LoginPage> {
       controller: _emailController,
       keyboardType: TextInputType.emailAddress,
       textInputAction: TextInputAction.next,
-      style: const TextStyle(
-        color: Color(0xFF07172E),
-        fontSize: 16,
-      ),
+      style: const TextStyle(color: Color(0xFF07172E), fontSize: 16),
       decoration: _inputDecoration(
         hintText: 'Nhập email của bạn',
         prefixIcon: Icons.mail_outline_rounded,
@@ -264,18 +284,11 @@ class _LoginPageState extends State<LoginPage> {
         fontSize: 15,
         letterSpacing: 0,
       ),
-      prefixIcon: Icon(
-        prefixIcon,
-        color: const Color(0xFF626B7F),
-        size: 21,
-      ),
+      prefixIcon: Icon(prefixIcon, color: const Color(0xFF626B7F), size: 21),
       suffixIcon: suffixIcon,
       filled: true,
       fillColor: const Color(0xFFEDF2FC),
-      contentPadding: const EdgeInsets.symmetric(
-        horizontal: 16,
-        vertical: 18,
-      ),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(13),
         borderSide: BorderSide.none,
@@ -286,24 +299,15 @@ class _LoginPageState extends State<LoginPage> {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(13),
-        borderSide: const BorderSide(
-          color: Color(0xFF2D6BEA),
-          width: 1.5,
-        ),
+        borderSide: const BorderSide(color: Color(0xFF2D6BEA), width: 1.5),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(13),
-        borderSide: const BorderSide(
-          color: Colors.red,
-          width: 1,
-        ),
+        borderSide: const BorderSide(color: Colors.red, width: 1),
       ),
       focusedErrorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(13),
-        borderSide: const BorderSide(
-          color: Colors.red,
-          width: 1.5,
-        ),
+        borderSide: const BorderSide(color: Colors.red, width: 1.5),
       ),
     );
   }
@@ -330,16 +334,10 @@ class _LoginPageState extends State<LoginPage> {
             Text(
               'ĐĂNG NHẬP',
               maxLines: 1,
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w800,
-              ),
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
             ),
             SizedBox(width: 7),
-            Icon(
-              Icons.arrow_forward_rounded,
-              size: 20,
-            ),
+            Icon(Icons.arrow_forward_rounded, size: 20),
           ],
         ),
       ),
@@ -349,12 +347,7 @@ class _LoginPageState extends State<LoginPage> {
   Widget _buildDivider() {
     return const Row(
       children: [
-        Expanded(
-          child: Divider(
-            color: Color(0xFFD9E0EC),
-            thickness: 1,
-          ),
-        ),
+        Expanded(child: Divider(color: Color(0xFFD9E0EC), thickness: 1)),
         Padding(
           padding: EdgeInsets.symmetric(horizontal: 16),
           child: Text(
@@ -367,12 +360,7 @@ class _LoginPageState extends State<LoginPage> {
             ),
           ),
         ),
-        Expanded(
-          child: Divider(
-            color: Color(0xFFD9E0EC),
-            thickness: 1,
-          ),
-        ),
+        Expanded(child: Divider(color: Color(0xFFD9E0EC), thickness: 1)),
       ],
     );
   }
@@ -388,10 +376,7 @@ class _LoginPageState extends State<LoginPage> {
         style: OutlinedButton.styleFrom(
           backgroundColor: Colors.white,
           foregroundColor: const Color(0xFF07172E),
-          side: const BorderSide(
-            color: Color(0xFFE9EDF4),
-            width: 1,
-          ),
+          side: const BorderSide(color: Color(0xFFE9EDF4), width: 1),
           elevation: 1,
           shadowColor: const Color(0x10000000),
           shape: RoundedRectangleBorder(
@@ -403,7 +388,7 @@ class _LoginPageState extends State<LoginPage> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Image.asset(
-              'assets/images/google_logo.png',
+              AssetConstants.googleLogo,
               width: 23,
               height: 23,
               fit: BoxFit.contain,
@@ -437,10 +422,7 @@ class _LoginPageState extends State<LoginPage> {
       children: [
         const Text(
           'Chưa có tài khoản? ',
-          style: TextStyle(
-            color: Color(0xFF737D90),
-            fontSize: 14,
-          ),
+          style: TextStyle(color: Color(0xFF737D90), fontSize: 14),
         ),
         GestureDetector(
           onTap: () {
