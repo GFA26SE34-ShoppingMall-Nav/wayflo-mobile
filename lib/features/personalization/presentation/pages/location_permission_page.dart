@@ -1,18 +1,79 @@
 import 'package:flutter/material.dart';
+import 'package:wayflo_mobile/app/di/app_dependencies.dart';
+import 'package:wayflo_mobile/core/location/location_request_result.dart';
+import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
 import 'package:wayflo_mobile/features/personalization/domain/models/visitor_profile_draft.dart';
 import 'package:wayflo_mobile/features/personalization/presentation/pages/profile_ready_page.dart';
 import 'package:wayflo_mobile/features/personalization/presentation/widgets/setup_widgets.dart';
 
-class LocationPermissionPage extends StatelessWidget {
+class LocationPermissionPage extends StatefulWidget {
   const LocationPermissionPage({super.key, required this.draft});
 
   final VisitorProfileDraft draft;
 
+  @override
+  State<LocationPermissionPage> createState() => _LocationPermissionPageState();
+}
+
+class _LocationPermissionPageState extends State<LocationPermissionPage> {
+  bool _isRequesting = false;
+
   void _finish(BuildContext context, {required bool allowed}) {
-    draft.locationAllowed = allowed;
+    widget.draft.locationAllowed = allowed;
     Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => ProfileReadyPage(draft: draft)),
+      MaterialPageRoute<void>(
+        builder: (_) => ProfileReadyPage(draft: widget.draft),
+      ),
     );
+  }
+
+  Future<void> _requestLocation() async {
+    if (_isRequesting) return;
+    setState(() => _isRequesting = true);
+
+    final result = await AppDependencies.locationService.getCurrentLocation(
+      requestPermission: true,
+    );
+
+    if (!mounted) return;
+    setState(() => _isRequesting = false);
+
+    switch (result.status) {
+      case LocationRequestStatus.success:
+        final location = result.location!;
+        widget.draft
+          ..locationAllowed = true
+          ..latitude = location.latitude
+          ..longitude = location.longitude;
+        _finish(context, allowed: true);
+        return;
+      case LocationRequestStatus.serviceDisabled:
+        AppTopNotification.showInfo(
+          context,
+          'Hãy bật dịch vụ vị trí để WayFlo xác định vị trí của bạn.',
+        );
+        await AppDependencies.locationService.openLocationSettings();
+        return;
+      case LocationRequestStatus.permissionDenied:
+        AppTopNotification.showError(
+          context,
+          'Bạn chưa cho phép WayFlo truy cập vị trí.',
+        );
+        return;
+      case LocationRequestStatus.permissionDeniedForever:
+        AppTopNotification.showInfo(
+          context,
+          'Hãy bật quyền vị trí cho WayFlo trong Cài đặt.',
+        );
+        await AppDependencies.locationService.openAppSettings();
+        return;
+      case LocationRequestStatus.unavailable:
+        AppTopNotification.showError(
+          context,
+          'Chưa lấy được vị trí hiện tại. Vui lòng thử lại.',
+        );
+        return;
+    }
   }
 
   @override
@@ -101,7 +162,7 @@ class LocationPermissionPage extends StatelessWidget {
                 child: SizedBox(
                   height: 52,
                   child: ElevatedButton.icon(
-                    onPressed: () => _finish(context, allowed: true),
+                    onPressed: _isRequesting ? null : _requestLocation,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: setupBlue,
                       foregroundColor: Colors.white,
@@ -110,10 +171,19 @@ class LocationPermissionPage extends StatelessWidget {
                         borderRadius: BorderRadius.circular(12),
                       ),
                     ),
-                    icon: const Icon(Icons.near_me_rounded, size: 18),
-                    label: const Text(
-                      'Cho phép vị trí',
-                      style: TextStyle(fontWeight: FontWeight.w800),
+                    icon: _isRequesting
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Icon(Icons.near_me_rounded, size: 18),
+                    label: Text(
+                      _isRequesting ? 'Đang xác định...' : 'Cho phép vị trí',
+                      style: const TextStyle(fontWeight: FontWeight.w800),
                     ),
                   ),
                 ),

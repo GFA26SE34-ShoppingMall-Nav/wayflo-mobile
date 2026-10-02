@@ -1,0 +1,21 @@
+import 'package:wayflo_mobile/core/errors/error_mapper.dart';
+import 'package:wayflo_mobile/core/utils/result.dart';
+import 'package:wayflo_mobile/features/personalization/data/datasources/personalization_remote_data_source.dart';
+import 'package:wayflo_mobile/features/personalization/domain/entities/poi_category.dart';
+import 'package:wayflo_mobile/features/personalization/domain/repositories/personalization_repository.dart';
+
+class PersonalizationRepositoryImpl implements PersonalizationRepository {
+  const PersonalizationRepositoryImpl(this._remoteDataSource);
+
+  final PersonalizationRemoteDataSource _remoteDataSource;
+
+  @override
+  Future<Result<List<PoiCategory>>> getPoiCategories() async {
+    try {
+      final models = await _remoteDataSource.getPoiCategories();
+      return Success(models.map((model) => model.toEntity()).toList());
+    } on Object catch (error) {
+      return ResultFailure(ErrorMapper.fromException(error));
+    }
+  }
+}

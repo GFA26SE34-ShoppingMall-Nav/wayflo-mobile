@@ -13,7 +13,7 @@ class DemoAccount {
 abstract final class DemoAccounts {
   static const visitor = DemoAccount(
     fullName: 'Nhật Huy',
-    email: 'huy@gmail.com',
+    email: 'huytnse180369@gmail.com',
     password: '123123123',
   );
 

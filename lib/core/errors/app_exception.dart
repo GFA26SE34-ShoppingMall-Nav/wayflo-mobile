@@ -13,7 +13,12 @@ final class ServerException extends AppException {
 }
 
 final class UnauthorizedException extends AppException {
-  const UnauthorizedException() : super('Phiên đăng nhập đã hết hạn.');
+  const UnauthorizedException([super.message = 'Phiên đăng nhập đã hết hạn.']);
+}
+
+final class InvalidCredentialsException extends AppException {
+  const InvalidCredentialsException()
+    : super('Email hoặc mật khẩu không chính xác.');
 }
 
 final class CacheException extends AppException {

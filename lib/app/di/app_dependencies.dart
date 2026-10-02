@@ -1,0 +1,48 @@
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:wayflo_mobile/core/location/device_location_service.dart';
+import 'package:wayflo_mobile/core/network/dio_client.dart';
+import 'package:wayflo_mobile/core/storage/location_storage.dart';
+import 'package:wayflo_mobile/core/storage/token_storage.dart';
+import 'package:wayflo_mobile/features/authentication/data/datasources/auth_remote_data_source.dart';
+import 'package:wayflo_mobile/features/authentication/data/repositories/auth_repository_impl.dart';
+import 'package:wayflo_mobile/features/authentication/domain/usecases/login_use_case.dart';
+import 'package:wayflo_mobile/features/personalization/data/datasources/personalization_remote_data_source.dart';
+import 'package:wayflo_mobile/features/personalization/data/repositories/personalization_repository_impl.dart';
+import 'package:wayflo_mobile/features/personalization/domain/usecases/get_poi_categories_use_case.dart';
+
+abstract final class AppDependencies {
+  static final TokenStorage tokenStorage = TokenStorage(
+    const FlutterSecureStorage(),
+  );
+
+  static final LocationStorage locationStorage = LocationStorage(
+    SharedPreferencesAsync(),
+  );
+
+  static final DeviceLocationService locationService = DeviceLocationService(
+    locationStorage,
+  );
+
+  static final DioClient dioClient = DioClient(tokenStorage);
+
+  static final AuthRemoteDataSource authRemoteDataSource = AuthRemoteDataSource(
+    dioClient.dio,
+  );
+
+  static final AuthRepositoryImpl authRepository = AuthRepositoryImpl(
+    authRemoteDataSource,
+    tokenStorage,
+  );
+
+  static final LoginUseCase login = LoginUseCase(authRepository);
+
+  static final PersonalizationRemoteDataSource personalizationRemoteDataSource =
+      PersonalizationRemoteDataSource(dioClient.dio);
+
+  static final PersonalizationRepositoryImpl personalizationRepository =
+      PersonalizationRepositoryImpl(personalizationRemoteDataSource);
+
+  static final GetPoiCategoriesUseCase getPoiCategories =
+      GetPoiCategoriesUseCase(personalizationRepository);
+}

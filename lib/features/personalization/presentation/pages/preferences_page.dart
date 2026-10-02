@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:wayflo_mobile/app/di/app_dependencies.dart';
+import 'package:wayflo_mobile/core/utils/result.dart';
+import 'package:wayflo_mobile/features/personalization/domain/entities/poi_category.dart';
 import 'package:wayflo_mobile/features/personalization/domain/models/visitor_profile_draft.dart';
 import 'package:wayflo_mobile/features/personalization/presentation/pages/location_permission_page.dart';
 import 'package:wayflo_mobile/features/personalization/presentation/widgets/setup_widgets.dart';
@@ -13,16 +16,6 @@ class PreferencesPage extends StatefulWidget {
 }
 
 class _PreferencesPageState extends State<PreferencesPage> {
-  static const _interests = <String>[
-    'Ẩm thực',
-    'Cà phê',
-    'Thời trang',
-    'Giải trí',
-    'Tiện ích',
-    'Sức khỏe & Làm đẹp',
-    'Điện máy',
-    'Sách & VPP',
-  ];
   static const _cuisines = <String>[
     'Món Việt',
     'Lẩu - Nướng',
@@ -38,10 +31,54 @@ class _PreferencesPageState extends State<PreferencesPage> {
     'Trên 600k',
   ];
 
+  List<PoiCategory> _poiCategories = const [];
+  bool _isLoadingCategories = true;
+  String? _categoryError;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadPoiCategories();
+  }
+
+  Future<void> _loadPoiCategories() async {
+    setState(() {
+      _isLoadingCategories = true;
+      _categoryError = null;
+    });
+
+    final result = await AppDependencies.getPoiCategories();
+    if (!mounted) return;
+
+    switch (result) {
+      case Success<List<PoiCategory>>(:final data):
+        setState(() {
+          _poiCategories = data;
+          _isLoadingCategories = false;
+        });
+      case ResultFailure<List<PoiCategory>>(:final failure):
+        setState(() {
+          _categoryError = failure.message;
+          _isLoadingCategories = false;
+        });
+    }
+  }
+
   void _toggle(Set<String> values, String value) {
     setState(
       () => values.contains(value) ? values.remove(value) : values.add(value),
     );
+  }
+
+  void _toggleInterest(PoiCategory category) {
+    setState(() {
+      final interests = widget.draft.interests;
+      if (interests.containsKey(category.categoryId)) {
+        interests.remove(category.categoryId);
+      } else {
+        interests[category.categoryId] = category.name;
+      }
+    });
   }
 
   void _next() {
@@ -85,19 +122,7 @@ class _PreferencesPageState extends State<PreferencesPage> {
             ),
           ),
           const SizedBox(height: 7),
-          Wrap(
-            spacing: 7,
-            runSpacing: 7,
-            children: _interests
-                .map(
-                  (item) => _ChoiceChip(
-                    label: item,
-                    selected: widget.draft.interests.contains(item),
-                    onTap: () => _toggle(widget.draft.interests, item),
-                  ),
-                )
-                .toList(),
-          ),
+          _buildPoiCategories(),
           const SizedBox(height: 14),
           Container(
             width: double.infinity,
@@ -199,6 +224,74 @@ class _PreferencesPageState extends State<PreferencesPage> {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildPoiCategories() {
+    if (_isLoadingCategories) {
+      return const SizedBox(
+        height: 42,
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: SizedBox(
+            width: 22,
+            height: 22,
+            child: CircularProgressIndicator(strokeWidth: 2.5),
+          ),
+        ),
+      );
+    }
+
+    if (_categoryError != null) {
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: const Color(0xFFFFF2F2),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          children: [
+            const Icon(
+              Icons.error_outline_rounded,
+              color: Color(0xFFD14343),
+              size: 20,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                _categoryError!,
+                style: const TextStyle(color: Color(0xFFD14343), fontSize: 12),
+              ),
+            ),
+            TextButton(
+              onPressed: _loadPoiCategories,
+              child: const Text('Thử lại'),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (_poiCategories.isEmpty) {
+      return const Text(
+        'Hệ thống chưa có danh mục POI.',
+        style: TextStyle(color: setupMuted, fontSize: 12.5),
+      );
+    }
+
+    return Wrap(
+      spacing: 7,
+      runSpacing: 7,
+      children: _poiCategories
+          .map(
+            (category) => _ChoiceChip(
+              label: category.name,
+              selected: widget.draft.interests.containsKey(category.categoryId),
+              onTap: () => _toggleInterest(category),
+            ),
+          )
+          .toList(),
     );
   }
 }
