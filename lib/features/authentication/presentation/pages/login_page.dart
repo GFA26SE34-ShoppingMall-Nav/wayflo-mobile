@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/core/constants/asset_constants.dart';
+import 'package:wayflo_mobile/core/utils/result.dart';
+import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
 import 'package:wayflo_mobile/features/authentication/data/mock/demo_accounts.dart';
 import 'package:wayflo_mobile/features/authentication/presentation/pages/forgot_password_page.dart';
 import 'package:wayflo_mobile/features/authentication/presentation/pages/register_page.dart';
@@ -24,6 +27,7 @@ class _LoginPageState extends State<LoginPage> {
   );
 
   bool _obscurePassword = true;
+  bool _isLoading = false;
 
   @override
   void dispose() {
@@ -32,32 +36,52 @@ class _LoginPageState extends State<LoginPage> {
     super.dispose();
   }
 
-  void _handleLogin() {
+  Future<void> _handleLogin() async {
+    if (_isLoading) return;
+
     FocusScope.of(context).unfocus();
 
     if (!_formKey.currentState!.validate()) return;
 
-    final account = DemoAccounts.authenticate(
+    final demoAccount = DemoAccounts.authenticate(
       email: _emailController.text,
       password: _passwordController.text,
     );
 
-    if (account == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Email hoặc mật khẩu không chính xác'),
-          backgroundColor: Colors.red,
-        ),
+    if (demoAccount != null) {
+      _openPersonalization(
+        fullName: demoAccount.fullName,
+        email: demoAccount.email,
       );
       return;
     }
 
+    setState(() => _isLoading = true);
+
+    final result = await AppDependencies.login(
+      email: _emailController.text,
+      password: _passwordController.text,
+    );
+
+    if (!mounted) return;
+    setState(() => _isLoading = false);
+
+    switch (result) {
+      case Success(:final data):
+        _openPersonalization(
+          fullName: data.user.fullName,
+          email: data.user.email,
+        );
+      case ResultFailure(:final failure):
+        AppTopNotification.showError(context, failure.message);
+    }
+  }
+
+  void _openPersonalization({required String fullName, required String email}) {
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute<void>(
-        builder: (_) => ExperienceSetupIntroPage(
-          fullName: account.fullName,
-          email: account.email,
-        ),
+        builder: (_) =>
+            ExperienceSetupIntroPage(fullName: fullName, email: email),
       ),
       (route) => false,
     );
@@ -239,7 +263,7 @@ class _LoginPageState extends State<LoginPage> {
       style: const TextStyle(
         color: Color(0xFF07172E),
         fontSize: 16,
-        letterSpacing: 2,
+        letterSpacing: 0,
       ),
       decoration: _inputDecoration(
         hintText: 'Nhập mật khẩu',
@@ -317,7 +341,7 @@ class _LoginPageState extends State<LoginPage> {
       width: double.infinity,
       height: 54,
       child: ElevatedButton(
-        onPressed: _handleLogin,
+        onPressed: _isLoading ? null : _handleLogin,
         style: ElevatedButton.styleFrom(
           backgroundColor: const Color(0xFF2D6BEA),
           foregroundColor: Colors.white,
@@ -327,19 +351,28 @@ class _LoginPageState extends State<LoginPage> {
             borderRadius: BorderRadius.circular(11),
           ),
         ),
-        child: const Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              'ĐĂNG NHẬP',
-              maxLines: 1,
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
-            ),
-            SizedBox(width: 7),
-            Icon(Icons.arrow_forward_rounded, size: 20),
-          ],
-        ),
+        child: _isLoading
+            ? const SizedBox(
+                width: 22,
+                height: 22,
+                child: CircularProgressIndicator(
+                  color: Colors.white,
+                  strokeWidth: 2.4,
+                ),
+              )
+            : const Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'ĐĂNG NHẬP',
+                    maxLines: 1,
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+                  ),
+                  SizedBox(width: 7),
+                  Icon(Icons.arrow_forward_rounded, size: 20),
+                ],
+              ),
       ),
     );
   }

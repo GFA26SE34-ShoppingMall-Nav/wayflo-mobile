@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:wayflo_mobile/features/home/presentation/pages/home_page.dart';
 import 'package:wayflo_mobile/features/personalization/domain/models/visitor_profile_draft.dart';
 import 'package:wayflo_mobile/features/personalization/presentation/widgets/setup_widgets.dart';
 
@@ -72,7 +73,7 @@ class ProfileReadyPage extends StatelessWidget {
                 _SummaryRow(
                   icon: Icons.favorite_border_rounded,
                   label: 'Sở thích',
-                  value: _joinOrDefault(draft.interests, 'Chưa chọn'),
+                  value: _joinOrDefault(draft.interests.values, 'Chưa chọn'),
                 ),
                 const Divider(height: 24, color: Color(0xFFEDF0F5)),
                 _SummaryRow(
@@ -125,12 +126,9 @@ class ProfileReadyPage extends StatelessWidget {
             height: 54,
             child: ElevatedButton(
               onPressed: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text(
-                      'Trang khám phá sẽ được kết nối ở bước tiếp theo',
-                    ),
-                  ),
+                Navigator.of(context).pushAndRemoveUntil(
+                  MaterialPageRoute<void>(builder: (_) => const HomePage()),
+                  (route) => false,
                 );
               },
               style: ElevatedButton.styleFrom(

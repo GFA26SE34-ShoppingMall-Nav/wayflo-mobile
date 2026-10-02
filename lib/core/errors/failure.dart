@@ -1,3 +1,5 @@
+import 'package:wayflo_mobile/core/errors/error_messages.dart';
+
 sealed class Failure {
   const Failure(this.message);
 
@@ -5,21 +7,25 @@ sealed class Failure {
 }
 
 final class NetworkFailure extends Failure {
-  const NetworkFailure() : super('Vui lòng kiểm tra kết nối Internet.');
+  const NetworkFailure() : super(ErrorMessages.network);
 }
 
 final class ServerFailure extends Failure {
-  const ServerFailure([super.message = 'Không thể kết nối máy chủ.']);
+  const ServerFailure([super.message = ErrorMessages.server]);
 }
 
 final class UnauthorizedFailure extends Failure {
-  const UnauthorizedFailure() : super('Phiên đăng nhập đã hết hạn.');
+  const UnauthorizedFailure([super.message = ErrorMessages.unauthorized]);
+}
+
+final class InvalidCredentialsFailure extends Failure {
+  const InvalidCredentialsFailure() : super(ErrorMessages.invalidCredentials);
 }
 
 final class CacheFailure extends Failure {
-  const CacheFailure() : super('Không thể tải dữ liệu trên thiết bị.');
+  const CacheFailure() : super(ErrorMessages.cache);
 }
 
 final class UnknownFailure extends Failure {
-  const UnknownFailure() : super('Đã xảy ra lỗi. Vui lòng thử lại.');
+  const UnknownFailure() : super(ErrorMessages.unknown);
 }

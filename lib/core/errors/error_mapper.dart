@@ -6,7 +6,8 @@ abstract final class ErrorMapper {
     return switch (error) {
       NetworkException() => const NetworkFailure(),
       ServerException(:final message) => ServerFailure(message),
-      UnauthorizedException() => const UnauthorizedFailure(),
+      UnauthorizedException(:final message) => UnauthorizedFailure(message),
+      InvalidCredentialsException() => const InvalidCredentialsFailure(),
       CacheException() => const CacheFailure(),
       _ => const UnknownFailure(),
     };

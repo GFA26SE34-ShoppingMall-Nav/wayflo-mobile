@@ -13,6 +13,11 @@ dependencies:
 
   cupertino_icons: ^1.0.8
   lottie: ^3.3.3
+  dio: ^5.11.1
+  flutter_secure_storage: ^11.2.0
+  maplibre_gl: ^0.27.1
+  geolocator: ^14.1.1
+  shared_preferences: ^2.5.5
 
 dev_dependencies:
   flutter_test:
