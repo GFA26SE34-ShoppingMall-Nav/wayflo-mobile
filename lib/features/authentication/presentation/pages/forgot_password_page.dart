@@ -5,7 +5,9 @@ import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
 import 'package:wayflo_mobile/features/authentication/presentation/pages/otp_verification_page.dart';
 
 class ForgotPasswordPage extends StatefulWidget {
-  const ForgotPasswordPage({super.key});
+  const ForgotPasswordPage({super.key, this.initialEmail = ''});
+
+  final String initialEmail;
 
   @override
   State<ForgotPasswordPage> createState() => _ForgotPasswordPageState();
@@ -16,6 +18,12 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
 
   final _emailController = TextEditingController();
   bool _isSending = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _emailController.text = widget.initialEmail.trim();
+  }
 
   @override
   void dispose() {

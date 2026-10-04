@@ -6,6 +6,7 @@ import 'package:wayflo_mobile/core/utils/result.dart';
 import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
 import 'package:wayflo_mobile/features/authentication/presentation/pages/forgot_password_page.dart';
 import 'package:wayflo_mobile/features/authentication/presentation/pages/register_page.dart';
+import 'package:wayflo_mobile/features/home/presentation/pages/home_page.dart';
 import 'package:wayflo_mobile/features/personalization/presentation/pages/experience_setup_intro_page.dart';
 
 class LoginPage extends StatefulWidget {
@@ -62,7 +63,7 @@ class _LoginPageState extends State<LoginPage> {
     switch (result) {
       case Success(:final data):
         setState(() => _isLoading = false);
-        _openPersonalization(
+        await _navigateAfterAuth(
           fullName: data.user.fullName,
           email: data.user.email,
         );
@@ -93,7 +94,7 @@ class _LoginPageState extends State<LoginPage> {
 
     switch (result) {
       case Success(:final data):
-        _openPersonalization(
+        await _navigateAfterAuth(
           fullName: data.user.fullName,
           email: data.user.email,
         );
@@ -124,14 +125,43 @@ class _LoginPageState extends State<LoginPage> {
     setState(() => _passwordApiError = null);
   }
 
-  void _openPersonalization({required String fullName, required String email}) {
-    Navigator.of(context).pushAndRemoveUntil(
+  void _openForgotPassword() {
+    FocusManager.instance.primaryFocus?.unfocus();
+
+    final email = _emailController.text.trim();
+    _replaceControllerText(_emailController, email);
+
+    Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) =>
-            ExperienceSetupIntroPage(fullName: fullName, email: email),
+        builder: (_) => ForgotPasswordPage(initialEmail: email),
       ),
-      (route) => false,
     );
+  }
+
+  Future<void> _navigateAfterAuth({
+    required String fullName,
+    required String email,
+  }) async {
+    final isCompleted = await AppDependencies.onboardingStorage
+        .isOnboardingCompleted(email);
+    if (!mounted) return;
+
+    if (isCompleted) {
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute<void>(builder: (_) => const HomePage()),
+        (route) => false,
+      );
+    } else {
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute<void>(
+          builder: (_) => ExperienceSetupIntroPage(
+            fullName: fullName,
+            email: email,
+          ),
+        ),
+        (route) => false,
+      );
+    }
   }
 
   @override
@@ -201,13 +231,7 @@ class _LoginPageState extends State<LoginPage> {
                       ),
                     ),
                     GestureDetector(
-                      onTap: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (context) => const ForgotPasswordPage(),
-                          ),
-                        );
-                      },
+                      onTap: _openForgotPassword,
                       child: const Text(
                         'Quên mật khẩu?',
                         style: TextStyle(

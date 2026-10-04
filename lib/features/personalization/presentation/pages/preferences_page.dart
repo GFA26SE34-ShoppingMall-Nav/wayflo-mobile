@@ -3,7 +3,7 @@ import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/core/utils/result.dart';
 import 'package:wayflo_mobile/features/personalization/domain/entities/poi_category.dart';
 import 'package:wayflo_mobile/features/personalization/domain/models/visitor_profile_draft.dart';
-import 'package:wayflo_mobile/features/personalization/presentation/pages/location_permission_page.dart';
+import 'package:wayflo_mobile/features/personalization/presentation/pages/profile_ready_page.dart';
 import 'package:wayflo_mobile/features/personalization/presentation/widgets/setup_widgets.dart';
 
 class PreferencesPage extends StatefulWidget {
@@ -16,21 +16,6 @@ class PreferencesPage extends StatefulWidget {
 }
 
 class _PreferencesPageState extends State<PreferencesPage> {
-  static const _cuisines = <String>[
-    'Món Việt',
-    'Lẩu - Nướng',
-    'Nhật',
-    'Hàn',
-    'Đồ ăn nhanh',
-    'Chay',
-  ];
-  static const _budgets = <String>[
-    'Dưới 100k',
-    '100k - 300k',
-    '300k - 600k',
-    'Trên 600k',
-  ];
-
   List<PoiCategory> _poiCategories = const [];
   bool _isLoadingCategories = true;
   String? _categoryError;
@@ -64,19 +49,16 @@ class _PreferencesPageState extends State<PreferencesPage> {
     }
   }
 
-  void _toggle(Set<String> values, String value) {
-    setState(
-      () => values.contains(value) ? values.remove(value) : values.add(value),
-    );
-  }
-
   void _toggleInterest(PoiCategory category) {
     setState(() {
-      final interests = widget.draft.interests;
-      if (interests.containsKey(category.categoryId)) {
-        interests.remove(category.categoryId);
+      final ids = widget.draft.preferredCategoryIds;
+      final names = widget.draft.preferredCategoryNames;
+      if (ids.contains(category.categoryId)) {
+        ids.remove(category.categoryId);
+        names.remove(category.categoryId);
       } else {
-        interests[category.categoryId] = category.name;
+        ids.add(category.categoryId);
+        names[category.categoryId] = category.name;
       }
     });
   }
@@ -84,7 +66,7 @@ class _PreferencesPageState extends State<PreferencesPage> {
   void _next() {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => LocationPermissionPage(draft: widget.draft),
+        builder: (_) => ProfileReadyPage(draft: widget.draft),
       ),
     );
   }
@@ -93,132 +75,35 @@ class _PreferencesPageState extends State<PreferencesPage> {
   Widget build(BuildContext context) {
     return SetupScaffold(
       title: 'Thiết lập sở thích',
-      padding: const EdgeInsets.fromLTRB(20, 10, 20, 16),
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const SetupStepHeader(step: 3, total: 3, trailing: '3/3'),
-          const SizedBox(height: 14),
+          const SizedBox(height: 18),
           const Text(
-            'Bạn quan tâm điều gì?',
+            'Bạn quan tâm tới danh mục nào?',
             style: TextStyle(
               color: setupText,
               fontSize: 26,
               fontWeight: FontWeight.w900,
             ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 6),
           const Text(
-            'Chọn ít nhất một nhóm để WayFlo biết nên ưu tiên gì.',
-            style: TextStyle(color: setupMuted, fontSize: 13),
+            'Chọn các danh mục thương mại bạn thường ghé thăm để WayFlo gợi ý chính xác nhất.',
+            style: TextStyle(color: setupMuted, fontSize: 13.5, height: 1.4),
           ),
-          const SizedBox(height: 12),
-          const Text(
-            'Danh mục quan tâm',
-            style: TextStyle(
-              color: setupText,
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 7),
-          _buildPoiCategories(),
-          const SizedBox(height: 14),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Món bạn hay ăn',
-                  style: TextStyle(
-                    color: setupText,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 7,
-                  runSpacing: 7,
-                  children: _cuisines
-                      .map(
-                        (item) => _ChoiceChip(
-                          label: item,
-                          selected: widget.draft.cuisines.contains(item),
-                          onTap: () => _toggle(widget.draft.cuisines, item),
-                        ),
-                      )
-                      .toList(),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
-          const Text(
-            'Mức chi tiêu thường thấy',
-            style: TextStyle(
-              color: setupText,
-              fontSize: 14,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          const SizedBox(height: 4),
-          const Text(
-            'Tính cho một người, một lần ghé',
-            style: TextStyle(color: setupMuted, fontSize: 12),
-          ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 20),
           Expanded(
-            child: GridView.builder(
-              physics: const NeverScrollableScrollPhysics(),
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
-                crossAxisSpacing: 9,
-                mainAxisSpacing: 9,
-                childAspectRatio: 2.2,
-              ),
-              itemCount: _budgets.length,
-              itemBuilder: (_, index) {
-                final item = _budgets[index];
-                final selected = widget.draft.budget == item;
-                return InkWell(
-                  onTap: () => setState(() => widget.draft.budget = item),
-                  borderRadius: BorderRadius.circular(12),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 180),
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: selected ? const Color(0xFFDDE7FF) : Colors.white,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: selected ? setupBlue : const Color(0xFFE7EBF2),
-                      ),
-                    ),
-                    child: Text(
-                      item,
-                      style: TextStyle(
-                        color: selected ? setupBlue : setupText,
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                );
-              },
+            child: SingleChildScrollView(
+              child: _buildPoiCategories(),
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 14),
           SetupBottomActions(
-            primaryText: 'Tiếp tục',
-            primaryEnabled:
-                widget.draft.interests.isNotEmpty &&
-                widget.draft.budget != null,
+            primaryText: 'Hoàn tất',
+            primaryEnabled: widget.draft.preferredCategoryIds.isNotEmpty,
             onPrimary: _next,
             onSkip: _next,
           ),
@@ -229,15 +114,10 @@ class _PreferencesPageState extends State<PreferencesPage> {
 
   Widget _buildPoiCategories() {
     if (_isLoadingCategories) {
-      return const SizedBox(
-        height: 42,
-        child: Align(
-          alignment: Alignment.centerLeft,
-          child: SizedBox(
-            width: 22,
-            height: 22,
-            child: CircularProgressIndicator(strokeWidth: 2.5),
-          ),
+      return const Center(
+        child: Padding(
+          padding: EdgeInsets.symmetric(vertical: 40),
+          child: CircularProgressIndicator(strokeWidth: 2.5),
         ),
       );
     }
@@ -245,7 +125,7 @@ class _PreferencesPageState extends State<PreferencesPage> {
     if (_categoryError != null) {
       return Container(
         width: double.infinity,
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: const Color(0xFFFFF2F2),
           borderRadius: BorderRadius.circular(12),
@@ -255,13 +135,13 @@ class _PreferencesPageState extends State<PreferencesPage> {
             const Icon(
               Icons.error_outline_rounded,
               color: Color(0xFFD14343),
-              size: 20,
+              size: 22,
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: 10),
             Expanded(
               child: Text(
                 _categoryError!,
-                style: const TextStyle(color: Color(0xFFD14343), fontSize: 12),
+                style: const TextStyle(color: Color(0xFFD14343), fontSize: 13),
               ),
             ),
             TextButton(
@@ -276,18 +156,18 @@ class _PreferencesPageState extends State<PreferencesPage> {
     if (_poiCategories.isEmpty) {
       return const Text(
         'Hệ thống chưa có danh mục POI.',
-        style: TextStyle(color: setupMuted, fontSize: 12.5),
+        style: TextStyle(color: setupMuted, fontSize: 13),
       );
     }
 
     return Wrap(
-      spacing: 7,
-      runSpacing: 7,
+      spacing: 9,
+      runSpacing: 10,
       children: _poiCategories
           .map(
             (category) => _ChoiceChip(
               label: category.name,
-              selected: widget.draft.interests.containsKey(category.categoryId),
+              selected: widget.draft.preferredCategoryIds.contains(category.categoryId),
               onTap: () => _toggleInterest(category),
             ),
           )

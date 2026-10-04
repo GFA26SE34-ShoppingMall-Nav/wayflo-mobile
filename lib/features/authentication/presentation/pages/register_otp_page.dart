@@ -26,8 +26,8 @@ class RegisterOtpPage extends StatefulWidget {
 
 class _RegisterOtpPageState extends State<RegisterOtpPage> {
   static const _resendCooldownSeconds = 60;
-  static const _maxResendCount = 5;
-  static const _resendLockSeconds = 30 * 60;
+  static const _maxResendCount = 3;
+  static const _resendLockSeconds = 60 * 60;
 
   final List<TextEditingController> _otpControllers = List.generate(
     6,
@@ -398,7 +398,7 @@ class _RegisterOtpPageState extends State<RegisterOtpPage> {
           _startCountdown(_resendLockSeconds);
           AppTopNotification.showInfo(
             context,
-            'Bạn đã dùng hết 5 lượt gửi lại. Vui lòng chờ 30 phút.',
+            'Bạn đã dùng hết 3 lượt gửi lại. Vui lòng chờ 1 giờ.',
           );
         } else {
           _startCountdown();
@@ -432,7 +432,7 @@ class _RegisterOtpPageState extends State<RegisterOtpPage> {
             _startCountdown(waitSeconds);
             AppTopNotification.showInfo(
               context,
-              'Bạn đã dùng hết 5 lượt gửi lại. Vui lòng chờ 30 phút.',
+              'Bạn đã dùng hết 3 lượt gửi lại. Vui lòng chờ 1 giờ.',
             );
           }
           return;

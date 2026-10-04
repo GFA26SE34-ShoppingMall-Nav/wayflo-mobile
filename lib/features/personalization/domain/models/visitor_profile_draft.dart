@@ -3,11 +3,22 @@ class VisitorProfileDraft {
 
   final String fullName;
   final String email;
-  String? userType;
-  final Set<String> visitPurposes = <String>{};
-  final Map<String, String> interests = <String, String>{};
-  final Set<String> cuisines = <String>{};
-  String? budget;
+
+  // Step 1: Occupation / User Type
+  String? occupationCode;
+  String? occupationTitle;
+
+  // Step 2: Visit Purpose
+  final Set<String> visitPurposeCodes = <String>{};
+  final Set<String> visitPurposeTitles = <String>{};
+
+  // Step 3: Preferred POI Categories
+  final Set<String> preferredCategoryIds = <String>{};
+  final Map<String, String> preferredCategoryNames = <String, String>{};
+
+  String routeMode = 'FASTEST';
+  bool personalizationEnabled = true;
+
   bool locationAllowed = false;
   double? latitude;
   double? longitude;

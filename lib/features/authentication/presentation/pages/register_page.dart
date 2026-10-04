@@ -7,6 +7,7 @@ import 'package:wayflo_mobile/core/utils/result.dart';
 import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
 import 'package:wayflo_mobile/features/authentication/presentation/pages/login_page.dart';
 import 'package:wayflo_mobile/features/authentication/presentation/pages/register_otp_page.dart';
+import 'package:wayflo_mobile/features/home/presentation/pages/home_page.dart';
 import 'package:wayflo_mobile/features/personalization/presentation/pages/experience_setup_intro_page.dart';
 
 class RegisterPage extends StatefulWidget {
@@ -179,14 +180,6 @@ class _RegisterPageState extends State<RegisterPage> {
   Future<void> _handleGoogleRegister() async {
     if (_isRegistering || _isGoogleLoading) return;
 
-    if (!_agreedToTerms) {
-      AppTopNotification.showInfo(
-        context,
-        'Bạn cần đồng ý với điều khoản dịch vụ trước khi đăng ký.',
-      );
-      return;
-    }
-
     FocusManager.instance.primaryFocus?.unfocus();
     setState(() => _isGoogleLoading = true);
 
@@ -197,15 +190,26 @@ class _RegisterPageState extends State<RegisterPage> {
 
     switch (result) {
       case Success(:final data):
-        Navigator.of(context).pushAndRemoveUntil(
-          MaterialPageRoute<void>(
-            builder: (_) => ExperienceSetupIntroPage(
-              fullName: data.user.fullName,
-              email: data.user.email,
+        final isCompleted = await AppDependencies.onboardingStorage
+            .isOnboardingCompleted(data.user.email);
+        if (!mounted) return;
+
+        if (isCompleted) {
+          Navigator.of(context).pushAndRemoveUntil(
+            MaterialPageRoute<void>(builder: (_) => const HomePage()),
+            (route) => false,
+          );
+        } else {
+          Navigator.of(context).pushAndRemoveUntil(
+            MaterialPageRoute<void>(
+              builder: (_) => ExperienceSetupIntroPage(
+                fullName: data.user.fullName,
+                email: data.user.email,
+              ),
             ),
-          ),
-          (route) => false,
-        );
+            (route) => false,
+          );
+        }
       case ResultFailure(:final failure):
         if (failure.message.contains('đã hủy')) {
           AppTopNotification.showInfo(context, failure.message);

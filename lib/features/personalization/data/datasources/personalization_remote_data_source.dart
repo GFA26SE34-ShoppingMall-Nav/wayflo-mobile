@@ -51,13 +51,54 @@ class PersonalizationRemoteDataSource {
     }
   }
 
+  Future<void> updatePreferences({
+    required String routeMode,
+    required List<String> preferredCategories,
+    required bool personalizationEnabled,
+    required String occupation,
+    required List<String> visitPurpose,
+  }) async {
+    try {
+      final response = await _dio.put<Object?>(
+        ApiConstants.preferences,
+        data: {
+          'routeMode': routeMode,
+          'preferredCategories': preferredCategories,
+          'personalizationEnabled': personalizationEnabled,
+          'description': {
+            'occupation': occupation,
+            'visitPurpose': visitPurpose,
+          },
+        },
+      );
+      final body = ApiResponseDecoder.tryDecodeMap(response.data);
+
+      if (body != null && body['success'] == false) {
+        throw ServerException(_readErrorMessage(body));
+      }
+    } on DioException catch (error) {
+      if (error.type == DioExceptionType.connectionError ||
+          error.type == DioExceptionType.connectionTimeout ||
+          error.type == DioExceptionType.receiveTimeout ||
+          error.type == DioExceptionType.sendTimeout) {
+        throw const NetworkException();
+      }
+
+      throw ApiErrorResponseMapper.toException(
+        error.response?.data,
+        statusCode: error.response?.statusCode,
+        fallbackMessage: 'Không thể lưu sở thích.',
+      );
+    }
+  }
+
   String _readErrorMessage(Object? body) {
     if (body is Map<String, dynamic>) {
       final error = body['error'];
       if (error is Map<String, dynamic>) {
-        return error['message'] as String? ?? 'Không thể tải danh mục.';
+        return error['message'] as String? ?? 'Không thể tải dữ liệu.';
       }
     }
-    return 'Không thể tải danh mục.';
+    return 'Không thể tải dữ liệu.';
   }
 }
