@@ -13,26 +13,36 @@ class UserTypePage extends StatefulWidget {
 }
 
 class _UserTypePageState extends State<UserTypePage> {
-  static const _items = <({String title, String subtitle, IconData icon})>[
+  static const _items = <({String code, String title, String subtitle, IconData icon})>[
     (
+      code: 'OFFICE_WORKER',
       title: 'Nhân viên văn phòng',
       subtitle: 'Nghỉ trưa, công việc, gặp đối tác',
       icon: Icons.business_center_outlined,
     ),
     (
+      code: 'FAMILY',
       title: 'Gia đình, con nhỏ',
       subtitle: 'Không gian rộng, khu vui chơi, tiện ích',
       icon: Icons.family_restroom_rounded,
     ),
     (
+      code: 'STUDENT',
       title: 'Học sinh, sinh viên',
       subtitle: 'Bạn học, đồ ăn sạc, giá cả hợp lý',
       icon: Icons.school_outlined,
     ),
     (
+      code: 'TOURIST',
       title: 'Khách du lịch, khám phá',
       subtitle: 'Trải nghiệm đặc trưng, thuận tiện di chuyển',
       icon: Icons.travel_explore_rounded,
+    ),
+    (
+      code: 'FREELANCER',
+      title: 'Tự do / Khác',
+      subtitle: 'Không gian làm việc cá nhân, thư giãn',
+      icon: Icons.person_outline_rounded,
     ),
   ];
 
@@ -81,9 +91,13 @@ class _UserTypePageState extends State<UserTypePage> {
                   icon: item.icon,
                   title: item.title,
                   subtitle: item.subtitle,
-                  selected: widget.draft.userType == item.title,
-                  onTap: () =>
-                      setState(() => widget.draft.userType = item.title),
+                  selected: widget.draft.occupationCode == item.code,
+                  onTap: () {
+                    setState(() {
+                      widget.draft.occupationCode = item.code;
+                      widget.draft.occupationTitle = item.title;
+                    });
+                  },
                 );
               },
             ),
@@ -91,7 +105,7 @@ class _UserTypePageState extends State<UserTypePage> {
           const SizedBox(height: 12),
           SetupBottomActions(
             primaryText: 'Tiếp tục',
-            primaryEnabled: widget.draft.userType != null,
+            primaryEnabled: widget.draft.occupationCode != null,
             onPrimary: _next,
             onSkip: _next,
           ),

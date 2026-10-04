@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wayflo_mobile/core/location/device_location_service.dart';
 import 'package:wayflo_mobile/core/network/dio_client.dart';
 import 'package:wayflo_mobile/core/storage/location_storage.dart';
+import 'package:wayflo_mobile/core/storage/onboarding_storage.dart';
 import 'package:wayflo_mobile/core/storage/token_storage.dart';
 import 'package:wayflo_mobile/features/authentication/data/datasources/auth_remote_data_source.dart';
 import 'package:wayflo_mobile/features/authentication/data/datasources/google_identity_data_source.dart';
@@ -18,6 +19,7 @@ import 'package:wayflo_mobile/features/authentication/domain/usecases/verify_res
 import 'package:wayflo_mobile/features/personalization/data/datasources/personalization_remote_data_source.dart';
 import 'package:wayflo_mobile/features/personalization/data/repositories/personalization_repository_impl.dart';
 import 'package:wayflo_mobile/features/personalization/domain/usecases/get_poi_categories_use_case.dart';
+import 'package:wayflo_mobile/features/personalization/domain/usecases/update_preferences_use_case.dart';
 
 abstract final class AppDependencies {
   static final TokenStorage tokenStorage = TokenStorage(
@@ -25,6 +27,10 @@ abstract final class AppDependencies {
   );
 
   static final LocationStorage locationStorage = LocationStorage(
+    SharedPreferencesAsync(),
+  );
+
+  static final OnboardingStorage onboardingStorage = OnboardingStorage(
     SharedPreferencesAsync(),
   );
 
@@ -84,4 +90,7 @@ abstract final class AppDependencies {
 
   static final GetPoiCategoriesUseCase getPoiCategories =
       GetPoiCategoriesUseCase(personalizationRepository);
+
+  static final UpdatePreferencesUseCase updatePreferences =
+      UpdatePreferencesUseCase(personalizationRepository);
 }

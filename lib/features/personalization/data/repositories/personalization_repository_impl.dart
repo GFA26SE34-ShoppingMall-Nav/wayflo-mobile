@@ -18,4 +18,26 @@ class PersonalizationRepositoryImpl implements PersonalizationRepository {
       return ResultFailure(ErrorMapper.fromException(error));
     }
   }
+
+  @override
+  Future<Result<void>> updatePreferences({
+    required String routeMode,
+    required List<String> preferredCategories,
+    required bool personalizationEnabled,
+    required String occupation,
+    required List<String> visitPurpose,
+  }) async {
+    try {
+      await _remoteDataSource.updatePreferences(
+        routeMode: routeMode,
+        preferredCategories: preferredCategories,
+        personalizationEnabled: personalizationEnabled,
+        occupation: occupation,
+        visitPurpose: visitPurpose,
+      );
+      return const Success(null);
+    } on Object catch (error) {
+      return ResultFailure(ErrorMapper.fromException(error));
+    }
+  }
 }

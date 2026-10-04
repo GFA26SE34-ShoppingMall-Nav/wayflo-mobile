@@ -13,44 +13,54 @@ class VisitPurposePage extends StatefulWidget {
 }
 
 class _VisitPurposePageState extends State<VisitPurposePage> {
-  static const _items = <({String title, String subtitle, IconData icon})>[
+  static const _items = <({String code, String title, String subtitle, IconData icon})>[
     (
+      code: 'QUICK_LUNCH',
       title: 'Ăn trưa nhanh giữa giờ',
       subtitle: 'Gần chỗ làm, tiện lợi, ít chờ đợi',
       icon: Icons.lunch_dining_rounded,
     ),
     (
+      code: 'WEEKEND_OUTING',
       title: 'Đi chơi cuối tuần cùng gia đình',
       subtitle: 'Không gian rộng, khu vui chơi, tiện ích',
       icon: Icons.family_restroom_rounded,
     ),
     (
+      code: 'WORK_STUDY',
       title: 'Cà phê làm việc, học bài',
       subtitle: 'Yên tĩnh, bàn rộng, có ổ cắm điện',
       icon: Icons.local_cafe_outlined,
     ),
     (
+      code: 'SHOPPING',
       title: 'Mua sắm thời trang',
       subtitle: 'Trải nghiệm thương hiệu và khuyến mãi',
       icon: Icons.shopping_bag_outlined,
     ),
     (
+      code: 'ENTERTAINMENT',
       title: 'Xem phim giải trí',
       subtitle: 'Cụm rạp cao cấp, thư giãn cùng bạn bè',
       icon: Icons.movie_outlined,
     ),
     (
+      code: 'GROCERY',
       title: 'Siêu thị mua sắm',
       subtitle: 'Thực phẩm tươi, đồ dùng sinh hoạt',
       icon: Icons.shopping_cart_outlined,
     ),
   ];
 
-  void _toggle(String value) {
+  void _toggle(({String code, String title, String subtitle, IconData icon}) item) {
     setState(() {
-      widget.draft.visitPurposes.contains(value)
-          ? widget.draft.visitPurposes.remove(value)
-          : widget.draft.visitPurposes.add(value);
+      if (widget.draft.visitPurposeCodes.contains(item.code)) {
+        widget.draft.visitPurposeCodes.remove(item.code);
+        widget.draft.visitPurposeTitles.remove(item.title);
+      } else {
+        widget.draft.visitPurposeCodes.add(item.code);
+        widget.draft.visitPurposeTitles.add(item.title);
+      }
     });
   }
 
@@ -96,8 +106,8 @@ class _VisitPurposePageState extends State<VisitPurposePage> {
                   icon: item.icon,
                   title: item.title,
                   subtitle: item.subtitle,
-                  selected: widget.draft.visitPurposes.contains(item.title),
-                  onTap: () => _toggle(item.title),
+                  selected: widget.draft.visitPurposeCodes.contains(item.code),
+                  onTap: () => _toggle(item),
                 );
               },
             ),
@@ -105,7 +115,7 @@ class _VisitPurposePageState extends State<VisitPurposePage> {
           const SizedBox(height: 10),
           SetupBottomActions(
             primaryText: 'Tiếp tục',
-            primaryEnabled: widget.draft.visitPurposes.isNotEmpty,
+            primaryEnabled: widget.draft.visitPurposeCodes.isNotEmpty,
             onPrimary: _next,
             onSkip: _next,
           ),

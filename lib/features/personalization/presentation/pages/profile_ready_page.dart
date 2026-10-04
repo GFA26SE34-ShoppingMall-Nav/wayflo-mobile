@@ -1,15 +1,55 @@
 import 'package:flutter/material.dart';
+import 'package:wayflo_mobile/app/di/app_dependencies.dart';
+import 'package:wayflo_mobile/core/utils/result.dart';
+import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
 import 'package:wayflo_mobile/features/home/presentation/pages/home_page.dart';
 import 'package:wayflo_mobile/features/personalization/domain/models/visitor_profile_draft.dart';
 import 'package:wayflo_mobile/features/personalization/presentation/widgets/setup_widgets.dart';
 
-class ProfileReadyPage extends StatelessWidget {
+class ProfileReadyPage extends StatefulWidget {
   const ProfileReadyPage({super.key, required this.draft});
 
   final VisitorProfileDraft draft;
 
+  @override
+  State<ProfileReadyPage> createState() => _ProfileReadyPageState();
+}
+
+class _ProfileReadyPageState extends State<ProfileReadyPage> {
+  bool _isSubmitting = false;
+
   String _joinOrDefault(Iterable<String> values, String fallback) {
     return values.isEmpty ? fallback : values.take(3).join(' • ');
+  }
+
+  Future<void> _handleStartExploring() async {
+    if (_isSubmitting) return;
+
+    setState(() => _isSubmitting = true);
+
+    final result = await AppDependencies.updatePreferences(
+      routeMode: widget.draft.routeMode,
+      preferredCategories: widget.draft.preferredCategoryIds.toList(),
+      personalizationEnabled: widget.draft.personalizationEnabled,
+      occupation: widget.draft.occupationCode ?? 'OFFICE_WORKER',
+      visitPurpose: widget.draft.visitPurposeCodes.toList(),
+    );
+
+    if (!mounted) return;
+
+    switch (result) {
+      case Success():
+        await AppDependencies.onboardingStorage
+            .setOnboardingCompleted(widget.draft.email);
+        if (!mounted) return;
+        Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute<void>(builder: (_) => const HomePage()),
+          (route) => false,
+        );
+      case ResultFailure(:final failure):
+        setState(() => _isSubmitting = false);
+        AppTopNotification.showError(context, failure.message);
+    }
   }
 
   @override
@@ -44,7 +84,7 @@ class ProfileReadyPage extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           const Text(
-            'WayFlo dùng những thông tin này cho lần tìm kiếm đầu tiên.',
+            'WayFlo dùng những thông tin này để cá nhân hóa gợi ý cho bạn.',
             textAlign: TextAlign.center,
             style: TextStyle(color: setupMuted, fontSize: 13.5, height: 1.45),
           ),
@@ -61,25 +101,25 @@ class ProfileReadyPage extends StatelessWidget {
                 _SummaryRow(
                   icon: Icons.person_outline_rounded,
                   label: 'Bạn là',
-                  value: draft.userType ?? 'Chưa chọn',
+                  value: widget.draft.occupationTitle ?? 'Chưa chọn',
                 ),
                 const Divider(height: 24, color: Color(0xFFEDF0F5)),
                 _SummaryRow(
                   icon: Icons.flag_outlined,
                   label: 'Mục đích',
-                  value: _joinOrDefault(draft.visitPurposes, 'Chưa chọn'),
+                  value: _joinOrDefault(
+                    widget.draft.visitPurposeTitles,
+                    'Chưa chọn',
+                  ),
                 ),
                 const Divider(height: 24, color: Color(0xFFEDF0F5)),
                 _SummaryRow(
                   icon: Icons.favorite_border_rounded,
-                  label: 'Sở thích',
-                  value: _joinOrDefault(draft.interests.values, 'Chưa chọn'),
-                ),
-                const Divider(height: 24, color: Color(0xFFEDF0F5)),
-                _SummaryRow(
-                  icon: Icons.payments_outlined,
-                  label: 'Mức chi tiêu',
-                  value: draft.budget ?? 'Chưa chọn',
+                  label: 'Danh mục',
+                  value: _joinOrDefault(
+                    widget.draft.preferredCategoryNames.values,
+                    'Chưa chọn',
+                  ),
                 ),
                 const SizedBox(height: 15),
                 Container(
@@ -115,9 +155,9 @@ class ProfileReadyPage extends StatelessWidget {
           ),
           const Spacer(),
           TextButton.icon(
-            onPressed: () => Navigator.of(context).pop(),
+            onPressed: _isSubmitting ? null : () => Navigator.of(context).pop(),
             icon: const Icon(Icons.tune_rounded, size: 17),
-            label: const Text('Chỉnh sửa trong Cài đặt'),
+            label: const Text('Chỉnh sửa lại'),
             style: TextButton.styleFrom(foregroundColor: setupMuted),
           ),
           const SizedBox(height: 8),
@@ -125,12 +165,7 @@ class ProfileReadyPage extends StatelessWidget {
             width: double.infinity,
             height: 54,
             child: ElevatedButton(
-              onPressed: () {
-                Navigator.of(context).pushAndRemoveUntil(
-                  MaterialPageRoute<void>(builder: (_) => const HomePage()),
-                  (route) => false,
-                );
-              },
+              onPressed: _isSubmitting ? null : _handleStartExploring,
               style: ElevatedButton.styleFrom(
                 backgroundColor: setupBlue,
                 foregroundColor: Colors.white,
@@ -139,17 +174,26 @@ class ProfileReadyPage extends StatelessWidget {
                   borderRadius: BorderRadius.circular(12),
                 ),
               ),
-              child: const Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    'Bắt đầu khám phá',
-                    style: TextStyle(fontWeight: FontWeight.w800),
-                  ),
-                  SizedBox(width: 8),
-                  Icon(Icons.arrow_forward_rounded, size: 19),
-                ],
-              ),
+              child: _isSubmitting
+                  ? const SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.5,
+                        color: Colors.white,
+                      ),
+                    )
+                  : const Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          'Bắt đầu khám phá',
+                          style: TextStyle(fontWeight: FontWeight.w800),
+                        ),
+                        SizedBox(width: 8),
+                        Icon(Icons.arrow_forward_rounded, size: 19),
+                      ],
+                    ),
             ),
           ),
         ],
@@ -164,6 +208,7 @@ class _SummaryRow extends StatelessWidget {
     required this.label,
     required this.value,
   });
+
   final IconData icon;
   final String label;
   final String value;
