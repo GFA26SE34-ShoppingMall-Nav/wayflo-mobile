@@ -1,10 +1,17 @@
 abstract final class ApiConstants {
   static const baseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'http://172.16.12.176:8080',
+    defaultValue: 'http://localhost:8080',
   );
 
   static const login = '/api/v1/auth/login';
+  static const googleLogin = '/api/v1/auth/google-login';
+  static const registerVisitor = '/api/v1/auth/register-visitor';
+  static const verifyEmail = '/api/v1/auth/verify-email';
+  static const resendVerification = '/api/v1/auth/verification/resend';
+  static const forgotPassword = '/api/v1/auth/forgot-password';
+  static const verifyResetOtp = '/api/v1/auth/verify-reset-otp';
+  static const resetPassword = '/api/v1/auth/reset-password';
   static const refresh = '/api/v1/auth/refresh';
   static const logout = '/api/v1/auth/logout';
   static const poiCategories = '/api/v1/poi-categories';

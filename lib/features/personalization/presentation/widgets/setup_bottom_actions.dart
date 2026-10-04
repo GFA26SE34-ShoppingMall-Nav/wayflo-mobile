@@ -7,31 +7,36 @@ class SetupBottomActions extends StatelessWidget {
     super.key,
     required this.primaryText,
     required this.onPrimary,
-    required this.onSkip,
+    this.onSkip,
     this.primaryEnabled = true,
   });
 
   final String primaryText;
   final VoidCallback onPrimary;
-  final VoidCallback onSkip;
+  final VoidCallback? onSkip;
   final bool primaryEnabled;
 
   @override
   Widget build(BuildContext context) {
     return Row(
       children: [
-        SizedBox(
-          width: 86,
-          height: 50,
-          child: TextButton(
-            onPressed: onSkip,
-            child: const Text(
-              'Bỏ qua',
-              style: TextStyle(color: setupMuted, fontWeight: FontWeight.w600),
+        if (onSkip != null) ...[
+          SizedBox(
+            width: 86,
+            height: 50,
+            child: TextButton(
+              onPressed: onSkip,
+              child: const Text(
+                'Bỏ qua',
+                style: TextStyle(
+                  color: setupMuted,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
             ),
           ),
-        ),
-        const SizedBox(width: 10),
+          const SizedBox(width: 10),
+        ],
         Expanded(
           child: AppPrimaryButton(
             text: primaryText,

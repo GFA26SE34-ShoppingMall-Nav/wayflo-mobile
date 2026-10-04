@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:wayflo_mobile/core/constants/api_constants.dart';
 import 'package:wayflo_mobile/core/errors/api_error_response_mapper.dart';
 import 'package:wayflo_mobile/core/errors/app_exception.dart';
+import 'package:wayflo_mobile/core/network/api_response_decoder.dart';
 import 'package:wayflo_mobile/features/personalization/data/models/poi_category_model.dart';
 
 class PersonalizationRemoteDataSource {
@@ -11,10 +12,8 @@ class PersonalizationRemoteDataSource {
 
   Future<List<PoiCategoryModel>> getPoiCategories() async {
     try {
-      final response = await _dio.get<Map<String, dynamic>>(
-        ApiConstants.poiCategories,
-      );
-      final body = response.data;
+      final response = await _dio.get<Object?>(ApiConstants.poiCategories);
+      final body = ApiResponseDecoder.tryDecodeMap(response.data);
 
       if (body == null || body['success'] != true) {
         throw ServerException(_readErrorMessage(body));

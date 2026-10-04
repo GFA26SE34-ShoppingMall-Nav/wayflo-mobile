@@ -11,7 +11,11 @@ class DioClient {
           connectTimeout: const Duration(seconds: 12),
           receiveTimeout: const Duration(seconds: 12),
           sendTimeout: const Duration(seconds: 12),
-          headers: const {'Content-Type': 'application/json'},
+          responseType: ResponseType.json,
+          headers: const {
+            'Accept': 'application/json',
+            'Content-Type': 'application/json',
+          },
         ),
       ) {
     dio.interceptors.add(AuthInterceptor(tokenStorage));

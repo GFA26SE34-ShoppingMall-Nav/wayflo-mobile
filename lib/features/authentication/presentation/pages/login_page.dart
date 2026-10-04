@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/core/constants/asset_constants.dart';
+import 'package:wayflo_mobile/core/errors/failure.dart';
 import 'package:wayflo_mobile/core/utils/result.dart';
 import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
-import 'package:wayflo_mobile/features/authentication/data/mock/demo_accounts.dart';
 import 'package:wayflo_mobile/features/authentication/presentation/pages/forgot_password_page.dart';
 import 'package:wayflo_mobile/features/authentication/presentation/pages/register_page.dart';
 import 'package:wayflo_mobile/features/personalization/presentation/pages/experience_setup_intro_page.dart';
@@ -18,16 +18,14 @@ class LoginPage extends StatefulWidget {
 class _LoginPageState extends State<LoginPage> {
   final _formKey = GlobalKey<FormState>();
 
-  final _emailController = TextEditingController(
-    text: DemoAccounts.visitor.email,
-  );
+  final _emailController = TextEditingController();
 
-  final _passwordController = TextEditingController(
-    text: DemoAccounts.visitor.password,
-  );
+  final _passwordController = TextEditingController();
 
   bool _obscurePassword = true;
   bool _isLoading = false;
+  bool _isGoogleLoading = false;
+  String? _passwordApiError;
 
   @override
   void dispose() {
@@ -37,34 +35,61 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   Future<void> _handleLogin() async {
-    if (_isLoading) return;
+    if (_isLoading || _isGoogleLoading) return;
 
     FocusScope.of(context).unfocus();
 
-    if (!_formKey.currentState!.validate()) return;
+    final email = _emailController.text.trim();
+    final password = _passwordController.text.trim();
+    _replaceControllerText(_emailController, email);
+    _replaceControllerText(_passwordController, password);
 
-    final demoAccount = DemoAccounts.authenticate(
-      email: _emailController.text,
-      password: _passwordController.text,
-    );
-
-    if (demoAccount != null) {
-      _openPersonalization(
-        fullName: demoAccount.fullName,
-        email: demoAccount.email,
-      );
-      return;
+    if (_passwordApiError != null) {
+      setState(() => _passwordApiError = null);
     }
+
+    if (!_formKey.currentState!.validate()) return;
 
     setState(() => _isLoading = true);
 
     final result = await AppDependencies.login(
-      email: _emailController.text,
-      password: _passwordController.text,
+      email: email,
+      password: password,
     );
 
     if (!mounted) return;
-    setState(() => _isLoading = false);
+
+    switch (result) {
+      case Success(:final data):
+        setState(() => _isLoading = false);
+        _openPersonalization(
+          fullName: data.user.fullName,
+          email: data.user.email,
+        );
+      case ResultFailure(:final failure):
+        final isInvalidCredentials = failure is InvalidCredentialsFailure;
+
+        setState(() {
+          _isLoading = false;
+          _passwordApiError = isInvalidCredentials ? failure.message : null;
+        });
+
+        if (!isInvalidCredentials) {
+          AppTopNotification.showError(context, failure.message);
+        }
+    }
+  }
+
+  Future<void> _handleGoogleLogin() async {
+    if (_isLoading || _isGoogleLoading) return;
+
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() => _isGoogleLoading = true);
+
+    final result = await AppDependencies.googleLogin();
+
+    if (!mounted) return;
+    setState(() => _isGoogleLoading = false);
 
     switch (result) {
       case Success(:final data):
@@ -73,8 +98,30 @@ class _LoginPageState extends State<LoginPage> {
           email: data.user.email,
         );
       case ResultFailure(:final failure):
-        AppTopNotification.showError(context, failure.message);
+        if (failure.message.contains('đã hủy')) {
+          AppTopNotification.showInfo(context, failure.message);
+        } else {
+          AppTopNotification.showError(context, failure.message);
+        }
     }
+  }
+
+  void _replaceControllerText(
+    TextEditingController controller,
+    String normalizedText,
+  ) {
+    if (controller.text == normalizedText) return;
+
+    controller.value = TextEditingValue(
+      text: normalizedText,
+      selection: TextSelection.collapsed(offset: normalizedText.length),
+    );
+  }
+
+  void _clearCredentialError() {
+    if (_passwordApiError == null) return;
+
+    setState(() => _passwordApiError = null);
   }
 
   void _openPersonalization({required String fullName, required String email}) {
@@ -233,6 +280,7 @@ class _LoginPageState extends State<LoginPage> {
       controller: _emailController,
       keyboardType: TextInputType.emailAddress,
       textInputAction: TextInputAction.next,
+      onChanged: (_) => _clearCredentialError(),
       style: const TextStyle(color: Color(0xFF07172E), fontSize: 16),
       decoration: _inputDecoration(
         hintText: 'Nhập email của bạn',
@@ -259,6 +307,7 @@ class _LoginPageState extends State<LoginPage> {
       controller: _passwordController,
       obscureText: _obscurePassword,
       textInputAction: TextInputAction.done,
+      onChanged: (_) => _clearCredentialError(),
       onFieldSubmitted: (_) => _handleLogin(),
       style: const TextStyle(
         color: Color(0xFF07172E),
@@ -268,6 +317,7 @@ class _LoginPageState extends State<LoginPage> {
       decoration: _inputDecoration(
         hintText: 'Nhập mật khẩu',
         prefixIcon: Icons.lock_outline_rounded,
+        errorText: _passwordApiError,
         suffixIcon: IconButton(
           onPressed: () {
             setState(() {
@@ -283,11 +333,13 @@ class _LoginPageState extends State<LoginPage> {
         ),
       ),
       validator: (value) {
-        if (value == null || value.isEmpty) {
+        final password = value?.trim() ?? '';
+
+        if (password.isEmpty) {
           return 'Vui lòng nhập mật khẩu';
         }
 
-        if (value.length < 6) {
+        if (password.length < 6) {
           return 'Mật khẩu phải có ít nhất 6 ký tự';
         }
 
@@ -300,9 +352,16 @@ class _LoginPageState extends State<LoginPage> {
     required String hintText,
     required IconData prefixIcon,
     Widget? suffixIcon,
+    String? errorText,
   }) {
     return InputDecoration(
       hintText: hintText,
+      errorText: errorText,
+      errorStyle: const TextStyle(
+        color: Color(0xFFD92D20),
+        fontSize: 12,
+        height: 1.25,
+      ),
       hintStyle: const TextStyle(
         color: Color(0xFF9AA3B5),
         fontSize: 15,
@@ -403,9 +462,7 @@ class _LoginPageState extends State<LoginPage> {
       width: double.infinity,
       height: 54,
       child: OutlinedButton(
-        onPressed: () {
-          // Google Sign-In sẽ làm sau.
-        },
+        onPressed: _isLoading || _isGoogleLoading ? null : _handleGoogleLogin,
         style: OutlinedButton.styleFrom(
           backgroundColor: Colors.white,
           foregroundColor: const Color(0xFF07172E),
@@ -416,35 +473,44 @@ class _LoginPageState extends State<LoginPage> {
             borderRadius: BorderRadius.circular(12),
           ),
         ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Image.asset(
-              AssetConstants.googleLogo,
-              width: 23,
-              height: 23,
-              fit: BoxFit.contain,
-              errorBuilder: (context, error, stackTrace) {
-                return const Icon(
-                  Icons.account_circle_outlined,
+        child: _isGoogleLoading
+            ? const SizedBox(
+                width: 22,
+                height: 22,
+                child: CircularProgressIndicator(
                   color: Color(0xFF4285F4),
-                  size: 23,
-                );
-              },
-            ),
-            const SizedBox(width: 12),
-            const Text(
-              'Tiếp tục với Google',
-              maxLines: 1,
-              style: TextStyle(
-                color: Color(0xFF07172E),
-                fontSize: 15,
-                fontWeight: FontWeight.w700,
+                  strokeWidth: 2.4,
+                ),
+              )
+            : Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Image.asset(
+                    AssetConstants.googleLogo,
+                    width: 23,
+                    height: 23,
+                    fit: BoxFit.contain,
+                    errorBuilder: (context, error, stackTrace) {
+                      return const Icon(
+                        Icons.account_circle_outlined,
+                        color: Color(0xFF4285F4),
+                        size: 23,
+                      );
+                    },
+                  ),
+                  const SizedBox(width: 12),
+                  const Text(
+                    'Tiếp tục với Google',
+                    maxLines: 1,
+                    style: TextStyle(
+                      color: Color(0xFF07172E),
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
               ),
-            ),
-          ],
-        ),
       ),
     );
   }

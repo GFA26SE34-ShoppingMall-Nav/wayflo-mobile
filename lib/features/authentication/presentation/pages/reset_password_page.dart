@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:wayflo_mobile/app/di/app_dependencies.dart';
+import 'package:wayflo_mobile/core/utils/result.dart';
+import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
 import 'package:wayflo_mobile/features/authentication/presentation/pages/login_page.dart';
 
 class ResetPasswordPage extends StatefulWidget {
@@ -29,9 +32,9 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
   bool _hideConfirmPassword = true;
   bool _isSaving = false;
 
-  String get _newPassword => _newPasswordController.text;
+  String get _newPassword => _newPasswordController.text.trim();
 
-  String get _confirmPassword => _confirmPasswordController.text;
+  String get _confirmPassword => _confirmPasswordController.text.trim();
 
   bool get _hasMinimumLength {
     return _newPassword.length >= 8;
@@ -84,6 +87,11 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
 
     FocusManager.instance.primaryFocus?.unfocus();
 
+    final newPassword = _newPasswordController.text.trim();
+    final confirmPassword = _confirmPasswordController.text.trim();
+    _replaceControllerText(_newPasswordController, newPassword);
+    _replaceControllerText(_confirmPasswordController, confirmPassword);
+
     await Future<void>.delayed(const Duration(milliseconds: 50));
 
     if (!mounted) return;
@@ -100,8 +108,11 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
       _isSaving = true;
     });
 
-    // Sau này gọi API đặt lại mật khẩu ở đây.
-    await Future<void>.delayed(const Duration(milliseconds: 500));
+    final result = await AppDependencies.resetPassword(
+      email: widget.email.trim(),
+      token: widget.otpCode,
+      newPassword: newPassword,
+    );
 
     if (!mounted) return;
 
@@ -109,13 +120,30 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
       _isSaving = false;
     });
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Đặt lại mật khẩu thành công')),
-    );
+    switch (result) {
+      case Success():
+        AppTopNotification.showSuccess(
+          context,
+          'Đặt lại mật khẩu thành công. Bạn có thể đăng nhập ngay.',
+        );
+        Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute<void>(builder: (context) => const LoginPage()),
+          (route) => false,
+        );
+      case ResultFailure(:final failure):
+        AppTopNotification.showError(context, failure.message);
+    }
+  }
 
-    Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute<void>(builder: (context) => const LoginPage()),
-      (route) => false,
+  void _replaceControllerText(
+    TextEditingController controller,
+    String normalizedText,
+  ) {
+    if (controller.text == normalizedText) return;
+
+    controller.value = TextEditingValue(
+      text: normalizedText,
+      selection: TextSelection.collapsed(offset: normalizedText.length),
     );
   }
 
@@ -196,7 +224,9 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                     });
                   },
                   validator: (value) {
-                    if (value == null || value.isEmpty) {
+                    final password = value?.trim() ?? '';
+
+                    if (password.isEmpty) {
                       return 'Vui lòng nhập mật khẩu mới';
                     }
 
@@ -247,11 +277,13 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                     });
                   },
                   validator: (value) {
-                    if (value == null || value.isEmpty) {
+                    final confirmPassword = value?.trim() ?? '';
+
+                    if (confirmPassword.isEmpty) {
                       return 'Vui lòng nhập lại mật khẩu';
                     }
 
-                    if (value != _newPasswordController.text) {
+                    if (confirmPassword != _newPassword) {
                       return 'Hai mật khẩu chưa trùng nhau';
                     }
 

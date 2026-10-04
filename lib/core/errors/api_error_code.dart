@@ -5,6 +5,10 @@ enum ApiErrorCode {
   ),
   unauthenticated('UNAUTHENTICATED', 'Vui lòng đăng nhập để tiếp tục.'),
   forbidden('FORBIDDEN', 'Bạn không có quyền thực hiện thao tác này.'),
+  tenantSuspended(
+    'TENANT_SUSPENDED',
+    'Đơn vị quản lý đang tạm ngừng hoạt động.',
+  ),
   resourceNotFound('RESOURCE_NOT_FOUND', 'Không tìm thấy dữ liệu yêu cầu.'),
   businessRuleViolation(
     'BUSINESS_RULE_VIOLATION',
@@ -32,14 +36,24 @@ enum ApiErrorCode {
     'EMAIL_ALREADY_REGISTERED',
     'Email này đã được đăng ký.',
   ),
-  tokenInvalid('TOKEN_INVALID', 'Phiên đăng nhập không hợp lệ.'),
-  tokenExpired('TOKEN_EXPIRED', 'Phiên đăng nhập đã hết hạn.'),
+  tokenInvalid(
+    'TOKEN_INVALID',
+    'Mã xác thực không đúng hoặc không còn hiệu lực.',
+  ),
+  tokenExpired(
+    'TOKEN_EXPIRED',
+    'Mã xác thực đã hết hạn. Vui lòng yêu cầu mã mới.',
+  ),
   tokenReused('TOKEN_REUSED', 'Liên kết hoặc mã xác thực đã được sử dụng.'),
   passwordPolicyViolation(
     'PASSWORD_POLICY_VIOLATION',
     'Mật khẩu chưa đáp ứng yêu cầu bảo mật.',
   ),
-  rateLimited('RATE_LIMITED', 'Bạn thao tác quá nhanh. Vui lòng thử lại sau.');
+  rateLimited('RATE_LIMITED', 'Bạn thao tác quá nhanh. Vui lòng thử lại sau.'),
+  serverError(
+    'SERVER_ERROR',
+    'Máy chủ đang gặp sự cố. Vui lòng thử lại sau.',
+  );
 
   const ApiErrorCode(this.value, this.userMessage);
 

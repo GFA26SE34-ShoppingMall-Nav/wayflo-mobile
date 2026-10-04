@@ -13,15 +13,17 @@ class AuthSessionModel {
   final Map<String, dynamic> account;
 
   factory AuthSessionModel.fromJson(Map<String, dynamic> json) {
-    final account = json['account'];
+    final rawAccount = json['account'];
 
-    if (account is! Map<String, dynamic>) {
+    if (rawAccount is! Map) {
       throw const FormatException('Auth response is missing account data');
     }
 
+    final account = Map<String, dynamic>.from(rawAccount);
+
     return AuthSessionModel(
-      accessToken: json['accessToken'] as String? ?? '',
-      refreshToken: json['refreshToken'] as String? ?? '',
+      accessToken: json['accessToken']?.toString() ?? '',
+      refreshToken: json['refreshToken']?.toString() ?? '',
       account: account,
     );
   }
@@ -31,11 +33,11 @@ class AuthSessionModel {
       accessToken: accessToken,
       refreshToken: refreshToken,
       user: AuthenticatedUser(
-        accountId: account['accountId'] as String? ?? '',
-        email: account['email'] as String? ?? '',
-        fullName: account['fullName'] as String? ?? '',
-        role: account['role'] as String? ?? '',
-        accountStatus: account['accountStatus'] as String? ?? '',
+        accountId: account['accountId']?.toString() ?? '',
+        email: account['email']?.toString() ?? '',
+        fullName: account['fullName']?.toString() ?? '',
+        role: account['role']?.toString() ?? '',
+        accountStatus: account['accountStatus']?.toString() ?? '',
       ),
     );
   }

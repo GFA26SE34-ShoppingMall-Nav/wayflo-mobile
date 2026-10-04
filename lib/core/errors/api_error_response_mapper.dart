@@ -1,5 +1,6 @@
-  import 'package:wayflo_mobile/core/errors/api_error_code.dart';
+import 'package:wayflo_mobile/core/errors/api_error_code.dart';
 import 'package:wayflo_mobile/core/errors/app_exception.dart';
+import 'package:wayflo_mobile/core/network/api_response_decoder.dart';
 
 abstract final class ApiErrorResponseMapper {
   static AppException toException(
@@ -11,6 +12,23 @@ abstract final class ApiErrorResponseMapper {
 
     if (errorCode == ApiErrorCode.invalidCredentials) {
       return const InvalidCredentialsException();
+    }
+
+    if (errorCode == ApiErrorCode.rateLimited) {
+      final details = _readDetails(responseBody);
+      final rawRetryAfter = details?['retryAfterSeconds'];
+      final retryAfterSeconds = switch (rawRetryAfter) {
+        int value => value,
+        num value => value.toInt(),
+        String value => int.tryParse(value) ?? 0,
+        _ => 0,
+      };
+
+      return RateLimitedException(
+        retryAfterSeconds: retryAfterSeconds,
+        reason: details?['reason']?.toString(),
+        message: ApiErrorCode.rateLimited.userMessage,
+      );
     }
 
     if (_isAuthenticationError(errorCode)) {
@@ -29,17 +47,27 @@ abstract final class ApiErrorResponseMapper {
   }
 
   static ApiErrorCode? _readCode(Object? responseBody) {
-    if (responseBody is! Map) return null;
+    final body = ApiResponseDecoder.tryDecodeMap(responseBody);
+    if (body == null) return null;
 
-    final error = responseBody['error'];
+    final error = body['error'];
     if (error is! Map) return null;
 
-    return ApiErrorCode.fromValue(error['code'] as String?);
+    return ApiErrorCode.fromValue(error['code']?.toString());
+  }
+
+  static Map<Object?, Object?>? _readDetails(Object? responseBody) {
+    final body = ApiResponseDecoder.tryDecodeMap(responseBody);
+    if (body == null) return null;
+
+    final error = body['error'];
+    if (error is! Map) return null;
+
+    final details = error['details'];
+    return details is Map ? details : null;
   }
 
   static bool _isAuthenticationError(ApiErrorCode? code) {
-    return code == ApiErrorCode.unauthenticated ||
-        code == ApiErrorCode.tokenInvalid ||
-        code == ApiErrorCode.tokenExpired;
+    return code == ApiErrorCode.unauthenticated;
   }
 }
