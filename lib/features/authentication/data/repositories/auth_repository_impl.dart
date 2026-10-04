@@ -1,8 +1,11 @@
+import 'package:wayflo_mobile/core/errors/app_exception.dart';
 import 'package:wayflo_mobile/core/errors/error_mapper.dart';
 import 'package:wayflo_mobile/core/storage/token_storage.dart';
 import 'package:wayflo_mobile/core/utils/result.dart';
 import 'package:wayflo_mobile/features/authentication/data/datasources/auth_remote_data_source.dart';
+import 'package:wayflo_mobile/features/authentication/data/models/auth_session_model.dart';
 import 'package:wayflo_mobile/features/authentication/domain/entities/auth_session.dart';
+import 'package:wayflo_mobile/features/authentication/domain/entities/pending_registration.dart';
 import 'package:wayflo_mobile/features/authentication/domain/repositories/auth_repository.dart';
 
 class AuthRepositoryImpl implements AuthRepository {
@@ -16,16 +19,95 @@ class AuthRepositoryImpl implements AuthRepository {
     required String email,
     required String password,
   }) async {
+    return _authenticate(
+      () => _remoteDataSource.login(email: email, password: password),
+    );
+  }
+
+  @override
+  Future<Result<AuthSession>> googleLogin({required String idToken}) {
+    return _authenticate(() => _remoteDataSource.googleLogin(idToken: idToken));
+  }
+
+  @override
+  Future<Result<PendingRegistration>> registerVisitor({
+    required String email,
+    required String password,
+    required String fullName,
+    String? routeMode,
+    String? visitorId,
+  }) async {
     try {
-      final model = await _remoteDataSource.login(
+      final model = await _remoteDataSource.registerVisitor(
         email: email,
         password: password,
+        fullName: fullName,
+        routeMode: routeMode,
+        visitorId: visitorId,
       );
+      return Success(model.toEntity());
+    } on Object catch (error) {
+      return ResultFailure(ErrorMapper.fromException(error));
+    }
+  }
+
+  @override
+  Future<Result<AuthSession>> verifyEmail({
+    required String email,
+    required String token,
+  }) {
+    return _authenticate(
+      () => _remoteDataSource.verifyEmail(email: email, token: token),
+    );
+  }
+
+  @override
+  Future<Result<void>> resendVerification({required String email}) {
+    return _runOperation(
+      () => _remoteDataSource.resendVerification(email: email),
+    );
+  }
+
+  @override
+  Future<Result<void>> forgotPassword({required String email}) {
+    return _runOperation(() => _remoteDataSource.forgotPassword(email: email));
+  }
+
+  @override
+  Future<Result<void>> verifyResetOtp({
+    required String email,
+    required String token,
+  }) {
+    return _runOperation(
+      () => _remoteDataSource.verifyResetOtp(email: email, token: token),
+    );
+  }
+
+  @override
+  Future<Result<void>> resetPassword({
+    required String email,
+    required String token,
+    required String newPassword,
+  }) {
+    return _runOperation(
+      () => _remoteDataSource.resetPassword(
+        email: email,
+        token: token,
+        newPassword: newPassword,
+      ),
+    );
+  }
+
+  Future<Result<AuthSession>> _authenticate(
+    Future<AuthSessionModel> Function() request,
+  ) async {
+    try {
+      final model = await request();
       final session = model.toEntity();
 
       if (session.accessToken.isEmpty || session.refreshToken.isEmpty) {
-        return ResultFailure(
-          ErrorMapper.fromException(const FormatException('Token is missing')),
+        throw const ServerException(
+          'Phản hồi xác thực không chứa đầy đủ token.',
         );
       }
 
@@ -35,6 +117,15 @@ class AuthRepositoryImpl implements AuthRepository {
       );
 
       return Success(session);
+    } on Object catch (error) {
+      return ResultFailure(ErrorMapper.fromException(error));
+    }
+  }
+
+  Future<Result<void>> _runOperation(Future<void> Function() operation) async {
+    try {
+      await operation();
+      return const Success<void>(null);
     } on Object catch (error) {
       return ResultFailure(ErrorMapper.fromException(error));
     }

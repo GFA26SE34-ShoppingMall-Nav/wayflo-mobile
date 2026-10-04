@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:wayflo_mobile/app/di/app_dependencies.dart';
+import 'package:wayflo_mobile/core/utils/result.dart';
+import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
 import 'package:wayflo_mobile/features/authentication/presentation/pages/otp_verification_page.dart';
 
 class ForgotPasswordPage extends StatefulWidget {
@@ -12,6 +15,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
   final _formKey = GlobalKey<FormState>();
 
   final _emailController = TextEditingController();
+  bool _isSending = false;
 
   @override
   void dispose() {
@@ -19,19 +23,40 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
     super.dispose();
   }
 
-  void _continueToOtp() {
+  Future<void> _continueToOtp() async {
+    if (_isSending) return;
+
     FocusScope.of(context).unfocus();
+
+    final email = _emailController.text.trim();
+    if (_emailController.text != email) {
+      _emailController.value = TextEditingValue(
+        text: email,
+        selection: TextSelection.collapsed(offset: email.length),
+      );
+    }
 
     if (!_formKey.currentState!.validate()) {
       return;
     }
 
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (context) =>
-            OtpVerificationPage(email: _emailController.text.trim()),
-      ),
-    );
+    setState(() => _isSending = true);
+
+    final result = await AppDependencies.forgotPassword(email: email);
+
+    if (!mounted) return;
+    setState(() => _isSending = false);
+
+    switch (result) {
+      case Success():
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (context) => OtpVerificationPage(email: email),
+          ),
+        );
+      case ResultFailure(:final failure):
+        AppTopNotification.showError(context, failure.message);
+    }
   }
 
   @override
@@ -140,7 +165,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                   width: double.infinity,
                   height: 50,
                   child: ElevatedButton(
-                    onPressed: _continueToOtp,
+                    onPressed: _isSending ? null : _continueToOtp,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFF075BDE),
                       foregroundColor: Colors.white,
@@ -148,13 +173,22 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                         borderRadius: BorderRadius.circular(10),
                       ),
                     ),
-                    child: const Text(
-                      'XÁC NHẬN',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
+                    child: _isSending
+                        ? const SizedBox(
+                            width: 22,
+                            height: 22,
+                            child: CircularProgressIndicator(
+                              color: Colors.white,
+                              strokeWidth: 2.5,
+                            ),
+                          )
+                        : const Text(
+                            'XÁC NHẬN',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
                   ),
                 ),
 

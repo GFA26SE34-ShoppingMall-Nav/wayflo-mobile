@@ -21,6 +21,17 @@ final class InvalidCredentialsException extends AppException {
     : super('Email hoặc mật khẩu không chính xác.');
 }
 
+final class RateLimitedException extends AppException {
+  const RateLimitedException({
+    required this.retryAfterSeconds,
+    this.reason,
+    String message = 'Bạn thao tác quá nhanh. Vui lòng thử lại sau.',
+  }) : super(message);
+
+  final int retryAfterSeconds;
+  final String? reason;
+}
+
 final class CacheException extends AppException {
   const CacheException() : super('Không thể đọc dữ liệu đã lưu trên thiết bị.');
 }

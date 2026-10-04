@@ -8,6 +8,16 @@ abstract final class ErrorMapper {
       ServerException(:final message) => ServerFailure(message),
       UnauthorizedException(:final message) => UnauthorizedFailure(message),
       InvalidCredentialsException() => const InvalidCredentialsFailure(),
+      RateLimitedException(
+        :final retryAfterSeconds,
+        :final reason,
+        :final message,
+      ) =>
+        RateLimitedFailure(
+          retryAfterSeconds: retryAfterSeconds,
+          reason: reason,
+          message: message,
+        ),
       CacheException() => const CacheFailure(),
       _ => const UnknownFailure(),
     };

@@ -22,6 +22,17 @@ final class InvalidCredentialsFailure extends Failure {
   const InvalidCredentialsFailure() : super(ErrorMessages.invalidCredentials);
 }
 
+final class RateLimitedFailure extends Failure {
+  const RateLimitedFailure({
+    required this.retryAfterSeconds,
+    this.reason,
+    String message = 'Bạn thao tác quá nhanh. Vui lòng thử lại sau.',
+  }) : super(message);
+
+  final int retryAfterSeconds;
+  final String? reason;
+}
+
 final class CacheFailure extends Failure {
   const CacheFailure() : super(ErrorMessages.cache);
 }

@@ -1,9 +1,13 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/core/constants/asset_constants.dart';
+import 'package:wayflo_mobile/core/utils/result.dart';
+import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
 import 'package:wayflo_mobile/features/authentication/presentation/pages/login_page.dart';
 import 'package:wayflo_mobile/features/authentication/presentation/pages/register_otp_page.dart';
+import 'package:wayflo_mobile/features/personalization/presentation/pages/experience_setup_intro_page.dart';
 
 class RegisterPage extends StatefulWidget {
   const RegisterPage({super.key});
@@ -26,7 +30,8 @@ class _RegisterPageState extends State<RegisterPage> {
   bool _hidePassword = true;
   bool _hideConfirmPassword = true;
   bool _agreedToTerms = false;
-  final bool _isRegistering = false;
+  bool _isRegistering = false;
+  bool _isGoogleLoading = false;
 
   late final TapGestureRecognizer _termsRecognizer;
   late final TapGestureRecognizer _privacyRecognizer;
@@ -82,19 +87,19 @@ class _RegisterPageState extends State<RegisterPage> {
     setState(() {});
   }
 
-  bool get _hasMinimumLength => _passwordController.text.length >= 8;
+  String get _password => _passwordController.text.trim();
+
+  bool get _hasMinimumLength => _password.length >= 8;
 
   bool get _hasUpperAndLowercase {
-    final password = _passwordController.text;
+    final password = _password;
 
     return RegExp(r'[A-Z]').hasMatch(password) &&
         RegExp(r'[a-z]').hasMatch(password);
   }
 
   bool get _hasNumberOrSpecialCharacter {
-    return RegExp(
-      r'[0-9!@#$%^&*(),.?":{}|<>_\-+=/\\]',
-    ).hasMatch(_passwordController.text);
+    return RegExp(r'[0-9!@#$%^&*(),.?":{}|<>_\-+=/\\]').hasMatch(_password);
   }
 
   bool _isValidEmail(String email) {
@@ -102,6 +107,7 @@ class _RegisterPageState extends State<RegisterPage> {
   }
 
   bool _isStrongPassword(String password) {
+    password = password.trim();
     final hasMinimumLength = password.length >= 8;
     final hasUppercase = RegExp(r'[A-Z]').hasMatch(password);
     final hasLowercase = RegExp(r'[a-z]').hasMatch(password);
@@ -116,9 +122,19 @@ class _RegisterPageState extends State<RegisterPage> {
   }
 
   Future<void> _handleRegister() async {
-    if (_isRegistering) return;
+    if (_isRegistering || _isGoogleLoading) return;
 
     FocusManager.instance.primaryFocus?.unfocus();
+
+    final fullName = _fullNameController.text.trim();
+    final email = _emailController.text.trim();
+    final password = _passwordController.text.trim();
+    final confirmPassword = _confirmPasswordController.text.trim();
+
+    _replaceControllerText(_fullNameController, fullName);
+    _replaceControllerText(_emailController, email);
+    _replaceControllerText(_passwordController, password);
+    _replaceControllerText(_confirmPasswordController, confirmPassword);
 
     await Future<void>.delayed(const Duration(milliseconds: 50));
 
@@ -136,14 +152,78 @@ class _RegisterPageState extends State<RegisterPage> {
       return;
     }
 
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (context) => RegisterOtpPage(
-          fullName: _fullNameController.text.trim(),
-          email: _emailController.text.trim(),
-          password: _passwordController.text,
-        ),
-      ),
+    setState(() => _isRegistering = true);
+
+    final result = await AppDependencies.registerVisitor(
+      fullName: fullName,
+      email: email,
+      password: password,
+    );
+
+    if (!mounted) return;
+    setState(() => _isRegistering = false);
+
+    switch (result) {
+      case Success(:final data):
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (context) =>
+                RegisterOtpPage(fullName: fullName, email: data.email),
+          ),
+        );
+      case ResultFailure(:final failure):
+        AppTopNotification.showError(context, failure.message);
+    }
+  }
+
+  Future<void> _handleGoogleRegister() async {
+    if (_isRegistering || _isGoogleLoading) return;
+
+    if (!_agreedToTerms) {
+      AppTopNotification.showInfo(
+        context,
+        'Bạn cần đồng ý với điều khoản dịch vụ trước khi đăng ký.',
+      );
+      return;
+    }
+
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() => _isGoogleLoading = true);
+
+    final result = await AppDependencies.googleLogin();
+
+    if (!mounted) return;
+    setState(() => _isGoogleLoading = false);
+
+    switch (result) {
+      case Success(:final data):
+        Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute<void>(
+            builder: (_) => ExperienceSetupIntroPage(
+              fullName: data.user.fullName,
+              email: data.user.email,
+            ),
+          ),
+          (route) => false,
+        );
+      case ResultFailure(:final failure):
+        if (failure.message.contains('đã hủy')) {
+          AppTopNotification.showInfo(context, failure.message);
+        } else {
+          AppTopNotification.showError(context, failure.message);
+        }
+    }
+  }
+
+  void _replaceControllerText(
+    TextEditingController controller,
+    String normalizedText,
+  ) {
+    if (controller.text == normalizedText) return;
+
+    controller.value = TextEditingValue(
+      text: normalizedText,
+      selection: TextSelection.collapsed(offset: normalizedText.length),
     );
   }
 
@@ -266,7 +346,7 @@ class _RegisterPageState extends State<RegisterPage> {
                     _confirmPasswordFocusNode.requestFocus();
                   },
                   validator: (value) {
-                    final password = value ?? '';
+                    final password = value?.trim() ?? '';
 
                     if (password.isEmpty) {
                       return 'Vui lòng nhập mật khẩu';
@@ -302,11 +382,13 @@ class _RegisterPageState extends State<RegisterPage> {
                     _handleRegister();
                   },
                   validator: (value) {
-                    if (value == null || value.isEmpty) {
+                    final confirmPassword = value?.trim() ?? '';
+
+                    if (confirmPassword.isEmpty) {
                       return 'Vui lòng nhập lại mật khẩu';
                     }
 
-                    if (value != _passwordController.text) {
+                    if (confirmPassword != _password) {
                       return 'Hai mật khẩu chưa trùng nhau';
                     }
 
@@ -675,9 +757,9 @@ class _RegisterPageState extends State<RegisterPage> {
       width: double.infinity,
       height: 54,
       child: OutlinedButton(
-        onPressed: () {
-          // Google Sign-In sẽ làm sau.
-        },
+        onPressed: _isRegistering || _isGoogleLoading
+            ? null
+            : _handleGoogleRegister,
         style: OutlinedButton.styleFrom(
           backgroundColor: Colors.white,
           foregroundColor: const Color(0xFF07172E),
@@ -686,31 +768,40 @@ class _RegisterPageState extends State<RegisterPage> {
             borderRadius: BorderRadius.circular(12),
           ),
         ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Image.asset(
-              AssetConstants.googleLogo,
-              width: 22,
-              height: 22,
-              fit: BoxFit.contain,
-              errorBuilder: (context, error, stackTrace) {
-                return const Icon(
-                  Icons.account_circle_outlined,
+        child: _isGoogleLoading
+            ? const SizedBox(
+                width: 22,
+                height: 22,
+                child: CircularProgressIndicator(
                   color: Color(0xFF4285F4),
-                  size: 22,
-                );
-              },
-            ),
-            const SizedBox(width: 11),
-            const Text(
-              'Đăng ký với Google',
-              maxLines: 1,
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
-            ),
-          ],
-        ),
+                  strokeWidth: 2.4,
+                ),
+              )
+            : Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Image.asset(
+                    AssetConstants.googleLogo,
+                    width: 22,
+                    height: 22,
+                    fit: BoxFit.contain,
+                    errorBuilder: (context, error, stackTrace) {
+                      return const Icon(
+                        Icons.account_circle_outlined,
+                        color: Color(0xFF4285F4),
+                        size: 22,
+                      );
+                    },
+                  ),
+                  const SizedBox(width: 11),
+                  const Text(
+                    'Đăng ký với Google',
+                    maxLines: 1,
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                  ),
+                ],
+              ),
       ),
     );
   }

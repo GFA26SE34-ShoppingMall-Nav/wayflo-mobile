@@ -25,12 +25,6 @@ class ExperienceSetupIntroPage extends StatelessWidget {
     ).push(MaterialPageRoute<void>(builder: (_) => UserTypePage(draft: draft)));
   }
 
-  void _skip(BuildContext context) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Đã bỏ qua thiết lập trải nghiệm')),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return SetupScaffold(
@@ -93,7 +87,6 @@ class ExperienceSetupIntroPage extends StatelessWidget {
           SetupBottomActions(
             primaryText: 'Bắt đầu',
             onPrimary: () => _start(context),
-            onSkip: () => _skip(context),
           ),
         ],
       ),
