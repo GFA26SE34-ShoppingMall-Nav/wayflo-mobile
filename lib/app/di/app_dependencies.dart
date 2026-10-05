@@ -18,8 +18,16 @@ import 'package:wayflo_mobile/features/authentication/domain/usecases/verify_ema
 import 'package:wayflo_mobile/features/authentication/domain/usecases/verify_reset_otp_use_case.dart';
 import 'package:wayflo_mobile/features/personalization/data/datasources/personalization_remote_data_source.dart';
 import 'package:wayflo_mobile/features/personalization/data/repositories/personalization_repository_impl.dart';
+import 'package:wayflo_mobile/features/personalization/domain/usecases/get_personalization_options_use_case.dart';
 import 'package:wayflo_mobile/features/personalization/domain/usecases/get_poi_categories_use_case.dart';
+import 'package:wayflo_mobile/features/personalization/domain/usecases/get_user_preferences_use_case.dart';
 import 'package:wayflo_mobile/features/personalization/domain/usecases/update_preferences_use_case.dart';
+import 'package:wayflo_mobile/features/profile/data/datasources/profile_remote_data_source.dart';
+import 'package:wayflo_mobile/features/profile/data/repositories/profile_repository_impl.dart';
+import 'package:wayflo_mobile/features/profile/domain/usecases/delete_avatar_use_case.dart';
+import 'package:wayflo_mobile/features/profile/domain/usecases/get_profile_use_case.dart';
+import 'package:wayflo_mobile/features/profile/domain/usecases/update_profile_use_case.dart';
+import 'package:wayflo_mobile/features/profile/domain/usecases/upload_avatar_use_case.dart';
 
 abstract final class AppDependencies {
   static final TokenStorage tokenStorage = TokenStorage(
@@ -91,6 +99,30 @@ abstract final class AppDependencies {
   static final GetPoiCategoriesUseCase getPoiCategories =
       GetPoiCategoriesUseCase(personalizationRepository);
 
+  static final GetUserPreferencesUseCase getUserPreferences =
+      GetUserPreferencesUseCase(personalizationRepository);
+
+  static final GetPersonalizationOptionsUseCase getPersonalizationOptions =
+      GetPersonalizationOptionsUseCase(personalizationRepository);
+
   static final UpdatePreferencesUseCase updatePreferences =
       UpdatePreferencesUseCase(personalizationRepository);
+
+  static final ProfileRemoteDataSource profileRemoteDataSource =
+      ProfileRemoteDataSource(dioClient.dio);
+
+  static final ProfileRepositoryImpl profileRepository =
+      ProfileRepositoryImpl(profileRemoteDataSource);
+
+  static final GetProfileUseCase getProfile =
+      GetProfileUseCase(profileRepository);
+
+  static final UpdateProfileUseCase updateProfile =
+      UpdateProfileUseCase(profileRepository);
+
+  static final UploadAvatarUseCase uploadAvatar =
+      UploadAvatarUseCase(profileRepository);
+
+  static final DeleteAvatarUseCase deleteAvatar =
+      DeleteAvatarUseCase(profileRepository);
 }
