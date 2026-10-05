@@ -8,6 +8,8 @@ import 'package:wayflo_mobile/core/constants/goong_config.dart';
 import 'package:wayflo_mobile/core/location/device_location.dart';
 import 'package:wayflo_mobile/core/location/location_request_result.dart';
 import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
+import 'package:wayflo_mobile/features/assistant/presentation/pages/ai_assistant_page.dart';
+import 'package:wayflo_mobile/features/profile/presentation/pages/profile_page.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -166,11 +168,21 @@ class _HomePageState extends State<HomePage> {
       backgroundColor: const Color(0xFFF5F8FD),
       body: Stack(
         children: [
-          Positioned.fill(child: _buildMap()),
-          if (_mapLoadFailed) Positioned.fill(child: _buildMapError()),
-          _buildTopContent(),
-          _buildMapControls(),
-          _buildAiButton(),
+          if (_selectedNavigationIndex == 4)
+            const Positioned.fill(child: ProfilePage())
+          else if (_selectedNavigationIndex == 2)
+            Positioned.fill(
+              child: AiAssistantPage(
+                onBack: () => setState(() => _selectedNavigationIndex = 0),
+              ),
+            )
+          else ...[
+            Positioned.fill(child: _buildMap()),
+            if (_mapLoadFailed) Positioned.fill(child: _buildMapError()),
+            _buildTopContent(),
+            _buildMapControls(),
+            _buildAiButton(),
+          ],
           _buildBottomNavigation(),
         ],
       ),
@@ -388,7 +400,7 @@ class _HomePageState extends State<HomePage> {
       left: 16,
       bottom: 99 + MediaQuery.paddingOf(context).bottom,
       child: InkWell(
-        onTap: () => _showComingSoon('Trợ lý AI'),
+        onTap: () => setState(() => _selectedNavigationIndex = 2),
         borderRadius: BorderRadius.circular(24),
         child: Container(
           height: 44,
@@ -435,7 +447,7 @@ class _HomePageState extends State<HomePage> {
     const items = [
       (Icons.map_rounded, 'Bản đồ'),
       (Icons.local_offer_outlined, 'Ưu đãi'),
-      (Icons.smart_toy_outlined, 'Trợ lý AI'),
+      (Icons.smart_toy_outlined, 'Tìm kiếm thông minh'),
       (Icons.bookmark_border_rounded, 'Đã lưu'),
       (Icons.person_outline_rounded, 'Tôi'),
     ];
@@ -458,7 +470,9 @@ class _HomePageState extends State<HomePage> {
               child: InkWell(
                 onTap: () {
                   setState(() => _selectedNavigationIndex = index);
-                  if (index != 0) _showComingSoon(items[index].$2);
+                  if (index != 0 && index != 2 && index != 4) {
+                    _showComingSoon(items[index].$2);
+                  }
                 },
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,

@@ -4,6 +4,10 @@ import 'package:wayflo_mobile/core/errors/api_error_response_mapper.dart';
 import 'package:wayflo_mobile/core/errors/app_exception.dart';
 import 'package:wayflo_mobile/core/network/api_response_decoder.dart';
 import 'package:wayflo_mobile/features/personalization/data/models/poi_category_model.dart';
+import 'package:wayflo_mobile/features/personalization/data/models/user_preferences_model.dart';
+import 'package:wayflo_mobile/features/personalization/domain/entities/poi_category.dart';
+import 'package:wayflo_mobile/features/personalization/domain/models/personalization_options.dart';
+import 'package:wayflo_mobile/features/personalization/domain/models/user_preferences.dart';
 
 class PersonalizationRemoteDataSource {
   const PersonalizationRemoteDataSource(this._dio);
@@ -48,6 +52,122 @@ class PersonalizationRemoteDataSource {
       throw const ServerException('Dữ liệu danh mục không đúng định dạng.');
     } on TypeError {
       throw const ServerException('Dữ liệu danh mục không đúng định dạng.');
+    }
+  }
+
+  Future<UserPreferencesModel> getPreferences() async {
+    try {
+      final response = await _dio.get<Object?>(ApiConstants.preferences);
+      final body = ApiResponseDecoder.tryDecodeMap(response.data);
+
+      if (body == null || body['success'] != true) {
+        throw ServerException(_readErrorMessage(body));
+      }
+
+      final data = body['data'];
+      if (data is! Map) {
+        final def = UserPreferences.defaultPreferences();
+        return UserPreferencesModel(
+          routeMode: def.routeMode,
+          preferredCategories: def.preferredCategories,
+          personalizationEnabled: def.personalizationEnabled,
+          occupation: def.occupation,
+          visitPurpose: def.visitPurpose,
+        );
+      }
+
+      return UserPreferencesModel.fromJson(Map<String, dynamic>.from(data));
+    } on DioException catch (error) {
+      if (error.type == DioExceptionType.connectionError ||
+          error.type == DioExceptionType.connectionTimeout ||
+          error.type == DioExceptionType.receiveTimeout ||
+          error.type == DioExceptionType.sendTimeout) {
+        throw const NetworkException();
+      }
+
+      throw ApiErrorResponseMapper.toException(
+        error.response?.data,
+        statusCode: error.response?.statusCode,
+        fallbackMessage: 'Không thể tải thông tin sở thích.',
+      );
+    }
+  }
+
+  Future<PersonalizationOptions> getPersonalizationOptions() async {
+    try {
+      final response = await _dio.get<Object?>(
+        ApiConstants.personalizationOptions,
+      );
+      final body = ApiResponseDecoder.tryDecodeMap(response.data);
+
+      if (body == null || body['success'] != true) {
+        final catModels = await getPoiCategories();
+        final cats = catModels.map((e) => e.toEntity()).toList();
+        return PersonalizationOptions(
+          occupations: const [],
+          visitPurposes: const [],
+          poiCategories: cats,
+        );
+      }
+
+      final data = body['data'];
+      if (data is! Map) {
+        final catModels = await getPoiCategories();
+        final cats = catModels.map((e) => e.toEntity()).toList();
+        return PersonalizationOptions(
+          occupations: const [],
+          visitPurposes: const [],
+          poiCategories: cats,
+        );
+      }
+
+      final occupationsData = data['occupations'];
+      final visitPurposesData = data['visitPurposes'];
+      final poiCategoriesData = data['poiCategories'];
+
+      final occupations = occupationsData is List
+          ? occupationsData
+              .map((e) => OptionItem.fromJson(Map<String, dynamic>.from(e as Map)))
+              .toList()
+          : <OptionItem>[];
+
+      final visitPurposes = visitPurposesData is List
+          ? visitPurposesData
+              .map((e) => OptionItem.fromJson(Map<String, dynamic>.from(e as Map)))
+              .toList()
+          : <OptionItem>[];
+
+      List<PoiCategory> poiCategories;
+      if (poiCategoriesData is List) {
+        poiCategories = poiCategoriesData
+            .map((e) => PoiCategoryModel.fromJson(Map<String, dynamic>.from(e as Map)).toEntity())
+            .toList();
+      } else {
+        final catModels = await getPoiCategories();
+        poiCategories = catModels.map((e) => e.toEntity()).toList();
+      }
+
+      return PersonalizationOptions(
+        occupations: occupations,
+        visitPurposes: visitPurposes,
+        poiCategories: poiCategories,
+      );
+    } on DioException {
+      try {
+        final catModels = await getPoiCategories();
+        final cats = catModels.map((e) => e.toEntity()).toList();
+        return PersonalizationOptions(
+          occupations: const [],
+          visitPurposes: const [],
+          poiCategories: cats,
+        );
+      } catch (_) {
+        return const PersonalizationOptions(
+          occupations: [],
+          visitPurposes: [],
+          poiCategories: [],
+        );
+      }
     }
   }
 

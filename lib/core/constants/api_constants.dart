@@ -16,4 +16,7 @@ abstract final class ApiConstants {
   static const logout = '/api/v1/auth/logout';
   static const poiCategories = '/api/v1/poi-categories';
   static const preferences = '/api/v1/accounts/me/preferences';
+  static const accountMe = '/api/v1/accounts/me';
+  static const accountAvatar = '/api/v1/accounts/me/avatar';
+  static const personalizationOptions = '/api/v1/personalization/options';
 }
