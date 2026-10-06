@@ -142,8 +142,24 @@ class _LoginPageState extends State<LoginPage> {
     required String fullName,
     required String email,
   }) async {
-    final isCompleted = await AppDependencies.onboardingStorage
-        .isOnboardingCompleted(email);
+    bool isCompleted = false;
+
+    try {
+      final prefResult = await AppDependencies.getUserPreferences();
+      if (prefResult case Success(:final data)) {
+        isCompleted = data.personalizationEnabled;
+        if (isCompleted) {
+          await AppDependencies.onboardingStorage.setOnboardingCompleted(email);
+        }
+      } else {
+        isCompleted = await AppDependencies.onboardingStorage
+            .isOnboardingCompleted(email);
+      }
+    } catch (_) {
+      isCompleted = await AppDependencies.onboardingStorage
+          .isOnboardingCompleted(email);
+    }
+
     if (!mounted) return;
 
     if (isCompleted) {
@@ -154,10 +170,8 @@ class _LoginPageState extends State<LoginPage> {
     } else {
       Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute<void>(
-          builder: (_) => ExperienceSetupIntroPage(
-            fullName: fullName,
-            email: email,
-          ),
+          builder: (_) =>
+              ExperienceSetupIntroPage(fullName: fullName, email: email),
         ),
         (route) => false,
       );

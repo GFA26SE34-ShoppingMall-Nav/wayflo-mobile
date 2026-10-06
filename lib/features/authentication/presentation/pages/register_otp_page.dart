@@ -379,7 +379,7 @@ class _RegisterOtpPageState extends State<RegisterOtpPage> {
 
     setState(() => _isResending = true);
     final result = await AppDependencies.resendVerification(
-      email: widget.email,
+      email: widget.email.trim(),
     );
 
     if (!mounted) return;

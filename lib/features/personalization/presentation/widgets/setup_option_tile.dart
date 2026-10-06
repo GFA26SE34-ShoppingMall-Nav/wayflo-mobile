@@ -6,14 +6,12 @@ class SetupOptionTile extends StatelessWidget {
     super.key,
     required this.icon,
     required this.title,
-    required this.subtitle,
     required this.selected,
     required this.onTap,
   });
 
   final IconData icon;
   final String title;
-  final String subtitle;
   final bool selected;
   final VoidCallback onTap;
 
@@ -69,13 +67,6 @@ class SetupOptionTile extends StatelessWidget {
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
                       ),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: setupMuted, fontSize: 12),
                     ),
                   ],
                 ),

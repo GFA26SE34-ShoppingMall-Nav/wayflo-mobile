@@ -56,6 +56,9 @@ class AuthRemoteDataSource {
     required String email,
     required String password,
     required String fullName,
+    String? phone,
+    String? dateOfBirth,
+    String? gender,
     String? routeMode,
     String? visitorId,
   }) async {
@@ -64,6 +67,22 @@ class AuthRemoteDataSource {
       'password': password.trim(),
       'fullName': fullName.trim(),
     };
+
+    final normalizedPhone = phone?.trim();
+    if (normalizedPhone != null && normalizedPhone.isNotEmpty) {
+      data['phoneNumber'] = normalizedPhone;
+      data['phone'] = normalizedPhone;
+    }
+
+    final normalizedDob = dateOfBirth?.trim();
+    if (normalizedDob != null && normalizedDob.isNotEmpty) {
+      data['dateOfBirth'] = normalizedDob;
+    }
+
+    final normalizedGender = gender?.trim();
+    if (normalizedGender != null && normalizedGender.isNotEmpty) {
+      data['gender'] = normalizedGender;
+    }
 
     final normalizedRouteMode = routeMode?.trim();
     if (normalizedRouteMode != null && normalizedRouteMode.isNotEmpty) {

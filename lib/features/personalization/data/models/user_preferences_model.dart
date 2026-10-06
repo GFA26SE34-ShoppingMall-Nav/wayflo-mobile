@@ -31,7 +31,7 @@ class UserPreferencesModel extends UserPreferences {
     return UserPreferencesModel(
       routeMode: json['routeMode'] as String? ?? 'ELEVATOR',
       preferredCategories: cats,
-      personalizationEnabled: json['personalizationEnabled'] as bool? ?? true,
+      personalizationEnabled: json['personalizationEnabled'] as bool? ?? false,
       occupation: occ,
       visitPurpose: vp,
     );
@@ -42,10 +42,7 @@ class UserPreferencesModel extends UserPreferences {
       'routeMode': routeMode,
       'preferredCategories': preferredCategories,
       'personalizationEnabled': personalizationEnabled,
-      'description': {
-        'occupation': occupation,
-        'visitPurpose': visitPurpose,
-      },
+      'description': {'occupation': occupation, 'visitPurpose': visitPurpose},
     };
   }
 }

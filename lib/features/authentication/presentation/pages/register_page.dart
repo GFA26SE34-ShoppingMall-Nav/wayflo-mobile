@@ -189,9 +189,27 @@ class _RegisterPageState extends State<RegisterPage> {
     setState(() => _isGoogleLoading = false);
 
     switch (result) {
-      case Success(:final data):
-        final isCompleted = await AppDependencies.onboardingStorage
-            .isOnboardingCompleted(data.user.email);
+      case Success(data: final authSession):
+        bool isCompleted = false;
+
+        try {
+          final prefResult = await AppDependencies.getUserPreferences();
+          if (prefResult case Success(data: final prefs)) {
+            isCompleted = prefs.personalizationEnabled;
+            if (isCompleted) {
+              await AppDependencies.onboardingStorage.setOnboardingCompleted(
+                authSession.user.email,
+              );
+            }
+          } else {
+            isCompleted = await AppDependencies.onboardingStorage
+                .isOnboardingCompleted(authSession.user.email);
+          }
+        } catch (_) {
+          isCompleted = await AppDependencies.onboardingStorage
+              .isOnboardingCompleted(authSession.user.email);
+        }
+
         if (!mounted) return;
 
         if (isCompleted) {
@@ -203,8 +221,8 @@ class _RegisterPageState extends State<RegisterPage> {
           Navigator.of(context).pushAndRemoveUntil(
             MaterialPageRoute<void>(
               builder: (_) => ExperienceSetupIntroPage(
-                fullName: data.user.fullName,
-                email: data.user.email,
+                fullName: authSession.user.fullName,
+                email: authSession.user.email,
               ),
             ),
             (route) => false,
