@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:wayflo_mobile/app/di/app_dependencies.dart';
+import 'package:wayflo_mobile/core/utils/result.dart';
+import 'package:wayflo_mobile/features/personalization/domain/models/personalization_options.dart';
 import 'package:wayflo_mobile/features/personalization/domain/models/visitor_profile_draft.dart';
 import 'package:wayflo_mobile/features/personalization/presentation/pages/visit_purpose_page.dart';
 import 'package:wayflo_mobile/features/personalization/presentation/widgets/setup_widgets.dart';
@@ -13,43 +16,49 @@ class UserTypePage extends StatefulWidget {
 }
 
 class _UserTypePageState extends State<UserTypePage> {
-  static const _items = <({String code, String title, String subtitle, IconData icon})>[
-    (
-      code: 'OFFICE_WORKER',
-      title: 'Nhân viên văn phòng',
-      subtitle: 'Nghỉ trưa, công việc, gặp đối tác',
-      icon: Icons.business_center_outlined,
-    ),
-    (
-      code: 'FAMILY',
-      title: 'Gia đình, con nhỏ',
-      subtitle: 'Không gian rộng, khu vui chơi, tiện ích',
-      icon: Icons.family_restroom_rounded,
-    ),
-    (
-      code: 'STUDENT',
-      title: 'Học sinh, sinh viên',
-      subtitle: 'Bạn học, đồ ăn sạc, giá cả hợp lý',
-      icon: Icons.school_outlined,
-    ),
-    (
-      code: 'TOURIST',
-      title: 'Khách du lịch, khám phá',
-      subtitle: 'Trải nghiệm đặc trưng, thuận tiện di chuyển',
-      icon: Icons.travel_explore_rounded,
-    ),
-    (
-      code: 'FREELANCER',
-      title: 'Tự do / Khác',
-      subtitle: 'Không gian làm việc cá nhân, thư giãn',
-      icon: Icons.person_outline_rounded,
-    ),
-  ];
+  PersonalizationOptions? _options;
+  bool _isLoading = true;
+  String? _errorMessage;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadOptions();
+  }
+
+  Future<void> _loadOptions() async {
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+
+    final result = await AppDependencies.getPersonalizationOptions();
+    if (!mounted) return;
+
+    switch (result) {
+      case Success(:final data):
+        setState(() {
+          _options = data;
+          _isLoading = false;
+          if (data.visitorTypes.isEmpty || data.visitPurposes.isEmpty) {
+            _errorMessage = 'Hệ thống chưa cấu hình đầy đủ dữ liệu khảo sát.';
+          }
+        });
+      case ResultFailure(:final failure):
+        setState(() {
+          _isLoading = false;
+          _errorMessage = failure.message;
+        });
+    }
+  }
 
   void _next() {
+    final options = _options;
+    if (options == null || _errorMessage != null) return;
+
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => VisitPurposePage(draft: widget.draft),
+        builder: (_) => VisitPurposePage(draft: widget.draft, options: options),
       ),
     );
   }
@@ -81,27 +90,7 @@ class _UserTypePageState extends State<UserTypePage> {
             style: TextStyle(color: setupMuted, fontSize: 14, height: 1.4),
           ),
           const SizedBox(height: 18),
-          Expanded(
-            child: ListView.separated(
-              itemCount: _items.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 10),
-              itemBuilder: (_, index) {
-                final item = _items[index];
-                return SetupOptionTile(
-                  icon: item.icon,
-                  title: item.title,
-                  subtitle: item.subtitle,
-                  selected: widget.draft.occupationCode == item.code,
-                  onTap: () {
-                    setState(() {
-                      widget.draft.occupationCode = item.code;
-                      widget.draft.occupationTitle = item.title;
-                    });
-                  },
-                );
-              },
-            ),
-          ),
+          Expanded(child: _buildOptions()),
           const SizedBox(height: 12),
           SetupBottomActions(
             primaryText: 'Tiếp tục',
@@ -111,6 +100,52 @@ class _UserTypePageState extends State<UserTypePage> {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildOptions() {
+    if (_isLoading) {
+      return const Center(child: CircularProgressIndicator(strokeWidth: 2.5));
+    }
+
+    if (_errorMessage != null) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              _errorMessage!,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: setupMuted, fontSize: 13.5),
+            ),
+            const SizedBox(height: 10),
+            TextButton(onPressed: _loadOptions, child: const Text('Thử lại')),
+          ],
+        ),
+      );
+    }
+
+    final items = _options!.visitorTypes;
+    return ListView.separated(
+      itemCount: items.length,
+      separatorBuilder: (_, _) => const SizedBox(height: 10),
+      itemBuilder: (_, index) {
+        final item = items[index];
+        return SetupOptionTile(
+          icon: personalizationOptionIcon(
+            item.iconKey,
+            fallback: Icons.person_outline_rounded,
+          ),
+          title: item.title,
+          selected: widget.draft.occupationCode == item.code,
+          onTap: () {
+            setState(() {
+              widget.draft.occupationCode = item.code;
+              widget.draft.occupationTitle = item.title;
+            });
+          },
+        );
+      },
     );
   }
 }

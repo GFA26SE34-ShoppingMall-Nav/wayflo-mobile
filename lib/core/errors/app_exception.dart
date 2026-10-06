@@ -17,8 +17,9 @@ final class UnauthorizedException extends AppException {
 }
 
 final class InvalidCredentialsException extends AppException {
-  const InvalidCredentialsException()
-    : super('Email hoặc mật khẩu không chính xác.');
+  const InvalidCredentialsException([
+    super.message = 'Email hoặc mật khẩu không chính xác.',
+  ]);
 }
 
 final class RateLimitedException extends AppException {

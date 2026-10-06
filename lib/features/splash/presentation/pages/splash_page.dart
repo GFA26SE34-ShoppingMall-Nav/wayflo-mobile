@@ -113,6 +113,8 @@ class _SplashPageState extends State<SplashPage>
                     fit: BoxFit.contain,
                     repeat: false,
                     onLoaded: (composition) {
+                      _animationController.duration =
+                          const Duration(seconds: 5);
                       if (!_animationController.isAnimating &&
                           !_animationController.isCompleted) {
                         _animationController.forward(from: 0);

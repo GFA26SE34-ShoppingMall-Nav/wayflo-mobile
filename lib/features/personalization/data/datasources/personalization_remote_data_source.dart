@@ -104,7 +104,7 @@ class PersonalizationRemoteDataSource {
         final catModels = await getPoiCategories();
         final cats = catModels.map((e) => e.toEntity()).toList();
         return PersonalizationOptions(
-          occupations: const [],
+          visitorTypes: const [],
           visitPurposes: const [],
           poiCategories: cats,
         );
@@ -115,32 +115,42 @@ class PersonalizationRemoteDataSource {
         final catModels = await getPoiCategories();
         final cats = catModels.map((e) => e.toEntity()).toList();
         return PersonalizationOptions(
-          occupations: const [],
+          visitorTypes: const [],
           visitPurposes: const [],
           poiCategories: cats,
         );
       }
 
-      final occupationsData = data['occupations'];
+      final visitorTypesData = data['visitorTypes'];
       final visitPurposesData = data['visitPurposes'];
       final poiCategoriesData = data['poiCategories'];
 
-      final occupations = occupationsData is List
-          ? occupationsData
-              .map((e) => OptionItem.fromJson(Map<String, dynamic>.from(e as Map)))
-              .toList()
+      final visitorTypes = visitorTypesData is List
+          ? visitorTypesData
+                .map(
+                  (e) =>
+                      OptionItem.fromJson(Map<String, dynamic>.from(e as Map)),
+                )
+                .toList()
           : <OptionItem>[];
 
       final visitPurposes = visitPurposesData is List
           ? visitPurposesData
-              .map((e) => OptionItem.fromJson(Map<String, dynamic>.from(e as Map)))
-              .toList()
+                .map(
+                  (e) =>
+                      OptionItem.fromJson(Map<String, dynamic>.from(e as Map)),
+                )
+                .toList()
           : <OptionItem>[];
 
       List<PoiCategory> poiCategories;
       if (poiCategoriesData is List) {
         poiCategories = poiCategoriesData
-            .map((e) => PoiCategoryModel.fromJson(Map<String, dynamic>.from(e as Map)).toEntity())
+            .map(
+              (e) => PoiCategoryModel.fromJson(
+                Map<String, dynamic>.from(e as Map),
+              ).toEntity(),
+            )
             .toList();
       } else {
         final catModels = await getPoiCategories();
@@ -148,7 +158,7 @@ class PersonalizationRemoteDataSource {
       }
 
       return PersonalizationOptions(
-        occupations: occupations,
+        visitorTypes: visitorTypes,
         visitPurposes: visitPurposes,
         poiCategories: poiCategories,
       );
@@ -157,13 +167,13 @@ class PersonalizationRemoteDataSource {
         final catModels = await getPoiCategories();
         final cats = catModels.map((e) => e.toEntity()).toList();
         return PersonalizationOptions(
-          occupations: const [],
+          visitorTypes: const [],
           visitPurposes: const [],
           poiCategories: cats,
         );
       } catch (_) {
         return const PersonalizationOptions(
-          occupations: [],
+          visitorTypes: [],
           visitPurposes: [],
           poiCategories: [],
         );

@@ -5,6 +5,7 @@ import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
 import 'package:wayflo_mobile/features/personalization/domain/entities/poi_category.dart';
 import 'package:wayflo_mobile/features/personalization/domain/models/personalization_options.dart';
 import 'package:wayflo_mobile/features/personalization/domain/models/user_preferences.dart';
+import 'package:wayflo_mobile/features/personalization/presentation/widgets/personalization_option_icon.dart';
 
 class EditPreferencesPage extends StatefulWidget {
   const EditPreferencesPage({super.key, this.preferences});
@@ -22,7 +23,11 @@ class _EditPreferencesPageState extends State<EditPreferencesPage> {
 
   final Set<String> _preferredCategoryIds = {};
   final Set<String> _visitPurposeCodes = {};
-  final Set<String> _diningPreferences = {'Món Việt', 'Lẩu & nướng', 'Không cay'};
+  final Set<String> _diningPreferences = {
+    'Món Việt',
+    'Lẩu & nướng',
+    'Không cay',
+  };
   final Set<String> _spacePreferences = {'Yên tĩnh', 'Có chỗ cho trẻ'};
 
   bool _personalizationEnabled = true;
@@ -62,7 +67,7 @@ class _EditPreferencesPageState extends State<EditPreferencesPage> {
     if (!mounted) return;
 
     if (optionsRes case Success(:final data)) {
-      if (data.occupations.isNotEmpty) _occupations = data.occupations;
+      if (data.visitorTypes.isNotEmpty) _occupations = data.visitorTypes;
       if (data.visitPurposes.isNotEmpty) _visitPurposes = data.visitPurposes;
       if (data.poiCategories.isNotEmpty) _poiCategories = data.poiCategories;
     }
@@ -77,7 +82,9 @@ class _EditPreferencesPageState extends State<EditPreferencesPage> {
     if (prefRes case Success(:final data)) {
       _routeModeCode = data.routeMode.toUpperCase();
       _personalizationEnabled = data.personalizationEnabled;
-      _occupationCode = data.occupation.isNotEmpty ? data.occupation : 'OFFICE_WORKER';
+      _occupationCode = data.occupation.isNotEmpty
+          ? data.occupation
+          : 'OFFICE_WORKER';
       _preferredCategoryIds.addAll(data.preferredCategories);
       _visitPurposeCodes.addAll(data.visitPurpose);
     }
@@ -100,7 +107,10 @@ class _EditPreferencesPageState extends State<EditPreferencesPage> {
     setState(() => _isSaving = false);
 
     if (result case Success()) {
-      AppTopNotification.showInfo(context, 'Đã lưu sở thích cá nhân thành công.');
+      AppTopNotification.showInfo(
+        context,
+        'Đã lưu sở thích cá nhân thành công.',
+      );
       Navigator.of(context).pop();
     } else if (result case ResultFailure(:final failure)) {
       AppTopNotification.showError(context, failure.message);
@@ -163,7 +173,11 @@ class _EditPreferencesPageState extends State<EditPreferencesPage> {
             child: CircleAvatar(
               radius: 16,
               backgroundColor: const Color(0xFF075BDE),
-              child: const Icon(Icons.person_rounded, size: 18, color: Colors.white),
+              child: const Icon(
+                Icons.person_rounded,
+                size: 18,
+                color: Colors.white,
+              ),
             ),
           ),
         ],
@@ -199,7 +213,11 @@ class _EditPreferencesPageState extends State<EditPreferencesPage> {
                       children: const [
                         Row(
                           children: [
-                            Icon(Icons.auto_awesome_rounded, color: Color(0xFF818CF8), size: 18),
+                            Icon(
+                              Icons.auto_awesome_rounded,
+                              color: Color(0xFF818CF8),
+                              size: 18,
+                            ),
                             SizedBox(width: 8),
                             Text(
                               'Trợ lý và phần gợi ý dựa vào đây',
@@ -233,9 +251,13 @@ class _EditPreferencesPageState extends State<EditPreferencesPage> {
                     child: Wrap(
                       spacing: 8,
                       children: [
-                        _buildSelectChip('Tiếng Việt', _language == 'Tiếng Việt', () {
-                          setState(() => _language = 'Tiếng Việt');
-                        }),
+                        _buildSelectChip(
+                          'Tiếng Việt',
+                          _language == 'Tiếng Việt',
+                          () {
+                            setState(() => _language = 'Tiếng Việt');
+                          },
+                        ),
                         _buildSelectChip('English', _language == 'English', () {
                           setState(() => _language = 'English');
                         }),
@@ -252,7 +274,11 @@ class _EditPreferencesPageState extends State<EditPreferencesPage> {
                     trailing: const Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.sync_rounded, size: 14, color: Color(0xFF075BDE)),
+                        Icon(
+                          Icons.sync_rounded,
+                          size: 14,
+                          color: Color(0xFF075BDE),
+                        ),
                         SizedBox(width: 4),
                         Text(
                           'Đồng bộ AI',
@@ -270,7 +296,8 @@ class _EditPreferencesPageState extends State<EditPreferencesPage> {
                       children: [
                         _buildSelectChip(
                           'Đi bộ thường',
-                          _routeModeCode == 'FASTEST' || _routeModeCode == 'WALKING',
+                          _routeModeCode == 'FASTEST' ||
+                              _routeModeCode == 'WALKING',
                           () => setState(() => _routeModeCode = 'FASTEST'),
                         ),
                         _buildSelectChip(
@@ -296,16 +323,25 @@ class _EditPreferencesPageState extends State<EditPreferencesPage> {
                     title: 'Danh mục quan tâm',
                     icon: Icons.category_outlined,
                     child: _poiCategories.isEmpty
-                        ? const Text('Đang tải danh mục...', style: TextStyle(color: Color(0xFF94A3B8)))
+                        ? const Text(
+                            'Đang tải danh mục...',
+                            style: TextStyle(color: Color(0xFF94A3B8)),
+                          )
                         : Wrap(
                             spacing: 8,
                             runSpacing: 8,
                             children: _poiCategories.map((cat) {
-                              final selected = _preferredCategoryIds.contains(cat.categoryId);
+                              final selected = _preferredCategoryIds.contains(
+                                cat.categoryId,
+                              );
                               return _buildSelectChip(
                                 cat.name,
                                 selected,
                                 () => _toggleCategory(cat.categoryId),
+                                icon: personalizationOptionIcon(
+                                  cat.iconUrl,
+                                  fallback: Icons.storefront_outlined,
+                                ),
                               );
                             }).toList(),
                           ),
@@ -355,7 +391,9 @@ class _EditPreferencesPageState extends State<EditPreferencesPage> {
                           spacing: 8,
                           runSpacing: 8,
                           children: _visitPurposes.map((vp) {
-                            final selected = _visitPurposeCodes.contains(vp.code);
+                            final selected = _visitPurposeCodes.contains(
+                              vp.code,
+                            );
                             return _buildSelectChip(
                               vp.title,
                               selected,
@@ -376,21 +414,22 @@ class _EditPreferencesPageState extends State<EditPreferencesPage> {
                     child: Wrap(
                       spacing: 8,
                       runSpacing: 8,
-                      children: [
-                        'Món Việt',
-                        'Lẩu & nướng',
-                        'Món Nhật',
-                        'Ăn chay',
-                        'Không cay',
-                        'Dị ứng hải sản',
-                      ].map((item) {
-                        final selected = _diningPreferences.contains(item);
-                        return _buildSelectChip(
-                          item,
-                          selected,
-                          () => _toggleSetItem(_diningPreferences, item),
-                        );
-                      }).toList(),
+                      children:
+                          [
+                            'Món Việt',
+                            'Lẩu & nướng',
+                            'Món Nhật',
+                            'Ăn chay',
+                            'Không cay',
+                            'Dị ứng hải sản',
+                          ].map((item) {
+                            final selected = _diningPreferences.contains(item);
+                            return _buildSelectChip(
+                              item,
+                              selected,
+                              () => _toggleSetItem(_diningPreferences, item),
+                            );
+                          }).toList(),
                     ),
                   ),
 
@@ -403,20 +442,21 @@ class _EditPreferencesPageState extends State<EditPreferencesPage> {
                     child: Wrap(
                       spacing: 8,
                       runSpacing: 8,
-                      children: [
-                        'Yên tĩnh',
-                        'Có chỗ cho trẻ',
-                        'Có ổ cắm',
-                        'Ngồi ngoài trời',
-                        'Gần thang máy',
-                      ].map((item) {
-                        final selected = _spacePreferences.contains(item);
-                        return _buildSelectChip(
-                          item,
-                          selected,
-                          () => _toggleSetItem(_spacePreferences, item),
-                        );
-                      }).toList(),
+                      children:
+                          [
+                            'Yên tĩnh',
+                            'Có chỗ cho trẻ',
+                            'Có ổ cắm',
+                            'Ngồi ngoài trời',
+                            'Gần thang máy',
+                          ].map((item) {
+                            final selected = _spacePreferences.contains(item);
+                            return _buildSelectChip(
+                              item,
+                              selected,
+                              () => _toggleSetItem(_spacePreferences, item),
+                            );
+                          }).toList(),
                     ),
                   ),
 
@@ -479,7 +519,8 @@ class _EditPreferencesPageState extends State<EditPreferencesPage> {
                         Switch(
                           value: _personalizationEnabled,
                           activeThumbColor: const Color(0xFF075BDE),
-                          onChanged: (val) => setState(() => _personalizationEnabled = val),
+                          onChanged: (val) =>
+                              setState(() => _personalizationEnabled = val),
                         ),
                       ],
                     ),
@@ -510,7 +551,10 @@ class _EditPreferencesPageState extends State<EditPreferencesPage> {
                                 color: Colors.white,
                               ),
                             )
-                          : const Icon(Icons.check_circle_outline_rounded, size: 20),
+                          : const Icon(
+                              Icons.check_circle_outline_rounded,
+                              size: 20,
+                            ),
                       label: Text(
                         _isSaving ? 'Đang lưu...' : 'Lưu sở thích',
                         style: const TextStyle(

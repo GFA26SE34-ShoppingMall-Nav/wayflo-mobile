@@ -1,58 +1,25 @@
 import 'package:flutter/material.dart';
+import 'package:wayflo_mobile/features/personalization/domain/models/personalization_options.dart';
 import 'package:wayflo_mobile/features/personalization/domain/models/visitor_profile_draft.dart';
 import 'package:wayflo_mobile/features/personalization/presentation/pages/preferences_page.dart';
 import 'package:wayflo_mobile/features/personalization/presentation/widgets/setup_widgets.dart';
 
 class VisitPurposePage extends StatefulWidget {
-  const VisitPurposePage({super.key, required this.draft});
+  const VisitPurposePage({
+    super.key,
+    required this.draft,
+    required this.options,
+  });
 
   final VisitorProfileDraft draft;
+  final PersonalizationOptions options;
 
   @override
   State<VisitPurposePage> createState() => _VisitPurposePageState();
 }
 
 class _VisitPurposePageState extends State<VisitPurposePage> {
-  static const _items = <({String code, String title, String subtitle, IconData icon})>[
-    (
-      code: 'QUICK_LUNCH',
-      title: 'Ăn trưa nhanh giữa giờ',
-      subtitle: 'Gần chỗ làm, tiện lợi, ít chờ đợi',
-      icon: Icons.lunch_dining_rounded,
-    ),
-    (
-      code: 'WEEKEND_OUTING',
-      title: 'Đi chơi cuối tuần cùng gia đình',
-      subtitle: 'Không gian rộng, khu vui chơi, tiện ích',
-      icon: Icons.family_restroom_rounded,
-    ),
-    (
-      code: 'WORK_STUDY',
-      title: 'Cà phê làm việc, học bài',
-      subtitle: 'Yên tĩnh, bàn rộng, có ổ cắm điện',
-      icon: Icons.local_cafe_outlined,
-    ),
-    (
-      code: 'SHOPPING',
-      title: 'Mua sắm thời trang',
-      subtitle: 'Trải nghiệm thương hiệu và khuyến mãi',
-      icon: Icons.shopping_bag_outlined,
-    ),
-    (
-      code: 'ENTERTAINMENT',
-      title: 'Xem phim giải trí',
-      subtitle: 'Cụm rạp cao cấp, thư giãn cùng bạn bè',
-      icon: Icons.movie_outlined,
-    ),
-    (
-      code: 'GROCERY',
-      title: 'Siêu thị mua sắm',
-      subtitle: 'Thực phẩm tươi, đồ dùng sinh hoạt',
-      icon: Icons.shopping_cart_outlined,
-    ),
-  ];
-
-  void _toggle(({String code, String title, String subtitle, IconData icon}) item) {
+  void _toggle(OptionItem item) {
     setState(() {
       if (widget.draft.visitPurposeCodes.contains(item.code)) {
         widget.draft.visitPurposeCodes.remove(item.code);
@@ -67,7 +34,8 @@ class _VisitPurposePageState extends State<VisitPurposePage> {
   void _next() {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => PreferencesPage(draft: widget.draft),
+        builder: (_) =>
+            PreferencesPage(draft: widget.draft, options: widget.options),
       ),
     );
   }
@@ -98,14 +66,16 @@ class _VisitPurposePageState extends State<VisitPurposePage> {
           const SizedBox(height: 15),
           Expanded(
             child: ListView.separated(
-              itemCount: _items.length,
+              itemCount: widget.options.visitPurposes.length,
               separatorBuilder: (_, _) => const SizedBox(height: 8),
               itemBuilder: (_, index) {
-                final item = _items[index];
+                final item = widget.options.visitPurposes[index];
                 return SetupOptionTile(
-                  icon: item.icon,
+                  icon: personalizationOptionIcon(
+                    item.iconKey,
+                    fallback: Icons.flag_outlined,
+                  ),
                   title: item.title,
-                  subtitle: item.subtitle,
                   selected: widget.draft.visitPurposeCodes.contains(item.code),
                   onTap: () => _toggle(item),
                 );

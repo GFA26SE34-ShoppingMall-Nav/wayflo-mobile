@@ -10,6 +10,8 @@ abstract final class ApiErrorResponseMapper {
   }) {
     final errorCode = _readCode(responseBody);
 
+    final message = _readServerMessage(responseBody);
+
     if (errorCode == ApiErrorCode.invalidCredentials) {
       return const InvalidCredentialsException();
     }
@@ -40,10 +42,25 @@ abstract final class ApiErrorResponseMapper {
     }
 
     if (statusCode == 401) {
-      return const UnauthorizedException();
+      return UnauthorizedException(
+        message ?? 'Vui lòng đăng nhập để tiếp tục.',
+      );
     }
 
-    return ServerException(fallbackMessage);
+    return ServerException(message ?? fallbackMessage);
+  }
+
+  static String? _readServerMessage(Object? responseBody) {
+    final body = ApiResponseDecoder.tryDecodeMap(responseBody);
+    if (body == null) return null;
+
+    final error = body['error'];
+    if (error is! Map) return null;
+
+    final message = error['message'];
+    return message is String && message.trim().isNotEmpty
+        ? message.trim()
+        : null;
   }
 
   static ApiErrorCode? _readCode(Object? responseBody) {

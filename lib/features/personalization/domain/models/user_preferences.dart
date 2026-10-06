@@ -17,7 +17,7 @@ class UserPreferences {
     return const UserPreferences(
       routeMode: 'ELEVATOR',
       preferredCategories: [],
-      personalizationEnabled: true,
+      personalizationEnabled: false,
       occupation: 'OFFICE_WORKER',
       visitPurpose: [],
     );

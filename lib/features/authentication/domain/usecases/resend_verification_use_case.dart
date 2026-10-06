@@ -7,6 +7,6 @@ class ResendVerificationUseCase {
   final AuthRepository _repository;
 
   Future<Result<void>> call({required String email}) {
-    return _repository.resendVerification(email: email);
+    return _repository.resendVerification(email: email.trim());
   }
 }

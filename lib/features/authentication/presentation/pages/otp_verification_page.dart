@@ -148,20 +148,23 @@ class _OtpVerificationPageState extends State<OtpVerificationPage> {
     );
 
     if (!mounted) return;
+
     setState(() => _isVerifying = false);
 
     switch (result) {
       case Success():
         Navigator.of(context).push(
           MaterialPageRoute<void>(
-            builder: (context) =>
-                ResetPasswordPage(email: widget.email.trim(), otpCode: otpCode),
+            builder: (context) => ResetPasswordPage(
+              email: widget.email.trim(),
+              otpCode: otpCode,
+            ),
           ),
         );
       case ResultFailure(:final failure):
         await _showWrongOtpDialog(
-          message: failure.message,
-          description: 'Mã OTP chưa đúng. Vui lòng kiểm tra email và thử lại.',
+          message: 'Mã xác thực không đúng',
+          description: failure.message,
         );
     }
   }

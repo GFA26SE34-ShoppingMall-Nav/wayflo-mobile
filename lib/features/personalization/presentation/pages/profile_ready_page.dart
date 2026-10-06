@@ -18,10 +18,6 @@ class ProfileReadyPage extends StatefulWidget {
 class _ProfileReadyPageState extends State<ProfileReadyPage> {
   bool _isSubmitting = false;
 
-  String _joinOrDefault(Iterable<String> values, String fallback) {
-    return values.isEmpty ? fallback : values.take(3).join(' • ');
-  }
-
   Future<void> _handleStartExploring() async {
     if (_isSubmitting) return;
 
@@ -55,192 +51,301 @@ class _ProfileReadyPageState extends State<ProfileReadyPage> {
   @override
   Widget build(BuildContext context) {
     return SetupScaffold(
-      padding: const EdgeInsets.fromLTRB(24, 34, 24, 22),
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
       child: Column(
         children: [
-          Container(
-            width: 92,
-            height: 92,
-            decoration: const BoxDecoration(
-              color: Color(0xFFE6F8F1),
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              Icons.check_circle_outline_rounded,
-              color: Color(0xFF16A36A),
-              size: 54,
-            ),
-          ),
-          const SizedBox(height: 22),
-          const Text(
-            'Hồ sơ của bạn đã sẵn sàng',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: setupText,
-              fontSize: 29,
-              height: 1.15,
-              fontWeight: FontWeight.w900,
-            ),
-          ),
-          const SizedBox(height: 10),
-          const Text(
-            'WayFlo dùng những thông tin này để cá nhân hóa gợi ý cho bạn.',
-            textAlign: TextAlign.center,
-            style: TextStyle(color: setupMuted, fontSize: 13.5, height: 1.45),
-          ),
-          const SizedBox(height: 28),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(17),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Column(
-              children: [
-                _SummaryRow(
-                  icon: Icons.person_outline_rounded,
-                  label: 'Bạn là',
-                  value: widget.draft.occupationTitle ?? 'Chưa chọn',
-                ),
-                const Divider(height: 24, color: Color(0xFFEDF0F5)),
-                _SummaryRow(
-                  icon: Icons.flag_outlined,
-                  label: 'Mục đích',
-                  value: _joinOrDefault(
-                    widget.draft.visitPurposeTitles,
-                    'Chưa chọn',
-                  ),
-                ),
-                const Divider(height: 24, color: Color(0xFFEDF0F5)),
-                _SummaryRow(
-                  icon: Icons.favorite_border_rounded,
-                  label: 'Danh mục',
-                  value: _joinOrDefault(
-                    widget.draft.preferredCategoryNames.values,
-                    'Chưa chọn',
-                  ),
-                ),
-                const SizedBox(height: 15),
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF1F5FC),
-                    borderRadius: BorderRadius.circular(11),
-                  ),
-                  child: const Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Icon(
-                        Icons.auto_awesome_rounded,
-                        color: setupBlue,
-                        size: 18,
-                      ),
-                      SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          'Hồ sơ sẽ tự động tinh chỉnh theo từng địa điểm bạn tìm kiếm và ghé thăm.',
-                          style: TextStyle(
-                            color: setupMuted,
-                            fontSize: 12,
-                            height: 1.4,
-                          ),
+          Expanded(
+            child: SingleChildScrollView(
+              child: Column(
+                children: [
+                  const SizedBox(height: 12),
+                  // Hero Check Badge
+                  Container(
+                    width: 84,
+                    height: 84,
+                    decoration: const BoxDecoration(
+                      color: Color(0xFFECFDF5),
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: Color(0x1F10B981),
+                          blurRadius: 24,
+                          offset: Offset(0, 8),
                         ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const Spacer(),
-          TextButton.icon(
-            onPressed: _isSubmitting ? null : () => Navigator.of(context).pop(),
-            icon: const Icon(Icons.tune_rounded, size: 17),
-            label: const Text('Chỉnh sửa lại'),
-            style: TextButton.styleFrom(foregroundColor: setupMuted),
-          ),
-          const SizedBox(height: 8),
-          SizedBox(
-            width: double.infinity,
-            height: 54,
-            child: ElevatedButton(
-              onPressed: _isSubmitting ? null : _handleStartExploring,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: setupBlue,
-                foregroundColor: Colors.white,
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-              child: _isSubmitting
-                  ? const SizedBox(
-                      width: 22,
-                      height: 22,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2.5,
-                        color: Colors.white,
-                      ),
-                    )
-                  : const Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          'Bắt đầu khám phá',
-                          style: TextStyle(fontWeight: FontWeight.w800),
-                        ),
-                        SizedBox(width: 8),
-                        Icon(Icons.arrow_forward_rounded, size: 19),
                       ],
                     ),
+                    child: Container(
+                      margin: const EdgeInsets.all(12),
+                      decoration: const BoxDecoration(
+                        color: Color(0xFF10B981),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.check_rounded,
+                        color: Colors.white,
+                        size: 36,
+                      ),
+                    ),
+                  ),
+
+                  const SizedBox(height: 20),
+
+                  // Title & Subtitle
+                  const Text(
+                    'Hồ sơ của bạn đã sẵn sàng',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: setupText,
+                      fontSize: 25,
+                      height: 1.2,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+
+                  const SizedBox(height: 8),
+
+                  const Text(
+                    'WayFlo đã sẵn sàng đề xuất không gian và đường đi tối ưu dành riêng cho bạn.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: setupMuted,
+                      fontSize: 13.5,
+                      height: 1.45,
+                    ),
+                  ),
+
+                  const SizedBox(height: 22),
+
+                  // Summary Card
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(18),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(20),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x0C000000),
+                          blurRadius: 16,
+                          offset: Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Section 1: Nhóm người dùng
+                        _buildSectionHeader(
+                          icon: Icons.person_outline_rounded,
+                          title: 'Nhóm người dùng',
+                        ),
+                        const SizedBox(height: 8),
+                        _buildBadge(
+                          widget.draft.occupationTitle ?? 'Chưa chọn',
+                          isPrimary: true,
+                        ),
+
+                        const SizedBox(height: 14),
+                        const Divider(height: 1, color: Color(0xFFEDF0F5)),
+                        const SizedBox(height: 14),
+
+                        // Section 2: Mục đích ghé thăm
+                        _buildSectionHeader(
+                          icon: Icons.flag_outlined,
+                          title: 'Mục đích ghé thăm',
+                        ),
+                        const SizedBox(height: 8),
+                        if (widget.draft.visitPurposeTitles.isEmpty)
+                          const Text(
+                            'Chưa chọn',
+                            style: TextStyle(color: setupMuted, fontSize: 12.5),
+                          )
+                        else
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 6,
+                            children: widget.draft.visitPurposeTitles
+                                .map((title) => _buildBadge(title))
+                                .toList(),
+                          ),
+
+                        const SizedBox(height: 14),
+                        const Divider(height: 1, color: Color(0xFFEDF0F5)),
+                        const SizedBox(height: 14),
+
+                        // Section 3: Danh mục quan tâm
+                        _buildSectionHeader(
+                          icon: Icons.storefront_outlined,
+                          title: 'Danh mục quan tâm',
+                        ),
+                        const SizedBox(height: 8),
+                        if (widget.draft.preferredCategoryNames.isEmpty)
+                          const Text(
+                            'Chưa chọn',
+                            style: TextStyle(color: setupMuted, fontSize: 12.5),
+                          )
+                        else
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 6,
+                            children: widget.draft.preferredCategoryNames.values
+                                .map((name) => _buildBadge(name))
+                                .toList(),
+                          ),
+
+                        const SizedBox(height: 18),
+
+                        // AI Info box
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF4F7FC),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: const Color(0xFFE2E9F5)),
+                          ),
+                          child: const Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Icon(
+                                Icons.auto_awesome_rounded,
+                                color: setupBlue,
+                                size: 17,
+                              ),
+                              SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  'Thuật toán WayFlo AI sẽ tự động học và tinh chỉnh theo từng địa điểm bạn ghé thăm.',
+                                  style: TextStyle(
+                                    color: setupMuted,
+                                    fontSize: 11.5,
+                                    height: 1.4,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(height: 16),
+                ],
+              ),
             ),
+          ),
+
+          // Bottom Action Buttons
+          Row(
+            children: [
+              Expanded(
+                child: SizedBox(
+                  height: 52,
+                  child: OutlinedButton.icon(
+                    onPressed: _isSubmitting
+                        ? null
+                        : () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.tune_rounded, size: 17),
+                    label: const Text(
+                      'Sửa lại',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 14,
+                      ),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: setupMuted,
+                      side: const BorderSide(color: Color(0xFFDDE3EA)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                flex: 2,
+                child: SizedBox(
+                  height: 52,
+                  child: ElevatedButton(
+                    onPressed: _isSubmitting ? null : _handleStartExploring,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF10B981),
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    child: _isSubmitting
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2.5,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                'Khám phá ngay',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 14.5,
+                                ),
+                              ),
+                              SizedBox(width: 6),
+                              Icon(Icons.arrow_forward_rounded, size: 18),
+                            ],
+                          ),
+                  ),
+                ),
+              ),
+            ],
           ),
         ],
       ),
     );
   }
-}
 
-class _SummaryRow extends StatelessWidget {
-  const _SummaryRow({
-    required this.icon,
-    required this.label,
-    required this.value,
-  });
-
-  final IconData icon;
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _buildSectionHeader({
+    required IconData icon,
+    required String title,
+  }) {
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, color: setupMuted, size: 18),
-        const SizedBox(width: 9),
-        SizedBox(
-          width: 78,
-          child: Text(
-            label,
-            style: const TextStyle(color: setupMuted, fontSize: 12.5),
-          ),
-        ),
-        Expanded(
-          child: Text(
-            value,
-            textAlign: TextAlign.right,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: setupText,
-              fontSize: 12.5,
-              fontWeight: FontWeight.w700,
-            ),
+        Icon(icon, size: 17, color: setupBlue),
+        const SizedBox(width: 7),
+        Text(
+          title,
+          style: const TextStyle(
+            color: setupText,
+            fontSize: 13,
+            fontWeight: FontWeight.w800,
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildBadge(String label, {bool isPrimary = false}) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+      decoration: BoxDecoration(
+        color: isPrimary ? setupBlue : const Color(0xFFEFF4FC),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          color: isPrimary ? Colors.white : const Color(0xFF2B3A4E),
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
     );
   }
 }

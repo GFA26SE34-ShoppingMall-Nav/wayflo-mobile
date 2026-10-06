@@ -2,14 +2,20 @@ import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/core/utils/result.dart';
 import 'package:wayflo_mobile/features/personalization/domain/entities/poi_category.dart';
+import 'package:wayflo_mobile/features/personalization/domain/models/personalization_options.dart';
 import 'package:wayflo_mobile/features/personalization/domain/models/visitor_profile_draft.dart';
 import 'package:wayflo_mobile/features/personalization/presentation/pages/profile_ready_page.dart';
 import 'package:wayflo_mobile/features/personalization/presentation/widgets/setup_widgets.dart';
 
 class PreferencesPage extends StatefulWidget {
-  const PreferencesPage({super.key, required this.draft});
+  const PreferencesPage({
+    super.key,
+    required this.draft,
+    required this.options,
+  });
 
   final VisitorProfileDraft draft;
+  final PersonalizationOptions options;
 
   @override
   State<PreferencesPage> createState() => _PreferencesPageState();
@@ -23,7 +29,11 @@ class _PreferencesPageState extends State<PreferencesPage> {
   @override
   void initState() {
     super.initState();
-    _loadPoiCategories();
+    _poiCategories = widget.options.poiCategories;
+    _isLoadingCategories = false;
+    if (_poiCategories.isEmpty) {
+      _loadPoiCategories();
+    }
   }
 
   Future<void> _loadPoiCategories() async {
@@ -95,11 +105,7 @@ class _PreferencesPageState extends State<PreferencesPage> {
             style: TextStyle(color: setupMuted, fontSize: 13.5, height: 1.4),
           ),
           const SizedBox(height: 20),
-          Expanded(
-            child: SingleChildScrollView(
-              child: _buildPoiCategories(),
-            ),
-          ),
+          Expanded(child: _buildPoiCategories()),
           const SizedBox(height: 14),
           SetupBottomActions(
             primaryText: 'Hoàn tất',
@@ -160,53 +166,24 @@ class _PreferencesPageState extends State<PreferencesPage> {
       );
     }
 
-    return Wrap(
-      spacing: 9,
-      runSpacing: 10,
-      children: _poiCategories
-          .map(
-            (category) => _ChoiceChip(
-              label: category.name,
-              selected: widget.draft.preferredCategoryIds.contains(category.categoryId),
-              onTap: () => _toggleInterest(category),
-            ),
-          )
-          .toList(),
-    );
-  }
-}
-
-class _ChoiceChip extends StatelessWidget {
-  const _ChoiceChip({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(30),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
-        decoration: BoxDecoration(
-          color: selected ? setupBlue : const Color(0xFFEEF3FC),
-          borderRadius: BorderRadius.circular(30),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            color: selected ? Colors.white : setupText,
-            fontSize: 11.5,
-            fontWeight: FontWeight.w700,
+    return ListView.separated(
+      itemCount: _poiCategories.length,
+      separatorBuilder: (_, _) => const SizedBox(height: 10),
+      itemBuilder: (_, index) {
+        final category = _poiCategories[index];
+        final selected = widget.draft.preferredCategoryIds.contains(
+          category.categoryId,
+        );
+        return SetupOptionTile(
+          icon: personalizationOptionIcon(
+            category.iconUrl,
+            fallback: Icons.storefront_outlined,
           ),
-        ),
-      ),
+          title: category.name,
+          selected: selected,
+          onTap: () => _toggleInterest(category),
+        );
+      },
     );
   }
 }

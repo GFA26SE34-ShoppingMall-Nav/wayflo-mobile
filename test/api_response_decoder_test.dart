@@ -40,16 +40,42 @@ void main() {
     });
 
     test('maps SERVER_ERROR without using the operation fallback', () {
-      final exception = ApiErrorResponseMapper.toException(
-        {
-          'success': false,
-          'error': {'code': 'SERVER_ERROR'},
-        },
-        fallbackMessage: 'Đăng ký tài khoản không thành công.',
-      );
+      final exception = ApiErrorResponseMapper.toException({
+        'success': false,
+        'error': {'code': 'SERVER_ERROR'},
+      }, fallbackMessage: 'Đăng ký tài khoản không thành công.');
 
       expect(exception, isA<ServerException>());
-      expect(exception.message, 'Máy chủ đang gặp sự cố. Vui lòng thử lại sau.');
+      expect(
+        exception.message,
+        'Máy chủ đang gặp sự cố. Vui lòng thử lại sau.',
+      );
+    });
+
+    test('uses the localized message for a known OTP error code', () {
+      final exception = ApiErrorResponseMapper.toException({
+        'success': false,
+        'error': {'code': 'TOKEN_INVALID', 'message': 'Invalid token'},
+      });
+
+      expect(exception, isA<ServerException>());
+      expect(
+        exception.message,
+        'Mã xác thực không đúng hoặc không còn hiệu lực.',
+      );
+    });
+
+    test('keeps the server message when the error code is unknown', () {
+      final exception = ApiErrorResponseMapper.toException({
+        'success': false,
+        'error': {
+          'code': 'NEW_BACKEND_ERROR',
+          'message': 'Chi tiết lỗi mới từ máy chủ',
+        },
+      });
+
+      expect(exception, isA<ServerException>());
+      expect(exception.message, 'Chi tiết lỗi mới từ máy chủ');
     });
   });
 }

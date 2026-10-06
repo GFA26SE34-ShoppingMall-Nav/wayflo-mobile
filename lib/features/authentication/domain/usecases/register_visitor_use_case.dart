@@ -11,6 +11,9 @@ class RegisterVisitorUseCase {
     required String email,
     required String password,
     required String fullName,
+    String? phone,
+    String? dateOfBirth,
+    String? gender,
     String? routeMode,
     String? visitorId,
   }) {
@@ -18,6 +21,9 @@ class RegisterVisitorUseCase {
       email: email,
       password: password,
       fullName: fullName,
+      phone: phone,
+      dateOfBirth: dateOfBirth,
+      gender: gender,
       routeMode: routeMode,
       visitorId: visitorId,
     );

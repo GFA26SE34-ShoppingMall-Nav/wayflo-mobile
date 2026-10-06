@@ -25,7 +25,7 @@ class PoiCategoryModel {
     return PoiCategoryModel(
       categoryId: categoryId,
       name: name,
-      iconUrl: json['iconUrl'] as String?,
+      iconUrl: (json['iconUrl'] ?? json['icon_url']) as String?,
     );
   }
 

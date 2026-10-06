@@ -7,6 +7,6 @@ class ForgotPasswordUseCase {
   final AuthRepository _repository;
 
   Future<Result<void>> call({required String email}) {
-    return _repository.forgotPassword(email: email);
+    return _repository.forgotPassword(email: email.trim());
   }
 }
