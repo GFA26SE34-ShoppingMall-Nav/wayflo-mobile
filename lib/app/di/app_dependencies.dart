@@ -1,6 +1,7 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wayflo_mobile/core/location/device_location_service.dart';
+import 'package:wayflo_mobile/core/location/goong_directions_service.dart';
 import 'package:wayflo_mobile/core/network/dio_client.dart';
 import 'package:wayflo_mobile/core/storage/location_storage.dart';
 import 'package:wayflo_mobile/core/storage/onboarding_storage.dart';
@@ -46,6 +47,9 @@ abstract final class AppDependencies {
   static final DeviceLocationService locationService = DeviceLocationService(
     locationStorage,
   );
+
+  static final GoongDirectionsService directionsService =
+      GoongDirectionsService();
 
   static final DioClient dioClient = DioClient(tokenStorage);
 

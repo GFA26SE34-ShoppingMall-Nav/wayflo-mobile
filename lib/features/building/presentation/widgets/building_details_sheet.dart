@@ -1,0 +1,697 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
+import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
+
+/// A persistent map sheet: drag its content to expand, then scroll the details.
+class BuildingDetailsSheet extends StatefulWidget {
+  const BuildingDetailsSheet({
+    super.key,
+    required this.building,
+    required this.onClose,
+    this.distanceMeters,
+    this.onStartDirections,
+    this.bottomInset = 0,
+  });
+
+  final BuildingModel building;
+  final VoidCallback onClose;
+  final double? distanceMeters;
+  final VoidCallback? onStartDirections;
+  final double bottomInset;
+
+  @override
+  State<BuildingDetailsSheet> createState() => _BuildingDetailsSheetState();
+}
+
+class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
+  static const _blue = Color(0xFF2B6ED8);
+  static const _ink = Color(0xFF142540);
+  static const _savedKey = 'wayflo_saved_map_buildings';
+  final _controller = DraggableScrollableController();
+  bool _saved = false;
+  bool _saving = false;
+  bool _savedReady = false;
+  bool _closing = false;
+  int _photoIndex = 0;
+
+  void _handleClose() {
+    if (_closing) return;
+    _closing = true;
+    widget.onClose();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_readSaved());
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _readSaved() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (!mounted) return;
+      setState(() {
+        _saved = (prefs.getStringList(_savedKey) ?? []).contains(
+          widget.building.id,
+        );
+        _savedReady = true;
+      });
+    } catch (_) {
+      if (mounted) _error('Không thể đọc danh sách đã lưu trên thiết bị.');
+    }
+  }
+
+  Future<void> _toggleSaved() async {
+    if (_saving || !_savedReady) return;
+    setState(() => _saving = true);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final ids = (prefs.getStringList(_savedKey) ?? []).toSet();
+      final next = !_saved;
+      next ? ids.add(widget.building.id) : ids.remove(widget.building.id);
+      if (!await prefs.setStringList(_savedKey, ids.toList())) {
+        throw StateError('Save failed');
+      }
+      if (mounted) setState(() => _saved = next);
+    } catch (_) {
+      if (mounted) _error('Không thể lưu tòa nhà. Vui lòng thử lại.');
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  void _error(String message) => AppTopNotification.showError(context, message);
+
+  Uri? get _directions {
+    final building = widget.building;
+    if (!building.hasCoordinates) return null;
+    return Uri.https('www.google.com', '/maps/dir/', {
+      'api': '1',
+      'destination': '${building.latitude},${building.longitude}',
+    });
+  }
+
+  Uri? get _website {
+    final value = widget.building.website?.trim();
+    if (value == null || value.isEmpty) return null;
+    final uri = Uri.tryParse(value.contains('://') ? value : 'https://$value');
+    if (uri == null ||
+        !['http', 'https'].contains(uri.scheme) ||
+        uri.host.isEmpty) {
+      return null;
+    }
+    return uri;
+  }
+
+  Future<void> _open(Uri uri) async {
+    try {
+      if (await launchUrl(uri, mode: LaunchMode.externalApplication)) return;
+    } catch (_) {
+      // A device may not have an app that handles this URI.
+    }
+    if (mounted) _error('Không mở được ứng dụng. Vui lòng thử lại.');
+  }
+
+  String get _hours {
+    String short(String value) =>
+        value.length >= 5 ? value.substring(0, 5) : value;
+    final building = widget.building;
+    if (building.openingTime == null || building.closingTime == null) {
+      return 'Chưa cập nhật giờ mở cửa';
+    }
+    return '${short(building.openingTime!)} – ${short(building.closingTime!)}';
+  }
+
+  String? get _distance {
+    final meters = widget.distanceMeters;
+    if (meters == null) return null;
+    return meters < 1000
+        ? '${meters.round()} m'
+        : '${(meters / 1000).toStringAsFixed(1)} km';
+  }
+
+  String get _subtitle {
+    final addressText = widget.building.address.isNotEmpty
+        ? widget.building.address
+        : 'Chưa cập nhật địa chỉ';
+    if (_distance == null) return addressText;
+    return '$addressText · $_distance';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final building = widget.building;
+    final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final headerHeight = 166 + (scale - 1) * 32 + widget.bottomInset;
+        final minSize = (headerHeight / constraints.maxHeight)
+            .clamp(0.15, 0.75)
+            .toDouble();
+        return NotificationListener<DraggableScrollableNotification>(
+          onNotification: (notification) {
+            if (notification.extent <= 0.02 ||
+                notification.extent <= minSize - 0.015) {
+              _handleClose();
+            }
+            return false;
+          },
+          child: DraggableScrollableSheet(
+            controller: _controller,
+            initialChildSize: minSize,
+            minChildSize: minSize,
+            maxChildSize: 1,
+            snap: true,
+            shouldCloseOnMinExtent: true,
+            builder: (context, scrollController) => Material(
+              elevation: 12,
+              shadowColor: const Color(0x33142540),
+              color: Colors.white,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+              clipBehavior: Clip.antiAlias,
+              child: NotificationListener<ScrollNotification>(
+                onNotification: (notification) {
+                  if (_controller.isAttached &&
+                      _controller.size >= minSize - 0.01 &&
+                      _controller.size <= minSize + 0.01 &&
+                      notification.metrics.pixels > 0) {
+                    scrollController.jumpTo(0);
+                  }
+                  return false;
+                },
+                child: CustomScrollView(
+              key: const ValueKey('building-details-scroll'),
+              controller: scrollController,
+              slivers: [
+                SliverPersistentHeader(
+                  pinned: true,
+                  delegate: _SheetHandle(
+                    onExpand: () async {
+                      final collapse = _controller.size > 0.8;
+                      if (collapse) {
+                        await scrollController.animateTo(
+                          0,
+                          duration: const Duration(milliseconds: 180),
+                          curve: Curves.easeOut,
+                        );
+                      }
+                      if (!mounted || !_controller.isAttached) return;
+                      await _controller.animateTo(
+                        collapse ? minSize : 1,
+                        duration: const Duration(milliseconds: 300),
+                        curve: Curves.easeOutCubic,
+                      );
+                    },
+                  ),
+                ),
+                SliverToBoxAdapter(
+                  child: ColoredBox(
+                    color: Colors.white,
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        16,
+                        0,
+                        16,
+                        16 + widget.bottomInset,
+                      ),
+                      child: Column(
+                        children: [
+                          Row(
+                            children: [
+                              Container(
+                                width: 48,
+                                height: 48,
+                                decoration: BoxDecoration(
+                                  color: _blue,
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                                clipBehavior: Clip.antiAlias,
+                                child: building.logoUrl == null
+                                    ? const Icon(
+                                        Icons.apartment_rounded,
+                                        color: Colors.white,
+                                        size: 28,
+                                      )
+                                    : Image.network(
+                                        building.logoUrl!,
+                                        fit: BoxFit.cover,
+                                        errorBuilder: (_, error, stack) =>
+                                            const Icon(
+                                              Icons.apartment_rounded,
+                                              color: Colors.white,
+                                            ),
+                                      ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: Text(
+                                            building.name,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              color: _ink,
+                                              fontSize: 17,
+                                              fontWeight: FontWeight.w800,
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 8,
+                                            vertical: 3,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFFEBF2FE),
+                                            borderRadius:
+                                                BorderRadius.circular(10),
+                                          ),
+                                          child: const Text(
+                                            '3D',
+                                            style: TextStyle(
+                                              color: _blue,
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.w800,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                       _subtitle,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        color: Color(0xFF61718A),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 14),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: FilledButton.icon(
+                                  onPressed: () => AppTopNotification.showInfo(
+                                    context,
+                                    'Bản đồ 3D đang được kết nối.',
+                                  ),
+                                  style: FilledButton.styleFrom(
+                                    minimumSize: const Size(0, 48),
+                                    backgroundColor: _blue,
+                                    foregroundColor: Colors.white,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(14),
+                                    ),
+                                  ),
+                                  icon: const Icon(
+                                    Icons.view_in_ar_outlined,
+                                    size: 19,
+                                  ),
+                                  label: const Text(
+                                    'Xem bản đồ 3D',
+                                    style: TextStyle(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              _squareButton(
+                                Icons.near_me_outlined,
+                                'Chỉ đường',
+                                widget.onStartDirections ??
+                                    (_directions == null
+                                        ? null
+                                        : () => _open(_directions!)),
+                                primary: false,
+                              ),
+                              const SizedBox(width: 8),
+                              _squareButton(
+                                _saved
+                                    ? Icons.favorite_rounded
+                                    : Icons.favorite_border_rounded,
+                                _saved
+                                    ? 'Bỏ lưu trên thiết bị'
+                                    : 'Lưu trên thiết bị',
+                                _savedReady && !_saving ? _toggleSaved : null,
+                                primary: false,
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+                  sliver: SliverList.list(
+                    children: [
+                      _photos(),
+                      const SizedBox(height: 16),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _action(
+                              Icons.near_me_outlined,
+                              'Chỉ đường',
+                              widget.onStartDirections ??
+                                  (_directions == null
+                                      ? null
+                                      : () => _open(_directions!)),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: _action(
+                              Icons.language_rounded,
+                              'Website',
+                              _website == null ? null : () => _open(_website!),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      if (building.description?.isNotEmpty == true) ...[
+                        _section('Giới thiệu', [
+                          Text(
+                            building.description!,
+                            style: const TextStyle(
+                              color: Color(0xFF61718A),
+                              height: 1.6,
+                            ),
+                          ),
+                        ]),
+                        const SizedBox(height: 16),
+                      ],
+                      _section('Thông tin tòa nhà', [
+                        _info(
+                          Icons.location_on_outlined,
+                          building.address.isEmpty
+                              ? 'Chưa cập nhật địa chỉ'
+                              : building.address,
+                        ),
+                        const Divider(height: 1),
+                        _info(Icons.schedule_rounded, _hours),
+                        const Divider(height: 1),
+                        _info(
+                          Icons.call_outlined,
+                          building.hotline ?? 'Chưa cập nhật hotline',
+                        ),
+                        const Divider(height: 1),
+                        _info(
+                          Icons.language_rounded,
+                          building.website ?? 'Chưa cập nhật website',
+                        ),
+                      ]),
+                      const SizedBox(height: 16),
+                      _section('Bản đồ trong nhà 3D', [
+                        const Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Icon(
+                              Icons.view_in_ar_outlined,
+                              color: _blue,
+                              size: 28,
+                            ),
+                            SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                'Tính năng xem tầng và tìm đường trong tòa nhà sẽ được cập nhật sau.',
+                                style: TextStyle(
+                                  color: Color(0xFF61718A),
+                                  height: 1.5,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ]),
+                      const SizedBox(height: 16),
+                      const Text(
+                        'Thông tin do tòa nhà cung cấp. Mục yêu thích được lưu trên thiết bị này.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: Color(0xFF7A879C),
+                          fontSize: 12,
+                          height: 1.5,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  },
+);
+  }
+
+  Widget _squareButton(
+    IconData icon,
+    String tooltip,
+    VoidCallback? onPressed, {
+    bool primary = false,
+  }) {
+    return SizedBox(
+      width: 48,
+      height: 48,
+      child: IconButton.outlined(
+        tooltip: tooltip,
+        onPressed: onPressed,
+        style: IconButton.styleFrom(
+          backgroundColor: primary ? _blue : Colors.white,
+          foregroundColor: primary ? Colors.white : const Color(0xFF142540),
+          side: BorderSide(color: primary ? _blue : const Color(0xFFE2E8F0)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+        ),
+        icon: Icon(icon, size: 21),
+      ),
+    );
+  }
+
+  Widget _action(IconData icon, String label, VoidCallback? onPressed) {
+    return TextButton(
+      onPressed: onPressed,
+      style: TextButton.styleFrom(
+        backgroundColor: const Color(0xFFF8FAFC),
+        foregroundColor: _blue,
+        disabledForegroundColor: const Color(0xFF9AA6B8),
+        minimumSize: const Size(0, 64),
+        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
+        side: const BorderSide(color: Color(0xFFE5EBF4)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: onPressed == null
+                  ? const Color(0xFFF3F5F8)
+                  : const Color(0xFFEDF4FF),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(icon, size: 19),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              label,
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+            ),
+          ),
+          const Icon(Icons.chevron_right_rounded, size: 16),
+        ],
+      ),
+    );
+  }
+
+  Widget _section(String title, List<Widget> children) => Container(
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(
+      color: const Color(0xFFF8FAFC),
+      borderRadius: BorderRadius.circular(18),
+      border: Border.all(color: const Color(0xFFE5EBF4)),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          title,
+          style: const TextStyle(
+            color: _ink,
+            fontSize: 15,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        const SizedBox(height: 14),
+        ...children,
+      ],
+    ),
+  );
+
+  Widget _info(IconData icon, String text) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 12),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 34,
+          height: 34,
+          decoration: BoxDecoration(
+            color: const Color(0xFFF0F5FD),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Icon(icon, size: 18, color: _blue),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Text(
+              text,
+              style: const TextStyle(color: _ink, fontSize: 13, height: 1.6),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+
+  Widget _photos() {
+    final images = widget.building.images;
+    final fallback = Container(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFFE5EEFF), Color(0xFFF5F8FF)],
+        ),
+      ),
+      child: const Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.apartment_rounded, color: Color(0xFF88A7D8), size: 64),
+            SizedBox(height: 10),
+            Text(
+              'Chưa có ảnh tòa nhà',
+              style: TextStyle(color: Color(0xFF61718A), fontSize: 12),
+            ),
+          ],
+        ),
+      ),
+    );
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(18),
+      child: SizedBox(
+        height: 200,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            if (images.isEmpty)
+              fallback
+            else
+              PageView.builder(
+                itemCount: images.length,
+                onPageChanged: (value) => setState(() => _photoIndex = value),
+                itemBuilder: (context, index) => Image.network(
+                  images[index],
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, error, stack) => fallback,
+                ),
+              ),
+            if (images.isNotEmpty)
+              Positioned(
+                right: 12,
+                bottom: 12,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.black54,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    '${_photoIndex + 1}/${images.length} ảnh',
+                    style: const TextStyle(color: Colors.white, fontSize: 12),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SheetHandle extends SliverPersistentHeaderDelegate {
+  _SheetHandle({required this.onExpand});
+  final VoidCallback onExpand;
+
+  @override
+  double get minExtent => 40;
+  @override
+  double get maxExtent => 40;
+
+  @override
+  Widget build(
+    BuildContext context,
+    double shrinkOffset,
+    bool overlapsContent,
+  ) => ColoredBox(
+    color: Colors.white,
+    child: Semantics(
+      label: 'Mở rộng hoặc thu gọn chi tiết tòa nhà',
+      button: true,
+      child: InkWell(
+        onTap: onExpand,
+        child: Center(
+          child: Container(
+            width: 40,
+            height: 4,
+            decoration: BoxDecoration(
+              color: const Color(0xFFD6DCE5),
+              borderRadius: BorderRadius.circular(4),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+
+  @override
+  bool shouldRebuild(covariant _SheetHandle oldDelegate) => true;
+}

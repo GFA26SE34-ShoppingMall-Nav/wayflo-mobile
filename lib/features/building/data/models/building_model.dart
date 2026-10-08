@@ -9,6 +9,9 @@ class BuildingModel {
     this.openingTime,
     this.closingTime,
     this.logoUrl,
+    this.website,
+    this.hotline,
+    this.images = const [],
   });
 
   final String id;
@@ -20,6 +23,9 @@ class BuildingModel {
   final String? openingTime;
   final String? closingTime;
   final String? logoUrl;
+  final String? website;
+  final String? hotline;
+  final List<String> images;
 
   bool get hasCoordinates => latitude != null && longitude != null;
 
@@ -39,7 +45,15 @@ class BuildingModel {
         'closing_time',
         'closingTime',
       ]),
-      logoUrl: _readOptionalString(json, const ['logo_url', 'logoUrl']),
+      logoUrl: _readOptionalString(json, const ['logo_url', 'logoUrl', 'logo']),
+      website: _readOptionalString(json, const ['website']),
+      hotline: _readOptionalString(json, const ['hotline']),
+      images: json['images'] is List
+          ? (json['images'] as List)
+                .whereType<String>()
+                .where((url) => url.trim().isNotEmpty)
+                .toList()
+          : const [],
     );
   }
 

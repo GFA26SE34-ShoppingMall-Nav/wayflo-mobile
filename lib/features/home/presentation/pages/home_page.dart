@@ -9,10 +9,12 @@ import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/core/constants/goong_config.dart';
 import 'package:wayflo_mobile/core/errors/app_exception.dart';
 import 'package:wayflo_mobile/core/location/device_location.dart';
+import 'package:wayflo_mobile/core/location/goong_directions_service.dart';
 import 'package:wayflo_mobile/core/location/location_request_result.dart';
 import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
 import 'package:wayflo_mobile/features/assistant/presentation/pages/ai_assistant_page.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
+import 'package:wayflo_mobile/features/building/presentation/widgets/building_details_sheet.dart';
 import 'package:wayflo_mobile/features/profile/presentation/pages/profile_page.dart';
 
 class HomePage extends StatefulWidget {
@@ -33,6 +35,9 @@ class _HomePageState extends State<HomePage> {
   final Map<String, BuildingModel> _buildingsBySymbolId = {};
   List<BuildingModel> _buildings = const [];
   BuildingModel? _selectedBuilding;
+  Line? _activeRouteLine;
+  RouteInfo? _activeRouteInfo;
+  bool _isCalculatingRoute = false;
   int _selectedNavigationIndex = 0;
   Key _mapKey = UniqueKey();
   Timer? _mapLoadTimer;
@@ -251,7 +256,7 @@ class _HomePageState extends State<HomePage> {
             geometry: LatLng(building.latitude!, building.longitude!),
             iconImage: 'wayflo-building-pin',
             iconAnchor: 'bottom',
-            iconSize: 0.72,
+            iconSize: 2,
             iconOffset: Offset(horizontalOffset, 0),
           ),
         );
@@ -337,7 +342,18 @@ class _HomePageState extends State<HomePage> {
             if (_mapLoadFailed) Positioned.fill(child: _buildMapError()),
             _buildTopContent(),
             _buildMapControls(),
-            if (_selectedBuilding != null) _buildSelectedBuildingCard(),
+            if (_activeRouteInfo != null)
+              _buildActiveRouteCard()
+            else if (_selectedBuilding != null)
+              BuildingDetailsSheet(
+                key: ValueKey(_selectedBuilding!.id),
+                building: _selectedBuilding!,
+                distanceMeters: _calculateDistanceTo(_selectedBuilding!),
+                onClose: () => setState(() => _selectedBuilding = null),
+                onStartDirections: () =>
+                    _startDirectionsTo(_selectedBuilding!),
+                bottomInset: 72 + MediaQuery.paddingOf(context).bottom,
+              ),
           ],
           _buildBottomNavigation(),
         ],
@@ -559,83 +575,235 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Widget _buildSelectedBuildingCard() {
-    final building = _selectedBuilding!;
-    final openingHours = [
-      if (building.openingTime != null) _formatTime(building.openingTime!),
-      if (building.closingTime != null) _formatTime(building.closingTime!),
-    ];
+  double? _calculateDistanceTo(BuildingModel building) {
+    if (_locationTarget == null || !building.hasCoordinates) return null;
+    const p = 0.017453292519943295;
+    final a = 0.5 -
+        cos((building.latitude! - _locationTarget!.latitude) * p) / 2 +
+        cos(_locationTarget!.latitude * p) *
+            cos(building.latitude! * p) *
+            (1 - cos((building.longitude! - _locationTarget!.longitude) * p)) /
+            2;
+    return 12742000 * asin(sqrt(a));
+  }
+
+  Future<void> _startDirectionsTo(BuildingModel building) async {
+    if (!building.hasCoordinates) {
+      AppTopNotification.showInfo(
+        context,
+        'Tòa nhà chưa có tọa độ vị trí để chỉ đường.',
+      );
+      return;
+    }
+
+    if (_isCalculatingRoute) return;
+    final bottomPadding = MediaQuery.paddingOf(context).bottom;
+    setState(() => _isCalculatingRoute = true);
+
+    try {
+      final locationResult =
+          await AppDependencies.locationService.getCurrentLocation(
+        requestPermission: true,
+      );
+
+      LatLng origin;
+      if (locationResult.status == LocationRequestStatus.success &&
+          locationResult.location != null) {
+        origin = LatLng(
+          locationResult.location!.latitude,
+          locationResult.location!.longitude,
+        );
+      } else if (_locationTarget != null) {
+        origin = _locationTarget!;
+      } else {
+        origin = const LatLng(10.7769, 106.7009);
+      }
+
+      final destination = LatLng(building.latitude!, building.longitude!);
+
+      final route = await AppDependencies.directionsService.getDirections(
+        origin: origin,
+        destination: destination,
+      );
+
+      if (!mounted) return;
+
+      if (route == null || route.points.isEmpty) {
+        AppTopNotification.showError(
+          context,
+          'Không thể tìm thấy tuyến đường đến tòa nhà này.',
+        );
+        return;
+      }
+
+      if (_activeRouteLine != null && _mapController != null) {
+        try {
+          await _mapController!.removeLine(_activeRouteLine!);
+        } catch (_) {}
+        _activeRouteLine = null;
+      }
+
+      if (_mapController != null) {
+        _activeRouteLine = await _mapController!.addLine(
+          LineOptions(
+            geometry: route.points,
+            lineColor: '#155BDF',
+            lineWidth: 6.0,
+            lineOpacity: 0.9,
+            lineJoin: 'round',
+          ),
+        );
+
+        final lats = route.points.map((p) => p.latitude).toList();
+        final lngs = route.points.map((p) => p.longitude).toList();
+        await _mapController!.animateCamera(
+          CameraUpdate.newLatLngBounds(
+            LatLngBounds(
+              southwest: LatLng(lats.reduce(min), lngs.reduce(min)),
+              northeast: LatLng(lats.reduce(max), lngs.reduce(max)),
+            ),
+            left: 40,
+            top: 160,
+            right: 40,
+            bottom: 200 + bottomPadding,
+          ),
+        );
+      }
+
+      setState(() {
+        _activeRouteInfo = route;
+        _selectedBuilding = building;
+      });
+    } catch (_) {
+      if (mounted) {
+        AppTopNotification.showError(
+          context,
+          'Đã xảy ra lỗi khi tính toán tuyến đường.',
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isCalculatingRoute = false);
+      }
+    }
+  }
+
+  Future<void> _clearDirections() async {
+    if (_activeRouteLine != null && _mapController != null) {
+      try {
+        await _mapController!.removeLine(_activeRouteLine!);
+      } catch (_) {}
+      _activeRouteLine = null;
+    }
+    if (mounted) {
+      setState(() {
+        _activeRouteInfo = null;
+      });
+    }
+  }
+
+  Widget _buildActiveRouteCard() {
+    final route = _activeRouteInfo!;
+    final building = _selectedBuilding;
 
     return Positioned(
       left: 16,
-      right: 76,
+      right: 16,
       bottom: 84 + MediaQuery.paddingOf(context).bottom,
       child: Material(
         color: Colors.white,
-        elevation: 8,
+        elevation: 10,
+        shadowColor: const Color(0x33102A56),
         borderRadius: BorderRadius.circular(18),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(15, 13, 8, 13),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           child: Row(
             children: [
               Container(
-                width: 42,
-                height: 42,
+                width: 44,
+                height: 44,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFE8F0FF),
-                  borderRadius: BorderRadius.circular(13),
+                  color: const Color(0xFF155BDF),
+                  borderRadius: BorderRadius.circular(14),
                 ),
                 child: const Icon(
-                  Icons.apartment_rounded,
-                  color: _primary,
-                  size: 23,
+                  Icons.navigation_rounded,
+                  color: Colors.white,
+                  size: 24,
                 ),
               ),
-              const SizedBox(width: 11),
+              const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      building.name,
+                      'Tới ${building?.name ?? 'tòa nhà'}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        color: Color(0xFF17243B),
+                        color: Color(0xFF142540),
                         fontSize: 14,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
-                    if (building.address.isNotEmpty) ...[
-                      const SizedBox(height: 3),
-                      Text(
-                        building.address,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Color(0xFF78869B),
-                          fontSize: 11,
-                        ),
-                      ),
-                    ],
-                    if (openingHours.length == 2) ...[
-                      const SizedBox(height: 3),
-                      Text(
-                        'Mở cửa ${openingHours.first} – ${openingHours.last}',
-                        style: const TextStyle(
-                          color: Color(0xFF78869B),
-                          fontSize: 11,
-                        ),
-                      ),
-                    ],
+                    const SizedBox(height: 3),
+                    Row(
+                      children: [
+                        if (route.distanceText.isNotEmpty) ...[
+                          Text(
+                            route.distanceText,
+                            style: const TextStyle(
+                              color: Color(0xFF155BDF),
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                        ],
+                        if (route.durationText.isNotEmpty) ...[
+                          Container(
+                            width: 4,
+                            height: 4,
+                            decoration: const BoxDecoration(
+                              color: Color(0xFF9AA5B8),
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            route.durationText,
+                            style: const TextStyle(
+                              color: Color(0xFF61718A),
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
                   ],
                 ),
               ),
-              IconButton(
-                visualDensity: VisualDensity.compact,
-                onPressed: () => setState(() => _selectedBuilding = null),
-                icon: const Icon(Icons.close_rounded, size: 19),
+              TextButton.icon(
+                onPressed: _clearDirections,
+                style: TextButton.styleFrom(
+                  foregroundColor: const Color(0xFFE53935),
+                  backgroundColor: const Color(0xFFFFEBEE),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                ),
+                icon: const Icon(Icons.close_rounded, size: 18),
+                label: const Text(
+                  'Dừng',
+                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                ),
               ),
             ],
           ),
@@ -644,8 +812,9 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  String _formatTime(String value) =>
-      value.length >= 5 ? value.substring(0, 5) : value;
+
+
+
 
   Widget _buildBottomNavigation() {
     const items = [
