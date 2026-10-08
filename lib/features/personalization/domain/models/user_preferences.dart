@@ -1,6 +1,7 @@
 class UserPreferences {
   final String routeMode;
   final List<String> preferredCategories;
+  final List<String> preferredCategoryNames;
   final bool personalizationEnabled;
   final String occupation;
   final List<String> visitPurpose;
@@ -8,6 +9,7 @@ class UserPreferences {
   const UserPreferences({
     required this.routeMode,
     required this.preferredCategories,
+    this.preferredCategoryNames = const [],
     required this.personalizationEnabled,
     required this.occupation,
     required this.visitPurpose,
@@ -17,6 +19,7 @@ class UserPreferences {
     return const UserPreferences(
       routeMode: 'ELEVATOR',
       preferredCategories: [],
+      preferredCategoryNames: [],
       personalizationEnabled: false,
       occupation: 'OFFICE_WORKER',
       visitPurpose: [],

@@ -21,6 +21,7 @@ dependencies:
   # 6.x uses the legacy GoogleSignInClient flow. Credential Manager in 7.x
   # returns "Account reauth failed" on the Redmi Note 8/MIUI test device.
   google_sign_in: ^6.3.0
+  image_picker: ^1.1.2
 
 dev_dependencies:
   flutter_test:

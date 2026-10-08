@@ -23,7 +23,9 @@ class ProfileRemoteDataSource {
 
       final data = body['data'];
       if (data is! Map) {
-        throw const ServerException('Thông tin tài khoản không đúng định dạng.');
+        throw const ServerException(
+          'Thông tin tài khoản không đúng định dạng.',
+        );
       }
 
       return UserAccountModel.fromJson(Map<String, dynamic>.from(data));
@@ -50,9 +52,18 @@ class ProfileRemoteDataSource {
   }) async {
     try {
       final dataMap = <String, dynamic>{};
-      if (fullName != null) dataMap['fullName'] = fullName;
-      if (phoneNumber != null) dataMap['phoneNumber'] = phoneNumber;
-      if (address != null) dataMap['address'] = address;
+      if (fullName != null) dataMap['fullName'] = fullName.trim();
+      // Backend AccountProfileService accepts the JSON key `phone`.
+      if (phoneNumber != null) {
+        final normalizedPhone = phoneNumber.trim();
+        dataMap['phone'] = normalizedPhone.isEmpty ? null : normalizedPhone;
+      }
+      if (address != null) {
+        final normalizedAddress = address.trim();
+        dataMap['address'] = normalizedAddress.isEmpty
+            ? null
+            : normalizedAddress;
+      }
 
       final response = await _dio.patch<Object?>(
         ApiConstants.accountMe,
@@ -92,7 +103,6 @@ class ProfileRemoteDataSource {
       final fileName = filePath.split(Platform.pathSeparator).last;
       final formData = FormData.fromMap({
         'file': await MultipartFile.fromFile(filePath, filename: fileName),
-        'avatar': await MultipartFile.fromFile(filePath, filename: fileName),
       });
 
       final response = await _dio.post<Object?>(
@@ -106,8 +116,8 @@ class ProfileRemoteDataSource {
       }
 
       final data = body?['data'];
-      if (data is Map<String, dynamic>) {
-        return data['avatarUrl'] as String?;
+      if (data is Map) {
+        return Map<String, dynamic>.from(data)['avatarUrl'] as String?;
       } else if (data is String) {
         return data;
       }

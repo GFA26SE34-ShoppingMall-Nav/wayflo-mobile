@@ -4,7 +4,7 @@ import 'package:wayflo_mobile/core/utils/result.dart';
 import 'package:wayflo_mobile/features/personalization/domain/entities/poi_category.dart';
 import 'package:wayflo_mobile/features/personalization/domain/models/personalization_options.dart';
 import 'package:wayflo_mobile/features/personalization/domain/models/visitor_profile_draft.dart';
-import 'package:wayflo_mobile/features/personalization/presentation/pages/profile_ready_page.dart';
+import 'package:wayflo_mobile/features/personalization/presentation/pages/location_permission_page.dart';
 import 'package:wayflo_mobile/features/personalization/presentation/widgets/setup_widgets.dart';
 
 class PreferencesPage extends StatefulWidget {
@@ -76,7 +76,7 @@ class _PreferencesPageState extends State<PreferencesPage> {
   void _next() {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => ProfileReadyPage(draft: widget.draft),
+        builder: (_) => LocationPermissionPage(draft: widget.draft),
       ),
     );
   }

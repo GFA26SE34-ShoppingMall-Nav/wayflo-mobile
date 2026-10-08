@@ -16,5 +16,25 @@ void main() {
 
       expect(preferences.personalizationEnabled, isFalse);
     });
+
+    test(
+      'extracts category ids from preference objects returned by backend',
+      () {
+        final preferences = UserPreferencesModel.fromJson({
+          'preferredCategories': [
+            {
+              'categoryId': '45f8ddf4-89b4-4d96-b831-4cf05ae3cf5f',
+              'name': 'Ẩm thực',
+              'iconUrl': 'restaurant',
+            },
+          ],
+        });
+
+        expect(preferences.preferredCategories, [
+          '45f8ddf4-89b4-4d96-b831-4cf05ae3cf5f',
+        ]);
+        expect(preferences.preferredCategoryNames, ['Ẩm thực']);
+      },
+    );
   });
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:wayflo_mobile/app/theme/app_colors.dart';
 import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
 
 class ChatMessage {
@@ -183,7 +184,7 @@ class _AiAssistantPageState extends State<AiAssistantPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: AppColors.background,
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0.5,
@@ -340,15 +341,19 @@ class _AiAssistantPageState extends State<AiAssistantPage> {
 
           const SizedBox(height: 12),
 
-          // Quick Suggestions Grid
-          GridView.count(
-            crossAxisCount: 2,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            crossAxisSpacing: 10,
-            mainAxisSpacing: 10,
-            childAspectRatio: 1.45,
-            children: [
+          // Keep cards readable on narrow screens and with large text.
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final textScale = MediaQuery.textScalerOf(context).scale(1);
+              final columns = constraints.maxWidth >= 350 && textScale <= 1.2 ? 2 : 1;
+              return GridView.count(
+                crossAxisCount: columns,
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                crossAxisSpacing: 10,
+                mainAxisSpacing: 10,
+                childAspectRatio: columns == 1 ? 3.15 : 1.45,
+                children: [
               _buildQuickCard(
                 icon: Icons.wc_rounded,
                 iconBgColor: const Color(0xFFEEF4FF),
@@ -391,7 +396,9 @@ class _AiAssistantPageState extends State<AiAssistantPage> {
                 text: 'Khu vui chơi trẻ em',
                 onTap: () => _handleSendText('Khu vui chơi trẻ em nằm ở tầng mấy?'),
               ),
-            ],
+                ],
+              );
+            },
           ),
         ],
       ),
@@ -439,8 +446,8 @@ class _AiAssistantPageState extends State<AiAssistantPage> {
               ),
               Text(
                 text,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
+                maxLines: 3,
+                overflow: TextOverflow.fade,
                 style: const TextStyle(
                   color: Color(0xFF1E293B),
                   fontSize: 12.5,

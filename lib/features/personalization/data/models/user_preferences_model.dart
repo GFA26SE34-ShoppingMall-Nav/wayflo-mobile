@@ -4,6 +4,7 @@ class UserPreferencesModel extends UserPreferences {
   const UserPreferencesModel({
     required super.routeMode,
     required super.preferredCategories,
+    super.preferredCategoryNames,
     required super.personalizationEnabled,
     required super.occupation,
     required super.visitPurpose,
@@ -14,23 +15,42 @@ class UserPreferencesModel extends UserPreferences {
     List<String> vp = [];
 
     final desc = json['description'];
-    if (desc is Map<String, dynamic>) {
-      occ = desc['occupation'] as String? ?? 'OFFICE_WORKER';
+    if (desc is Map) {
+      occ = desc['occupation']?.toString() ?? 'OFFICE_WORKER';
       final rawVp = desc['visitPurpose'];
       if (rawVp is List) {
-        vp = rawVp.map((e) => e.toString()).toList();
+        vp = rawVp
+            .map((e) => e.toString().trim())
+            .where((code) => code.isNotEmpty)
+            .toList(growable: false);
       }
     }
 
     final rawCats = json['preferredCategories'];
     List<String> cats = [];
+    List<String> catNames = [];
     if (rawCats is List) {
-      cats = rawCats.map((e) => e.toString()).toList();
+      cats = rawCats
+          .map((item) {
+            if (item is Map) {
+              return item['categoryId']?.toString().trim() ?? '';
+            }
+            return item.toString().trim();
+          })
+          .where((id) => id.isNotEmpty)
+          .toList(growable: false);
+      catNames = rawCats
+          .map(
+            (item) => item is Map ? item['name']?.toString().trim() ?? '' : '',
+          )
+          .where((name) => name.isNotEmpty)
+          .toList(growable: false);
     }
 
     return UserPreferencesModel(
       routeMode: json['routeMode'] as String? ?? 'ELEVATOR',
       preferredCategories: cats,
+      preferredCategoryNames: catNames,
       personalizationEnabled: json['personalizationEnabled'] as bool? ?? false,
       occupation: occ,
       visitPurpose: vp,

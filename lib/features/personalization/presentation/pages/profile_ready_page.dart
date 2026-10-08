@@ -64,25 +64,25 @@ class _ProfileReadyPageState extends State<ProfileReadyPage> {
                     width: 84,
                     height: 84,
                     decoration: const BoxDecoration(
-                      color: Color(0xFFECFDF5),
+                      color: Colors.white,
                       shape: BoxShape.circle,
                       boxShadow: [
                         BoxShadow(
-                          color: Color(0x1F10B981),
-                          blurRadius: 24,
-                          offset: Offset(0, 8),
+                          color: Color(0x14000000),
+                          blurRadius: 16,
+                          offset: Offset(0, 4),
                         ),
                       ],
                     ),
                     child: Container(
                       margin: const EdgeInsets.all(12),
                       decoration: const BoxDecoration(
-                        color: Color(0xFF10B981),
+                        color: Color(0xFFE4F9ED),
                         shape: BoxShape.circle,
                       ),
                       child: const Icon(
                         Icons.check_rounded,
-                        color: Colors.white,
+                        color: Color(0xFF10B981),
                         size: 36,
                       ),
                     ),
@@ -271,7 +271,7 @@ class _ProfileReadyPageState extends State<ProfileReadyPage> {
                   child: ElevatedButton(
                     onPressed: _isSubmitting ? null : _handleStartExploring,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF10B981),
+                      backgroundColor: setupBlue,
                       foregroundColor: Colors.white,
                       elevation: 0,
                       shape: RoundedRectangleBorder(
@@ -291,7 +291,7 @@ class _ProfileReadyPageState extends State<ProfileReadyPage> {
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Text(
-                                'Khám phá ngay',
+                                'Bắt đầu khám phá',
                                 style: TextStyle(
                                   fontWeight: FontWeight.w800,
                                   fontSize: 14.5,

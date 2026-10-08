@@ -101,23 +101,13 @@ class PersonalizationRemoteDataSource {
       final body = ApiResponseDecoder.tryDecodeMap(response.data);
 
       if (body == null || body['success'] != true) {
-        final catModels = await getPoiCategories();
-        final cats = catModels.map((e) => e.toEntity()).toList();
-        return PersonalizationOptions(
-          visitorTypes: const [],
-          visitPurposes: const [],
-          poiCategories: cats,
-        );
+        throw ServerException(_readErrorMessage(body));
       }
 
       final data = body['data'];
       if (data is! Map) {
-        final catModels = await getPoiCategories();
-        final cats = catModels.map((e) => e.toEntity()).toList();
-        return PersonalizationOptions(
-          visitorTypes: const [],
-          visitPurposes: const [],
-          poiCategories: cats,
+        throw const ServerException(
+          'Danh sách tuỳ chọn cá nhân hoá không đúng định dạng.',
         );
       }
 
@@ -153,8 +143,7 @@ class PersonalizationRemoteDataSource {
             )
             .toList();
       } else {
-        final catModels = await getPoiCategories();
-        poiCategories = catModels.map((e) => e.toEntity()).toList();
+        poiCategories = await _getPoiCategoriesOrEmpty();
       }
 
       return PersonalizationOptions(
@@ -162,22 +151,28 @@ class PersonalizationRemoteDataSource {
         visitPurposes: visitPurposes,
         poiCategories: poiCategories,
       );
-    } on DioException {
-      try {
-        final catModels = await getPoiCategories();
-        final cats = catModels.map((e) => e.toEntity()).toList();
-        return PersonalizationOptions(
-          visitorTypes: const [],
-          visitPurposes: const [],
-          poiCategories: cats,
-        );
-      } catch (_) {
-        return const PersonalizationOptions(
-          visitorTypes: [],
-          visitPurposes: [],
-          poiCategories: [],
-        );
+    } on DioException catch (error) {
+      if (error.type == DioExceptionType.connectionError ||
+          error.type == DioExceptionType.connectionTimeout ||
+          error.type == DioExceptionType.receiveTimeout ||
+          error.type == DioExceptionType.sendTimeout) {
+        throw const NetworkException();
       }
+
+      throw ApiErrorResponseMapper.toException(
+        error.response?.data,
+        statusCode: error.response?.statusCode,
+        fallbackMessage: 'Không thể tải các lựa chọn cá nhân hoá.',
+      );
+    }
+  }
+
+  Future<List<PoiCategory>> _getPoiCategoriesOrEmpty() async {
+    try {
+      final models = await getPoiCategories();
+      return models.map((model) => model.toEntity()).toList(growable: false);
+    } on Object {
+      return const [];
     }
   }
 
