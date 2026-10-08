@@ -1,14 +1,18 @@
 import 'dart:async';
 import 'dart:math';
+import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/core/constants/goong_config.dart';
+import 'package:wayflo_mobile/core/errors/app_exception.dart';
 import 'package:wayflo_mobile/core/location/device_location.dart';
 import 'package:wayflo_mobile/core/location/location_request_result.dart';
 import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
 import 'package:wayflo_mobile/features/assistant/presentation/pages/ai_assistant_page.dart';
+import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
 import 'package:wayflo_mobile/features/profile/presentation/pages/profile_page.dart';
 
 class HomePage extends StatefulWidget {
@@ -26,24 +30,32 @@ class _HomePageState extends State<HomePage> {
   );
 
   MapLibreMapController? _mapController;
+  final Map<String, BuildingModel> _buildingsBySymbolId = {};
+  List<BuildingModel> _buildings = const [];
+  BuildingModel? _selectedBuilding;
   int _selectedNavigationIndex = 0;
   Key _mapKey = UniqueKey();
   Timer? _mapLoadTimer;
   bool _mapLoadFailed = false;
   bool _locationPermissionGranted = false;
   bool _isLocating = false;
+  bool _mapStyleReady = false;
+  bool _markerImageAdded = false;
+  bool _isRenderingMarkers = false;
   LatLng? _locationTarget;
 
   @override
   void initState() {
     super.initState();
     _startMapLoadTimeout();
+    unawaited(_loadBuildings());
     unawaited(_restoreAndRefreshLocation());
   }
 
   @override
   void dispose() {
     _mapLoadTimer?.cancel();
+    _mapController?.onSymbolTapped.remove(_onBuildingSymbolTapped);
     _mapController?.dispose();
     super.dispose();
   }
@@ -59,13 +71,19 @@ class _HomePageState extends State<HomePage> {
 
   void _onMapStyleLoaded() {
     _mapLoadTimer?.cancel();
+    _mapStyleReady = true;
     if (_mapLoadFailed && mounted) {
       setState(() => _mapLoadFailed = false);
     }
+    unawaited(_renderBuildingMarkers());
   }
 
   void _retryMap() {
+    _mapController?.onSymbolTapped.remove(_onBuildingSymbolTapped);
     _mapController = null;
+    _mapStyleReady = false;
+    _markerImageAdded = false;
+    _buildingsBySymbolId.clear();
     setState(() {
       _mapLoadFailed = false;
       _mapKey = UniqueKey();
@@ -157,9 +175,147 @@ class _HomePageState extends State<HomePage> {
   }
 
   void _onMapCreated(MapLibreMapController controller) {
+    _mapController?.onSymbolTapped.remove(_onBuildingSymbolTapped);
     _mapController = controller;
+    _mapStyleReady = false;
+    _markerImageAdded = false;
+    _buildingsBySymbolId.clear();
+    controller.onSymbolTapped.add(_onBuildingSymbolTapped);
     final target = _locationTarget;
     if (target != null) unawaited(_centerMapOn(target));
+  }
+
+  Future<void> _loadBuildings() async {
+    try {
+      final buildings = await AppDependencies.buildingRemoteDataSource
+          .getBuildings();
+      if (!mounted) return;
+
+      setState(() => _buildings = buildings);
+      if (_mapStyleReady) await _renderBuildingMarkers();
+    } on AppException catch (error) {
+      if (mounted) AppTopNotification.showError(context, error.message);
+    } catch (_) {
+      if (mounted) {
+        AppTopNotification.showError(
+          context,
+          'Không thể tải danh sách tòa nhà. Vui lòng thử lại.',
+        );
+      }
+    }
+  }
+
+  Future<void> _renderBuildingMarkers() async {
+    final controller = _mapController;
+    if (!_mapStyleReady ||
+        controller == null ||
+        _buildings.isEmpty ||
+        _isRenderingMarkers) {
+      return;
+    }
+
+    _isRenderingMarkers = true;
+    try {
+      if (!_markerImageAdded) {
+        await controller.addImage(
+          'wayflo-building-pin',
+          await _createBuildingMarkerImage(),
+        );
+        await controller.setSymbolIconAllowOverlap(true);
+        _markerImageAdded = true;
+      }
+
+      await controller.clearSymbols();
+      _buildingsBySymbolId.clear();
+
+      final coordinateCounts = <String, int>{};
+      for (final building in _buildings) {
+        final key = _coordinateKey(building);
+        coordinateCounts.update(key, (count) => count + 1, ifAbsent: () => 1);
+      }
+
+      final coordinateIndexes = <String, int>{};
+      final options = <SymbolOptions>[];
+      final data = <Map<String, dynamic>>[];
+      for (final building in _buildings) {
+        final key = _coordinateKey(building);
+        final duplicateCount = coordinateCounts[key]!;
+        final duplicateIndex = coordinateIndexes[key] ?? 0;
+        coordinateIndexes[key] = duplicateIndex + 1;
+        final horizontalOffset = duplicateCount > 1
+            ? (duplicateIndex - (duplicateCount - 1) / 2) * 25.0
+            : 0.0;
+
+        options.add(
+          SymbolOptions(
+            geometry: LatLng(building.latitude!, building.longitude!),
+            iconImage: 'wayflo-building-pin',
+            iconAnchor: 'bottom',
+            iconSize: 0.72,
+            iconOffset: Offset(horizontalOffset, 0),
+          ),
+        );
+        data.add({'buildingId': building.id});
+      }
+
+      final symbols = await controller.addSymbols(options, data);
+      for (var index = 0; index < symbols.length; index++) {
+        _buildingsBySymbolId[symbols[index].id] = _buildings[index];
+      }
+
+      if (_locationTarget == null) await _fitBuildingsInView();
+    } catch (_) {
+      if (mounted) {
+        AppTopNotification.showError(
+          context,
+          'Không thể hiển thị marker tòa nhà trên bản đồ.',
+        );
+      }
+    } finally {
+      _isRenderingMarkers = false;
+    }
+  }
+
+  String _coordinateKey(BuildingModel building) =>
+      '${building.latitude!.toStringAsFixed(6)},${building.longitude!.toStringAsFixed(6)}';
+
+  void _onBuildingSymbolTapped(Symbol symbol) {
+    final building = _buildingsBySymbolId[symbol.id];
+    if (building == null || !mounted) return;
+    setState(() => _selectedBuilding = building);
+  }
+
+  Future<void> _fitBuildingsInView() async {
+    final controller = _mapController;
+    if (controller == null || _buildings.isEmpty) return;
+
+    if (_buildings.length == 1) {
+      final building = _buildings.single;
+      await controller.animateCamera(
+        CameraUpdate.newLatLngZoom(
+          LatLng(building.latitude!, building.longitude!),
+          15,
+        ),
+      );
+      return;
+    }
+
+    final latitudes = _buildings.map((building) => building.latitude!).toList();
+    final longitudes = _buildings
+        .map((building) => building.longitude!)
+        .toList();
+    await controller.animateCamera(
+      CameraUpdate.newLatLngBounds(
+        LatLngBounds(
+          southwest: LatLng(latitudes.reduce(min), longitudes.reduce(min)),
+          northeast: LatLng(latitudes.reduce(max), longitudes.reduce(max)),
+        ),
+        left: 28,
+        top: 142,
+        right: 28,
+        bottom: 118 + MediaQuery.paddingOf(context).bottom,
+      ),
+    );
   }
 
   @override
@@ -168,7 +324,7 @@ class _HomePageState extends State<HomePage> {
       backgroundColor: const Color(0xFFF5F8FD),
       body: Stack(
         children: [
-          if (_selectedNavigationIndex == 4)
+          if (_selectedNavigationIndex == 5)
             const Positioned.fill(child: ProfilePage())
           else if (_selectedNavigationIndex == 2)
             Positioned.fill(
@@ -181,7 +337,7 @@ class _HomePageState extends State<HomePage> {
             if (_mapLoadFailed) Positioned.fill(child: _buildMapError()),
             _buildTopContent(),
             _buildMapControls(),
-            _buildAiButton(),
+            if (_selectedBuilding != null) _buildSelectedBuildingCard(),
           ],
           _buildBottomNavigation(),
         ],
@@ -380,6 +536,14 @@ class _HomePageState extends State<HomePage> {
       bottom: 92 + MediaQuery.paddingOf(context).bottom,
       child: Column(
         children: [
+          if (_buildings.length > 1) ...[
+            _RoundMapButton(
+              icon: Icons.public_rounded,
+              iconColor: _primary,
+              onTap: _fitBuildingsInView,
+            ),
+            const SizedBox(height: 10),
+          ],
           _RoundMapButton(
             icon: Icons.layers_rounded,
             onTap: () => _showComingSoon('Lớp bản đồ'),
@@ -395,46 +559,83 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Widget _buildAiButton() {
+  Widget _buildSelectedBuildingCard() {
+    final building = _selectedBuilding!;
+    final openingHours = [
+      if (building.openingTime != null) _formatTime(building.openingTime!),
+      if (building.closingTime != null) _formatTime(building.closingTime!),
+    ];
+
     return Positioned(
       left: 16,
-      bottom: 99 + MediaQuery.paddingOf(context).bottom,
-      child: InkWell(
-        onTap: () => setState(() => _selectedNavigationIndex = 2),
-        borderRadius: BorderRadius.circular(24),
-        child: Container(
-          height: 44,
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(24),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x24102A56),
-                blurRadius: 14,
-                offset: Offset(0, 5),
-              ),
-            ],
-          ),
-          child: const Row(
+      right: 76,
+      bottom: 84 + MediaQuery.paddingOf(context).bottom,
+      child: Material(
+        color: Colors.white,
+        elevation: 8,
+        borderRadius: BorderRadius.circular(18),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(15, 13, 8, 13),
+          child: Row(
             children: [
-              CircleAvatar(
-                radius: 14,
-                backgroundColor: Color(0xFFE7EEFF),
-                child: Icon(
-                  Icons.auto_awesome_rounded,
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE8F0FF),
+                  borderRadius: BorderRadius.circular(13),
+                ),
+                child: const Icon(
+                  Icons.apartment_rounded,
                   color: _primary,
-                  size: 17,
+                  size: 23,
                 ),
               ),
-              SizedBox(width: 8),
-              Text(
-                'Hỏi trợ lý AI',
-                style: TextStyle(
-                  color: _primary,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w800,
+              const SizedBox(width: 11),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      building.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Color(0xFF17243B),
+                        fontSize: 14,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    if (building.address.isNotEmpty) ...[
+                      const SizedBox(height: 3),
+                      Text(
+                        building.address,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Color(0xFF78869B),
+                          fontSize: 11,
+                        ),
+                      ),
+                    ],
+                    if (openingHours.length == 2) ...[
+                      const SizedBox(height: 3),
+                      Text(
+                        'Mở cửa ${openingHours.first} – ${openingHours.last}',
+                        style: const TextStyle(
+                          color: Color(0xFF78869B),
+                          fontSize: 11,
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
+              ),
+              IconButton(
+                visualDensity: VisualDensity.compact,
+                onPressed: () => setState(() => _selectedBuilding = null),
+                icon: const Icon(Icons.close_rounded, size: 19),
               ),
             ],
           ),
@@ -443,12 +644,16 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  String _formatTime(String value) =>
+      value.length >= 5 ? value.substring(0, 5) : value;
+
   Widget _buildBottomNavigation() {
     const items = [
       (Icons.map_rounded, 'Bản đồ'),
-      (Icons.local_offer_outlined, 'Ưu đãi'),
-      (Icons.smart_toy_outlined, 'Tìm kiếm thông minh'),
-      (Icons.bookmark_border_rounded, 'Đã lưu'),
+      (Icons.search_rounded, 'Tìm'),
+      (Icons.auto_awesome_rounded, 'Trợ lý'),
+      (Icons.confirmation_number_outlined, 'Ưu đãi'),
+      (Icons.favorite_border_rounded, 'Đã lưu'),
       (Icons.person_outline_rounded, 'Tôi'),
     ];
 
@@ -470,7 +675,7 @@ class _HomePageState extends State<HomePage> {
               child: InkWell(
                 onTap: () {
                   setState(() => _selectedNavigationIndex = index);
-                  if (index != 0 && index != 2 && index != 4) {
+                  if (index != 0 && index != 2 && index != 5) {
                     _showComingSoon(items[index].$2);
                   }
                 },
@@ -525,6 +730,52 @@ class _MissingMapKeyBackground extends StatelessWidget {
       ),
     );
   }
+}
+
+Future<Uint8List> _createBuildingMarkerImage() async {
+  const width = 64.0;
+  const height = 82.0;
+  final recorder = ui.PictureRecorder();
+  final canvas = ui.Canvas(recorder);
+  final pin = ui.Path()
+    ..moveTo(32, 79)
+    ..cubicTo(25, 67, 6, 49, 6, 31)
+    ..cubicTo(6, 16, 17, 5, 32, 5)
+    ..cubicTo(47, 5, 58, 16, 58, 31)
+    ..cubicTo(58, 49, 39, 67, 32, 79)
+    ..close();
+
+  canvas.drawShadow(pin, const ui.Color(0x55122555), 4, true);
+  canvas.drawPath(pin, ui.Paint()..color = const ui.Color(0xFF155BDF));
+  canvas.drawCircle(
+    const ui.Offset(32, 30),
+    19,
+    ui.Paint()..color = const ui.Color(0xFFFFFFFF),
+  );
+
+  final buildingPaint = ui.Paint()..color = const ui.Color(0xFF155BDF);
+  canvas.drawRRect(
+    ui.RRect.fromRectAndRadius(
+      const ui.Rect.fromLTWH(22, 18, 20, 25),
+      const ui.Radius.circular(2),
+    ),
+    buildingPaint,
+  );
+  final windowPaint = ui.Paint()..color = const ui.Color(0xFFFFFFFF);
+  for (final x in [26.0, 33.0]) {
+    for (final y in [23.0, 30.0, 37.0]) {
+      canvas.drawRect(ui.Rect.fromLTWH(x, y, 3, 3), windowPaint);
+    }
+  }
+
+  final picture = recorder.endRecording();
+  final image = await picture.toImage(width.toInt(), height.toInt());
+  final png = await image.toByteData(format: ui.ImageByteFormat.png);
+  image.dispose();
+  picture.dispose();
+
+  if (png == null) throw StateError('Could not render building marker image.');
+  return png.buffer.asUint8List(png.offsetInBytes, png.lengthInBytes);
 }
 
 class _MapGridPainter extends CustomPainter {

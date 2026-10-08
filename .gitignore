@@ -46,3 +46,6 @@ app.*.map.json
 
 # Local development secrets
 /env/*.json
+
+# Temporary codex backups
+.codex-backup*

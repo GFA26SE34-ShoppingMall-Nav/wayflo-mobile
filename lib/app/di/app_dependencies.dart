@@ -16,6 +16,7 @@ import 'package:wayflo_mobile/features/authentication/domain/usecases/resend_ver
 import 'package:wayflo_mobile/features/authentication/domain/usecases/reset_password_use_case.dart';
 import 'package:wayflo_mobile/features/authentication/domain/usecases/verify_email_use_case.dart';
 import 'package:wayflo_mobile/features/authentication/domain/usecases/verify_reset_otp_use_case.dart';
+import 'package:wayflo_mobile/features/building/data/datasources/building_remote_data_source.dart';
 import 'package:wayflo_mobile/features/personalization/data/datasources/personalization_remote_data_source.dart';
 import 'package:wayflo_mobile/features/personalization/data/repositories/personalization_repository_impl.dart';
 import 'package:wayflo_mobile/features/personalization/domain/usecases/get_personalization_options_use_case.dart';
@@ -47,6 +48,9 @@ abstract final class AppDependencies {
   );
 
   static final DioClient dioClient = DioClient(tokenStorage);
+
+  static final BuildingRemoteDataSource buildingRemoteDataSource =
+      BuildingRemoteDataSource(dioClient.dio);
 
   static final AuthRemoteDataSource authRemoteDataSource = AuthRemoteDataSource(
     dioClient.dio,
@@ -111,18 +115,23 @@ abstract final class AppDependencies {
   static final ProfileRemoteDataSource profileRemoteDataSource =
       ProfileRemoteDataSource(dioClient.dio);
 
-  static final ProfileRepositoryImpl profileRepository =
-      ProfileRepositoryImpl(profileRemoteDataSource);
+  static final ProfileRepositoryImpl profileRepository = ProfileRepositoryImpl(
+    profileRemoteDataSource,
+  );
 
-  static final GetProfileUseCase getProfile =
-      GetProfileUseCase(profileRepository);
+  static final GetProfileUseCase getProfile = GetProfileUseCase(
+    profileRepository,
+  );
 
-  static final UpdateProfileUseCase updateProfile =
-      UpdateProfileUseCase(profileRepository);
+  static final UpdateProfileUseCase updateProfile = UpdateProfileUseCase(
+    profileRepository,
+  );
 
-  static final UploadAvatarUseCase uploadAvatar =
-      UploadAvatarUseCase(profileRepository);
+  static final UploadAvatarUseCase uploadAvatar = UploadAvatarUseCase(
+    profileRepository,
+  );
 
-  static final DeleteAvatarUseCase deleteAvatar =
-      DeleteAvatarUseCase(profileRepository);
+  static final DeleteAvatarUseCase deleteAvatar = DeleteAvatarUseCase(
+    profileRepository,
+  );
 }
