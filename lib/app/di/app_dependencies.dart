@@ -19,7 +19,9 @@ import 'package:wayflo_mobile/features/authentication/domain/usecases/resend_ver
 import 'package:wayflo_mobile/features/authentication/domain/usecases/reset_password_use_case.dart';
 import 'package:wayflo_mobile/features/authentication/domain/usecases/verify_email_use_case.dart';
 import 'package:wayflo_mobile/features/authentication/domain/usecases/verify_reset_otp_use_case.dart';
+import 'package:wayflo_mobile/features/building/data/datasources/building_map_remote_data_source.dart';
 import 'package:wayflo_mobile/features/building/data/datasources/building_remote_data_source.dart';
+import 'package:wayflo_mobile/features/navigation/data/datasources/route_remote_data_source.dart';
 import 'package:wayflo_mobile/features/personalization/data/datasources/personalization_remote_data_source.dart';
 import 'package:wayflo_mobile/features/personalization/data/repositories/personalization_repository_impl.dart';
 import 'package:wayflo_mobile/features/personalization/domain/usecases/get_personalization_options_use_case.dart';
@@ -57,6 +59,12 @@ abstract final class AppDependencies {
 
   static final BuildingRemoteDataSource buildingRemoteDataSource =
       BuildingRemoteDataSource(dioClient.dio);
+
+  static final BuildingMapRemoteDataSource buildingMapRemoteDataSource =
+      BuildingMapRemoteDataSource(dioClient.dio);
+
+  static final RouteRemoteDataSource routeRemoteDataSource =
+      RouteRemoteDataSource(dioClient.dio);
 
   static final AuthRemoteDataSource authRemoteDataSource = AuthRemoteDataSource(
     dioClient.dio,

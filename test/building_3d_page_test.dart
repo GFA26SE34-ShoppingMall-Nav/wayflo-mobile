@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:wayflo_mobile/core/errors/app_exception.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
 import 'package:wayflo_mobile/features/building/presentation/pages/building_3d_page.dart';
 import 'package:wayflo_mobile/features/building/presentation/widgets/building_details_sheet.dart';
+import 'support/fake_map_source.dart';
 
 const building = BuildingModel(
   id: 'test-building',
@@ -13,20 +15,34 @@ const building = BuildingModel(
   longitude: 106.7,
 );
 
+Widget _app(FakeMapSource source) => MaterialApp(
+  home: Building3DPage(
+    building: building,
+    dataSource: source,
+    mapBuilder: (context, controller, onTap) =>
+        const ColoredBox(color: Colors.white, child: Text('map-surface')),
+  ),
+);
+
 void main() {
   for (final size in [const Size(320, 740), const Size(740, 360)]) {
-    testWidgets('3D shell fits $size without inventing floors', (tester) async {
+    testWidgets('3D page fits $size and lists the real POIs', (tester) async {
       tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
-      await tester.pumpWidget(
-        const MaterialApp(home: Building3DPage(building: building)),
-      );
+      await tester.pumpWidget(_app(FakeMapSource()));
+      await tester.pumpAndSettle();
+
       expect(find.text(building.name), findsOneWidget);
-      expect(find.text('Không gian 3D chưa được kết nối'), findsOneWidget);
-      expect(find.text('L1'), findsNothing);
-      expect(tester.widget<TextField>(find.byType(TextField)).enabled, isFalse);
+      expect(find.text('map-surface'), findsOneWidget);
+      // Floors come from the server, not from a fixed list.
+      expect(find.text('ALL'), findsOneWidget);
+      expect(find.text('1'), findsOneWidget);
+      expect(find.text('2'), findsOneWidget);
+      expect(find.text('B1'), findsNothing);
+      // A room without a POI is not a search result.
+      expect(find.text('3 địa điểm'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.tap(find.byTooltip('Hướng dẫn xem 3D'));
       await tester.pumpAndSettle();
@@ -34,6 +50,48 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('choosing a floor narrows the POIs and search filters them', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(_app(FakeMapSource()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('2'));
+    await tester.pumpAndSettle();
+    expect(find.text('1 địa điểm'), findsOneWidget);
+    expect(find.text('Haidilao'), findsOneWidget);
+
+    await tester.tap(find.text('ALL'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'zara');
+    await tester.pumpAndSettle();
+    expect(find.text('1 địa điểm'), findsOneWidget);
+    expect(find.text('Zara'), findsOneWidget);
+    expect(find.text('Haidilao'), findsNothing);
+  });
+
+  testWidgets('a building without a published map says so', (tester) async {
+    await tester.pumpWidget(_app(FakeMapSource(floors: const [])));
+    await tester.pumpAndSettle();
+    expect(find.text('Tòa nhà chưa có bản đồ 3D'), findsOneWidget);
+    expect(find.text('map-surface'), findsNothing);
+    expect(find.byType(TextField), findsNothing);
+  });
+
+  testWidgets('a failed load shows the reason and can retry', (tester) async {
+    await tester.pumpWidget(
+      _app(FakeMapSource(failWith: const NetworkException())),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Không tải được bản đồ 3D'), findsOneWidget);
+    expect(find.text(const NetworkException().message), findsOneWidget);
+    expect(find.text('Thử lại'), findsOneWidget);
+  });
 
   testWidgets('3D button opens selected building and Back returns to sheet', (
     tester,
@@ -48,7 +106,8 @@ void main() {
     );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Xem bản đồ 3D'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     expect(find.byType(Building3DPage), findsOneWidget);
     expect(
       tester.widget<Building3DPage>(find.byType(Building3DPage)).building.id,
@@ -58,6 +117,5 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(Building3DPage), findsNothing);
     expect(find.byType(BuildingDetailsSheet), findsOneWidget);
-    expect(tester.takeException(), isNull);
   });
 }

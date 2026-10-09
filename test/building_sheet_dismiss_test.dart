@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
 import 'package:wayflo_mobile/features/building/presentation/pages/building_3d_page.dart';
 import 'package:wayflo_mobile/features/building/presentation/widgets/building_details_sheet.dart';
+import 'support/fake_map_source.dart';
 
 const building = BuildingModel(
   id: 'test',
@@ -65,7 +66,13 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      const MaterialApp(home: Building3DPage(building: building)),
+      MaterialApp(
+        home: Building3DPage(
+          building: building,
+          dataSource: FakeMapSource(),
+          mapBuilder: (context, controller, onTap) => const SizedBox.expand(),
+        ),
+      ),
     );
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Khám phá tòa nhà'));

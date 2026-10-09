@@ -1,0 +1,401 @@
+import 'package:flutter/foundation.dart';
+import 'package:wayflo_mobile/core/errors/app_exception.dart';
+import 'package:wayflo_mobile/features/building/data/datasources/building_map_remote_data_source.dart';
+import 'package:wayflo_mobile/features/building/data/models/building_map_models.dart';
+import 'package:wayflo_mobile/features/building/presentation/map3d/indoor_geojson.dart';
+import 'package:wayflo_mobile/features/navigation/data/models/route_models.dart';
+
+enum Building3DStatus { loading, ready, unavailable, error }
+
+enum PoiDetailStatus { idle, loading, ready, error }
+
+/// State of one building's 3D view: floors, shown floor, selection.
+class Building3DController extends ChangeNotifier {
+  Building3DController({
+    required this.buildingId,
+    required this.anchor,
+    required BuildingMapRemoteDataSource dataSource,
+  }) : _dataSource = dataSource;
+
+  final String buildingId;
+
+  /// Where the building sits, centred on its floors once known.
+  GeoAnchor anchor;
+  final BuildingMapRemoteDataSource _dataSource;
+
+  Building3DStatus status = Building3DStatus.loading;
+  String? errorMessage;
+  List<MapFloor> floors = const [];
+
+  /// The floor shown alone; null is the whole building.
+  String? selectedFloorId;
+  String? selectedSpaceId;
+  String query = '';
+
+  final _spaces = <String, List<MapSpace>>{};
+  final _structures = <String, FloorStructure>{};
+
+  /// Bumped to fit the camera to the drawing again.
+  int fitCount = 0;
+
+  /// Bumped with [focusTarget] to fly the camera to a room.
+  int focusCount = 0;
+  List<double>? focusTarget;
+  double focusZoom = _roomZoom;
+
+  /// Bearing to face when flying to [focusTarget]; null keeps the current one.
+  double? focusBearing;
+
+  /// Bumped when the view buttons turn or tilt the map.
+  int cameraCount = 0;
+  double cameraRotate = 0;
+  double cameraTilt = 0;
+  bool cameraNorth = false;
+
+  void rotateBy(double degrees) {
+    cameraRotate = degrees;
+    cameraTilt = 0;
+    cameraNorth = false;
+    cameraCount++;
+    _notify();
+  }
+
+  void tiltBy(double degrees) {
+    cameraRotate = 0;
+    cameraTilt = degrees;
+    cameraNorth = false;
+    cameraCount++;
+    _notify();
+  }
+
+  void faceNorth() {
+    cameraRotate = 0;
+    cameraTilt = 0;
+    cameraNorth = true;
+    cameraCount++;
+    _notify();
+  }
+
+  static const _roomZoom = 20.5;
+  static const _legZoom = 20.0;
+
+  /// The open POI and what the backend said about it.
+  String? detailPoiId;
+  PoiDetail? poiDetail;
+  PoiDetailStatus poiDetailStatus = PoiDetailStatus.idle;
+  String? poiDetailError;
+
+  /// The route on the map; while set, one floor is shown at a time.
+  RouteResult? route;
+
+  bool _disposed = false;
+  int _generation = 0;
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+
+  void _notify() {
+    if (!_disposed) notifyListeners();
+  }
+
+  Future<void> load() async {
+    final generation = ++_generation;
+    status = Building3DStatus.loading;
+    errorMessage = null;
+    _notify();
+    try {
+      final map = await _dataSource.getMap(buildingId);
+      if (generation != _generation) return;
+      floors = map.floors;
+      anchor = anchor.centredOn(floors);
+      _geoCache = null;
+      if (floors.isEmpty) {
+        status = Building3DStatus.unavailable;
+        _notify();
+        return;
+      }
+      // Rooms of every floor, for search; walls are read only for what is shown.
+      final loaded = await Future.wait(
+        floors.map((floor) => _dataSource.getSpaces(buildingId, floor)),
+      );
+      if (generation != _generation) return;
+      for (var i = 0; i < floors.length; i++) {
+        _spaces[floors[i].floorId] = loaded[i];
+      }
+      await _loadStructures(_shownFloors);
+      if (generation != _generation) return;
+      status = Building3DStatus.ready;
+      fitCount++;
+    } on AppException catch (error) {
+      if (generation != _generation) return;
+      status = Building3DStatus.error;
+      errorMessage = error.message;
+    } on Object {
+      if (generation != _generation) return;
+      status = Building3DStatus.error;
+      errorMessage = 'Không thể tải bản đồ tòa nhà.';
+    }
+    _notify();
+  }
+
+  Future<void> _loadStructures(List<MapFloor> shown) async {
+    final missing = shown.where(
+      (floor) => !_structures.containsKey(floor.floorId),
+    );
+    final loaded = await Future.wait(
+      missing.map((floor) => _dataSource.getStructure(buildingId, floor)),
+    );
+    final list = missing.toList();
+    for (var i = 0; i < list.length; i++) {
+      _structures[list[i].floorId] = loaded[i];
+    }
+  }
+
+  List<MapFloor> get _shownFloors => selectedFloorId == null
+      ? floors
+      : floors.where((floor) => floor.floorId == selectedFloorId).toList();
+
+  MapFloor? get selectedFloor => selectedFloorId == null
+      ? null
+      : floors.where((f) => f.floorId == selectedFloorId).firstOrNull;
+
+  Future<void> selectFloor(String? floorId) async {
+    if (floorId == selectedFloorId) return;
+    final generation = ++_generation;
+    selectedFloorId = floorId;
+    if (selectedSpaceId != null && floorId != null) {
+      final inFloor = _spaces[floorId]?.any(
+        (s) => s.spaceId == selectedSpaceId,
+      );
+      if (inFloor != true) selectedSpaceId = null;
+    }
+    _notify();
+    try {
+      await _loadStructures(_shownFloors);
+    } on AppException catch (error) {
+      if (generation != _generation) return;
+      errorMessage = error.message;
+    } on Object {
+      if (generation != _generation) return;
+      errorMessage = 'Không thể tải bản đồ tòa nhà.';
+    }
+    if (generation != _generation) return;
+    fitCount++;
+    _notify();
+  }
+
+  List<MapSpace> get pois {
+    final needle = query.trim().toLowerCase();
+    final result = <MapSpace>[];
+    for (final floor in floors) {
+      if (selectedFloorId != null && floor.floorId != selectedFloorId) continue;
+      for (final space in _spaces[floor.floorId] ?? const <MapSpace>[]) {
+        if (!space.hasPoi) continue;
+        if (needle.isNotEmpty && !space.title.toLowerCase().contains(needle)) {
+          continue;
+        }
+        result.add(space);
+      }
+    }
+    return result;
+  }
+
+  MapSpace? get selectedSpace {
+    final id = selectedSpaceId;
+    if (id == null) return null;
+    for (final list in _spaces.values) {
+      for (final space in list) {
+        if (space.spaceId == id) return space;
+      }
+    }
+    return null;
+  }
+
+  MapFloor? floorOf(MapSpace space) =>
+      floors.where((f) => f.floorId == space.floorId).firstOrNull;
+
+  void setQuery(String value) {
+    query = value;
+    _notify();
+  }
+
+  Future<void> selectSpace(String? spaceId, {bool fly = true}) async {
+    selectedSpaceId = spaceId;
+    final space = selectedSpace;
+    if (space == null) {
+      _notify();
+      return;
+    }
+    await selectFloor(space.floorId);
+    final floor = floorOf(space);
+    if (fly && floor != null) {
+      focusTarget = spaceLngLat(space, floor, anchor);
+      focusZoom = _roomZoom;
+      focusBearing = null;
+      focusCount++;
+    }
+    _notify();
+  }
+
+  Future<void> openPoi(MapSpace space) async {
+    final poiId = space.poiId;
+    if (poiId == null) return;
+    detailPoiId = poiId;
+    poiDetail = null;
+    poiDetailError = null;
+    poiDetailStatus = PoiDetailStatus.loading;
+    _notify();
+    try {
+      final detail = await _dataSource.getPoi(buildingId, poiId);
+      if (detailPoiId != poiId) return;
+      poiDetail = detail;
+      poiDetailStatus = PoiDetailStatus.ready;
+    } on AppException catch (error) {
+      if (detailPoiId != poiId) return;
+      poiDetailStatus = PoiDetailStatus.error;
+      poiDetailError = error.message;
+    } on Object {
+      if (detailPoiId != poiId) return;
+      poiDetailStatus = PoiDetailStatus.error;
+      poiDetailError = 'Không tải được thông tin địa điểm.';
+    }
+    _notify();
+  }
+
+  void closePoi() {
+    detailPoiId = null;
+    poiDetail = null;
+    poiDetailError = null;
+    poiDetailStatus = PoiDetailStatus.idle;
+    selectedSpaceId = null;
+    _notify();
+  }
+
+  MapSpace? get detailSpace {
+    final id = detailPoiId;
+    if (id == null) return null;
+    for (final list in _spaces.values) {
+      for (final space in list) {
+        if (space.poiId == id) return space;
+      }
+    }
+    return null;
+  }
+
+  /// Every room with a POI, whatever floor is shown.
+  List<MapSpace> get allPois => [
+    for (final floor in floors)
+      for (final space in _spaces[floor.floorId] ?? const <MapSpace>[])
+        if (space.hasPoi) space,
+  ];
+
+  Future<void> showRoute(RouteResult result) async {
+    route = result;
+    _routeKey = null;
+    selectedSpaceId = null;
+    await selectFloor(result.floorIds.firstOrNull);
+    resetCamera();
+  }
+
+  void clearRoute() {
+    if (route == null) return;
+    route = null;
+    _routeKey = null;
+    _notify();
+  }
+
+  Future<void> showRouteFloor(String floorId) async {
+    await selectFloor(floorId);
+    resetCamera();
+  }
+
+  Future<void> focusLeg(int legIndex) async {
+    final r = route;
+    if (r == null || legIndex < 0 || legIndex >= r.legs.length) return;
+    final leg = r.legs[legIndex];
+    await selectFloor(leg.floorId);
+    final floor = floors.where((f) => f.floorId == leg.floorId).firstOrNull;
+    final view = floor == null ? null : legView(leg, floor, anchor);
+    if (view == null) return;
+    focusTarget = view.target;
+    focusBearing = view.bearing;
+    focusZoom = _legZoom;
+    focusCount++;
+    _notify();
+  }
+
+  Object? _routeKey;
+  Map<String, dynamic>? _routeCache;
+
+  /// The route on the floor shown; the same object until it changes.
+  Map<String, dynamic>? get routeGeoJson {
+    final r = route;
+    final floor = selectedFloor;
+    if (r == null || floor == null) return null;
+    final key = '${identityHashCode(r)}|${floor.floorId}';
+    if (key != _routeKey || _routeCache == null) {
+      _routeKey = key;
+      _routeCache = buildRouteGeoJson(route: r, floor: floor, anchor: anchor);
+    }
+    return _routeCache;
+  }
+
+  void showWholeBuilding() {
+    selectedSpaceId = null;
+    selectFloor(null);
+    _notify();
+  }
+
+  void resetCamera() {
+    fitCount++;
+    _notify();
+  }
+
+  String? _geoKey;
+  Map<String, dynamic>? _geoCache;
+
+  /// What the map draws now; the same object until the picture changes.
+  Map<String, dynamic> get geoJson {
+    final key = '$selectedFloorId|$selectedSpaceId|${_structures.length}';
+    if (key != _geoKey || _geoCache == null) {
+      _geoKey = key;
+      _geoCache = _buildGeoJson();
+    }
+    return _geoCache!;
+  }
+
+  Map<String, dynamic> _buildGeoJson() {
+    final shown = _shownFloors.where((f) => _structures.containsKey(f.floorId));
+    final bases = selectedFloorId == null
+        ? floorBases(floors)
+        : List<double>.filled(floors.length, 0);
+    final layers = <FloorLayer>[];
+    for (final floor in shown) {
+      final index = floors.indexOf(floor);
+      final structure = _structures[floor.floorId]!;
+      layers.add(
+        FloorLayer(
+          floor: floor,
+          // Columns are small and many: only a single floor shows them.
+          structure: selectedFloorId == null
+              ? FloorStructure(
+                  floorVersionId: structure.floorVersionId,
+                  solids: structure.solids,
+                  columns: const [],
+                )
+              : structure,
+          spaces: _spaces[floor.floorId] ?? const [],
+          baseM: bases[index],
+        ),
+      );
+    }
+    return buildIndoorGeoJson(
+      layers: layers,
+      anchor: anchor,
+      selectedSpaceId: selectedSpaceId,
+    );
+  }
+}
