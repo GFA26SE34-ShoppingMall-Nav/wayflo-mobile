@@ -49,3 +49,6 @@ app.*.map.json
 
 # Temporary codex backups
 .codex-backup*
+
+# Internal documentation
+WAYFLO_MOBILE_SCREENS.md

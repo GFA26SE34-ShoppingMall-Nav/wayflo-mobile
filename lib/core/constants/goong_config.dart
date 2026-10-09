@@ -1,6 +1,12 @@
 abstract final class GoongConfig {
-  static const maptilesKey = String.fromEnvironment('GOONG_MAPTILES_KEY');
-  static const apiKey = String.fromEnvironment('GOONG_API_KEY');
+  static const maptilesKey = String.fromEnvironment(
+    'GOONG_MAPTILES_KEY',
+    defaultValue: '3tmfeaN0MYqxFLsILtK2pL1VMPxeaveYylyhK73C',
+  );
+  static const apiKey = String.fromEnvironment(
+    'GOONG_API_KEY',
+    defaultValue: 'zZn07byDKqPfZRH6SMJOh6Q19K9Z1SNshfuWN0EL',
+  );
 
   static bool get hasMaptilesKey => maptilesKey.trim().isNotEmpty;
   static bool get hasApiKey => apiKey.trim().isNotEmpty;

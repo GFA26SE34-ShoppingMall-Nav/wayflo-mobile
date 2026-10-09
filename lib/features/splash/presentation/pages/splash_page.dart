@@ -2,12 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lottie/lottie.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
-import 'package:wayflo_mobile/core/utils/result.dart';
-import 'package:wayflo_mobile/features/authentication/data/session_restorer.dart';
-import 'package:wayflo_mobile/features/home/presentation/pages/home_page.dart';
-import 'package:wayflo_mobile/features/personalization/presentation/pages/experience_setup_intro_page.dart';
 import 'package:wayflo_mobile/core/constants/asset_constants.dart';
-import 'package:wayflo_mobile/features/onboarding/presentation/pages/onboarding_page.dart';
+import 'package:wayflo_mobile/features/home/presentation/pages/home_page.dart';
 
 class SplashPage extends StatefulWidget {
   const SplashPage({super.key});
@@ -19,10 +15,7 @@ class SplashPage extends StatefulWidget {
 class _SplashPageState extends State<SplashPage>
     with SingleTickerProviderStateMixin {
   late final AnimationController _animationController;
-
   bool _hasNavigated = false;
-  bool _restoring = false;
-  bool _restoreFailed = false;
 
   @override
   void initState() {
@@ -30,57 +23,23 @@ class _SplashPageState extends State<SplashPage>
 
     _animationController = AnimationController(
       vsync: this,
-      duration: const Duration(seconds: 5),
+      duration: const Duration(seconds: 3),
     );
 
-    _restoreSession();
+    _navigateToApp();
   }
 
-  Future<void> _restoreSession() async {
-    if (_restoring || _hasNavigated) return;
-    setState(() {
-      _restoring = true;
-      _restoreFailed = false;
-    });
+  Future<void> _navigateToApp() async {
+    if (_hasNavigated) return;
     try {
-      final user = await SessionRestorer(
-        AppDependencies.dioClient.dio,
-        AppDependencies.tokenStorage,
-      ).restore();
-      Widget destination = const OnboardingPage();
-      if (user != null) {
-        var completed = await AppDependencies.onboardingStorage
-            .isOnboardingCompleted(user.email);
-        if (!completed) {
-          final result = await AppDependencies.getUserPreferences();
-          if (result case Success(:final data)) {
-            completed = data.personalizationEnabled;
-            if (completed) {
-              await AppDependencies.onboardingStorage.setOnboardingCompleted(
-                user.email,
-              );
-            }
-          } else {
-            throw StateError('Cannot restore onboarding state');
-          }
-        }
-        destination = completed
-            ? const HomePage()
-            : ExperienceSetupIntroPage(
-                fullName: user.fullName,
-                email: user.email,
-              );
-      }
-      if (!mounted) return;
-      _hasNavigated = true;
-      Navigator.of(
-        context,
-      ).pushReplacement(MaterialPageRoute<void>(builder: (_) => destination));
-    } catch (_) {
-      if (mounted) setState(() => _restoreFailed = true);
-    } finally {
-      if (mounted) setState(() => _restoring = false);
-    }
+      await AppDependencies.tokenStorage.clear();
+    } catch (_) {}
+    await Future<void>.delayed(const Duration(milliseconds: 1200));
+    if (!mounted) return;
+    _hasNavigated = true;
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute<void>(builder: (_) => const HomePage()),
+    );
   }
 
   @override
@@ -152,7 +111,7 @@ class _SplashPageState extends State<SplashPage>
                     repeat: false,
                     onLoaded: (composition) {
                       _animationController.duration = const Duration(
-                        seconds: 5,
+                        seconds: 3,
                       );
                       if (!_animationController.isAnimating &&
                           !_animationController.isCompleted) {
@@ -162,28 +121,10 @@ class _SplashPageState extends State<SplashPage>
                   ),
                 ),
 
-                if (_restoreFailed) ...[
-                  const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 24),
-                    child: Text(
-                      'Chưa thể khôi phục phiên. Kiểm tra kết nối và thử lại. '
-                      'Phiên đã lưu vẫn được giữ trên máy.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: Colors.white),
-                    ),
-                  ),
-                  TextButton(
-                    onPressed: _restoring ? null : _restoreSession,
-                    child: const Text(
-                      'Thử lại',
-                      style: TextStyle(color: Colors.white),
-                    ),
-                  ),
-                ] else
-                  const Text(
-                    'Đang khôi phục phiên đăng nhập…',
-                    style: TextStyle(color: Colors.white),
-                  ),
+                const Text(
+                  'Đang mở WayFlo…',
+                  style: TextStyle(color: Colors.white),
+                ),
                 const SizedBox(height: 28),
               ],
             ),
