@@ -104,6 +104,21 @@ class AuthRepositoryImpl implements AuthRepository {
     );
   }
 
+  @override
+  Future<Result<void>> logout() async {
+    try {
+      final refresh = await _tokenStorage.readRefreshToken();
+      if (refresh != null && refresh.isNotEmpty) {
+        await _remoteDataSource.logout(refreshToken: refresh);
+      }
+    } on Object {
+      // Ignore server-side errors — we always sign out locally.
+    } finally {
+      await _tokenStorage.clear();
+    }
+    return const Success<void>(null);
+  }
+
   Future<Result<AuthSession>> _authenticate(
     Future<AuthSessionModel> Function() request,
   ) async {

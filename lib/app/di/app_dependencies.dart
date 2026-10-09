@@ -9,9 +9,11 @@ import 'package:wayflo_mobile/core/storage/token_storage.dart';
 import 'package:wayflo_mobile/features/authentication/data/datasources/auth_remote_data_source.dart';
 import 'package:wayflo_mobile/features/authentication/data/datasources/google_identity_data_source.dart';
 import 'package:wayflo_mobile/features/authentication/data/repositories/auth_repository_impl.dart';
+import 'package:wayflo_mobile/features/authentication/data/session_restorer.dart';
 import 'package:wayflo_mobile/features/authentication/domain/usecases/forgot_password_use_case.dart';
 import 'package:wayflo_mobile/features/authentication/domain/usecases/google_login_use_case.dart';
 import 'package:wayflo_mobile/features/authentication/domain/usecases/login_use_case.dart';
+import 'package:wayflo_mobile/features/authentication/domain/usecases/logout_use_case.dart';
 import 'package:wayflo_mobile/features/authentication/domain/usecases/register_visitor_use_case.dart';
 import 'package:wayflo_mobile/features/authentication/domain/usecases/resend_verification_use_case.dart';
 import 'package:wayflo_mobile/features/authentication/domain/usecases/reset_password_use_case.dart';
@@ -68,7 +70,14 @@ abstract final class AppDependencies {
   static final GoogleIdentityDataSource googleIdentityDataSource =
       GoogleIdentityDataSource();
 
+  static final SessionRestorer sessionRestorer = SessionRestorer(
+    dioClient.dio,
+    tokenStorage,
+  );
+
   static final LoginUseCase login = LoginUseCase(authRepository);
+
+  static final LogoutUseCase logout = LogoutUseCase(authRepository);
 
   static final GoogleLoginUseCase googleLogin = GoogleLoginUseCase(
     googleIdentityDataSource,

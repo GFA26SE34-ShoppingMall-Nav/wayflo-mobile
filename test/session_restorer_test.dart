@@ -49,7 +49,7 @@ void main() {
         refresh: scenario == 'missing' ? null : 'refresh',
       );
       final dio = Dio();
-      dio.interceptors.add(AuthInterceptor(tokens));
+      dio.interceptors.add(AuthInterceptor(tokens, dio));
       var requests = 0;
       dio.interceptors.add(
         InterceptorsWrapper(

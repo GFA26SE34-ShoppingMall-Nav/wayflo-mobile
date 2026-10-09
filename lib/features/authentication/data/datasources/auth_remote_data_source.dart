@@ -177,6 +177,19 @@ class AuthRemoteDataSource {
     );
   }
 
+  Future<void> logout({required String refreshToken}) async {
+    try {
+      await _dio.post<Object?>(
+        ApiConstants.logout,
+        data: {'refreshToken': refreshToken},
+      );
+    } on DioException catch (error) {
+      // A 401 on logout just means the token was already invalid — that's fine.
+      if (error.response?.statusCode == 401) return;
+      rethrow;
+    }
+  }
+
   Future<Map<String, dynamic>> _post(
     String path, {
     required Map<String, dynamic> data,

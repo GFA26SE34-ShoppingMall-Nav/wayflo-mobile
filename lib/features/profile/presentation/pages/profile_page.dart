@@ -107,7 +107,7 @@ class _ProfilePageState extends State<ProfilePage> {
           ElevatedButton(
             onPressed: () async {
               Navigator.of(ctx).pop();
-              await AppDependencies.tokenStorage.clear();
+              await AppDependencies.logout();
               if (!mounted) return;
               Navigator.of(context).pushAndRemoveUntil(
                 MaterialPageRoute<void>(builder: (_) => const LoginPage()),

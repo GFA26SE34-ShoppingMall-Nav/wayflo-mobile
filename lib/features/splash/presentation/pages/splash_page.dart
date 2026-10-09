@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:lottie/lottie.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/core/constants/asset_constants.dart';
+import 'package:wayflo_mobile/features/authentication/presentation/pages/login_page.dart';
 import 'package:wayflo_mobile/features/home/presentation/pages/home_page.dart';
 
 class SplashPage extends StatefulWidget {
@@ -31,14 +32,24 @@ class _SplashPageState extends State<SplashPage>
 
   Future<void> _navigateToApp() async {
     if (_hasNavigated) return;
-    try {
-      await AppDependencies.tokenStorage.clear();
-    } catch (_) {}
+
+    // Minimum splash display time for brand experience.
     await Future<void>.delayed(const Duration(milliseconds: 1200));
+    if (!mounted) return;
+
+    Widget destination;
+    try {
+      final user = await AppDependencies.sessionRestorer.restore();
+      destination = user != null ? const HomePage() : const LoginPage();
+    } catch (_) {
+      // Network / storage error — send to login so user can sign in manually.
+      destination = const LoginPage();
+    }
+
     if (!mounted) return;
     _hasNavigated = true;
     Navigator.of(context).pushReplacement(
-      MaterialPageRoute<void>(builder: (_) => const HomePage()),
+      MaterialPageRoute<void>(builder: (_) => destination),
     );
   }
 

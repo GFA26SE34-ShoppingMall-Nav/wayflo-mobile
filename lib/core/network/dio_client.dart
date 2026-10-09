@@ -18,7 +18,9 @@ class DioClient {
           },
         ),
       ) {
-    dio.interceptors.add(AuthInterceptor(tokenStorage));
+    // AuthInterceptor needs a reference to the same Dio instance so it can
+    // call /refresh and retry the original request.
+    dio.interceptors.add(AuthInterceptor(tokenStorage, dio));
   }
 
   final Dio dio;

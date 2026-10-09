@@ -40,4 +40,8 @@ abstract interface class AuthRepository {
     required String token,
     required String newPassword,
   });
+
+  /// Calls POST /api/v1/auth/logout (sends refreshToken), then clears local
+  /// tokens regardless of the server response so the user is always signed out.
+  Future<Result<void>> logout();
 }
