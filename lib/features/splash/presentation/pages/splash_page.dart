@@ -1,6 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lottie/lottie.dart';
+import 'package:wayflo_mobile/app/di/app_dependencies.dart';
+import 'package:wayflo_mobile/core/utils/result.dart';
+import 'package:wayflo_mobile/features/authentication/data/session_restorer.dart';
+import 'package:wayflo_mobile/features/home/presentation/pages/home_page.dart';
+import 'package:wayflo_mobile/features/personalization/presentation/pages/experience_setup_intro_page.dart';
 import 'package:wayflo_mobile/core/constants/asset_constants.dart';
 import 'package:wayflo_mobile/features/onboarding/presentation/pages/onboarding_page.dart';
 
@@ -16,6 +21,8 @@ class _SplashPageState extends State<SplashPage>
   late final AnimationController _animationController;
 
   bool _hasNavigated = false;
+  bool _restoring = false;
+  bool _restoreFailed = false;
 
   @override
   void initState() {
@@ -26,23 +33,54 @@ class _SplashPageState extends State<SplashPage>
       duration: const Duration(seconds: 5),
     );
 
-    _animationController.addStatusListener((status) {
-      if (status == AnimationStatus.completed) {
-        _openLoginPage();
-      }
-    });
+    _restoreSession();
   }
 
-  void _openLoginPage() {
-    if (!mounted || _hasNavigated) {
-      return;
+  Future<void> _restoreSession() async {
+    if (_restoring || _hasNavigated) return;
+    setState(() {
+      _restoring = true;
+      _restoreFailed = false;
+    });
+    try {
+      final user = await SessionRestorer(
+        AppDependencies.dioClient.dio,
+        AppDependencies.tokenStorage,
+      ).restore();
+      Widget destination = const OnboardingPage();
+      if (user != null) {
+        var completed = await AppDependencies.onboardingStorage
+            .isOnboardingCompleted(user.email);
+        if (!completed) {
+          final result = await AppDependencies.getUserPreferences();
+          if (result case Success(:final data)) {
+            completed = data.personalizationEnabled;
+            if (completed) {
+              await AppDependencies.onboardingStorage.setOnboardingCompleted(
+                user.email,
+              );
+            }
+          } else {
+            throw StateError('Cannot restore onboarding state');
+          }
+        }
+        destination = completed
+            ? const HomePage()
+            : ExperienceSetupIntroPage(
+                fullName: user.fullName,
+                email: user.email,
+              );
+      }
+      if (!mounted) return;
+      _hasNavigated = true;
+      Navigator.of(
+        context,
+      ).pushReplacement(MaterialPageRoute<void>(builder: (_) => destination));
+    } catch (_) {
+      if (mounted) setState(() => _restoreFailed = true);
+    } finally {
+      if (mounted) setState(() => _restoring = false);
     }
-
-    _hasNavigated = true;
-
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute<void>(builder: (context) => const OnboardingPage()),
-    );
   }
 
   @override
@@ -113,8 +151,9 @@ class _SplashPageState extends State<SplashPage>
                     fit: BoxFit.contain,
                     repeat: false,
                     onLoaded: (composition) {
-                      _animationController.duration =
-                          const Duration(seconds: 5);
+                      _animationController.duration = const Duration(
+                        seconds: 5,
+                      );
                       if (!_animationController.isAnimating &&
                           !_animationController.isCompleted) {
                         _animationController.forward(from: 0);
@@ -123,6 +162,28 @@ class _SplashPageState extends State<SplashPage>
                   ),
                 ),
 
+                if (_restoreFailed) ...[
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 24),
+                    child: Text(
+                      'Chưa thể khôi phục phiên. Kiểm tra kết nối và thử lại. '
+                      'Phiên đã lưu vẫn được giữ trên máy.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: Colors.white),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: _restoring ? null : _restoreSession,
+                    child: const Text(
+                      'Thử lại',
+                      style: TextStyle(color: Colors.white),
+                    ),
+                  ),
+                ] else
+                  const Text(
+                    'Đang khôi phục phiên đăng nhập…',
+                    style: TextStyle(color: Colors.white),
+                  ),
                 const SizedBox(height: 28),
               ],
             ),

@@ -1,0 +1,129 @@
+import 'package:dio/dio.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:wayflo_mobile/core/constants/api_constants.dart';
+import 'package:wayflo_mobile/core/network/interceptors/auth_interceptor.dart';
+import 'package:wayflo_mobile/core/storage/token_storage.dart';
+import 'package:wayflo_mobile/features/authentication/data/session_restorer.dart';
+
+class MemoryTokens extends TokenStorage {
+  MemoryTokens({this.access = 'old-access', this.refresh = 'refresh'})
+    : super(const FlutterSecureStorage());
+  String? access;
+  String? refresh;
+  bool cleared = false;
+  @override
+  Future<String?> readAccessToken() async => access;
+  @override
+  Future<String?> readRefreshToken() async => refresh;
+  @override
+  Future<void> saveTokens({
+    required String accessToken,
+    required String refreshToken,
+  }) async {
+    access = accessToken;
+    refresh = refreshToken;
+  }
+
+  @override
+  Future<void> clear() async {
+    cleared = true;
+    access = null;
+    refresh = null;
+  }
+}
+
+void main() {
+  for (final scenario in [
+    'valid',
+    'expired',
+    'revoked',
+    'offline',
+    'server',
+    'malformed',
+    'missing',
+  ]) {
+    test('Restore session: $scenario', () async {
+      final tokens = MemoryTokens(
+        access: scenario == 'missing' ? null : 'old-access',
+        refresh: scenario == 'missing' ? null : 'refresh',
+      );
+      final dio = Dio();
+      dio.interceptors.add(AuthInterceptor(tokens));
+      var requests = 0;
+      dio.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (options, handler) {
+            requests++;
+            final refresh = options.path == ApiConstants.refresh;
+            final status = scenario == 'server' ? 500 : 401;
+            if (scenario == 'offline' ||
+                scenario == 'server' ||
+                (scenario != 'valid' &&
+                    tokens.access == 'old-access' &&
+                    (!refresh || scenario == 'revoked'))) {
+              handler.reject(
+                DioException(
+                  requestOptions: options,
+                  type: scenario == 'offline'
+                      ? DioExceptionType.connectionError
+                      : DioExceptionType.badResponse,
+                  response: scenario == 'offline'
+                      ? null
+                      : Response(requestOptions: options, statusCode: status),
+                ),
+              );
+              return;
+            }
+            if (refresh) {
+              expect(options.data, {'refreshToken': 'refresh'});
+              expect(options.headers.containsKey('Authorization'), isFalse);
+            } else {
+              expect(
+                options.headers['Authorization'],
+                'Bearer ${tokens.access}',
+              );
+            }
+            handler.resolve(
+              Response(
+                requestOptions: options,
+                statusCode: 200,
+                data: {
+                  'success': true,
+                  'data': refresh
+                      ? {
+                          'accessToken': scenario == 'malformed'
+                              ? ''
+                              : 'new-access',
+                          'refreshToken': 'new-refresh',
+                        }
+                      : {
+                          'accountId': '1',
+                          'email': 'test@example.com',
+                          'fullName': 'Test',
+                        },
+                },
+              ),
+            );
+          },
+        ),
+      );
+      final result = SessionRestorer(dio, tokens).restore();
+      if (['offline', 'server', 'malformed'].contains(scenario)) {
+        await expectLater(result, throwsA(isA<Exception>()));
+        expect(tokens.cleared, isFalse);
+        expect(tokens.refresh, 'refresh');
+      } else if (scenario == 'missing' || scenario == 'revoked') {
+        expect(await result, isNull);
+        expect(tokens.cleared, scenario == 'revoked');
+        if (scenario == 'missing') expect(requests, 0);
+      } else {
+        expect((await result)!.email, 'test@example.com');
+        expect(tokens.cleared, isFalse);
+        expect(requests, scenario == 'expired' ? 3 : 1);
+        if (scenario == 'expired') expect(tokens.refresh, 'new-refresh');
+      }
+      dio.close();
+    });
+  }
+}

@@ -352,6 +352,7 @@ class _HomePageState extends State<HomePage> {
                 onClose: () => setState(() => _selectedBuilding = null),
                 onStartDirections: () =>
                     _startDirectionsTo(_selectedBuilding!),
+                isRouting: _isCalculatingRoute,
                 bottomInset: 72 + MediaQuery.paddingOf(context).bottom,
               ),
           ],
@@ -601,23 +602,35 @@ class _HomePageState extends State<HomePage> {
     setState(() => _isCalculatingRoute = true);
 
     try {
+      await _clearDirections();
+      if (!mounted) return;
       final locationResult =
           await AppDependencies.locationService.getCurrentLocation(
         requestPermission: true,
+        forRouting: true,
       );
-
-      LatLng origin;
-      if (locationResult.status == LocationRequestStatus.success &&
-          locationResult.location != null) {
-        origin = LatLng(
-          locationResult.location!.latitude,
-          locationResult.location!.longitude,
-        );
-      } else if (_locationTarget != null) {
-        origin = _locationTarget!;
-      } else {
-        origin = const LatLng(10.7769, 106.7009);
+      if (!mounted) return;
+      if (locationResult.status != LocationRequestStatus.success ||
+          locationResult.location == null) {
+        final message = switch (locationResult.status) {
+          LocationRequestStatus.serviceDisabled =>
+            'Vui lòng bật GPS để chỉ đường từ vị trí của bạn.',
+          LocationRequestStatus.permissionDenied ||
+          LocationRequestStatus.permissionDeniedForever =>
+            'Vui lòng cấp quyền vị trí chính xác cho WayFlo trong cài đặt.',
+          _ => 'Chưa lấy được GPS đủ chính xác. Hãy đến nơi thoáng hơn và thử lại.',
+        };
+        AppTopNotification.showError(context, message);
+        return;
       }
+      final origin = LatLng(
+        locationResult.location!.latitude,
+        locationResult.location!.longitude,
+      );
+      setState(() {
+        _locationTarget = origin;
+        _locationPermissionGranted = true;
+      });
 
       final destination = LatLng(building.latitude!, building.longitude!);
 
@@ -670,6 +683,7 @@ class _HomePageState extends State<HomePage> {
         );
       }
 
+      if (!mounted) return;
       setState(() {
         _activeRouteInfo = route;
         _selectedBuilding = building;

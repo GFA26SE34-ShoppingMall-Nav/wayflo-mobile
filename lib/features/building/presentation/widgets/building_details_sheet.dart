@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
+import 'package:wayflo_mobile/features/building/presentation/pages/building_3d_page.dart';
 
 /// A persistent map sheet: drag its content to expand, then scroll the details.
 class BuildingDetailsSheet extends StatefulWidget {
@@ -14,6 +15,7 @@ class BuildingDetailsSheet extends StatefulWidget {
     required this.onClose,
     this.distanceMeters,
     this.onStartDirections,
+    this.isRouting = false,
     this.bottomInset = 0,
   });
 
@@ -21,6 +23,7 @@ class BuildingDetailsSheet extends StatefulWidget {
   final VoidCallback onClose;
   final double? distanceMeters;
   final VoidCallback? onStartDirections;
+  final bool isRouting;
   final double bottomInset;
 
   @override
@@ -160,19 +163,21 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
             .toDouble();
         return NotificationListener<DraggableScrollableNotification>(
           onNotification: (notification) {
-            if (notification.extent <= 0.02 ||
-                notification.extent <= minSize - 0.015) {
-              _handleClose();
+            if (notification.extent <= 0.02) {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (mounted) _handleClose();
+              });
             }
             return false;
           },
           child: DraggableScrollableSheet(
             controller: _controller,
             initialChildSize: minSize,
-            minChildSize: minSize,
+            minChildSize: 0,
             maxChildSize: 1,
             snap: true,
-            shouldCloseOnMinExtent: true,
+            snapSizes: [minSize],
+            shouldCloseOnMinExtent: false,
             builder: (context, scrollController) => Material(
               elevation: 12,
               shadowColor: const Color(0x33142540),
@@ -313,9 +318,12 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
                             children: [
                               Expanded(
                                 child: FilledButton.icon(
-                                  onPressed: () => AppTopNotification.showInfo(
-                                    context,
-                                    'Bản đồ 3D đang được kết nối.',
+                                  onPressed: () => Navigator.of(context).push(
+                                    MaterialPageRoute<void>(
+                                      builder: (_) => Building3DPage(
+                                        building: building,
+                                      ),
+                                    ),
                                   ),
                                   style: FilledButton.styleFrom(
                                     minimumSize: const Size(0, 48),
@@ -347,6 +355,7 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
                                         ? null
                                         : () => _open(_directions!)),
                                 primary: false,
+                                loading: widget.isRouting,
                               ),
                               const SizedBox(width: 8),
                               _squareButton(
@@ -382,6 +391,7 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
                                   (_directions == null
                                       ? null
                                       : () => _open(_directions!)),
+                              loading: widget.isRouting,
                             ),
                           ),
                           const SizedBox(width: 8),
@@ -478,13 +488,14 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
     String tooltip,
     VoidCallback? onPressed, {
     bool primary = false,
+    bool loading = false,
   }) {
     return SizedBox(
       width: 48,
       height: 48,
       child: IconButton.outlined(
         tooltip: tooltip,
-        onPressed: onPressed,
+        onPressed: loading ? null : onPressed,
         style: IconButton.styleFrom(
           backgroundColor: primary ? _blue : Colors.white,
           foregroundColor: primary ? Colors.white : const Color(0xFF142540),
@@ -493,14 +504,24 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
             borderRadius: BorderRadius.circular(14),
           ),
         ),
-        icon: Icon(icon, size: 21),
+        icon: loading ? _routeSpinner() : Icon(icon, size: 21),
       ),
     );
   }
 
-  Widget _action(IconData icon, String label, VoidCallback? onPressed) {
+  Widget _routeSpinner() => const SizedBox.square(
+    dimension: 19,
+    child: CircularProgressIndicator(
+      strokeWidth: 2,
+      color: _blue,
+      semanticsLabel: 'Đang xử lý chỉ đường',
+    ),
+  );
+
+  Widget _action(IconData icon, String label, VoidCallback? onPressed,
+      {bool loading = false}) {
     return TextButton(
-      onPressed: onPressed,
+      onPressed: loading ? null : onPressed,
       style: TextButton.styleFrom(
         backgroundColor: const Color(0xFFF8FAFC),
         foregroundColor: _blue,
@@ -521,7 +542,7 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
                   : const Color(0xFFEDF4FF),
               borderRadius: BorderRadius.circular(10),
             ),
-            child: Icon(icon, size: 19),
+            child: loading ? Center(child: _routeSpinner()) : Icon(icon, size: 19),
           ),
           const SizedBox(width: 8),
           Expanded(

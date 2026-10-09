@@ -14,6 +14,7 @@ class DeviceLocationService {
 
   Future<LocationRequestResult> getCurrentLocation({
     required bool requestPermission,
+    bool forRouting = false,
   }) async {
     if (!await Geolocator.isLocationServiceEnabled()) {
       return const LocationRequestResult.serviceDisabled();
@@ -32,12 +33,23 @@ class DeviceLocationService {
     }
 
     try {
-      final position = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.high,
-          timeLimit: Duration(seconds: 15),
-        ),
-      );
+      final requestedAt = DateTime.now();
+      final position = forRouting
+          ? await freshRoutingPosition(
+              Geolocator.getPositionStream(
+                locationSettings: const LocationSettings(
+                  accuracy: LocationAccuracy.high,
+                  distanceFilter: 0,
+                ),
+              ),
+              requestedAt: requestedAt,
+            )
+          : await Geolocator.getCurrentPosition(
+              locationSettings: const LocationSettings(
+                accuracy: LocationAccuracy.high,
+                timeLimit: Duration(seconds: 15),
+              ),
+            );
       final location = DeviceLocation(
         latitude: position.latitude,
         longitude: position.longitude,
@@ -45,6 +57,7 @@ class DeviceLocationService {
       await _storage.save(location);
       return LocationRequestResult.success(location);
     } on TimeoutException {
+      if (forRouting) return const LocationRequestResult.unavailable();
       final lastPosition = await Geolocator.getLastKnownPosition();
       if (lastPosition == null) {
         return const LocationRequestResult.unavailable();
@@ -59,6 +72,30 @@ class DeviceLocationService {
       return const LocationRequestResult.unavailable();
     }
   }
+
+  /// Ignore cached fixes and wait for a new, sufficiently accurate GPS update.
+  /// Filtering before timeout enforces a total deadline even for poor fixes.
+  /// first cancels the subscription after success or a timeout error.
+  static Future<Position> freshRoutingPosition(
+    Stream<Position> positions, {
+    required DateTime requestedAt,
+    Duration timeout = const Duration(seconds: 15),
+  }) => positions
+      .where((position) {
+        final age = DateTime.now().difference(position.timestamp);
+        return !position.timestamp.isBefore(requestedAt) &&
+            !age.isNegative &&
+            age <= const Duration(seconds: 10) &&
+            position.accuracy.isFinite &&
+            position.accuracy > 0 &&
+            position.accuracy <= 50 &&
+            position.latitude.isFinite &&
+            position.latitude.abs() <= 90 &&
+            position.longitude.isFinite &&
+            position.longitude.abs() <= 180;
+      })
+      .timeout(timeout)
+      .first;
 
   Future<bool> openLocationSettings() => Geolocator.openLocationSettings();
 

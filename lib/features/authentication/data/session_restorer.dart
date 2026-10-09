@@ -1,0 +1,79 @@
+import 'package:dio/dio.dart';
+import 'package:wayflo_mobile/core/constants/api_constants.dart';
+import 'package:wayflo_mobile/core/network/api_response_decoder.dart';
+import 'package:wayflo_mobile/core/storage/token_storage.dart';
+import 'package:wayflo_mobile/features/profile/data/models/user_account_model.dart';
+
+/// Null means signed out. Network/storage/server errors must remain retryable:
+/// they are not evidence that the saved session has expired.
+class SessionRestorer {
+  const SessionRestorer(this._dio, this._storage);
+  final Dio _dio;
+  final TokenStorage _storage;
+
+  Future<UserAccountModel?> restore() async {
+    final access = await _storage.readAccessToken();
+    final refresh = await _storage.readRefreshToken();
+    if (access == null || access.isEmpty) {
+      if (refresh == null || refresh.isEmpty) return null;
+    } else {
+      try {
+        return await _profile();
+      } on DioException catch (error) {
+        if (error.response?.statusCode != 401) rethrow;
+      }
+    }
+
+    if (refresh == null || refresh.isEmpty) {
+      await _storage.clear();
+      return null;
+    }
+    try {
+      final response = await _dio.post<Object?>(
+        ApiConstants.refresh,
+        data: {'refreshToken': refresh},
+      );
+      final data = _data(response.data);
+      final newAccess = data['accessToken'];
+      final newRefresh = data['refreshToken'];
+      if (newAccess is! String ||
+          newAccess.isEmpty ||
+          newRefresh is! String ||
+          newRefresh.isEmpty) {
+        throw const FormatException('Incomplete refresh response');
+      }
+      await _storage.saveTokens(
+        accessToken: newAccess,
+        refreshToken: newRefresh,
+      );
+    } on DioException catch (error) {
+      if (error.response?.statusCode != 401) rethrow;
+      await _storage.clear();
+      return null;
+    }
+    try {
+      return await _profile();
+    } on DioException catch (error) {
+      if (error.response?.statusCode != 401) rethrow;
+      await _storage.clear();
+      return null;
+    }
+  }
+
+  Future<UserAccountModel> _profile() async {
+    final response = await _dio.get<Object?>(ApiConstants.accountMe);
+    final user = UserAccountModel.fromJson(_data(response.data));
+    if (user.email.isEmpty) {
+      throw const FormatException('Missing account email');
+    }
+    return user;
+  }
+
+  Map<String, dynamic> _data(Object? body) {
+    final decoded = ApiResponseDecoder.tryDecodeMap(body);
+    if (decoded?['success'] != true || decoded?['data'] is! Map) {
+      throw const FormatException('Invalid session response');
+    }
+    return Map<String, dynamic>.from(decoded!['data'] as Map);
+  }
+}
