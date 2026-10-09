@@ -52,3 +52,7 @@ app.*.map.json
 
 # Internal documentation
 WAYFLO_MOBILE_SCREENS.md
+
+# Local env (dart-define-from-file)
+env/*.json
+!env/*.example.json

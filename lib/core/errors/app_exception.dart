@@ -36,3 +36,10 @@ final class RateLimitedException extends AppException {
 final class CacheException extends AppException {
   const CacheException() : super('Không thể đọc dữ liệu đã lưu trên thiết bị.');
 }
+
+/// An indoor route that could not be made; [code] is the backend's reason.
+final class RouteException extends AppException {
+  const RouteException(this.code, super.message);
+
+  final String code;
+}

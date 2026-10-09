@@ -1,0 +1,417 @@
+import 'package:flutter/material.dart';
+import 'package:wayflo_mobile/features/navigation/data/models/route_models.dart';
+import 'package:wayflo_mobile/features/navigation/presentation/controllers/route_controller.dart';
+import 'package:wayflo_mobile/features/navigation/presentation/widgets/nav_theme.dart';
+
+/// The route found, before the visitor sets off.
+class RouteOverviewPanel extends StatelessWidget {
+  const RouteOverviewPanel({
+    super.key,
+    required this.route,
+    required this.floorTitles,
+    required this.shownFloorId,
+    required this.onFloor,
+    required this.onStart,
+    required this.onChange,
+    required this.onClose,
+  });
+
+  final RouteResult route;
+
+  final Map<String, String> floorTitles;
+  final String? shownFloorId;
+  final ValueChanged<String> onFloor;
+  final VoidCallback onStart;
+  final VoidCallback onChange;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    final floors = route.floorIds;
+    return NavPanel(
+      maxHeight: 440,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '${route.from}  →  ${route.to}',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: NavColors.ink,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              IconButton(
+                tooltip: 'Đóng lộ trình',
+                onPressed: onClose,
+                visualDensity: VisualDensity.compact,
+                icon: const Icon(Icons.close_rounded, color: NavColors.muted),
+              ),
+            ],
+          ),
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            children: [
+              Text(
+                route.durationLabel,
+                style: const TextStyle(
+                  color: NavColors.blue,
+                  fontSize: 22,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              Text(
+                '(${route.distanceLabel})',
+                style: const TextStyle(color: NavColors.muted, fontSize: 14),
+              ),
+              if (route.transitions.isNotEmpty)
+                Text(
+                  '· ${route.transitions.length} lần đổi tầng',
+                  style: const TextStyle(color: NavColors.muted, fontSize: 13),
+                ),
+            ],
+          ),
+          if (floors.length > 1)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Wrap(
+                spacing: 8,
+                children: [
+                  for (final id in floors)
+                    ChoiceChip(
+                      label: Text(floorTitles[id] ?? 'Tầng'),
+                      selected: id == shownFloorId,
+                      onSelected: (_) => onFloor(id),
+                      selectedColor: NavColors.blue,
+                      showCheckmark: false,
+                      labelStyle: TextStyle(
+                        color: id == shownFloorId
+                            ? Colors.white
+                            : NavColors.ink,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                      side: const BorderSide(color: NavColors.line),
+                      backgroundColor: NavColors.surface,
+                    ),
+                ],
+              ),
+            ),
+          if (route.endsBeside)
+            const Padding(
+              padding: EdgeInsets.only(top: 8),
+              child: Text(
+                'Bản vẽ không có lối vào địa điểm này, đường dẫn tới ngay bên cạnh.',
+                style: TextStyle(color: NavColors.muted, fontSize: 12),
+              ),
+            ),
+          const SizedBox(height: 8),
+          Flexible(
+            child: ListView.separated(
+              shrinkWrap: true,
+              itemCount: route.steps.length,
+              separatorBuilder: (context, index) => const SizedBox(height: 8),
+              itemBuilder: (context, index) =>
+                  _StepRow(step: route.steps[index]),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              OutlinedButton(
+                onPressed: onChange,
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(0, 46),
+                  foregroundColor: NavColors.blue,
+                  side: const BorderSide(color: NavColors.line),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                child: const Text('Thay đổi'),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: FilledButton.icon(
+                  onPressed: onStart,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: NavColors.blue,
+                    minimumSize: const Size.fromHeight(46),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  icon: const Icon(Icons.navigation_rounded, size: 20),
+                  label: const Text(
+                    'Bắt đầu',
+                    style: TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StepRow extends StatelessWidget {
+  const _StepRow({required this.step});
+
+  final RouteStep step;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        NavBadge(stepIcon(step), size: 32),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            step.text,
+            style: const TextStyle(
+              color: NavColors.ink,
+              fontSize: 13,
+              height: 1.3,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Following the route step by step; with no indoor positioning the visitor moves on themselves.
+class RouteGuidancePanel extends StatelessWidget {
+  const RouteGuidancePanel({
+    super.key,
+    required this.controller,
+    required this.floorTitle,
+    required this.onClose,
+  });
+
+  final RouteController controller;
+  final String floorTitle;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    final step = controller.currentStep;
+    final index = controller.stepIndex;
+    final count = controller.stepCount;
+    if (step == null) return const SizedBox.shrink();
+    final last = controller.onLastStep;
+    return NavPanel(
+      maxHeight: 300,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Flexible(
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Bước ${index + 1}/$count${floorTitle.isEmpty ? '' : ' · $floorTitle'}',
+                          style: const TextStyle(
+                            color: NavColors.muted,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: controller.backToOverview,
+                        child: const Text('Xem cả lộ trình'),
+                      ),
+                      IconButton(
+                        tooltip: 'Dừng chỉ đường',
+                        onPressed: onClose,
+                        visualDensity: VisualDensity.compact,
+                        icon: const Icon(
+                          Icons.close_rounded,
+                          color: NavColors.muted,
+                        ),
+                      ),
+                    ],
+                  ),
+                  LinearProgressIndicator(
+                    value: (index + 1) / count,
+                    minHeight: 4,
+                    borderRadius: BorderRadius.circular(2),
+                    backgroundColor: NavColors.line,
+                    color: NavColors.blue,
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      NavBadge(stepIcon(step), size: 48),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          step.text,
+                          style: const TextStyle(
+                            color: NavColors.ink,
+                            fontSize: 17,
+                            fontWeight: FontWeight.w800,
+                            height: 1.3,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              if (index > 0) ...[
+                OutlinedButton(
+                  onPressed: controller.previous,
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 46),
+                    foregroundColor: NavColors.blue,
+                    side: const BorderSide(color: NavColors.line),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  child: const Text('Trước'),
+                ),
+                const SizedBox(width: 8),
+              ],
+              Expanded(
+                child: FilledButton(
+                  onPressed: controller.next,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: NavColors.blue,
+                    minimumSize: const Size.fromHeight(46),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  child: Text(
+                    last ? 'Đã đến nơi' : 'Tiếp',
+                    style: const TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class RouteArrivalPanel extends StatelessWidget {
+  const RouteArrivalPanel({
+    super.key,
+    required this.destination,
+    required this.endsBeside,
+    required this.onDone,
+    required this.onReview,
+  });
+
+  final String destination;
+  final bool endsBeside;
+  final VoidCallback onDone;
+  final VoidCallback onReview;
+
+  @override
+  Widget build(BuildContext context) {
+    return NavPanel(
+      maxHeight: 280,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const NavBadge(
+                    Icons.check_circle_rounded,
+                    color: NavColors.green,
+                    size: 56,
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    endsBeside
+                        ? 'Bạn đã đến gần $destination'
+                        : 'Bạn đã đến $destination',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: NavColors.ink,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                  if (endsBeside)
+                    const Padding(
+                      padding: EdgeInsets.only(top: 4),
+                      child: Text(
+                        'Bản vẽ không có lối vào, địa điểm ở ngay bên cạnh.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: NavColors.muted, fontSize: 12),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              OutlinedButton(
+                onPressed: onReview,
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(0, 46),
+                  foregroundColor: NavColors.blue,
+                  side: const BorderSide(color: NavColors.line),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                child: const Text('Xem lại'),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: FilledButton(
+                  onPressed: onDone,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: NavColors.blue,
+                    minimumSize: const Size.fromHeight(46),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  child: const Text(
+                    'Xong',
+                    style: TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}

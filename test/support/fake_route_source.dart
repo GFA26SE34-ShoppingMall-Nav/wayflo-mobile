@@ -1,0 +1,96 @@
+import 'package:dio/dio.dart';
+import 'package:wayflo_mobile/core/errors/app_exception.dart';
+import 'package:wayflo_mobile/features/navigation/data/datasources/route_remote_data_source.dart';
+import 'package:wayflo_mobile/features/navigation/data/models/route_models.dart';
+
+/// A route over two floors: walk on f1, take the elevator, walk on f2.
+RouteResult twoFloorRoute({
+  String from = 'Zara',
+  String to = 'Haidilao',
+  String arrival = 'inside',
+}) => RouteResult(
+  from: from,
+  to: to,
+  arrival: arrival,
+  distanceM: 120,
+  durationS: 200,
+  legs: const [
+    RouteLeg(
+      floorId: 'f1',
+      distanceM: 80,
+      coordinates: [
+        [0, 0],
+        [10, 0],
+        [10, 5],
+      ],
+    ),
+    RouteLeg(
+      floorId: 'f2',
+      distanceM: 40,
+      coordinates: [
+        [10, 5],
+        [20, 5],
+      ],
+    ),
+  ],
+  transitions: const [
+    RouteTransition(
+      type: 'elevator',
+      fromFloorId: 'f1',
+      toFloorId: 'f2',
+      afterLeg: 0,
+    ),
+  ],
+  steps: const [
+    RouteStep(
+      kind: RouteStepKind.walk,
+      text: 'Đi 80 m tại Tầng 1',
+      floorId: 'f1',
+      distanceM: 80,
+    ),
+    RouteStep(
+      kind: RouteStepKind.vertical,
+      text: 'Dùng thang máy lên Tầng 2',
+      floorId: 'f1',
+      rideType: 'elevator',
+    ),
+    RouteStep(
+      kind: RouteStepKind.walk,
+      text: 'Đi 40 m tại Tầng 2',
+      floorId: 'f2',
+      distanceM: 40,
+    ),
+    RouteStep(kind: RouteStepKind.arrive, text: 'Đến Haidilao', floorId: 'f2'),
+  ],
+);
+
+/// Answers every route with [result], or fails with [failWith]; remembers what it was asked.
+class FakeRouteSource extends RouteRemoteDataSource {
+  FakeRouteSource({RouteResult? result, this.failWith})
+    : result = result ?? twoFloorRoute(),
+      super(Dio());
+
+  final RouteResult result;
+  AppException? failWith;
+  final asked =
+      <
+        ({
+          String buildingId,
+          RouteEndpoint from,
+          RouteEndpoint to,
+          RouteMode mode,
+        })
+      >[];
+
+  @override
+  Future<RouteResult> findRoute(
+    String buildingId, {
+    required RouteEndpoint from,
+    required RouteEndpoint to,
+    RouteMode mode = RouteMode.fastest,
+  }) async {
+    asked.add((buildingId: buildingId, from: from, to: to, mode: mode));
+    if (failWith != null) throw failWith!;
+    return result;
+  }
+}

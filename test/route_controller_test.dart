@@ -1,0 +1,164 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:wayflo_mobile/core/errors/app_exception.dart';
+import 'package:wayflo_mobile/features/navigation/data/models/route_models.dart';
+import 'package:wayflo_mobile/features/navigation/presentation/controllers/route_controller.dart';
+
+import 'support/fake_route_source.dart';
+
+const _start = StartPoint(
+  endpoint: PoiEndpoint('zara'),
+  title: 'Zara',
+  subtitle: 'Tầng 1',
+);
+
+RouteController _controller(FakeRouteSource source) => RouteController(
+  buildingId: 'b1',
+  destination: const RouteDestination(poiId: 'haidilao', name: 'Haidilao'),
+  dataSource: source,
+);
+
+void main() {
+  test('cannot search before a start is chosen', () async {
+    final source = FakeRouteSource();
+    final controller = _controller(source);
+
+    expect(controller.canSearch, isFalse);
+    expect(await controller.findRoute(), isFalse);
+    expect(source.asked, isEmpty);
+  });
+
+  test(
+    'asks for the route from the start to the destination in the chosen mode',
+    () async {
+      final source = FakeRouteSource();
+      final controller = _controller(source)
+        ..setStart(_start)
+        ..setMode(RouteMode.accessible);
+
+      expect(await controller.findRoute(), isTrue);
+
+      final asked = source.asked.single;
+      expect(asked.buildingId, 'b1');
+      expect((asked.from as PoiEndpoint).poiId, 'zara');
+      expect((asked.to as PoiEndpoint).poiId, 'haidilao');
+      expect(asked.mode, RouteMode.accessible);
+      expect(controller.status, RouteStatus.ready);
+      expect(controller.phase, RoutePhase.overview);
+      expect(controller.result, isNotNull);
+    },
+  );
+
+  test('keeps the reason when there is no route', () async {
+    final source = FakeRouteSource(
+      failWith: const RouteException(
+        'ROUTE_NOT_FOUND',
+        'Không tìm thấy đường đi.',
+      ),
+    );
+    final controller = _controller(source)..setStart(_start);
+
+    expect(await controller.findRoute(), isFalse);
+
+    expect(controller.status, RouteStatus.error);
+    expect(controller.errorMessage, 'Không tìm thấy đường đi.');
+    expect(controller.result, isNull);
+    source.failWith = null;
+    expect(await controller.findRoute(), isTrue);
+    expect(controller.errorMessage, isNull);
+  });
+
+  test(
+    'a start or a mode changed afterwards drops the route that was for the old one',
+    () async {
+      final controller = _controller(FakeRouteSource())..setStart(_start);
+      await controller.findRoute();
+
+      controller.setMode(RouteMode.fewestTransfers);
+
+      expect(controller.result, isNull);
+      expect(controller.phase, RoutePhase.setup);
+      expect(controller.status, RouteStatus.idle);
+    },
+  );
+
+  test(
+    'an answer that comes after the visitor changed their mind is ignored',
+    () async {
+      final controller = _controller(FakeRouteSource())..setStart(_start);
+
+      final pending = controller.findRoute();
+      controller.setMode(RouteMode.accessible);
+
+      expect(await pending, isFalse);
+      expect(controller.result, isNull);
+      expect(controller.status, RouteStatus.idle);
+    },
+  );
+
+  group('following the route', () {
+    late RouteController controller;
+
+    setUp(() async {
+      controller = _controller(FakeRouteSource())..setStart(_start);
+      await controller.findRoute();
+    });
+
+    test('goes step by step to the arrival', () {
+      controller.begin();
+      expect(controller.phase, RoutePhase.guidance);
+      expect(controller.stepIndex, 0);
+      expect(controller.stepCount, 4);
+      expect(controller.currentStep!.kind, RouteStepKind.walk);
+
+      controller
+        ..next()
+        ..next();
+      expect(controller.currentStep!.text, 'Đi 40 m tại Tầng 2');
+      expect(controller.onLastStep, isFalse);
+
+      controller.next();
+      expect(controller.currentStep!.kind, RouteStepKind.arrive);
+      expect(controller.onLastStep, isTrue);
+
+      controller.next();
+      expect(controller.phase, RoutePhase.arrived);
+    });
+
+    test('goes back a step, and back from the arrival', () {
+      controller
+        ..begin()
+        ..next()
+        ..previous();
+      expect(controller.stepIndex, 0);
+
+      controller.previous(); // nothing before the first step
+      expect(controller.stepIndex, 0);
+      expect(controller.phase, RoutePhase.guidance);
+
+      for (var i = 0; i < 4; i++) {
+        controller.next();
+      }
+      expect(controller.phase, RoutePhase.arrived);
+      controller.previous();
+      expect(controller.phase, RoutePhase.guidance);
+      expect(controller.onLastStep, isTrue);
+    });
+
+    test('returns to the overview', () {
+      controller
+        ..begin()
+        ..next()
+        ..backToOverview();
+
+      expect(controller.phase, RoutePhase.overview);
+      expect(controller.stepIndex, 0);
+    });
+
+    test('does not step before it has begun', () {
+      controller.next();
+
+      expect(controller.phase, RoutePhase.overview);
+      expect(controller.stepIndex, 0);
+    });
+  });
+}

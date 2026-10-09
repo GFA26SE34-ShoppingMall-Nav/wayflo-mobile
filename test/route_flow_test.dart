@@ -1,0 +1,370 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:wayflo_mobile/core/errors/app_exception.dart';
+import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
+import 'package:wayflo_mobile/features/building/presentation/pages/building_3d_page.dart';
+import 'package:wayflo_mobile/features/navigation/data/models/route_models.dart';
+
+import 'support/fake_map_source.dart';
+import 'support/fake_route_source.dart';
+
+const _building = BuildingModel(
+  id: 'test-building',
+  name: 'Vincom Mega Mall',
+  address: '161 Xa lộ Hà Nội',
+  latitude: 10.8,
+  longitude: 106.7,
+);
+
+// A Monday at ten: the fake POIs are open from 09:00 to 22:00 every day.
+final _monday10 = DateTime(2026, 10, 5, 10);
+
+Widget _app(FakeMapSource map, FakeRouteSource routes) => MaterialApp(
+  home: Building3DPage(
+    building: _building,
+    dataSource: map,
+    routeDataSource: routes,
+    defaultRouteMode: RouteMode.fastest,
+    clock: () => _monday10,
+    mapBuilder: (context, controller, onTap) =>
+        const ColoredBox(color: Colors.white, child: Text('map-surface')),
+  ),
+);
+
+/// The page opened over another one, so that leaving it can be seen.
+Widget _appPushed(FakeMapSource map, FakeRouteSource routes) => MaterialApp(
+  home: Builder(
+    builder: (context) => Scaffold(
+      body: Center(
+        child: TextButton(
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => Building3DPage(
+                building: _building,
+                dataSource: map,
+                routeDataSource: routes,
+                defaultRouteMode: RouteMode.fastest,
+                clock: () => _monday10,
+                mapBuilder: (context, controller, onTap) => const ColoredBox(
+                  color: Colors.white,
+                  child: Text('map-surface'),
+                ),
+              ),
+            ),
+          ),
+          child: const Text('mở bản đồ'),
+        ),
+      ),
+    ),
+  ),
+);
+
+Future<void> _open(WidgetTester tester, Widget app) async {
+  tester.view.physicalSize = const Size(400, 900);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+  await tester.pumpWidget(app);
+  await tester.pumpAndSettle();
+}
+
+/// Opens the details of a POI from the list under the map.
+Future<void> _openPoi(WidgetTester tester, String name) async {
+  await tester.tap(find.text(name));
+  await tester.pumpAndSettle();
+}
+
+/// Chooses [name] as the place the route starts at.
+Future<void> _chooseStart(WidgetTester tester, String name) async {
+  await tester.tap(find.text('Chọn địa điểm trong tòa nhà'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(name));
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  testWidgets('touching a POI shows its name, hours and the way there', (
+    tester,
+  ) async {
+    await _open(tester, _app(FakeMapSource(), FakeRouteSource()));
+
+    await _openPoi(tester, 'Zara');
+
+    expect(find.text('Ẩm thực · Tầng 1'), findsOneWidget);
+    expect(find.text('Đang mở cửa'), findsOneWidget);
+    expect(find.text('09:00 – 22:00'), findsOneWidget);
+    expect(find.text('Chỉ đường'), findsOneWidget);
+    expect(find.text('Tìm phòng, cửa hàng, tiện ích'), findsNothing);
+  });
+
+  testWidgets('the POI sheet is dragged up for the rest of its details', (
+    tester,
+  ) async {
+    await _open(tester, _app(FakeMapSource(), FakeRouteSource()));
+    await _openPoi(tester, 'Zara');
+    final sheet = find.byType(DraggableScrollableSheet);
+    double height() => tester
+        .getSize(find.descendant(of: sheet, matching: find.byType(ListView)))
+        .height;
+    final resting = height();
+
+    double descriptionTop() =>
+        tester.getTopLeft(find.text('Mô tả của Zara')).dy;
+    final before = descriptionTop();
+
+    await tester.drag(find.text('Chỉ đường'), const Offset(0, -500));
+    await tester.pumpAndSettle();
+
+    expect(height(), greaterThan(resting + 200));
+    expect(descriptionTop(), lessThan(before - 200));
+    expect(find.text('Giờ mở cửa'), findsOneWidget);
+    expect(find.textContaining('4.5'), findsOneWidget);
+    expect(find.text('Chỉ đường'), findsOneWidget);
+
+    await tester.drag(find.text('Chỉ đường'), const Offset(0, 600));
+    await tester.pumpAndSettle();
+    expect(height(), resting);
+  });
+
+  testWidgets('a POI whose details cannot be read can still be walked to', (
+    tester,
+  ) async {
+    await _open(
+      tester,
+      _app(
+        FakeMapSource(poiFailsWith: const NetworkException()),
+        FakeRouteSource(),
+      ),
+    );
+
+    await _openPoi(tester, 'Zara');
+
+    expect(find.text(const NetworkException().message), findsOneWidget);
+    expect(find.text('Zara'), findsOneWidget);
+    expect(find.text('Chỉ đường'), findsOneWidget);
+    expect(find.text('Thử lại'), findsOneWidget);
+  });
+
+  testWidgets('from a POI to the arrival, step by step', (tester) async {
+    final routes = FakeRouteSource();
+    await _open(tester, _app(FakeMapSource(), routes));
+    await _openPoi(tester, 'Haidilao');
+
+    await tester.tap(find.text('Chỉ đường'));
+    await tester.pumpAndSettle();
+    expect(find.text('Điểm đến'), findsOneWidget);
+    expect(find.text('Quét mã QR tại tòa nhà'), findsOneWidget);
+    expect(
+      tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
+      isNull,
+    );
+
+    await tester.tap(find.text('Chọn địa điểm trong tòa nhà'));
+    await tester.pumpAndSettle();
+    expect(find.text('Haidilao'), findsNothing);
+    expect(find.text('Highlands Coffee'), findsOneWidget);
+    await tester.tap(find.text('Zara'));
+    await tester.pumpAndSettle();
+    expect(find.text('Bạn đang ở'), findsOneWidget);
+
+    await tester.tap(find.text('Xem lộ trình'));
+    await tester.pumpAndSettle();
+
+    final asked = routes.asked.single;
+    expect((asked.from as PoiEndpoint).poiId, 'Zara');
+    expect((asked.to as PoiEndpoint).poiId, 'Haidilao');
+    expect(asked.mode, RouteMode.fastest);
+
+    expect(find.text('4 phút'), findsOneWidget);
+    expect(find.text('(120 m)'), findsOneWidget);
+    expect(find.text('· 1 lần đổi tầng'), findsOneWidget);
+    expect(find.text('Đi 80 m tại Tầng 1'), findsOneWidget);
+    expect(find.text('Dùng thang máy lên Tầng 2'), findsOneWidget);
+
+    await tester.tap(find.text('Bắt đầu'));
+    await tester.pumpAndSettle();
+    expect(find.text('Bước 1/4 · Tầng 1'), findsOneWidget);
+    expect(find.text('Trước'), findsNothing);
+
+    await tester.tap(find.text('Tiếp'));
+    await tester.pumpAndSettle();
+    expect(find.text('Bước 2/4 · Tầng 1'), findsOneWidget);
+    expect(find.text('Dùng thang máy lên Tầng 2'), findsOneWidget);
+
+    await tester.tap(find.text('Tiếp'));
+    await tester.pumpAndSettle();
+    expect(find.text('Bước 3/4 · Tầng 2'), findsOneWidget);
+
+    await tester.tap(find.text('Trước'));
+    await tester.pumpAndSettle();
+    expect(find.text('Bước 2/4 · Tầng 1'), findsOneWidget);
+
+    await tester.tap(find.text('Tiếp'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tiếp'));
+    await tester.pumpAndSettle();
+    expect(find.text('Đã đến nơi'), findsOneWidget);
+    await tester.tap(find.text('Đã đến nơi'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Bạn đã đến Haidilao'), findsOneWidget);
+    await tester.tap(find.text('Xong'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Chỉ đường'), findsOneWidget);
+    expect(find.text('Bạn đã đến Haidilao'), findsNothing);
+  });
+
+  testWidgets('says when the route ends beside the place', (tester) async {
+    final routes = FakeRouteSource(result: twoFloorRoute(arrival: 'beside'));
+    await _open(tester, _app(FakeMapSource(), routes));
+    await _openPoi(tester, 'Haidilao');
+    await tester.tap(find.text('Chỉ đường'));
+    await tester.pumpAndSettle();
+    await _chooseStart(tester, 'Zara');
+    await tester.tap(find.text('Xem lộ trình'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Bản vẽ không có lối vào'), findsOneWidget);
+  });
+
+  testWidgets('the mode chosen is the mode asked for', (tester) async {
+    final routes = FakeRouteSource();
+    await _open(tester, _app(FakeMapSource(), routes));
+    await _openPoi(tester, 'Haidilao');
+    await tester.tap(find.text('Chỉ đường'));
+    await tester.pumpAndSettle();
+    await _chooseStart(tester, 'Zara');
+
+    await tester.tap(find.text('Không bậc thang'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Xem lộ trình'));
+    await tester.pumpAndSettle();
+
+    expect(routes.asked.single.mode, RouteMode.accessible);
+  });
+
+  testWidgets('a route that cannot be made shows why and can be retried', (
+    tester,
+  ) async {
+    final routes = FakeRouteSource(
+      failWith: const RouteException(
+        'ROUTE_NOT_FOUND',
+        'Không tìm thấy đường đi giữa hai địa điểm này.',
+      ),
+    );
+    await _open(tester, _app(FakeMapSource(), routes));
+    await _openPoi(tester, 'Haidilao');
+    await tester.tap(find.text('Chỉ đường'));
+    await tester.pumpAndSettle();
+    await _chooseStart(tester, 'Zara');
+
+    await tester.tap(find.text('Xem lộ trình'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Không tìm thấy đường đi giữa hai địa điểm này.'),
+      findsOneWidget,
+    );
+    expect(find.text('Thử lại'), findsOneWidget);
+    expect(find.text('Bắt đầu'), findsNothing);
+
+    routes.failWith = null;
+    await tester.tap(find.text('Thử lại'));
+    await tester.pumpAndSettle();
+    expect(find.text('Bắt đầu'), findsOneWidget);
+  });
+
+  testWidgets('scanning a QR code is announced but not available yet', (
+    tester,
+  ) async {
+    await _open(tester, _app(FakeMapSource(), FakeRouteSource()));
+    await _openPoi(tester, 'Haidilao');
+    await tester.tap(find.text('Chỉ đường'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Sắp có'), findsOneWidget);
+    await tester.tap(find.text('Quét mã QR tại tòa nhà'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.text('Quét mã QR sẽ có ở bản cập nhật sau.'), findsOneWidget);
+    expect(find.text('Bạn đang ở'), findsNothing);
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('Back leaves the route, then the POI, then the page', (
+    tester,
+  ) async {
+    final routes = FakeRouteSource();
+    await _open(tester, _appPushed(FakeMapSource(), routes));
+    await tester.tap(find.text('mở bản đồ'));
+    await tester.pumpAndSettle();
+    await _openPoi(tester, 'Haidilao');
+    await tester.tap(find.text('Chỉ đường'));
+    await tester.pumpAndSettle();
+    await _chooseStart(tester, 'Zara');
+    await tester.tap(find.text('Xem lộ trình'));
+    await tester.pumpAndSettle();
+    expect(find.text('Bắt đầu'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Quay lại bản đồ'));
+    await tester.pumpAndSettle();
+    expect(find.text('Bắt đầu'), findsNothing);
+    expect(find.text('Chỉ đường'), findsOneWidget); // the POI is still open
+
+    await tester.tap(find.byTooltip('Quay lại bản đồ'));
+    await tester.pumpAndSettle();
+    expect(find.text('Chỉ đường'), findsNothing);
+    expect(find.text('Tìm phòng, cửa hàng, tiện ích'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Quay lại bản đồ'));
+    await tester.pumpAndSettle();
+    expect(find.byType(Building3DPage), findsNothing);
+  });
+
+  testWidgets('leaving the setup page without a route drops the way-finding', (
+    tester,
+  ) async {
+    await _open(tester, _app(FakeMapSource(), FakeRouteSource()));
+    await _openPoi(tester, 'Haidilao');
+    await tester.tap(find.text('Chỉ đường'));
+    await tester.pumpAndSettle();
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    expect(find.text('Điểm đến'), findsNothing);
+    expect(find.text('Chỉ đường'), findsOneWidget);
+  });
+
+  testWidgets('every screen fits a narrow phone', (tester) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(_app(FakeMapSource(), FakeRouteSource()));
+    await tester.pumpAndSettle();
+
+    await _openPoi(tester, 'Haidilao');
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.text('Chỉ đường'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await _chooseStart(tester, 'Zara');
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.text('Xem lộ trình'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.text('Bắt đầu'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    for (var i = 0; i < 4; i++) {
+      await tester.tap(find.text(i == 3 ? 'Đã đến nơi' : 'Tiếp'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    }
+    expect(find.text('Bạn đã đến Haidilao'), findsOneWidget);
+  });
+}
