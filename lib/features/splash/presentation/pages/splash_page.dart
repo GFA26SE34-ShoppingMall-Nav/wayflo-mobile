@@ -17,6 +17,8 @@ class _SplashPageState extends State<SplashPage>
     with SingleTickerProviderStateMixin {
   late final AnimationController _animationController;
   bool _hasNavigated = false;
+  bool _isRestoring = false;
+  bool _restoreFailed = false;
 
   @override
   void initState() {
@@ -31,7 +33,11 @@ class _SplashPageState extends State<SplashPage>
   }
 
   Future<void> _navigateToApp() async {
-    if (_hasNavigated) return;
+    if (_hasNavigated || _isRestoring) return;
+    setState(() {
+      _isRestoring = true;
+      _restoreFailed = false;
+    });
 
     // Minimum splash display time for brand experience.
     await Future<void>.delayed(const Duration(milliseconds: 1200));
@@ -42,15 +48,21 @@ class _SplashPageState extends State<SplashPage>
       final user = await AppDependencies.sessionRestorer.restore();
       destination = user != null ? const HomePage() : const LoginPage();
     } catch (_) {
-      // Network / storage error — send to login so user can sign in manually.
-      destination = const LoginPage();
+      // A temporary failure is not proof that the saved session expired.
+      if (mounted) {
+        setState(() {
+          _isRestoring = false;
+          _restoreFailed = true;
+        });
+      }
+      return;
     }
 
     if (!mounted) return;
     _hasNavigated = true;
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute<void>(builder: (_) => destination),
-    );
+    Navigator.of(
+      context,
+    ).pushReplacement(MaterialPageRoute<void>(builder: (_) => destination));
   }
 
   @override
@@ -136,6 +148,23 @@ class _SplashPageState extends State<SplashPage>
                   'Đang mở WayFlo…',
                   style: TextStyle(color: Colors.white),
                 ),
+                if (_restoreFailed) ...[
+                  const Padding(
+                    padding: EdgeInsets.fromLTRB(24, 10, 24, 0),
+                    child: Text(
+                      'Chưa thể khôi phục phiên. Kiểm tra kết nối rồi thử lại.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: Colors.white),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: _isRestoring ? null : _navigateToApp,
+                    child: const Text(
+                      'Thử lại',
+                      style: TextStyle(color: Colors.white),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 28),
               ],
             ),
