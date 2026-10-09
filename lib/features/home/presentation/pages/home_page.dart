@@ -14,6 +14,7 @@ import 'package:wayflo_mobile/core/location/location_request_result.dart';
 import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
 import 'package:wayflo_mobile/features/assistant/presentation/pages/ai_assistant_page.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
+import 'package:wayflo_mobile/features/building/presentation/pages/building_search_page.dart';
 import 'package:wayflo_mobile/features/building/presentation/widgets/building_details_sheet.dart';
 import 'package:wayflo_mobile/features/profile/presentation/pages/profile_page.dart';
 
@@ -48,6 +49,55 @@ class _HomePageState extends State<HomePage> {
   bool _markerImageAdded = false;
   bool _isRenderingMarkers = false;
   LatLng? _locationTarget;
+  bool _isLoadingBuildings = true;
+  bool _buildingsLoadFailed = false;
+
+  Future<void> _selectBuildingFromSearch(BuildingModel building) async {
+    if (_activeRouteInfo != null || _activeRouteLine != null) {
+      await _clearDirections();
+    }
+    if (!mounted) return;
+
+    setState(() => _selectedBuilding = building);
+
+    if (building.hasCoordinates) {
+      unawaited(
+        _mapController?.animateCamera(
+          CameraUpdate.newLatLngZoom(
+            LatLng(building.latitude!, building.longitude!),
+            17,
+          ),
+        ),
+      );
+    }
+  }
+
+  Future<void> _openBuildingSearch() async {
+    final building = await Navigator.of(context).push<BuildingModel>(
+      PageRouteBuilder<BuildingModel>(
+        transitionDuration: const Duration(milliseconds: 220),
+        reverseTransitionDuration: const Duration(milliseconds: 180),
+        pageBuilder: (context, animation, secondaryAnimation) =>
+            BuildingSearchPage(
+              initialBuildings: _buildings,
+              isLoading: _isLoadingBuildings,
+              hasLoadError: _buildingsLoadFailed,
+              distanceForBuilding: _calculateDistanceTo,
+            ),
+        transitionsBuilder: (context, animation, secondaryAnimation, child) {
+          final offsetAnimation = Tween<Offset>(
+            begin: const Offset(0.08, 0),
+            end: Offset.zero,
+          ).chain(CurveTween(curve: Curves.easeOutCubic)).animate(animation);
+          return SlideTransition(position: offsetAnimation, child: child);
+        },
+      ),
+    );
+
+    if (building != null && mounted) {
+      await _selectBuildingFromSearch(building);
+    }
+  }
 
   @override
   void initState() {
@@ -109,11 +159,18 @@ class _HomePageState extends State<HomePage> {
     if (!mounted) return;
 
     if (savedLocation != null) {
-      await _useLocation(savedLocation, updatePermission: false);
+      // Keep the cached point for distance labels, but don't animate to it:
+      // the fresh GPS fix below is the one that should center the map.
+      await _useLocation(
+        savedLocation,
+        updatePermission: false,
+        centerMap: false,
+      );
     }
 
     final result = await AppDependencies.locationService.getCurrentLocation(
       requestPermission: false,
+      forMapCentering: true,
     );
     if (!mounted || result.status != LocationRequestStatus.success) return;
 
@@ -122,46 +179,57 @@ class _HomePageState extends State<HomePage> {
 
   Future<void> _moveToCurrentArea() async {
     if (_isLocating) return;
-    setState(() => _isLocating = true);
+    _isLocating = true;
 
-    final result = await AppDependencies.locationService.getCurrentLocation(
-      requestPermission: true,
-    );
-    if (!mounted) return;
+    // Recenter immediately on the device's last known point while requesting
+    // a fresh GPS fix in the background. The fresh fix below replaces it.
+    final lastKnownTarget = _locationTarget;
+    if (lastKnownTarget != null) {
+      unawaited(_centerMapOn(lastKnownTarget));
+    }
 
-    setState(() => _isLocating = false);
+    try {
+      final result = await AppDependencies.locationService.getCurrentLocation(
+        requestPermission: true,
+        forMapCentering: true,
+      );
+      if (!mounted) return;
 
-    switch (result.status) {
-      case LocationRequestStatus.success:
-        await _useLocation(result.location!, updatePermission: true);
-      case LocationRequestStatus.serviceDisabled:
-        AppTopNotification.showInfo(
-          context,
-          'Hãy bật dịch vụ vị trí để WayFlo xác định vị trí của bạn.',
-        );
-        await AppDependencies.locationService.openLocationSettings();
-      case LocationRequestStatus.permissionDenied:
-        AppTopNotification.showInfo(
-          context,
-          'Bạn cần cho phép truy cập vị trí để dùng tính năng này.',
-        );
-      case LocationRequestStatus.permissionDeniedForever:
-        AppTopNotification.showInfo(
-          context,
-          'Quyền vị trí đang bị tắt. Hãy bật lại trong cài đặt ứng dụng.',
-        );
-        await AppDependencies.locationService.openAppSettings();
-      case LocationRequestStatus.unavailable:
-        AppTopNotification.showError(
-          context,
-          'Chưa thể lấy vị trí hiện tại. Vui lòng thử lại.',
-        );
+      switch (result.status) {
+        case LocationRequestStatus.success:
+          await _useLocation(result.location!, updatePermission: true);
+        case LocationRequestStatus.serviceDisabled:
+          AppTopNotification.showInfo(
+            context,
+            'Hãy bật dịch vụ vị trí để WayFlo xác định vị trí của bạn.',
+          );
+          await AppDependencies.locationService.openLocationSettings();
+        case LocationRequestStatus.permissionDenied:
+          AppTopNotification.showInfo(
+            context,
+            'Bạn cần cho phép truy cập vị trí để dùng tính năng này.',
+          );
+        case LocationRequestStatus.permissionDeniedForever:
+          AppTopNotification.showInfo(
+            context,
+            'Quyền vị trí đang bị tắt. Hãy bật lại trong cài đặt ứng dụng.',
+          );
+          await AppDependencies.locationService.openAppSettings();
+        case LocationRequestStatus.unavailable:
+          AppTopNotification.showError(
+            context,
+            'Chưa thể lấy vị trí hiện tại. Vui lòng thử lại.',
+          );
+      }
+    } finally {
+      _isLocating = false;
     }
   }
 
   Future<void> _useLocation(
     DeviceLocation location, {
     required bool updatePermission,
+    bool centerMap = true,
   }) async {
     final target = LatLng(location.latitude, location.longitude);
     if (mounted) {
@@ -170,12 +238,13 @@ class _HomePageState extends State<HomePage> {
         if (updatePermission) _locationPermissionGranted = true;
       });
     }
-    await _centerMapOn(target);
+    if (centerMap) await _centerMapOn(target);
   }
 
   Future<void> _centerMapOn(LatLng target) async {
     await _mapController?.animateCamera(
       CameraUpdate.newCameraPosition(CameraPosition(target: target, zoom: 16)),
+      duration: const Duration(milliseconds: 350),
     );
   }
 
@@ -187,21 +256,43 @@ class _HomePageState extends State<HomePage> {
     _buildingsBySymbolId.clear();
     controller.onSymbolTapped.add(_onBuildingSymbolTapped);
     final target = _locationTarget;
-    if (target != null) unawaited(_centerMapOn(target));
+    if (_locationPermissionGranted && target != null) {
+      unawaited(_centerMapOn(target));
+    }
   }
 
   Future<void> _loadBuildings() async {
+    if (mounted) {
+      setState(() {
+        _isLoadingBuildings = true;
+        _buildingsLoadFailed = false;
+      });
+    }
     try {
       final buildings = await AppDependencies.buildingRemoteDataSource
           .getBuildings();
       if (!mounted) return;
 
-      setState(() => _buildings = buildings);
+      setState(() {
+        _buildings = buildings;
+        _isLoadingBuildings = false;
+        _buildingsLoadFailed = false;
+      });
       if (_mapStyleReady) await _renderBuildingMarkers();
     } on AppException catch (error) {
-      if (mounted) AppTopNotification.showError(context, error.message);
+      if (mounted) {
+        setState(() {
+          _isLoadingBuildings = false;
+          _buildingsLoadFailed = true;
+        });
+        AppTopNotification.showError(context, error.message);
+      }
     } catch (_) {
       if (mounted) {
+        setState(() {
+          _isLoadingBuildings = false;
+          _buildingsLoadFailed = true;
+        });
         AppTopNotification.showError(
           context,
           'Không thể tải danh sách tòa nhà. Vui lòng thử lại.',
@@ -350,8 +441,7 @@ class _HomePageState extends State<HomePage> {
                 building: _selectedBuilding!,
                 distanceMeters: _calculateDistanceTo(_selectedBuilding!),
                 onClose: () => setState(() => _selectedBuilding = null),
-                onStartDirections: () =>
-                    _startDirectionsTo(_selectedBuilding!),
+                onStartDirections: () => _startDirectionsTo(_selectedBuilding!),
                 isRouting: _isCalculatingRoute,
                 bottomInset: 72 + MediaQuery.paddingOf(context).bottom,
               ),
@@ -377,7 +467,8 @@ class _HomePageState extends State<HomePage> {
       compassEnabled: false,
       rotateGesturesEnabled: false,
       tiltGesturesEnabled: false,
-      attributionButtonMargins: Point(8, 90),
+      attributionButtonMargins: Point(8, 120),
+      attributionButtonPosition: AttributionButtonPosition.bottomLeft,
       logoViewMargins: const Point(8, 90),
     );
   }
@@ -468,17 +559,24 @@ class _HomePageState extends State<HomePage> {
                   const Icon(Icons.search_rounded, color: _primary, size: 23),
                   const SizedBox(width: 9),
                   Expanded(
-                    child: GestureDetector(
-                      onTap: () => _showComingSoon('Tìm kiếm địa điểm'),
-                      child: const Text(
-                        'Tìm tòa nhà, gian hàng, dịch vụ...',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
+                    child: TextField(
+                      readOnly: true,
+                      onTap: _openBuildingSearch,
+                      style: const TextStyle(
+                        color: Color(0xFF142540),
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      decoration: const InputDecoration(
+                        hintText: 'Tìm địa điểm, tòa nhà, gian hàng...',
+                        hintStyle: TextStyle(
                           color: Color(0xFF8792A8),
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
                         ),
+                        border: InputBorder.none,
+                        isDense: true,
+                        contentPadding: EdgeInsets.zero,
                       ),
                     ),
                   ),
@@ -579,7 +677,8 @@ class _HomePageState extends State<HomePage> {
   double? _calculateDistanceTo(BuildingModel building) {
     if (_locationTarget == null || !building.hasCoordinates) return null;
     const p = 0.017453292519943295;
-    final a = 0.5 -
+    final a =
+        0.5 -
         cos((building.latitude! - _locationTarget!.latitude) * p) / 2 +
         cos(_locationTarget!.latitude * p) *
             cos(building.latitude! * p) *
@@ -604,11 +703,8 @@ class _HomePageState extends State<HomePage> {
     try {
       await _clearDirections();
       if (!mounted) return;
-      final locationResult =
-          await AppDependencies.locationService.getCurrentLocation(
-        requestPermission: true,
-        forRouting: true,
-      );
+      final locationResult = await AppDependencies.locationService
+          .getCurrentLocation(requestPermission: true, forRouting: true);
       if (!mounted) return;
       if (locationResult.status != LocationRequestStatus.success ||
           locationResult.location == null) {
@@ -618,7 +714,8 @@ class _HomePageState extends State<HomePage> {
           LocationRequestStatus.permissionDenied ||
           LocationRequestStatus.permissionDeniedForever =>
             'Vui lòng cấp quyền vị trí chính xác cho WayFlo trong cài đặt.',
-          _ => 'Chưa lấy được GPS đủ chính xác. Hãy đến nơi thoáng hơn và thử lại.',
+          _ =>
+            'Chưa lấy được GPS đủ chính xác. Hãy đến nơi thoáng hơn và thử lại.',
         };
         AppTopNotification.showError(context, message);
         return;
@@ -825,10 +922,6 @@ class _HomePageState extends State<HomePage> {
       ),
     );
   }
-
-
-
-
 
   Widget _buildBottomNavigation() {
     const items = [

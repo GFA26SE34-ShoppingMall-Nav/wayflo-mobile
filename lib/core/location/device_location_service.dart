@@ -15,6 +15,7 @@ class DeviceLocationService {
   Future<LocationRequestResult> getCurrentLocation({
     required bool requestPermission,
     bool forRouting = false,
+    bool forMapCentering = false,
   }) async {
     if (!await Geolocator.isLocationServiceEnabled()) {
       return const LocationRequestResult.serviceDisabled();
@@ -45,9 +46,15 @@ class DeviceLocationService {
               requestedAt: requestedAt,
             )
           : await Geolocator.getCurrentPosition(
-              locationSettings: const LocationSettings(
-                accuracy: LocationAccuracy.high,
-                timeLimit: Duration(seconds: 15),
+              locationSettings: LocationSettings(
+                // A balanced fix is quicker for visually recentering the map.
+                // Directions still use the strict fresh/high-accuracy path.
+                accuracy: forMapCentering
+                    ? LocationAccuracy.medium
+                    : LocationAccuracy.high,
+                timeLimit: forMapCentering
+                    ? const Duration(seconds: 8)
+                    : const Duration(seconds: 15),
               ),
             );
       final location = DeviceLocation(
@@ -57,7 +64,9 @@ class DeviceLocationService {
       await _storage.save(location);
       return LocationRequestResult.success(location);
     } on TimeoutException {
-      if (forRouting) return const LocationRequestResult.unavailable();
+      if (forRouting || forMapCentering) {
+        return const LocationRequestResult.unavailable();
+      }
       final lastPosition = await Geolocator.getLastKnownPosition();
       if (lastPosition == null) {
         return const LocationRequestResult.unavailable();

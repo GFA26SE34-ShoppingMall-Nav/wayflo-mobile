@@ -16,6 +16,10 @@ abstract final class ApiConstants {
   static const logout = '/api/v1/auth/logout';
   static const poiCategories = '/api/v1/poi-categories';
   static const buildings = '/api/v1/buildings';
+  static String buildingCurrentMap(String buildingId) =>
+      '/api/v1/buildings/$buildingId/maps/current';
+  static String buildingSearch(String buildingId) =>
+      '/api/v1/buildings/$buildingId/search';
   static const preferences = '/api/v1/accounts/me/preferences';
   static const accountMe = '/api/v1/accounts/me';
   static const accountAvatar = '/api/v1/accounts/me/avatar';
