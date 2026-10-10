@@ -1,9 +1,15 @@
 import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
+import 'package:wayflo_mobile/app/theme/app_colors.dart';
 import 'package:wayflo_mobile/core/errors/app_exception.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
+import 'package:wayflo_mobile/features/personalization/data/models/poi_category_model.dart';
+import 'package:wayflo_mobile/features/visitor/data/visitor_poi_source.dart';
+import 'package:wayflo_mobile/features/visitor/presentation/poi_search_page.dart';
+import 'package:wayflo_mobile/features/visitor/presentation/visitor_poi_detail_page.dart';
+import 'package:wayflo_mobile/features/visitor/presentation/visitor_widgets.dart';
+import 'package:wayflo_mobile/features/visitor/presentation/visitor_events_page.dart';
 
 class BuildingSearchPage extends StatefulWidget {
   const BuildingSearchPage({
@@ -12,93 +18,147 @@ class BuildingSearchPage extends StatefulWidget {
     required this.hasLoadError,
     required this.distanceForBuilding,
     super.key,
+    this.categoryLoader,
+    this.poiLoader,
   });
-
   final List<BuildingModel> initialBuildings;
-  final bool isLoading;
-  final bool hasLoadError;
+  final bool isLoading, hasLoadError;
   final double? Function(BuildingModel building) distanceForBuilding;
-
+  final Future<List<PoiCategoryModel>> Function()? categoryLoader;
+  final PoiSearchLoader? poiLoader;
   @override
   State<BuildingSearchPage> createState() => _BuildingSearchPageState();
 }
 
 class _BuildingSearchPageState extends State<BuildingSearchPage> {
-  static const _primary = Color(0xFF155BDF);
-  final _queryController = TextEditingController();
-  final _focusNode = FocusNode();
+  final _text = TextEditingController();
+  Timer? _debounce;
+  int _generation = 0, _page = 0;
   late List<BuildingModel> _buildings;
-  late bool _isLoading;
-  late bool _hasLoadError;
-  String _loadErrorMessage = 'Chưa tải được danh sách tòa nhà.';
-  String _query = '';
+  bool _buildingsLoading = false, _buildingsFailed = false;
+  String _buildingError = 'Chưa tải được tòa nhà.';
+  List<PoiCategoryModel> _categories = [];
+  PoiCategoryModel? _category;
+  bool _categoriesFailed = false;
+  List<VisitorPoi> _pois = [];
+  bool _poisLoading = false, _hasMore = false;
+  String? _poiError;
+  bool get _canSearch => _category != null || _text.text.trim().length >= 2;
 
   @override
   void initState() {
     super.initState();
     _buildings = List.of(widget.initialBuildings);
-    _isLoading = widget.isLoading && _buildings.isEmpty;
-    _hasLoadError = widget.hasLoadError && _buildings.isEmpty;
-    if (_isLoading && !_hasLoadError) unawaited(_loadBuildings());
+    _buildingsLoading = widget.isLoading && _buildings.isEmpty;
+    _buildingsFailed = widget.hasLoadError && _buildings.isEmpty;
+    if (_buildingsLoading && !_buildingsFailed) unawaited(_loadBuildings());
+    unawaited(_loadCategories());
   }
 
   @override
   void dispose() {
-    _queryController.dispose();
-    _focusNode.dispose();
+    _generation++;
+    _debounce?.cancel();
+    _text.dispose();
     super.dispose();
   }
 
   Future<void> _loadBuildings() async {
-    if (mounted) {
-      setState(() {
-        _isLoading = true;
-        _hasLoadError = false;
-      });
-    }
+    setState(() {
+      _buildingsLoading = true;
+      _buildingsFailed = false;
+    });
     try {
-      final buildings = await AppDependencies.buildingRemoteDataSource
+      final items = await AppDependencies.buildingRemoteDataSource
           .getBuildings();
       if (!mounted) return;
       setState(() {
-        _buildings = buildings;
-        _isLoading = false;
-        _hasLoadError = false;
+        _buildings = items;
+        _buildingsLoading = false;
       });
-    } on AppException catch (error) {
+    } catch (error) {
       if (!mounted) return;
       setState(() {
-        _isLoading = false;
-        _hasLoadError = true;
-        _loadErrorMessage = error.message;
-      });
-    } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        _isLoading = false;
-        _hasLoadError = true;
-        _loadErrorMessage = 'Không thể tải tòa nhà. Vui lòng thử lại.';
+        _buildingsLoading = false;
+        _buildingsFailed = true;
+        _buildingError = error is AppException
+            ? error.message
+            : 'Không thể tải tòa nhà. Vui lòng thử lại.';
       });
     }
   }
 
-  List<BuildingModel> get _results {
-    final query = _normalize(_query);
-    if (query.isEmpty) return const [];
+  Future<void> _loadCategories() async {
+    try {
+      final items =
+          await (widget.categoryLoader ??
+              AppDependencies
+                  .personalizationRemoteDataSource
+                  .getPoiCategories)();
+      if (mounted) {
+        setState(() {
+          _categories = items;
+          _categoriesFailed = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _categoriesFailed = true);
+    }
+  }
 
-    final seen = <String>{};
-    return _buildings
-        .where((building) {
-          final name = _normalize(building.name);
-          final address = _normalize(building.address);
-          final matches = name.contains(query) || address.contains(query);
-          return matches && seen.add('$name|$address');
-        })
-        .toList(growable: false);
+  void _changed() {
+    _generation++;
+    _debounce?.cancel();
+    setState(() {
+      _pois = [];
+      _poiError = null;
+      _hasMore = false;
+      _page = 0;
+      _poisLoading = _canSearch;
+    });
+    if (_canSearch) {
+      _debounce = Timer(const Duration(milliseconds: 350), _search);
+    }
+  }
+
+  Future<void> _search({bool next = false}) async {
+    _debounce?.cancel();
+    if (!_canSearch) return;
+    final generation = ++_generation;
+    final query = _text.text.trim();
+    final categoryId = _category?.categoryId;
+    final page = next ? _page + 1 : 0;
+    setState(() {
+      _poisLoading = true;
+      _poiError = null;
+    });
+    try {
+      final result = widget.poiLoader != null
+          ? await widget.poiLoader!(query, page)
+          : await VisitorPoiSource(
+              AppDependencies.dioClient.dio,
+            ).search(query, page, categoryId: categoryId);
+      if (!mounted || generation != _generation) return;
+      setState(() {
+        final items = [if (next) ..._pois, ...result.items];
+        _pois = {for (final poi in items) poi.id: poi}.values.toList();
+        _page = page;
+        _hasMore = result.hasMore;
+        _poisLoading = false;
+      });
+    } catch (error) {
+      if (!mounted || generation != _generation) return;
+      setState(() {
+        _poisLoading = false;
+        _poiError = error is AppException
+            ? error.message
+            : 'Không thể tải cửa hàng, tiện ích. Vui lòng thử lại.';
+      });
+    }
   }
 
   String _normalize(String value) {
-    var normalized = value.trim().toLowerCase();
+    var result = value.trim().toLowerCase();
     const replacements = {
       'a': 'áàảãạăắằẳẵặâấầẩẫậ',
       'e': 'éèẻẽẹêếềểễệ',
@@ -109,52 +169,57 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
       'd': 'đ',
     };
     for (final entry in replacements.entries) {
-      normalized = normalized.replaceAll(RegExp('[${entry.value}]'), entry.key);
+      result = result.replaceAll(RegExp('[${entry.value}]'), entry.key);
     }
-    return normalized;
+    return result;
   }
 
-  String _formatDistance(double meters) {
-    final kilometers = meters / 1000;
-    return '${kilometers.toStringAsFixed(1).replaceAll('.', ',')} km';
-  }
-
-  void _select(BuildingModel building) {
-    _focusNode.unfocus();
-    Navigator.of(context).pop(building);
+  List<BuildingModel> get _buildingResults {
+    final query = _normalize(_text.text);
+    if (query.isEmpty || _category != null) return [];
+    final seen = <String>{};
+    return _buildings.where((building) {
+      final name = _normalize(building.name),
+          address = _normalize(building.address);
+      return (name.contains(query) || address.contains(query)) &&
+          seen.add('$name|$address');
+    }).toList();
   }
 
   @override
   Widget build(BuildContext context) {
-    final results = _results;
-
+    final buildings = _buildingResults;
+    final query = _normalize(_text.text);
+    final events = query.isEmpty || _category != null
+        ? <VisitorEvent>[]
+        : visitorDemoEvents
+              .where(
+                (event) => _normalize(
+                  '${event.title} ${event.building} ${event.location}',
+                ).contains(query),
+              )
+              .toList();
     return Scaffold(
-      backgroundColor: const Color(0xFFF4F5F7),
-      resizeToAvoidBottomInset: true,
+      backgroundColor: AppColors.background,
       body: SafeArea(
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(12, 4, 16, 14),
+              padding: const EdgeInsets.fromLTRB(8, 4, 16, 8),
               child: Row(
                 children: [
                   IconButton(
                     onPressed: () => Navigator.of(context).maybePop(),
-                    style: IconButton.styleFrom(
-                      backgroundColor: Colors.white,
-                      foregroundColor: const Color(0xFF17243A),
-                      fixedSize: const Size(42, 42),
-                    ),
-                    icon: const Icon(Icons.arrow_back_rounded, size: 21),
+                    icon: const Icon(Icons.arrow_back_rounded),
                   ),
-                  const SizedBox(width: 8),
-                  const Text(
-                    'Tìm địa điểm',
-                    style: TextStyle(
-                      color: Color(0xFF142540),
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
+                  const SizedBox(width: 4),
+                  const Expanded(
+                    child: Text(
+                      'Tìm địa điểm',
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                   ),
                 ],
@@ -162,116 +227,161 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Container(
-                height: 48,
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: const Color(0xFFE6EAF0)),
+              child: TextField(
+                controller: _text,
+                onChanged: (_) => _changed(),
+                textInputAction: TextInputAction.search,
+                onSubmitted: (_) => _search(),
+                decoration: InputDecoration(
+                  hintText: 'Tòa nhà, POI, sự kiện…',
+                  prefixIcon: const Icon(
+                    Icons.search_rounded,
+                    color: AppColors.primary,
+                  ),
+                  suffixIcon: _text.text.isEmpty
+                      ? null
+                      : IconButton(
+                          tooltip: 'Xóa tìm kiếm',
+                          icon: const Icon(Icons.close_rounded),
+                          onPressed: () {
+                            _text.clear();
+                            _changed();
+                          },
+                        ),
+                  filled: true,
+                  fillColor: Colors.white,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    borderSide: BorderSide.none,
+                  ),
                 ),
-                child: Row(
-                  children: [
-                    const Icon(
-                      Icons.search_rounded,
-                      color: Color(0xFF65748B),
-                      size: 21,
+              ),
+            ),
+            const SizedBox(height: 8),
+            SizedBox(
+              height: 44,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                children: [
+                  _chip('Tất cả', null),
+                  for (final category in _categories)
+                    _chip(category.name, category),
+                  if (_categoriesFailed)
+                    TextButton.icon(
+                      onPressed: _loadCategories,
+                      icon: const Icon(Icons.refresh, size: 16),
+                      label: const Text('Danh mục'),
                     ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: TextField(
-                        autofocus: true,
-                        controller: _queryController,
-                        focusNode: _focusNode,
-                        textInputAction: TextInputAction.search,
-                        onChanged: (value) => setState(() => _query = value),
-                        decoration: const InputDecoration(
-                          hintText: 'Tìm tòa nhà hoặc địa chỉ',
-                          hintStyle: TextStyle(
-                            color: Color(0xFF8A95A6),
-                            fontSize: 14,
-                          ),
-                          border: InputBorder.none,
-                          isDense: true,
-                        ),
-                        style: const TextStyle(
-                          color: Color(0xFF142540),
-                          fontSize: 14,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
+                ],
+              ),
+            ),
+            if (_poisLoading || _buildingsLoading)
+              const LinearProgressIndicator(minHeight: 2),
+            Expanded(
+              child: ListView(
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                children: [
+                  if (_text.text.trim().isEmpty && _category == null)
+                    const VisitorStateCard(
+                      icon: Icons.travel_explore_rounded,
+                      title: 'Tìm một nơi bạn muốn đến',
+                      message:
+                          'Nhập tên tòa nhà, cửa hàng, tiện ích hoặc sự kiện.',
                     ),
-                    if (_query.isNotEmpty)
-                      IconButton(
-                        visualDensity: VisualDensity.compact,
-                        onPressed: () {
-                          _queryController.clear();
-                          setState(() => _query = '');
+                  if (buildings.isNotEmpty) ...[
+                    _section('Tòa nhà', buildings.length),
+                    for (final building in buildings) _buildingTile(building),
+                    const SizedBox(height: 16),
+                  ],
+                  if (_buildingsFailed && _category == null)
+                    VisitorStateCard(
+                      icon: Icons.cloud_off_rounded,
+                      title: 'Chưa tải được tòa nhà',
+                      message: _buildingError,
+                      action: 'Thử lại',
+                      onAction: _loadBuildings,
+                    ),
+                  if (_pois.isNotEmpty) ...[
+                    _section('Cửa hàng & tiện ích', _pois.length),
+                    for (final poi in _pois)
+                      VisitorPlaceTile(
+                        title: poi.name,
+                        subtitle: poi.locationLabel,
+                        onTap: () {
+                          FocusScope.of(context).unfocus();
+                          Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => VisitorPoiDetailPage(poi: poi),
+                            ),
+                          );
                         },
-                        icon: const Icon(
-                          Icons.close_rounded,
-                          size: 18,
-                          color: Color(0xFF7D899B),
-                        ),
                       ),
                   ],
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFE5EDFF),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.apartment_rounded,
-                          size: 13,
-                          color: _primary,
+                  if (events.isNotEmpty) ...[
+                    const SizedBox(height: 16),
+                    _section('Sự kiện', events.length),
+                    const Padding(
+                      padding: EdgeInsets.only(bottom: 8),
+                      child: Text(
+                        'Dữ liệu mẫu · Chưa kết nối API sự kiện',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: AppColors.textSecondary,
                         ),
-                        SizedBox(width: 5),
-                        Text(
-                          'Tìm theo tên tòa nhà',
-                          style: TextStyle(
-                            color: _primary,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
-                  ),
-                ),
-              ),
-            ),
-            if (_query.trim().isNotEmpty && !_isLoading && !_hasLoadError)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-                child: Text(
-                  '${results.length} tòa nhà khớp “${_query.trim()}”',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Color(0xFF25334A),
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-            Expanded(child: _buildResultsBody(results)),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-              child: Text(
-                'Gõ tên hoặc địa chỉ để tìm tòa nhà phù hợp.',
-                style: TextStyle(color: Colors.blueGrey.shade600, fontSize: 11),
+                    for (final event in events)
+                      VisitorPlaceTile(
+                        title: event.title,
+                        subtitle: '${event.building} · ${event.schedule}',
+                        icon: Icons.event_outlined,
+                        onTap: () {
+                          FocusScope.of(context).unfocus();
+                          showVisitorEventDetails(context, event);
+                        },
+                      ),
+                  ],
+                  if (_poiError != null)
+                    VisitorStateCard(
+                      icon: Icons.wifi_off_rounded,
+                      title: 'Chưa tải được cửa hàng, tiện ích',
+                      message: _poiError!,
+                      action: 'Thử lại',
+                      onAction: () => _search(next: _pois.isNotEmpty),
+                    ),
+                  if (_hasMore && !_poisLoading && _poiError == null)
+                    TextButton(
+                      onPressed: () => _search(next: true),
+                      child: const Text('Xem thêm địa điểm'),
+                    ),
+                  if (!_poisLoading &&
+                      !_buildingsLoading &&
+                      _canSearch &&
+                      buildings.isEmpty &&
+                      events.isEmpty &&
+                      _pois.isEmpty &&
+                      _poiError == null &&
+                      !_buildingsFailed)
+                    const VisitorStateCard(
+                      icon: Icons.search_off_rounded,
+                      title: 'Chưa tìm thấy địa điểm',
+                      message: 'Thử từ khóa khác hoặc chọn Tất cả.',
+                    ),
+                  if (_text.text.trim().length == 1 && _category == null)
+                    const Padding(
+                      padding: EdgeInsets.only(top: 12),
+                      child: Text(
+                        'Nhập thêm ký tự để tìm cửa hàng và tiện ích.',
+                        style: TextStyle(
+                          color: AppColors.textSecondary,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                ],
               ),
             ),
           ],
@@ -280,170 +390,52 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
     );
   }
 
-  Widget _buildResultsBody(List<BuildingModel> results) {
-    if (_isLoading) {
-      return const Center(
-        child: SizedBox(
-          width: 22,
-          height: 22,
-          child: CircularProgressIndicator(strokeWidth: 2, color: _primary),
-        ),
-      );
-    }
-    if (_hasLoadError) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(
-                Icons.cloud_off_rounded,
-                size: 32,
-                color: Color(0xFF9AA5B8),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                _loadErrorMessage,
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: Color(0xFF69778D), fontSize: 13),
-              ),
-              const SizedBox(height: 6),
-              TextButton(
-                onPressed: _loadBuildings,
-                child: const Text('Thử lại'),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-    if (_query.trim().isEmpty) {
-      return const Center(
-        child: Padding(
-          padding: EdgeInsets.all(24),
-          child: Text(
-            'Nhập tên tòa nhà hoặc địa chỉ để bắt đầu tìm kiếm.',
-            textAlign: TextAlign.center,
-            style: TextStyle(color: Color(0xFF8994A5), fontSize: 13),
-          ),
-        ),
-      );
-    }
-    if (results.isEmpty) {
-      return const Center(
-        child: Padding(
-          padding: EdgeInsets.all(24),
-          child: Text(
-            'Không tìm thấy tòa nhà phù hợp.',
-            textAlign: TextAlign.center,
-            style: TextStyle(color: Color(0xFF8994A5), fontSize: 13),
-          ),
-        ),
-      );
-    }
+  Widget _chip(String label, PoiCategoryModel? category) => Padding(
+    padding: const EdgeInsets.only(right: 8),
+    child: ChoiceChip(
+      label: Text(label),
+      selected: _category?.categoryId == category?.categoryId,
+      onSelected: (_) {
+        setState(() => _category = category);
+        _changed();
+      },
+    ),
+  );
 
-    return ListView.separated(
-      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-      itemCount: results.length,
-      separatorBuilder: (_, _) => const SizedBox(height: 1),
-      itemBuilder: (context, index) {
-        final building = results[index];
-        final distance = building.hasCoordinates
-            ? widget.distanceForBuilding(building)
-            : null;
-        final subtitle = [
-          building.address,
-          if (distance != null) _formatDistance(distance),
-        ].where((part) => part.isNotEmpty).join(' · ');
+  Widget _section(String title, int count) => Padding(
+    padding: const EdgeInsets.only(bottom: 10),
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(
+            title,
+            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
+          ),
+        ),
+        Text(
+          '$count',
+          style: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
+        ),
+      ],
+    ),
+  );
 
-        return Material(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(
-            top: index == 0 ? const Radius.circular(14) : Radius.zero,
-            bottom: index == results.length - 1
-                ? const Radius.circular(14)
-                : Radius.zero,
-          ),
-          child: InkWell(
-            borderRadius: BorderRadius.vertical(
-              top: index == 0 ? const Radius.circular(14) : Radius.zero,
-              bottom: index == results.length - 1
-                  ? const Radius.circular(14)
-                  : Radius.zero,
-            ),
-            onTap: () => _select(building),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-              child: Row(
-                children: [
-                  Container(
-                    width: 36,
-                    height: 36,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFEEF4FF),
-                      borderRadius: BorderRadius.circular(11),
-                    ),
-                    child: const Icon(
-                      Icons.apartment_rounded,
-                      color: _primary,
-                      size: 19,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          building.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Color(0xFF16243B),
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        if (subtitle.isNotEmpty) ...[
-                          const SizedBox(height: 3),
-                          Text(
-                            subtitle,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: Color(0xFF6F7D91),
-                              fontSize: 11,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFE7EEFF),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                      child: Text(
-                        '3D',
-                        style: TextStyle(
-                          color: _primary,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
+  Widget _buildingTile(BuildingModel building) {
+    final distance = building.hasCoordinates
+        ? widget.distanceForBuilding(building)
+        : null;
+    final subtitle = [
+      building.address,
+      if (distance != null)
+        '${(distance / 1000).toStringAsFixed(1).replaceAll('.', ',')} km',
+    ].where((part) => part.isNotEmpty).join(' · ');
+    return VisitorPlaceTile(
+      title: building.name,
+      subtitle: subtitle,
+      icon: Icons.apartment_rounded,
+      onTap: () {
+        FocusScope.of(context).unfocus();
+        Navigator.of(context).pop(building);
       },
     );
   }

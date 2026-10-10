@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
+import 'package:wayflo_mobile/app/theme/app_colors.dart';
 import 'package:wayflo_mobile/core/utils/result.dart';
 import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
 import 'package:wayflo_mobile/features/building/data/datasources/building_map_remote_data_source.dart';
@@ -19,6 +20,7 @@ import 'package:wayflo_mobile/features/navigation/presentation/start_point_sourc
 import 'package:wayflo_mobile/features/navigation/presentation/widgets/poi_detail_sheet.dart';
 import 'package:wayflo_mobile/features/navigation/presentation/widgets/route_panels.dart';
 import 'package:wayflo_mobile/features/personalization/domain/models/user_preferences.dart';
+import 'package:wayflo_mobile/features/visitor/presentation/poi_incident_report_page.dart';
 
 /// Builds the map surface; a test hands in a plain widget.
 typedef IndoorMapBuilder =
@@ -38,9 +40,15 @@ class Building3DPage extends StatefulWidget {
     this.routeDataSource,
     this.defaultRouteMode,
     this.clock,
+    this.initialSpaceId,
+    this.initialPoiId,
+    this.enableStaffTools = false,
   });
 
   final BuildingModel building;
+  final String? initialSpaceId;
+  final String? initialPoiId;
+  final bool enableStaffTools;
   final BuildingMapRemoteDataSource? dataSource;
   final IndoorMapBuilder? mapBuilder;
 
@@ -57,7 +65,7 @@ class Building3DPage extends StatefulWidget {
 }
 
 class _Building3DPageState extends State<Building3DPage> {
-  static const _blue = Color(0xFF2B6ED8);
+  static const _blue = AppColors.primary;
   static const _ink = Color(0xFF142540);
   static const _muted = Color(0xFF61718A);
   static const _bgLight = Color(0xFFF3F6FB);
@@ -66,6 +74,48 @@ class _Building3DPageState extends State<Building3DPage> {
   late final Building3DController _controller;
 
   bool _exploreVisible = true;
+  double? _exploreHeight;
+  double _availableHeight = 600;
+  double _dragDistance = 0;
+  bool _dragStartedCollapsed = true;
+
+  double get _collapsedHeight => (_availableHeight * .45).clamp(0, 280);
+  double get _expandedHeight => _availableHeight * .78;
+  double get _panelHeight => (_exploreHeight ?? _collapsedHeight).clamp(
+    _collapsedHeight,
+    _expandedHeight,
+  );
+
+  void _startExploreDrag(DragStartDetails details) {
+    _dragDistance = 0;
+    _dragStartedCollapsed = _panelHeight <= _collapsedHeight + 1;
+  }
+
+  void _updateExploreDrag(DragUpdateDetails details) {
+    _dragDistance += details.delta.dy;
+    setState(() {
+      _exploreHeight = (_panelHeight - details.delta.dy).clamp(
+        _collapsedHeight,
+        _expandedHeight,
+      );
+    });
+  }
+
+  void _endExploreDrag(DragEndDetails details) {
+    setState(() {
+      if (_dragStartedCollapsed && _dragDistance > 60) {
+        _exploreVisible = false;
+        _exploreHeight = null;
+      } else {
+        final velocity = details.primaryVelocity ?? 0;
+        final expand =
+            velocity < -300 ||
+            (velocity <= 300 &&
+                _panelHeight > (_collapsedHeight + _expandedHeight) / 2);
+        _exploreHeight = expand ? _expandedHeight : _collapsedHeight;
+      }
+    });
+  }
 
   /// The way-finding in progress; the panels and the setup page all read it.
   RouteController? _route;
@@ -84,7 +134,33 @@ class _Building3DPageState extends State<Building3DPage> {
       anchor: GeoAnchor(building.latitude ?? 0, building.longitude ?? 0),
       dataSource:
           widget.dataSource ?? AppDependencies.buildingMapRemoteDataSource,
-    )..load();
+    );
+    unawaited(_loadInitialMap());
+  }
+
+  Future<void> _loadInitialMap() async {
+    await _controller.load();
+    if (!mounted ||
+        (widget.initialSpaceId == null && widget.initialPoiId == null) ||
+        _controller.status != Building3DStatus.ready) {
+      return;
+    }
+    final spaceId = widget.initialPoiId == null
+        ? widget.initialSpaceId
+        : _controller.allPois
+              .where((space) => space.poiId == widget.initialPoiId)
+              .firstOrNull
+              ?.spaceId;
+    if (spaceId != null) {
+      await _selectSpace(spaceId);
+    }
+    if (!mounted) return;
+    if (spaceId == null || _controller.selectedSpace == null) {
+      AppTopNotification.showInfo(
+        context,
+        'Địa điểm chưa có trên phiên bản bản đồ hiện tại.',
+      );
+    }
   }
 
   @override
@@ -342,11 +418,16 @@ class _Building3DPageState extends State<Building3DPage> {
             top: false,
             child: Stack(
               children: [
-                Column(
-                  children: [
-                    Expanded(child: _buildCanvas(context)),
-                    _buildBottom(),
-                  ],
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    _availableHeight = constraints.maxHeight;
+                    return Column(
+                      children: [
+                        Expanded(child: _buildCanvas(context)),
+                        _buildBottom(),
+                      ],
+                    );
+                  },
                 ),
                 ?_buildPoiSheet(),
               ],
@@ -404,25 +485,64 @@ class _Building3DPageState extends State<Building3DPage> {
       ),
       actions: [
         IconButton(
-          tooltip: _isStaffMode
-              ? 'Chế độ Nhân viên (Active)'
-              : 'Chế độ Khách tham quan',
-          onPressed: () {
-            setState(() => _isStaffMode = !_isStaffMode);
-            AppTopNotification.showInfo(
-              context,
-              _isStaffMode
-                  ? 'Đã bật Chế độ Nhân viên Tòa nhà (Staff Mode)'
-                  : 'Đã chuyển về Chế độ Khách tham quan',
-            );
-          },
-          icon: Icon(
-            _isStaffMode
-                ? Icons.admin_panel_settings_rounded
-                : Icons.person_outline_rounded,
-            color: _isStaffMode ? _blue : _muted,
+          tooltip: 'Quét QR điểm xuất phát',
+          icon: const Icon(Icons.qr_code_scanner_rounded),
+          onPressed: () => showModalBottomSheet<void>(
+            context: context,
+            showDragHandle: true,
+            builder: (context) => SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.qr_code_2_rounded, size: 48, color: _blue),
+                    const SizedBox(height: 16),
+                    const Text(
+                      'Xác định vị trí bằng QR',
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    const Text(
+                      'Tính năng đang được chuẩn bị. Quét mã tại tòa nhà sẽ giúp xác định điểm xuất phát trong nhà khi dịch vụ được kết nối.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(height: 1.5),
+                    ),
+                    const SizedBox(height: 16),
+                    FilledButton(
+                      onPressed: () => Navigator.pop(context),
+                      child: const Text('Đã hiểu'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
         ),
+        if (widget.enableStaffTools)
+          IconButton(
+            tooltip: _isStaffMode
+                ? 'Chế độ Nhân viên (Active)'
+                : 'Chế độ Khách tham quan',
+            onPressed: () {
+              setState(() => _isStaffMode = !_isStaffMode);
+              AppTopNotification.showInfo(
+                context,
+                _isStaffMode
+                    ? 'Đã bật Chế độ Nhân viên Tòa nhà (Staff Mode)'
+                    : 'Đã chuyển về Chế độ Khách tham quan',
+              );
+            },
+            icon: Icon(
+              _isStaffMode
+                  ? Icons.admin_panel_settings_rounded
+                  : Icons.person_outline_rounded,
+              color: _isStaffMode ? _blue : _muted,
+            ),
+          ),
         IconButton(
           tooltip: 'Hướng dẫn xem 3D',
           onPressed: () => _showHelp(context),
@@ -730,6 +850,17 @@ class _Building3DPageState extends State<Building3DPage> {
         onDirections: _startDirections,
         onRetry: space == null ? null : () => _controller.openPoi(space),
         onOpenMaps: _openMapsLink,
+        onReport: () => Navigator.of(context).push<void>(
+          MaterialPageRoute(
+            builder: (_) => PoiIncidentReportPage(
+              poiId: _controller.detailPoiId!,
+              poiName: detail?.name ?? space?.title ?? '',
+              buildingId: building.id,
+              buildingName: building.name,
+              floorName: floor?.title,
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -742,7 +873,10 @@ class _Building3DPageState extends State<Building3DPage> {
       return Padding(
         padding: const EdgeInsets.all(12),
         child: FilledButton.icon(
-          onPressed: () => setState(() => _exploreVisible = true),
+          onPressed: () => setState(() {
+            _exploreVisible = true;
+            _exploreHeight = null;
+          }),
           style: FilledButton.styleFrom(
             backgroundColor: _blue,
             minimumSize: const Size(double.infinity, 44),
@@ -759,14 +893,15 @@ class _Building3DPageState extends State<Building3DPage> {
       );
     }
     final pois = _controller.pois;
-    return Dismissible(
+    return GestureDetector(
       key: const ValueKey('building-3d-explore-sheet'),
-      direction: DismissDirection.down,
-      dismissThresholds: const {DismissDirection.down: 0.2},
-      onDismissed: (_) => setState(() => _exploreVisible = false),
+      behavior: HitTestBehavior.opaque,
+      onVerticalDragStart: _startExploreDrag,
+      onVerticalDragUpdate: _updateExploreDrag,
+      onVerticalDragEnd: _endExploreDrag,
       child: Container(
         width: double.infinity,
-        constraints: const BoxConstraints(maxHeight: 280),
+        height: _panelHeight,
         padding: const EdgeInsets.fromLTRB(14, 8, 14, 10),
         decoration: const BoxDecoration(
           color: Colors.white,
@@ -779,165 +914,191 @@ class _Building3DPageState extends State<Building3DPage> {
             ),
           ],
         ),
-        child: SingleChildScrollView(
-          physics: const ClampingScrollPhysics(),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 32,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFDCE3EC),
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                ),
+        child: Column(
+          children: [
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: (_panelHeight - 90).clamp(0, _panelHeight),
               ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  const Flexible(
-                    child: Text(
-                      'Khám phá tòa nhà',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w800,
-                        color: _ink,
+              child: SingleChildScrollView(
+                physics: const ClampingScrollPhysics(),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onVerticalDragStart: _startExploreDrag,
+                      onVerticalDragUpdate: _updateExploreDrag,
+                      onVerticalDragEnd: _endExploreDrag,
+                      child: Center(
+                        child: Container(
+                          width: 32,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFDCE3EC),
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 6),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFEBF2FE),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      '${pois.length} địa điểm',
-                      style: const TextStyle(
-                        color: _blue,
-                        fontSize: 10,
-                        fontWeight: FontWeight.w800,
+                    const SizedBox(height: 8),
+                    GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onVerticalDragStart: _startExploreDrag,
+                      onVerticalDragUpdate: _updateExploreDrag,
+                      onVerticalDragEnd: _endExploreDrag,
+                      child: Row(
+                        children: [
+                          const Flexible(
+                            child: Text(
+                              'Khám phá tòa nhà',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w800,
+                                color: _ink,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFEBF2FE),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              '${pois.length} địa điểm',
+                              style: const TextStyle(
+                                color: _blue,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                          if (_isStaffMode) ...[
+                            const SizedBox(width: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFFFF3E0),
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(
+                                  color: const Color(0xFFFFB74D),
+                                ),
+                              ),
+                              child: const Text(
+                                'Staff',
+                                style: TextStyle(
+                                  color: Color(0xFFE65100),
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
                     ),
-                  ),
-                  if (_isStaffMode) ...[
-                    const SizedBox(width: 6),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 2,
+                    if (building.address.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        building.address,
+                        style: const TextStyle(
+                          color: _muted,
+                          fontSize: 11,
+                          height: 1.3,
+                        ),
                       ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFFF3E0),
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: const Color(0xFFFFB74D)),
-                      ),
-                      child: const Text(
-                        'Staff',
-                        style: TextStyle(
-                          color: Color(0xFFE65100),
-                          fontSize: 10,
-                          fontWeight: FontWeight.w800,
+                    ],
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: _searchController,
+                      enabled: _searchEnabled,
+                      onChanged: _controller.setQuery,
+                      decoration: InputDecoration(
+                        hintText: 'Tìm phòng, cửa hàng, tiện ích',
+                        hintStyle: const TextStyle(
+                          fontSize: 12,
+                          color: Color(0xFF9AA6B8),
+                        ),
+                        prefixIcon: GestureDetector(
+                          onTap: () =>
+                              setState(() => _searchEnabled = !_searchEnabled),
+                          child: const Icon(
+                            Icons.search_rounded,
+                            color: _blue,
+                            size: 19,
+                          ),
+                        ),
+                        suffixIcon: _controller.query.isNotEmpty
+                            ? IconButton(
+                                icon: const Icon(Icons.clear_rounded, size: 16),
+                                onPressed: () {
+                                  _searchController.clear();
+                                  _controller.setQuery('');
+                                },
+                              )
+                            : null,
+                        filled: true,
+                        fillColor: const Color(0xFFF3F6FA),
+                        contentPadding: const EdgeInsets.symmetric(vertical: 8),
+                        disabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide.none,
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: const BorderSide(
+                            color: Color(0xFFD6E4FB),
+                          ),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: const BorderSide(
+                            color: _blue,
+                            width: 1.5,
+                          ),
                         ),
                       ),
                     ),
                   ],
-                ],
-              ),
-              if (building.address.isNotEmpty) ...[
-                const SizedBox(height: 2),
-                Text(
-                  building.address,
-                  style: const TextStyle(
-                    color: _muted,
-                    fontSize: 11,
-                    height: 1.3,
-                  ),
-                ),
-              ],
-              const SizedBox(height: 8),
-              TextField(
-                controller: _searchController,
-                enabled: _searchEnabled,
-                onChanged: _controller.setQuery,
-                decoration: InputDecoration(
-                  hintText: 'Tìm phòng, cửa hàng, tiện ích',
-                  hintStyle: const TextStyle(
-                    fontSize: 12,
-                    color: Color(0xFF9AA6B8),
-                  ),
-                  prefixIcon: GestureDetector(
-                    onTap: () =>
-                        setState(() => _searchEnabled = !_searchEnabled),
-                    child: const Icon(
-                      Icons.search_rounded,
-                      color: _blue,
-                      size: 19,
-                    ),
-                  ),
-                  suffixIcon: _controller.query.isNotEmpty
-                      ? IconButton(
-                          icon: const Icon(Icons.clear_rounded, size: 16),
-                          onPressed: () {
-                            _searchController.clear();
-                            _controller.setQuery('');
-                          },
-                        )
-                      : null,
-                  filled: true,
-                  fillColor: const Color(0xFFF3F6FA),
-                  contentPadding: const EdgeInsets.symmetric(vertical: 8),
-                  disabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide.none,
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: Color(0xFFD6E4FB)),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: _blue, width: 1.5),
-                  ),
                 ),
               ),
-              const SizedBox(height: 8),
-              SizedBox(
-                height: 130,
-                child: pois.isEmpty
-                    ? Center(
-                        child: Text(
-                          _controller.query.isEmpty
-                              ? 'Tầng này chưa có địa điểm nào.'
-                              : 'Không tìm thấy địa điểm phù hợp.',
-                          style: const TextStyle(color: _muted, fontSize: 12),
-                        ),
-                      )
-                    : ListView.separated(
-                        itemCount: pois.length,
-                        separatorBuilder: (context, index) =>
-                            const SizedBox(height: 6),
-                        itemBuilder: (context, index) => _PoiTile(
-                          space: pois[index],
-                          floor: _controller.floorOf(pois[index]),
-                          selected:
-                              pois[index].spaceId ==
-                              _controller.selectedSpaceId,
-                          onTap: () => _selectSpace(pois[index].spaceId),
-                        ),
+            ),
+            const SizedBox(height: 8),
+            Expanded(
+              child: pois.isEmpty
+                  ? Center(
+                      child: Text(
+                        _controller.query.isEmpty
+                            ? 'Tầng này chưa có địa điểm nào.'
+                            : 'Không tìm thấy địa điểm phù hợp.',
+                        style: const TextStyle(color: _muted, fontSize: 12),
                       ),
-              ),
-            ],
-          ),
+                    )
+                  : ListView.separated(
+                      itemCount: pois.length,
+                      separatorBuilder: (context, index) =>
+                          const SizedBox(height: 6),
+                      itemBuilder: (context, index) => _PoiTile(
+                        space: pois[index],
+                        floor: _controller.floorOf(pois[index]),
+                        selected:
+                            pois[index].spaceId == _controller.selectedSpaceId,
+                        onTap: () => _selectSpace(pois[index].spaceId),
+                      ),
+                    ),
+            ),
+          ],
         ),
       ),
     );

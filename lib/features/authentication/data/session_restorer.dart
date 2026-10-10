@@ -20,7 +20,14 @@ class SessionRestorer {
       try {
         return await _profile();
       } on DioException catch (error) {
-        if (error.response?.statusCode != 401) rethrow;
+        // This backend's Spring Security entry point also returns 403 when
+        // the access token is invalid. Only probe refresh here at startup;
+        // a normal forbidden feature request must not be treated as logout.
+        final status = error.response?.statusCode;
+        if (status != 401 && status != 403) rethrow;
+        if (status == 403 && error.requestOptions.extra['_retried'] == true) {
+          rethrow;
+        }
       }
     }
 

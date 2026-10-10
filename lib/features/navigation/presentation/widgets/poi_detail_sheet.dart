@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_map_models.dart';
 import 'package:wayflo_mobile/features/navigation/presentation/widgets/nav_theme.dart';
+import 'package:wayflo_mobile/features/visitor/presentation/poi_incident_report_page.dart';
 
 /// A POI's details with the way there. Rests low over the map and is dragged up for more;
 /// put it in a [Stack] that fills the map.
@@ -17,6 +18,7 @@ class PoiDetailSheet extends StatelessWidget {
     this.error,
     this.onRetry,
     this.onOpenMaps,
+    this.onReport,
   });
 
   final String name;
@@ -29,6 +31,7 @@ class PoiDetailSheet extends StatelessWidget {
   final VoidCallback onDirections;
   final VoidCallback? onRetry;
   final ValueChanged<String>? onOpenMaps;
+  final VoidCallback? onReport;
 
   static const _restingHeight = 250.0;
 
@@ -55,6 +58,7 @@ class PoiDetailSheet extends StatelessWidget {
             onDirections: onDirections,
             onRetry: onRetry,
             onOpenMaps: onOpenMaps,
+            onReport: onReport,
           ),
         );
       },
@@ -75,6 +79,7 @@ class _Sheet extends StatelessWidget {
     required this.onDirections,
     required this.onRetry,
     required this.onOpenMaps,
+    required this.onReport,
   });
 
   final ScrollController scroll;
@@ -88,6 +93,7 @@ class _Sheet extends StatelessWidget {
   final VoidCallback onDirections;
   final VoidCallback? onRetry;
   final ValueChanged<String>? onOpenMaps;
+  final VoidCallback? onReport;
 
   @override
   Widget build(BuildContext context) {
@@ -250,6 +256,10 @@ class _Sheet extends StatelessWidget {
           ],
           if (detail != null && detail.openingHours.isNotEmpty)
             _WeekHours(detail: detail, today: now.weekday),
+          if (onReport != null) ...[
+            const SizedBox(height: 16),
+            PoiIncidentReportButton(onPressed: onReport!),
+          ],
         ],
       ),
     );

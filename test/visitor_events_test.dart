@@ -1,0 +1,55 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:wayflo_mobile/features/visitor/presentation/visitor_events_page.dart';
+
+void main() {
+  testWidgets('Events filter and show details with an honest demo label', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const MaterialApp(home: VisitorEventsPage()));
+    expect(find.textContaining('Dữ liệu sự kiện mẫu'), findsOneWidget);
+    expect(find.text('3 sự kiện'), findsOneWidget);
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Đang diễn ra'));
+    await tester.pumpAndSettle();
+    expect(find.text('1 sự kiện'), findsOneWidget);
+    expect(find.text('Workshop sáng tạo'), findsNothing);
+    await tester.tap(find.text('Cuối tuần âm nhạc'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sân khấu tại sảnh trung tâm'), findsOneWidget);
+    await tester.tap(find.text('Đóng'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sân khấu tại sảnh trung tâm'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final size in [const Size(320, 640), const Size(740, 360)]) {
+    testWidgets('Events fit $size with large text', (tester) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: const TextScaler.linear(1.3)),
+            child: child!,
+          ),
+          home: const VisitorEventsPage(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('Cuối tuần âm nhạc'),
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cuối tuần âm nhạc'));
+      await tester.pumpAndSettle();
+      expect(find.text('Sân khấu tại sảnh trung tâm'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+}

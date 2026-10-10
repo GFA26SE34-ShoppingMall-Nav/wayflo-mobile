@@ -18,6 +18,26 @@ const building = BuildingModel(
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
+  testWidgets('search entry opens building details expanded', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: BuildingDetailsSheet(
+            building: building,
+            onClose: () {},
+            initiallyExpanded: true,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final sheet = tester.widget<DraggableScrollableSheet>(
+      find.byType(DraggableScrollableSheet),
+    );
+    expect(sheet.initialChildSize, 1);
+    expect(tester.takeException(), isNull);
+  });
+
   test('Reads contact details and images from the backend DTO', () {
     final model = BuildingModel.fromJson({
       'buildingId': 'id',

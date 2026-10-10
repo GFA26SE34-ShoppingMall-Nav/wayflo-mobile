@@ -12,6 +12,21 @@ class DeviceLocationService {
 
   Future<DeviceLocation?> readLastLocation() => _storage.read();
 
+  Future<bool> hasLocationPermission() async {
+    final permission = await Geolocator.checkPermission();
+    return permission == LocationPermission.always ||
+        permission == LocationPermission.whileInUse;
+  }
+
+  Future<void> _cacheLocation(DeviceLocation location) async {
+    // A cache write failure must not discard a successful device fix.
+    try {
+      await _storage.save(location);
+    } on Object {
+      // The live fix is still usable without persistence.
+    }
+  }
+
   Future<LocationRequestResult> getCurrentLocation({
     required bool requestPermission,
     bool forRouting = false,
@@ -47,21 +62,15 @@ class DeviceLocationService {
             )
           : await Geolocator.getCurrentPosition(
               locationSettings: LocationSettings(
-                // A balanced fix is quicker for visually recentering the map.
-                // Directions still use the strict fresh/high-accuracy path.
-                accuracy: forMapCentering
-                    ? LocationAccuracy.medium
-                    : LocationAccuracy.high,
-                timeLimit: forMapCentering
-                    ? const Duration(seconds: 8)
-                    : const Duration(seconds: 15),
+                accuracy: LocationAccuracy.high,
+                timeLimit: const Duration(seconds: 15),
               ),
             );
       final location = DeviceLocation(
         latitude: position.latitude,
         longitude: position.longitude,
       );
-      await _storage.save(location);
+      await _cacheLocation(location);
       return LocationRequestResult.success(location);
     } on TimeoutException {
       if (forRouting || forMapCentering) {
@@ -75,7 +84,7 @@ class DeviceLocationService {
         latitude: lastPosition.latitude,
         longitude: lastPosition.longitude,
       );
-      await _storage.save(location);
+      await _cacheLocation(location);
       return LocationRequestResult.success(location);
     } on Object {
       return const LocationRequestResult.unavailable();

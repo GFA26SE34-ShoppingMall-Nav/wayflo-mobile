@@ -17,6 +17,7 @@ class BuildingDetailsSheet extends StatefulWidget {
     this.onStartDirections,
     this.isRouting = false,
     this.bottomInset = 0,
+    this.initiallyExpanded = false,
   });
 
   final BuildingModel building;
@@ -25,13 +26,14 @@ class BuildingDetailsSheet extends StatefulWidget {
   final VoidCallback? onStartDirections;
   final bool isRouting;
   final double bottomInset;
+  final bool initiallyExpanded;
 
   @override
   State<BuildingDetailsSheet> createState() => _BuildingDetailsSheetState();
 }
 
 class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
-  static const _blue = Color(0xFF2B6ED8);
+  static const _blue = Color(0xFF075BDE);
   static const _ink = Color(0xFF142540);
   static const _savedKey = 'wayflo_saved_map_buildings';
   final _controller = DraggableScrollableController();
@@ -172,7 +174,7 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
           },
           child: DraggableScrollableSheet(
             controller: _controller,
-            initialChildSize: minSize,
+            initialChildSize: widget.initiallyExpanded ? 1 : minSize,
             minChildSize: 0,
             maxChildSize: 1,
             snap: true,

@@ -122,47 +122,72 @@ class BuildingRemoteDataSource {
 
   Future<List<BuildingModel>> getBuildings() async {
     try {
-      final response = await _dio.get<Object?>(ApiConstants.buildings);
-      final body = ApiResponseDecoder.tryDecodeMap(response.data);
-
-      if (body?['success'] == false) {
-        final error = body?['error'];
-        final message = error is Map
-            ? error['message']?.toString()
-            : body?['message']?.toString();
-        throw ServerException(
-          message?.trim().isNotEmpty == true
-              ? message!
-              : 'Không thể tải danh sách tòa nhà.',
+      final buildings = <BuildingModel>[];
+      var page = 0;
+      var hasMore = true;
+      while (hasMore) {
+        final response = await _dio.get<Object?>(
+          '${ApiConstants.buildings}/search',
+          queryParameters: {'page': page, 'size': 100},
         );
-      }
+        final body = ApiResponseDecoder.tryDecodeMap(response.data);
 
-      Object? data = body?['data'] ?? body?['buildings'] ?? response.data;
-      if (data is Map) {
-        data = data['buildings'] ?? data['items'] ?? data['results'];
-      }
-      if (data is! List) {
-        throw const ServerException(
-          'Danh sách tòa nhà từ máy chủ không đúng định dạng.',
+        if (body?['success'] == false) {
+          final error = body?['error'];
+          final message = error is Map
+              ? error['message']?.toString()
+              : body?['message']?.toString();
+          throw ServerException(
+            message?.trim().isNotEmpty == true
+                ? message!
+                : 'Không thể tải danh sách tòa nhà.',
+          );
+        }
+
+        Object? data = body?['data'] ?? body?['buildings'] ?? response.data;
+        hasMore = data is Map && data['last'] == false;
+        if (data is Map) {
+          data =
+              data['content'] ??
+              data['buildings'] ??
+              data['items'] ??
+              data['results'];
+        }
+        if (data is! List) {
+          throw const ServerException(
+            'Danh sách tòa nhà từ máy chủ không đúng định dạng.',
+          );
+        }
+
+        if (hasMore && data.isEmpty) {
+          throw const ServerException(
+            'Danh sách tòa nhà phân trang không hợp lệ.',
+          );
+        }
+        buildings.addAll(
+          data
+              .whereType<Map>()
+              .map(
+                (item) =>
+                    BuildingModel.fromJson(Map<String, dynamic>.from(item)),
+              )
+              .where(
+                (building) =>
+                    building.id.isNotEmpty &&
+                    building.name.isNotEmpty &&
+                    building.hasCoordinates &&
+                    building.latitude! >= -90 &&
+                    building.latitude! <= 90 &&
+                    building.longitude! >= -180 &&
+                    building.longitude! <= 180,
+              )
+              .toList(growable: false),
         );
+        page++;
       }
-
-      return data
-          .whereType<Map>()
-          .map(
-            (item) => BuildingModel.fromJson(Map<String, dynamic>.from(item)),
-          )
-          .where(
-            (building) =>
-                building.id.isNotEmpty &&
-                building.name.isNotEmpty &&
-                building.hasCoordinates &&
-                building.latitude! >= -90 &&
-                building.latitude! <= 90 &&
-                building.longitude! >= -180 &&
-                building.longitude! <= 180,
-          )
-          .toList(growable: false);
+      return {
+        for (final building in buildings) building.id: building,
+      }.values.toList();
     } on DioException catch (error) {
       if (error.type == DioExceptionType.connectionError ||
           error.type == DioExceptionType.connectionTimeout ||
