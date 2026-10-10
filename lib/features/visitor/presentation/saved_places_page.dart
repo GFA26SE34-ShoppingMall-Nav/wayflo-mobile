@@ -1,0 +1,194 @@
+import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:wayflo_mobile/app/di/app_dependencies.dart';
+import 'package:wayflo_mobile/app/theme/app_colors.dart';
+import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
+import '../data/saved_places_store.dart';
+import '../data/visitor_poi_source.dart';
+import 'visitor_poi_detail_page.dart';
+import 'visitor_widgets.dart';
+
+class SavedPlacesPage extends StatefulWidget {
+  const SavedPlacesPage({
+    super.key,
+    required this.onBuilding,
+    required this.onExplore,
+  });
+  final ValueChanged<BuildingModel> onBuilding;
+  final VoidCallback onExplore;
+  @override
+  State<SavedPlacesPage> createState() => _SavedPlacesPageState();
+}
+
+class _SavedPlacesPageState extends State<SavedPlacesPage> {
+  bool _loading = true;
+  String? _error;
+  int _tab = 0;
+  List<BuildingModel> _buildings = [];
+  List<VisitorPoi> _pois = [];
+  int _missingBuildings = 0;
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final ids = (prefs.getStringList(SavedPlacesStore.buildingKey) ?? [])
+          .toSet();
+      final pois = await SavedPlacesStore().readPois();
+      if (mounted) setState(() => _pois = pois);
+      final all = ids.isEmpty
+          ? <BuildingModel>[]
+          : await AppDependencies.buildingRemoteDataSource.getBuildings();
+      if (!mounted) return;
+      setState(() {
+        _buildings = all.where((b) => ids.contains(b.id)).toList();
+        _missingBuildings = ids.length - _buildings.length;
+      });
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => _error =
+              'Không thể tải đầy đủ danh sách đã lưu. Kiểm tra kết nối rồi thử lại.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => VisitorPage(
+    title: 'Đã lưu',
+    subtitle: 'Những nơi bạn muốn quay lại · Lưu trên thiết bị',
+    action: IconButton(
+      tooltip: 'Tải lại danh sách',
+      onPressed: _loading ? null : _load,
+      icon: const Icon(Icons.refresh_rounded, color: AppColors.primary),
+    ),
+    child: Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Row(
+            children: [
+              for (var index = 0; index < 2; index++) ...[
+                if (index > 0) const SizedBox(width: 10),
+                Expanded(
+                  child: Semantics(
+                    selected: _tab == index,
+                    button: true,
+                    child: Material(
+                      color: _tab == index ? AppColors.primary : Colors.white,
+                      borderRadius: BorderRadius.circular(14),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(14),
+                        onTap: () => setState(() => _tab = index),
+                        child: Container(
+                          constraints: const BoxConstraints(minHeight: 48),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 12,
+                          ),
+                          child: Text(
+                            index == 0 ? 'Tòa nhà' : 'Địa điểm',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: _tab == index
+                                  ? Colors.white
+                                  : AppColors.textSecondary,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        Expanded(
+          child: RefreshIndicator(
+            onRefresh: _load,
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+              children: [
+                if (_loading)
+                  const Padding(
+                    padding: EdgeInsets.all(32),
+                    child: Center(
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                  ),
+                if (_error != null)
+                  VisitorStateCard(
+                    icon: Icons.wifi_off_rounded,
+                    title: 'Chưa tải được danh sách',
+                    message: _error!,
+                    action: 'Thử lại',
+                    onAction: _load,
+                  ),
+                if (!_loading && _tab == 0) ...[
+                  for (final building in _buildings)
+                    VisitorPlaceTile(
+                      title: building.name,
+                      subtitle: building.address,
+                      icon: Icons.apartment_rounded,
+                      onTap: () => widget.onBuilding(building),
+                    ),
+                  if (_missingBuildings > 0)
+                    const Padding(
+                      padding: EdgeInsets.all(12),
+                      child: Text(
+                        'Một số tòa nhà đã lưu hiện không còn khả dụng.',
+                        style: TextStyle(color: AppColors.textSecondary),
+                      ),
+                    ),
+                ],
+                if (!_loading && _tab == 1)
+                  for (final poi in _pois)
+                    VisitorPlaceTile(
+                      title: poi.name,
+                      subtitle: poi.locationLabel,
+                      onTap: () async {
+                        await Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => VisitorPoiDetailPage(poi: poi),
+                          ),
+                        );
+                        if (mounted) await _load();
+                      },
+                    ),
+                if (!_loading &&
+                    _error == null &&
+                    (_tab == 0 ? _buildings.isEmpty : _pois.isEmpty))
+                  VisitorStateCard(
+                    icon: Icons.favorite_border_rounded,
+                    title: _tab == 0
+                        ? 'Chưa lưu tòa nhà nào'
+                        : 'Chưa lưu địa điểm nào',
+                    message:
+                        'Chạm biểu tượng trái tim trong thông tin địa điểm để giữ lại nơi bạn yêu thích.',
+                    action: 'Khám phá bản đồ',
+                    onAction: widget.onExplore,
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}

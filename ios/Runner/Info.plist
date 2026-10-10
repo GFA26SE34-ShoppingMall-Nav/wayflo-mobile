@@ -24,6 +24,10 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>WayFlo sử dụng camera khi bạn chụp ảnh đại diện hoặc đính kèm ảnh sự cố.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>WayFlo sử dụng ảnh bạn chọn để làm ảnh đại diện hoặc minh họa sự cố.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>WayFlo sử dụng vị trí khi mở ứng dụng để hiển thị bản đồ và các địa điểm gần bạn.</string>
 	<key>UILaunchStoryboardName</key>

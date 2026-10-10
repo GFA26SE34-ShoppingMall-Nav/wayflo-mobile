@@ -132,6 +132,16 @@ class _SplashPageState extends State<SplashPage>
                     controller: _animationController,
                     fit: BoxFit.contain,
                     repeat: false,
+                    errorBuilder: (context, error, stackTrace) => const Center(
+                      child: SizedBox(
+                        width: 24,
+                        height: 24,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
                     onLoaded: (composition) {
                       _animationController.duration = const Duration(
                         seconds: 3,
@@ -198,7 +208,15 @@ class _WayfloLogo extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(18),
-        child: Image.asset(AssetConstants.wayFloLogo, fit: BoxFit.contain),
+        child: Image.asset(
+          AssetConstants.wayFloLogo,
+          fit: BoxFit.contain,
+          errorBuilder: (context, error, stackTrace) => const Icon(
+            Icons.view_in_ar_rounded,
+            size: 64,
+            color: Color(0xFF075BDE),
+          ),
+        ),
       ),
     );
   }

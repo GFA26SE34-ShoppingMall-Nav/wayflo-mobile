@@ -2,13 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/app/theme/app_colors.dart';
 import 'package:wayflo_mobile/core/utils/result.dart';
-import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
 import 'package:wayflo_mobile/features/authentication/presentation/pages/login_page.dart';
 import 'package:wayflo_mobile/features/personalization/domain/models/user_preferences.dart';
 import 'package:wayflo_mobile/features/profile/domain/models/user_account.dart';
 import 'package:wayflo_mobile/features/profile/presentation/pages/edit_preferences_page.dart';
 import 'package:wayflo_mobile/features/profile/presentation/pages/edit_profile_page.dart';
 import 'package:wayflo_mobile/features/profile/presentation/pages/personalization_summary_page.dart';
+import 'package:wayflo_mobile/features/visitor/presentation/visitor_preview_settings_page.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -85,10 +85,12 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  void _showComingSoon(String title) {
-    AppTopNotification.showInfo(
-      context,
-      '$title sẽ khả dụng ở phiên bản tiếp theo.',
+  void _openPreviewSettings({bool notifications = false}) {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) =>
+            VisitorPreviewSettingsPage(notifications: notifications),
+      ),
     );
   }
 
@@ -205,7 +207,7 @@ class _ProfilePageState extends State<ProfilePage> {
                   color: Color(0xFF0F172A),
                   size: 20,
                 ),
-                onPressed: () => _showComingSoon('Cài đặt hệ thống'),
+                onPressed: () => _openPreviewSettings(),
               ),
             ),
           ),
@@ -514,8 +516,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     _buildListTile(
                       title: 'Cài đặt bản đồ & Điều hướng 3D',
                       subtitle: 'Chế độ 3D, âm thanh giọng nói, ưu đãi',
-                      onTap: () =>
-                          _showComingSoon('Cài đặt bản đồ & Điều hướng 3D'),
+                      onTap: () => _openPreviewSettings(),
                       isFirst: true,
                     ),
                     const Divider(
@@ -527,8 +528,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     _buildListTile(
                       title: 'Thông báo & Khuyến mãi toà nhà',
                       subtitle: 'Nhận tin ưu đãi khi đến gần shop',
-                      onTap: () =>
-                          _showComingSoon('Thông báo & Khuyến mãi toà nhà'),
+                      onTap: () => _openPreviewSettings(notifications: true),
                       isLast: true,
                     ),
                   ],

@@ -92,4 +92,29 @@ void main() {
     );
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('Explore panel expands up and collapses down before hiding', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Building3DPage(
+          building: building,
+          dataSource: FakeMapSource(),
+          mapBuilder: (context, controller, onTap) => const SizedBox.expand(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final panel = find.byKey(const ValueKey('building-3d-explore-sheet'));
+    final collapsed = tester.getSize(panel).height;
+    await tester.drag(find.text('Khám phá tòa nhà'), const Offset(0, -220));
+    await tester.pumpAndSettle();
+    expect(tester.getSize(panel).height, greaterThan(collapsed));
+    await tester.drag(find.text('Khám phá tòa nhà'), const Offset(0, 220));
+    await tester.pumpAndSettle();
+    expect(panel, findsOneWidget);
+    expect(tester.getSize(panel).height, closeTo(collapsed, 1));
+    expect(tester.takeException(), isNull);
+  });
 }

@@ -42,6 +42,8 @@ void main() {
     'server',
     'malformed',
     'missing',
+    'expired403',
+    'deniedAfterRefresh',
   ]) {
     test('Restore session: $scenario', () async {
       final tokens = MemoryTokens(
@@ -56,9 +58,14 @@ void main() {
           onRequest: (options, handler) {
             requests++;
             final refresh = options.path == ApiConstants.refresh;
-            final status = scenario == 'server' ? 500 : 401;
+            final status = scenario == 'server'
+                ? 500
+                : ['expired403', 'deniedAfterRefresh'].contains(scenario)
+                ? 403
+                : 401;
             if (scenario == 'offline' ||
                 scenario == 'server' ||
+                (scenario == 'deniedAfterRefresh' && !refresh) ||
                 (scenario != 'valid' &&
                     tokens.access == 'old-access' &&
                     (!refresh || scenario == 'revoked'))) {
@@ -109,10 +116,18 @@ void main() {
         ),
       );
       final result = SessionRestorer(dio, tokens).restore();
-      if (['offline', 'server', 'malformed'].contains(scenario)) {
+      if ([
+        'offline',
+        'server',
+        'malformed',
+        'deniedAfterRefresh',
+      ].contains(scenario)) {
         await expectLater(result, throwsA(isA<Exception>()));
         expect(tokens.cleared, isFalse);
-        expect(tokens.refresh, 'refresh');
+        expect(
+          tokens.refresh,
+          scenario == 'deniedAfterRefresh' ? 'new-refresh' : 'refresh',
+        );
       } else if (scenario == 'missing' || scenario == 'revoked') {
         expect(await result, isNull);
         expect(tokens.cleared, scenario == 'revoked');
@@ -120,8 +135,10 @@ void main() {
       } else {
         expect((await result)!.email, 'test@example.com');
         expect(tokens.cleared, isFalse);
-        expect(requests, scenario == 'expired' ? 3 : 1);
-        if (scenario == 'expired') expect(tokens.refresh, 'new-refresh');
+        expect(requests, ['expired', 'expired403'].contains(scenario) ? 3 : 1);
+        if (['expired', 'expired403'].contains(scenario)) {
+          expect(tokens.refresh, 'new-refresh');
+        }
       }
       dio.close();
     });

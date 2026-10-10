@@ -25,6 +25,26 @@ Widget _app(FakeMapSource source) => MaterialApp(
 );
 
 void main() {
+  testWidgets('external POI selection opens its floor and detail', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Building3DPage(
+          building: building,
+            initialSpaceId: 'd',
+            initialPoiId: 'Haidilao',
+          dataSource: FakeMapSource(),
+          mapBuilder: (context, controller, onTap) => const SizedBox.expand(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Mô tả của Haidilao'), findsOneWidget);
+    expect(find.byTooltip('Chế độ Khách tham quan'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   for (final size in [const Size(320, 740), const Size(740, 360)]) {
     testWidgets('3D page fits $size and lists the real POIs', (tester) async {
       tester.view.physicalSize = size;
