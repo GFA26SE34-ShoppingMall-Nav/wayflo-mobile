@@ -1,16 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:wayflo_mobile/app/theme/app_colors.dart';
+import 'package:wayflo_mobile/app/theme/app_ui.dart';
 import 'package:wayflo_mobile/features/navigation/data/models/route_models.dart';
 
 /// Colours of the way-finding screens: the same as the 3D page they sit on.
 abstract final class NavColors {
-  static const blue = Color(0xFF2B6ED8);
-  static const ink = Color(0xFF142540);
-  static const muted = Color(0xFF61718A);
-  static const line = Color(0xFFE5EBF4);
-  static const tint = Color(0xFFEBF2FE);
-  static const surface = Color(0xFFF8FAFC);
-  static const green = Color(0xFF1E9E6A);
-  static const red = Color(0xFFE5484D);
+  static const blue = AppColors.primary;
+  static const ink = AppColors.textPrimary;
+  static const muted = AppColors.textSecondary;
+  static const line = AppColors.border;
+  static const tint = AppColors.surfaceSoft;
+  static const surface = AppColors.background;
+  static const green = AppColors.success;
+  static const red = AppColors.error;
 }
 
 /// The sheet every bottom panel of the 3D page is drawn on.
@@ -27,7 +29,9 @@ class NavPanel extends StatelessWidget {
       constraints: BoxConstraints(maxHeight: maxHeight),
       decoration: const BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AppUi.sheetRadius),
+        ),
         boxShadow: [
           BoxShadow(
             color: Color(0x26142540),

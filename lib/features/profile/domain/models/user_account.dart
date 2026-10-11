@@ -5,6 +5,8 @@ class UserAccount {
   final String? phoneNumber;
   final String? avatarUrl;
   final String? address;
+  final String? role;
+  final String? buildingId;
 
   const UserAccount({
     required this.id,
@@ -13,6 +15,8 @@ class UserAccount {
     this.phoneNumber,
     this.avatarUrl,
     this.address,
+    this.role,
+    this.buildingId,
   });
 
   UserAccount copyWith({
@@ -30,6 +34,8 @@ class UserAccount {
       phoneNumber: phoneNumber ?? this.phoneNumber,
       avatarUrl: avatarUrl ?? this.avatarUrl,
       address: address ?? this.address,
+      role: role,
+      buildingId: buildingId,
     );
   }
 }

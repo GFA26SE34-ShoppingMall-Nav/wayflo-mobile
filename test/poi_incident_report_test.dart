@@ -12,17 +12,20 @@ import 'package:wayflo_mobile/features/building/presentation/pages/building_3d_p
 import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
 import 'support/fake_map_source.dart';
 
-Widget app({IncidentPhotoPicker? picker}) => MaterialApp(
-  home: PoiIncidentReportPage(
-    poiId: 'p1',
-    poiName: 'Cửa hàng kiểm thử',
-    buildingName: 'Tòa nhà A',
-    floorName: 'Tầng 1',
-    photoPicker: picker,
-  ),
-);
+Widget app({IncidentPhotoPicker? picker, IncidentReportSender? sender}) =>
+    MaterialApp(
+      home: PoiIncidentReportPage(
+        poiId: 'p1',
+        poiName: 'Cửa hàng kiểm thử',
+        buildingName: 'Tòa nhà A',
+        floorName: 'Tầng 1',
+        photoPicker: picker,
+        demoSender: sender,
+      ),
+    );
 
 Future<void> tapVisible(WidgetTester tester, Finder finder) async {
+  await tester.pumpAndSettle();
   if (finder.evaluate().isEmpty) {
     await tester.scrollUntilVisible(
       finder,
@@ -66,9 +69,9 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.byType(AppPrimaryButton), findsOneWidget);
-      await tapVisible(tester, find.text('Lối đi bị cản'));
+      await tapVisible(tester, find.text('Lối đi bị cản / khó tiếp cận'));
       final chip = tester.widget<ChoiceChip>(
-        find.widgetWithText(ChoiceChip, 'Lối đi bị cản'),
+        find.widgetWithText(ChoiceChip, 'Lối đi bị cản / khó tiếp cận'),
       );
       expect(chip.selected, isTrue);
       expect(chip.selectedColor, AppColors.primary);
@@ -83,18 +86,46 @@ void main() {
     await tapVisible(tester, find.text('Gửi báo cáo mẫu'));
     expect(find.text('Vui lòng chọn loại sự cố.'), findsOneWidget);
     expect(find.text('Vui lòng mô tả sự cố bạn gặp.'), findsOneWidget);
-    await tapVisible(tester, find.text('Lối đi bị cản'));
+    await tapVisible(tester, find.text('Lối đi bị cản / khó tiếp cận'));
     await tester.enterText(
       find.byType(TextFormField),
       'Có vật cản tại cửa vào.',
     );
     await tapVisible(tester, find.text('Gửi báo cáo mẫu'));
-    expect(find.text('Báo cáo mẫu'), findsOneWidget);
-    expect(find.textContaining('chưa được gửi đến tòa nhà'), findsOneWidget);
-    await tester.tap(find.text('Tiếp tục chỉnh sửa'));
-    await tester.pumpAndSettle();
+    expect(find.text('Đã tiếp nhận báo cáo mẫu'), findsOneWidget);
+    expect(find.textContaining('chưa được gửi đến nhân viên'), findsOneWidget);
     expect(find.text('Có vật cản tại cửa vào.'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Send failure retains photos and description and retry succeeds', (
+    tester,
+  ) async {
+    final bytes = base64Decode(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aV1cAAAAASUVORK5CYII=',
+    );
+    var calls = 0;
+    await tester.pumpWidget(
+      app(
+        picker: (_) async => [XFile.fromData(bytes, name: 'photo.png')],
+        sender: (draft) async {
+          expect(draft.poiId, 'p1');
+          expect(draft.description, 'Cửa bị khóa');
+          expect(draft.photos.length, 1);
+          if (++calls == 1) throw StateError('offline');
+        },
+      ),
+    );
+    await tapVisible(tester, find.text('Cửa hàng đóng cửa'));
+    await tester.enterText(find.byType(TextFormField), 'Cửa bị khóa');
+    await tapVisible(tester, find.text('Thư viện'));
+    await tapVisible(tester, find.text('Gửi báo cáo mẫu'));
+    expect(find.textContaining('Nội dung và ảnh vẫn được giữ'), findsOneWidget);
+    expect(find.text('Cửa bị khóa'), findsOneWidget);
+    expect(find.text('Hình ảnh (1/3)'), findsOneWidget);
+    await tapVisible(tester, find.text('Thử gửi lại'));
+    expect(find.text('Đã tiếp nhận báo cáo mẫu'), findsOneWidget);
+    expect(calls, 2);
   });
 
   testWidgets('Photos limited to three, preview and removal work', (

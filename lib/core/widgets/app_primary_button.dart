@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/theme/app_colors.dart';
+import 'package:wayflo_mobile/app/theme/app_ui.dart';
 
 class AppPrimaryButton extends StatelessWidget {
   const AppPrimaryButton({
@@ -30,8 +31,9 @@ class AppPrimaryButton extends StatelessWidget {
           disabledBackgroundColor: AppColors.primaryDisabled,
           disabledForegroundColor: Colors.white70,
           elevation: 0,
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(AppUi.controlRadius),
           ),
         ),
         child: Row(

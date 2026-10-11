@@ -1,17 +1,29 @@
 import 'package:flutter/material.dart';
+import 'package:wayflo_mobile/app/theme/app_colors.dart';
 import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
 
 class PersonalizationSummaryPage extends StatefulWidget {
   const PersonalizationSummaryPage({super.key});
 
   @override
-  State<PersonalizationSummaryPage> createState() => _PersonalizationSummaryPageState();
+  State<PersonalizationSummaryPage> createState() =>
+      _PersonalizationSummaryPageState();
 }
 
-class _PersonalizationSummaryPageState extends State<PersonalizationSummaryPage> {
+class _PersonalizationSummaryPageState
+    extends State<PersonalizationSummaryPage> {
   bool _pauseLearning = false;
 
-  final List<({String icon, String title, String source, String? confidence, IconData iconData})> _signals = [
+  final List<
+    ({
+      String icon,
+      String title,
+      String source,
+      String? confidence,
+      IconData iconData,
+    })
+  >
+  _signals = [
     (
       icon: 'family',
       title: 'Gia đình có con nhỏ',
@@ -73,7 +85,10 @@ class _PersonalizationSummaryPageState extends State<PersonalizationSummaryPage>
             onPressed: () {
               Navigator.of(ctx).pop();
               setState(() => _signals.clear());
-              AppTopNotification.showInfo(context, 'Đã đặt lại sở thích về mặc định.');
+              AppTopNotification.showInfo(
+                context,
+                'Đã đặt lại sở thích về mặc định.',
+              );
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFFFFECEC),
@@ -111,8 +126,12 @@ class _PersonalizationSummaryPageState extends State<PersonalizationSummaryPage>
             padding: const EdgeInsets.only(right: 14),
             child: CircleAvatar(
               radius: 16,
-              backgroundColor: const Color(0xFF075BDE),
-              child: const Icon(Icons.person_rounded, size: 18, color: Colors.white),
+              backgroundColor: AppColors.primary,
+              child: const Icon(
+                Icons.person_rounded,
+                size: 18,
+                color: Colors.white,
+              ),
             ),
           ),
         ],
@@ -126,7 +145,10 @@ class _PersonalizationSummaryPageState extends State<PersonalizationSummaryPage>
             Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: const Color(0xFFEEF4FF),
                     borderRadius: BorderRadius.circular(20),
@@ -134,12 +156,16 @@ class _PersonalizationSummaryPageState extends State<PersonalizationSummaryPage>
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: const [
-                      Icon(Icons.auto_awesome_rounded, size: 14, color: Color(0xFF075BDE)),
+                      Icon(
+                        Icons.auto_awesome_rounded,
+                        size: 14,
+                        color: AppColors.primary,
+                      ),
                       SizedBox(width: 5),
                       Text(
                         'HỒ SƠ HÀNH TRÌNH',
                         style: TextStyle(
-                          color: Color(0xFF075BDE),
+                          color: AppColors.primary,
                           fontSize: 11,
                           fontWeight: FontWeight.w800,
                         ),
@@ -152,7 +178,11 @@ class _PersonalizationSummaryPageState extends State<PersonalizationSummaryPage>
             const SizedBox(height: 6),
             const Text(
               'Bạn sửa hoặc xoá được từng mục để kiểm soát gợi ý và lộ trình cá nhân hoá.',
-              style: TextStyle(color: Color(0xFF64748B), fontSize: 12.5, height: 1.4),
+              style: TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 12.5,
+                height: 1.4,
+              ),
             ),
 
             const SizedBox(height: 16),
@@ -173,7 +203,7 @@ class _PersonalizationSummaryPageState extends State<PersonalizationSummaryPage>
                     width: 42,
                     height: 42,
                     decoration: const BoxDecoration(
-                      color: Color(0xFF075BDE),
+                      color: AppColors.primary,
                       shape: BoxShape.circle,
                     ),
                     child: const Icon(
@@ -192,7 +222,7 @@ class _PersonalizationSummaryPageState extends State<PersonalizationSummaryPage>
                             Text(
                               'Tóm tắt phong cách WayFlo',
                               style: TextStyle(
-                                color: Color(0xFF0F172A),
+                                color: AppColors.textPrimary,
                                 fontSize: 14,
                                 fontWeight: FontWeight.w800,
                               ),
@@ -233,14 +263,17 @@ class _PersonalizationSummaryPageState extends State<PersonalizationSummaryPage>
                 Text(
                   'Trợ lý đang dùng ${_signals.length} tín hiệu',
                   style: const TextStyle(
-                    color: Color(0xFF0F172A),
+                    color: AppColors.textPrimary,
                     fontSize: 15,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
                 const Spacer(),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
                   decoration: BoxDecoration(
                     color: const Color(0xFFDBEAFE),
                     borderRadius: BorderRadius.circular(10),
@@ -271,7 +304,10 @@ class _PersonalizationSummaryPageState extends State<PersonalizationSummaryPage>
                 child: const Center(
                   child: Text(
                     'Chưa có tín hiệu cá nhân hóa nào.',
-                    style: TextStyle(color: Color(0xFF64748B), fontSize: 13),
+                    style: TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 13,
+                    ),
                   ),
                 ),
               )
@@ -307,7 +343,7 @@ class _PersonalizationSummaryPageState extends State<PersonalizationSummaryPage>
                           ),
                           child: Icon(
                             signal.iconData,
-                            color: const Color(0xFF075BDE),
+                            color: AppColors.primary,
                             size: 20,
                           ),
                         ),
@@ -319,7 +355,7 @@ class _PersonalizationSummaryPageState extends State<PersonalizationSummaryPage>
                               Text(
                                 signal.title,
                                 style: const TextStyle(
-                                  color: Color(0xFF0F172A),
+                                  color: AppColors.textPrimary,
                                   fontSize: 14,
                                   fontWeight: FontWeight.w700,
                                 ),
@@ -328,7 +364,7 @@ class _PersonalizationSummaryPageState extends State<PersonalizationSummaryPage>
                               Text(
                                 signal.source,
                                 style: const TextStyle(
-                                  color: Color(0xFF64748B),
+                                  color: AppColors.textSecondary,
                                   fontSize: 11.5,
                                 ),
                               ),
@@ -339,17 +375,18 @@ class _PersonalizationSummaryPageState extends State<PersonalizationSummaryPage>
                                   child: LinearProgressIndicator(
                                     value: 0.8,
                                     minHeight: 4,
-                                    backgroundColor: const Color(0xFFE2E8F0),
-                                    valueColor: const AlwaysStoppedAnimation<Color>(
-                                      Color(0xFF075BDE),
-                                    ),
+                                    backgroundColor: AppColors.border,
+                                    valueColor:
+                                        const AlwaysStoppedAnimation<Color>(
+                                          AppColors.primary,
+                                        ),
                                   ),
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
                                   signal.confidence!,
                                   style: const TextStyle(
-                                    color: Color(0xFF64748B),
+                                    color: AppColors.textSecondary,
                                     fontSize: 10.5,
                                   ),
                                 ),
@@ -377,21 +414,25 @@ class _PersonalizationSummaryPageState extends State<PersonalizationSummaryPage>
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
+                color: AppColors.background,
                 borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(color: AppColors.border),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: const [
-                      Icon(Icons.location_searching_rounded, size: 16, color: Color(0xFF075BDE)),
+                      Icon(
+                        Icons.location_searching_rounded,
+                        size: 16,
+                        color: AppColors.primary,
+                      ),
                       SizedBox(width: 6),
                       Text(
                         'Ảnh hưởng tới gợi ý thế nào?',
                         style: TextStyle(
-                          color: Color(0xFF0F172A),
+                          color: AppColors.textPrimary,
                           fontSize: 13.5,
                           fontWeight: FontWeight.w800,
                         ),
@@ -425,7 +466,7 @@ class _PersonalizationSummaryPageState extends State<PersonalizationSummaryPage>
                           TextSpan(
                             text: 'ghế trẻ em',
                             style: TextStyle(
-                              color: Color(0xFF075BDE),
+                              color: AppColors.primary,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
@@ -433,7 +474,7 @@ class _PersonalizationSummaryPageState extends State<PersonalizationSummaryPage>
                           TextSpan(
                             text: 'không gian yên tĩnh',
                             style: TextStyle(
-                              color: Color(0xFF075BDE),
+                              color: AppColors.primary,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
@@ -441,7 +482,7 @@ class _PersonalizationSummaryPageState extends State<PersonalizationSummaryPage>
                           TextSpan(
                             text: 'thang máy',
                             style: TextStyle(
-                              color: Color(0xFF075BDE),
+                              color: AppColors.primary,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
@@ -460,7 +501,7 @@ class _PersonalizationSummaryPageState extends State<PersonalizationSummaryPage>
             const Text(
               'Quyền riêng tư & Dữ liệu',
               style: TextStyle(
-                color: Color(0xFF0F172A),
+                color: AppColors.textPrimary,
                 fontSize: 15,
                 fontWeight: FontWeight.w800,
               ),
@@ -491,7 +532,7 @@ class _PersonalizationSummaryPageState extends State<PersonalizationSummaryPage>
                             Text(
                               'Tắt cá nhân hóa',
                               style: TextStyle(
-                                color: Color(0xFF0F172A),
+                                color: AppColors.textPrimary,
                                 fontSize: 13.5,
                                 fontWeight: FontWeight.w700,
                               ),
@@ -500,7 +541,7 @@ class _PersonalizationSummaryPageState extends State<PersonalizationSummaryPage>
                             Text(
                               'Không ghi nhận các lần tìm kiếm và tuyến đường mới vào mô hình cá nhân.',
                               style: TextStyle(
-                                color: Color(0xFF64748B),
+                                color: AppColors.textSecondary,
                                 fontSize: 11.5,
                                 height: 1.35,
                               ),
@@ -510,8 +551,9 @@ class _PersonalizationSummaryPageState extends State<PersonalizationSummaryPage>
                       ),
                       Switch(
                         value: _pauseLearning,
-                        activeThumbColor: const Color(0xFF075BDE),
-                        onChanged: (val) => setState(() => _pauseLearning = val),
+                        activeThumbColor: AppColors.primary,
+                        onChanged: (val) =>
+                            setState(() => _pauseLearning = val),
                       ),
                     ],
                   ),

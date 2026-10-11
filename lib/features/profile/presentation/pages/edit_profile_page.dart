@@ -188,7 +188,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w800,
-                  color: Color(0xFF0F172A),
+                  color: AppColors.textPrimary,
                 ),
               ),
               const SizedBox(height: 14),
@@ -252,7 +252,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC), // Slate 50 off-white
+      backgroundColor: AppColors.background, // Slate 50 off-white
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -260,7 +260,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
         leading: IconButton(
           icon: const Icon(
             Icons.arrow_back_rounded,
-            color: Color(0xFF0F172A),
+            color: AppColors.textPrimary,
             size: 22,
           ),
           onPressed: () => Navigator.of(context).pop(),
@@ -268,7 +268,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
         title: const Text(
           'Chỉnh Sửa Thông Tin',
           style: TextStyle(
-            color: Color(0xFF0F172A),
+            color: AppColors.textPrimary,
             fontSize: 18,
             fontWeight: FontWeight.w700,
           ),
@@ -589,7 +589,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
       validator: validator,
       maxLines: maxLines,
       style: TextStyle(
-        color: enabled ? const Color(0xFF0F172A) : const Color(0xFF64748B),
+        color: enabled ? AppColors.textPrimary : AppColors.textSecondary,
         fontSize: 14.5,
         fontWeight: FontWeight.w500,
       ),
@@ -603,7 +603,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
         ),
         prefixIcon: Icon(
           icon,
-          color: enabled ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
+          color: enabled ? AppColors.textSecondary : const Color(0xFF94A3B8),
           size: 19,
         ),
         prefixIconConstraints: const BoxConstraints(
@@ -611,14 +611,14 @@ class _EditProfilePageState extends State<EditProfilePage> {
           minHeight: 42,
         ),
         filled: true,
-        fillColor: enabled ? const Color(0xFFF8FAFC) : const Color(0xFFF1F5F9),
+        fillColor: enabled ? AppColors.background : AppColors.surfaceSoft,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Color(0xFFE2E8F0), width: 1),
+          borderSide: const BorderSide(color: AppColors.border, width: 1),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Color(0xFFE2E8F0), width: 1),
+          borderSide: const BorderSide(color: AppColors.border, width: 1),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
@@ -626,7 +626,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
         ),
         disabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Color(0xFFF1F5F9), width: 1),
+          borderSide: const BorderSide(color: AppColors.surfaceSoft, width: 1),
         ),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 14,

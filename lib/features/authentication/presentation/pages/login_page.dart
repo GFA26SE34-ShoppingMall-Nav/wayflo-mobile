@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:wayflo_mobile/app/theme/app_colors.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/core/constants/asset_constants.dart';
 import 'package:wayflo_mobile/core/errors/failure.dart';
@@ -7,6 +8,8 @@ import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
 import 'package:wayflo_mobile/features/authentication/presentation/pages/forgot_password_page.dart';
 import 'package:wayflo_mobile/features/authentication/presentation/pages/register_page.dart';
 import 'package:wayflo_mobile/features/home/presentation/pages/home_page.dart';
+import 'package:wayflo_mobile/features/staff/presentation/staff_home_page.dart';
+import 'package:wayflo_mobile/features/staff/presentation/staff_activation_page.dart';
 import 'package:wayflo_mobile/features/personalization/presentation/pages/experience_setup_intro_page.dart';
 
 class LoginPage extends StatefulWidget {
@@ -66,6 +69,7 @@ class _LoginPageState extends State<LoginPage> {
         await _navigateAfterAuth(
           fullName: data.user.fullName,
           email: data.user.email,
+          role: data.user.role,
         );
       case ResultFailure(:final failure):
         final isInvalidCredentials = failure is InvalidCredentialsFailure;
@@ -97,6 +101,7 @@ class _LoginPageState extends State<LoginPage> {
         await _navigateAfterAuth(
           fullName: data.user.fullName,
           email: data.user.email,
+          role: data.user.role,
         );
       case ResultFailure(:final failure):
         if (failure.message.contains('đã hủy')) {
@@ -141,7 +146,15 @@ class _LoginPageState extends State<LoginPage> {
   Future<void> _navigateAfterAuth({
     required String fullName,
     required String email,
+    required String role,
   }) async {
+    if (role == 'BUILDING_STAFF') {
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute<void>(builder: (_) => const StaffHomePage()),
+        (route) => false,
+      );
+      return;
+    }
     bool isCompleted = false;
 
     try {
@@ -198,7 +211,7 @@ class _LoginPageState extends State<LoginPage> {
                 const Text(
                   'ĐĂNG NHẬP',
                   style: TextStyle(
-                    color: Color(0xFF075BDE),
+                    color: AppColors.primary,
                     fontSize: 30,
                     height: 1.1,
                     fontWeight: FontWeight.w900,
@@ -249,7 +262,7 @@ class _LoginPageState extends State<LoginPage> {
                       child: const Text(
                         'Quên mật khẩu?',
                         style: TextStyle(
-                          color: Color(0xFF075BDE),
+                          color: AppColors.primary,
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
                         ),
@@ -277,6 +290,21 @@ class _LoginPageState extends State<LoginPage> {
                 const SizedBox(height: 20),
 
                 _buildRegisterSection(),
+                const SizedBox(height: 8),
+                Center(
+                  child: TextButton.icon(
+                    onPressed: _isLoading || _isGoogleLoading
+                        ? null
+                        : () => Navigator.push<void>(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const StaffActivationPage(),
+                            ),
+                          ),
+                    icon: const Icon(Icons.badge_outlined, size: 18),
+                    label: const Text('Kích hoạt tài khoản nhân viên'),
+                  ),
+                ),
               ],
             ),
           ),
@@ -504,7 +532,7 @@ class _LoginPageState extends State<LoginPage> {
         style: OutlinedButton.styleFrom(
           backgroundColor: Colors.white,
           foregroundColor: const Color(0xFF07172E),
-          side: const BorderSide(color: Color(0xFFE9EDF4), width: 1),
+          side: const BorderSide(color: AppColors.border, width: 1),
           elevation: 1,
           shadowColor: const Color(0x10000000),
           shape: RoundedRectangleBorder(
@@ -572,7 +600,7 @@ class _LoginPageState extends State<LoginPage> {
           child: const Text(
             'Đăng ký',
             style: TextStyle(
-              color: Color(0xFF075BDE),
+              color: AppColors.primary,
               fontSize: 14,
               fontWeight: FontWeight.w700,
             ),

@@ -62,14 +62,16 @@ class _EditPreferencesPageState extends State<EditPreferencesPage> {
     _occupationCode = preferences.occupation.trim().isEmpty
         ? null
         : preferences.occupation.trim();
-        
+
     _visitPurposeCodes
       ..clear()
       ..addAll(preferences.visitPurpose.map((code) => code.trim()));
 
     _preferredCategoryIds
       ..clear()
-      ..addAll(preferences.preferredCategories.map((c) => _extractCategoryId(c)));
+      ..addAll(
+        preferences.preferredCategories.map((c) => _extractCategoryId(c)),
+      );
   }
 
   Future<void> _loadData() async {
@@ -180,13 +182,16 @@ class _EditPreferencesPageState extends State<EditPreferencesPage> {
         elevation: 0,
         scrolledUnderElevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: Color(0xFF0F172A)),
+          icon: const Icon(
+            Icons.arrow_back_rounded,
+            color: AppColors.textPrimary,
+          ),
           onPressed: _isSaving ? null : () => Navigator.of(context).pop(),
         ),
         title: const Text(
           'Sở thích cá nhân',
           style: TextStyle(
-            color: Color(0xFF0F172A),
+            color: AppColors.textPrimary,
             fontSize: 18,
             fontWeight: FontWeight.w800,
           ),
@@ -258,7 +263,9 @@ class _EditPreferencesPageState extends State<EditPreferencesPage> {
                       .map(
                         (cat) => _PreferenceChip(
                           label: cat.name,
-                          selected: _preferredCategoryIds.contains(cat.categoryId),
+                          selected: _preferredCategoryIds.contains(
+                            cat.categoryId,
+                          ),
                           onTap: () => _toggleCategory(cat.categoryId),
                         ),
                       )
@@ -342,7 +349,7 @@ class _IntroCard extends StatelessWidget {
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [Color(0xFF155EEF), Color(0xFF3B82F6)],
+          colors: [Color(0xFF155EEF), AppColors.primary],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -442,7 +449,7 @@ class _OptionsChipCard extends StatelessWidget {
                     Text(
                       title,
                       style: const TextStyle(
-                        color: Color(0xFF0F172A),
+                        color: AppColors.textPrimary,
                         fontSize: 15,
                         fontWeight: FontWeight.w800,
                       ),
@@ -451,7 +458,7 @@ class _OptionsChipCard extends StatelessWidget {
                     Text(
                       subtitle,
                       style: const TextStyle(
-                        color: Color(0xFF64748B),
+                        color: AppColors.textSecondary,
                         fontSize: 12,
                       ),
                     ),

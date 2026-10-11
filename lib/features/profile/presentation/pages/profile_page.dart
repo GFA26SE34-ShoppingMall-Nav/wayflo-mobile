@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/app/theme/app_colors.dart';
+import 'package:wayflo_mobile/core/widgets/app_logout_button.dart';
+import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
 import 'package:wayflo_mobile/core/utils/result.dart';
 import 'package:wayflo_mobile/features/authentication/presentation/pages/login_page.dart';
 import 'package:wayflo_mobile/features/personalization/domain/models/user_preferences.dart';
@@ -19,6 +21,7 @@ class ProfilePage extends StatefulWidget {
 
 class _ProfilePageState extends State<ProfilePage> {
   bool _isLoading = true;
+  bool _loggingOut = false;
   UserAccount? _account;
   UserPreferences? _preferences;
 
@@ -94,37 +97,27 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  void _handleLogout() {
-    showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text('Đăng xuất'),
-        content: const Text('Bạn có chắc chắn muốn đăng xuất khỏi tài khoản?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Hủy'),
-          ),
-          ElevatedButton(
-            onPressed: () async {
-              Navigator.of(ctx).pop();
-              await AppDependencies.logout();
-              if (!mounted) return;
-              Navigator.of(context).pushAndRemoveUntil(
-                MaterialPageRoute<void>(builder: (_) => const LoginPage()),
-                (route) => false,
-              );
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFEF4444),
-              foregroundColor: Colors.white,
-            ),
-            child: const Text('Đăng xuất'),
-          ),
-        ],
-      ),
-    );
+  Future<void> _handleLogout() async {
+    if (_loggingOut) return;
+    if (!await showAppLogoutConfirmation(context) || !mounted) return;
+    setState(() => _loggingOut = true);
+    try {
+      await AppDependencies.logout();
+      if (!mounted) return;
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute<void>(builder: (_) => const LoginPage()),
+        (route) => false,
+      );
+    } catch (_) {
+      if (mounted) {
+        AppTopNotification.showError(
+          context,
+          'Chưa đăng xuất được. Vui lòng thử lại.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _loggingOut = false);
+    }
   }
 
   String get _initials {
@@ -160,7 +153,7 @@ class _ProfilePageState extends State<ProfilePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC), // Slate 50
+      backgroundColor: AppColors.background, // Slate 50
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -169,13 +162,13 @@ class _ProfilePageState extends State<ProfilePage> {
           padding: const EdgeInsets.all(8.0),
           child: Container(
             decoration: const BoxDecoration(
-              color: Color(0xFFF1F5F9), // Slate 100
+              color: AppColors.surfaceSoft, // Slate 100
               shape: BoxShape.circle,
             ),
             child: IconButton(
               icon: const Icon(
                 Icons.arrow_back_rounded,
-                color: Color(0xFF0F172A),
+                color: AppColors.textPrimary,
                 size: 18,
               ),
               onPressed: () => Navigator.of(context).maybePop(),
@@ -185,7 +178,7 @@ class _ProfilePageState extends State<ProfilePage> {
         title: const Text(
           'Tài khoản & Hồ sơ',
           style: TextStyle(
-            color: Color(0xFF0F172A), // Slate 900
+            color: AppColors.textPrimary, // Slate 900
             fontSize: 18,
             fontWeight: FontWeight.w700,
           ),
@@ -198,13 +191,13 @@ class _ProfilePageState extends State<ProfilePage> {
               width: 40,
               height: 40,
               decoration: const BoxDecoration(
-                color: Color(0xFFF1F5F9),
+                color: AppColors.surfaceSoft,
                 shape: BoxShape.circle,
               ),
               child: IconButton(
                 icon: const Icon(
                   Icons.settings_outlined,
-                  color: Color(0xFF0F172A),
+                  color: AppColors.textPrimary,
                   size: 20,
                 ),
                 onPressed: () => _openPreviewSettings(),
@@ -236,9 +229,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: const Color(0xFFE2E8F0),
-                  ), // Slate 200
+                  border: Border.all(color: AppColors.border), // Slate 200
                   boxShadow: const [
                     BoxShadow(
                       color: Color(0x05000000),
@@ -252,7 +243,7 @@ class _ProfilePageState extends State<ProfilePage> {
                         child: Padding(
                           padding: EdgeInsets.all(20),
                           child: CircularProgressIndicator(
-                            color: Color(0xFF2563EB),
+                            color: AppColors.primary,
                           ),
                         ),
                       )
@@ -267,8 +258,8 @@ class _ProfilePageState extends State<ProfilePage> {
                                 decoration: const BoxDecoration(
                                   gradient: LinearGradient(
                                     colors: [
-                                      Color(0xFF2563EB),
-                                      Color(0xFF3B82F6),
+                                      AppColors.primary,
+                                      AppColors.primary,
                                     ],
                                     begin: Alignment.topLeft,
                                     end: Alignment.bottomRight,
@@ -319,7 +310,7 @@ class _ProfilePageState extends State<ProfilePage> {
                                       color: Colors.white,
                                       shape: BoxShape.circle,
                                       border: Border.all(
-                                        color: const Color(0xFFE2E8F0),
+                                        color: AppColors.border,
                                         width: 1.5,
                                       ),
                                       boxShadow: const [
@@ -333,7 +324,7 @@ class _ProfilePageState extends State<ProfilePage> {
                                     child: const Icon(
                                       Icons.photo_camera_outlined,
                                       size: 14,
-                                      color: Color(0xFF64748B),
+                                      color: AppColors.textSecondary,
                                     ),
                                   ),
                                 ),
@@ -349,7 +340,7 @@ class _ProfilePageState extends State<ProfilePage> {
                                 Text(
                                   _account?.fullName ?? 'Khách',
                                   style: const TextStyle(
-                                    color: Color(0xFF0F172A),
+                                    color: AppColors.textPrimary,
                                     fontSize: 17,
                                     fontWeight: FontWeight.w700,
                                   ),
@@ -364,7 +355,7 @@ class _ProfilePageState extends State<ProfilePage> {
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: const TextStyle(
-                                          color: Color(0xFF64748B),
+                                          color: AppColors.textSecondary,
                                           fontSize: 13,
                                         ),
                                       ),
@@ -421,7 +412,7 @@ class _ProfilePageState extends State<ProfilePage> {
                                       _account?.phoneNumber ??
                                           'Chưa cập nhật SĐT',
                                       style: const TextStyle(
-                                        color: Color(0xFF64748B),
+                                        color: AppColors.textSecondary,
                                         fontSize: 13,
                                       ),
                                     ),
@@ -442,7 +433,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 child: Text(
                   'CÁ NHÂN & SỞ THÍCH',
                   style: TextStyle(
-                    color: Color(0xFF64748B), // Slate 500
+                    color: AppColors.textSecondary, // Slate 500
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 0.5,
@@ -453,7 +444,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  border: Border.all(color: AppColors.border),
                 ),
                 child: Column(
                   children: [
@@ -467,7 +458,7 @@ class _ProfilePageState extends State<ProfilePage> {
                       height: 1,
                       indent: 16,
                       endIndent: 16,
-                      color: Color(0xFFF1F5F9),
+                      color: AppColors.surfaceSoft,
                     ),
                     _buildListTile(
                       title: 'Sở thích & Phong cách',
@@ -478,7 +469,7 @@ class _ProfilePageState extends State<ProfilePage> {
                       height: 1,
                       indent: 16,
                       endIndent: 16,
-                      color: Color(0xFFF1F5F9),
+                      color: AppColors.surfaceSoft,
                     ),
                     _buildListTile(
                       title: 'AI hiểu gì về bạn',
@@ -498,7 +489,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 child: Text(
                   'TIỆN ÍCH & CÀI ĐẶT',
                   style: TextStyle(
-                    color: Color(0xFF64748B),
+                    color: AppColors.textSecondary,
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 0.5,
@@ -509,7 +500,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  border: Border.all(color: AppColors.border),
                 ),
                 child: Column(
                   children: [
@@ -523,7 +514,7 @@ class _ProfilePageState extends State<ProfilePage> {
                       height: 1,
                       indent: 16,
                       endIndent: 16,
-                      color: Color(0xFFF1F5F9),
+                      color: AppColors.surfaceSoft,
                     ),
                     _buildListTile(
                       title: 'Thông báo & Khuyến mãi toà nhà',
@@ -538,26 +529,7 @@ class _ProfilePageState extends State<ProfilePage> {
               const SizedBox(height: 24),
 
               // 4. Logout Button
-              SizedBox(
-                width: double.infinity,
-                height: 52,
-                child: TextButton.icon(
-                  onPressed: _handleLogout,
-                  style: TextButton.styleFrom(
-                    backgroundColor: const Color(0xFFFEF2F2), // Red 50
-                    foregroundColor: const Color(0xFFEF4444), // Red 500
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      side: const BorderSide(color: Color(0xFFFEE2E2)),
-                    ),
-                  ),
-                  icon: const Icon(Icons.logout_rounded, size: 20),
-                  label: const Text(
-                    'Đăng xuất tài khoản',
-                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-                  ),
-                ),
-              ),
+              AppLogoutButton(loading: _loggingOut, onPressed: _handleLogout),
             ],
           ),
         ),
@@ -608,7 +580,7 @@ class _ProfilePageState extends State<ProfilePage> {
                         Text(
                           title ?? '',
                           style: const TextStyle(
-                            color: Color(0xFF0F172A),
+                            color: AppColors.textPrimary,
                             fontSize: 15,
                             fontWeight: FontWeight.w600,
                           ),
@@ -617,7 +589,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     Text(
                       subtitle,
                       style: const TextStyle(
-                        color: Color(0xFF64748B),
+                        color: AppColors.textSecondary,
                         fontSize: 12.5,
                       ),
                     ),

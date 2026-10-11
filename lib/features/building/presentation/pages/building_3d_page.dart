@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/app/theme/app_colors.dart';
+import 'package:wayflo_mobile/app/theme/app_ui.dart';
 import 'package:wayflo_mobile/core/utils/result.dart';
 import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
 import 'package:wayflo_mobile/features/building/data/datasources/building_map_remote_data_source.dart';
@@ -43,12 +44,16 @@ class Building3DPage extends StatefulWidget {
     this.initialSpaceId,
     this.initialPoiId,
     this.enableStaffTools = false,
+    this.onStaffOperations,
+    this.onBack,
   });
 
   final BuildingModel building;
   final String? initialSpaceId;
   final String? initialPoiId;
   final bool enableStaffTools;
+  final VoidCallback? onStaffOperations;
+  final VoidCallback? onBack;
   final BuildingMapRemoteDataSource? dataSource;
   final IndoorMapBuilder? mapBuilder;
 
@@ -66,9 +71,9 @@ class Building3DPage extends StatefulWidget {
 
 class _Building3DPageState extends State<Building3DPage> {
   static const _blue = AppColors.primary;
-  static const _ink = Color(0xFF142540);
-  static const _muted = Color(0xFF61718A);
-  static const _bgLight = Color(0xFFF3F6FB);
+  static const _ink = AppColors.textPrimary;
+  static const _muted = AppColors.textSecondary;
+  static const _bgLight = AppColors.background;
 
   final TextEditingController _searchController = TextEditingController();
   late final Building3DController _controller;
@@ -402,13 +407,19 @@ class _Building3DPageState extends State<Building3DPage> {
       listenable: _controller,
       builder: (context, _) => PopScope(
         // Back first leaves the route, then the POI, then the page.
-        canPop: _route == null && _controller.detailPoiId == null,
+        canPop:
+            !TickerMode.of(context) ||
+            (widget.onBack == null &&
+                _route == null &&
+                _controller.detailPoiId == null),
         onPopInvokedWithResult: (didPop, _) {
-          if (didPop) return;
+          if (didPop || !TickerMode.of(context)) return;
           if (_route != null) {
             _endRoute();
-          } else {
+          } else if (_controller.detailPoiId != null) {
             _controller.closePoi();
+          } else {
+            widget.onBack?.call();
           }
         },
         child: Scaffold(
@@ -448,7 +459,7 @@ class _Building3DPageState extends State<Building3DPage> {
       elevation: 0.5,
       leading: IconButton(
         tooltip: 'Quay lại bản đồ',
-        onPressed: () => Navigator.maybePop(context),
+        onPressed: widget.onBack ?? () => Navigator.maybePop(context),
         icon: const Icon(Icons.arrow_back_rounded),
       ),
       titleSpacing: 0,
@@ -522,6 +533,12 @@ class _Building3DPageState extends State<Building3DPage> {
             ),
           ),
         ),
+        if (widget.onStaffOperations != null)
+          IconButton(
+            tooltip: 'Công cụ vận hành',
+            onPressed: widget.onStaffOperations,
+            icon: const Icon(Icons.handyman_outlined, color: _blue),
+          ),
         if (widget.enableStaffTools)
           IconButton(
             tooltip: _isStaffMode
@@ -905,7 +922,9 @@ class _Building3DPageState extends State<Building3DPage> {
         padding: const EdgeInsets.fromLTRB(14, 8, 14, 10),
         decoration: const BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(AppUi.sheetRadius),
+          ),
           boxShadow: [
             BoxShadow(
               color: Color(0x1F142540),
@@ -936,7 +955,7 @@ class _Building3DPageState extends State<Building3DPage> {
                           width: 32,
                           height: 4,
                           decoration: BoxDecoration(
-                            color: const Color(0xFFDCE3EC),
+                            color: AppColors.border,
                             borderRadius: BorderRadius.circular(4),
                           ),
                         ),
@@ -969,7 +988,7 @@ class _Building3DPageState extends State<Building3DPage> {
                               vertical: 2,
                             ),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFEBF2FE),
+                              color: AppColors.surfaceSoft,
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Text(
@@ -1028,7 +1047,7 @@ class _Building3DPageState extends State<Building3DPage> {
                         hintText: 'Tìm phòng, cửa hàng, tiện ích',
                         hintStyle: const TextStyle(
                           fontSize: 12,
-                          color: Color(0xFF9AA6B8),
+                          color: AppColors.textMuted,
                         ),
                         prefixIcon: GestureDetector(
                           onTap: () =>
@@ -1049,7 +1068,7 @@ class _Building3DPageState extends State<Building3DPage> {
                               )
                             : null,
                         filled: true,
-                        fillColor: const Color(0xFFF3F6FA),
+                        fillColor: AppColors.surfaceSoft,
                         contentPadding: const EdgeInsets.symmetric(vertical: 8),
                         disabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
@@ -1057,9 +1076,7 @@ class _Building3DPageState extends State<Building3DPage> {
                         ),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(
-                            color: Color(0xFFD6E4FB),
-                          ),
+                          borderSide: const BorderSide(color: AppColors.border),
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
@@ -1130,7 +1147,7 @@ class _FloorButton extends StatelessWidget {
           width: 36,
           height: 28,
           decoration: BoxDecoration(
-            color: selected ? const Color(0xFF2B6ED8) : Colors.transparent,
+            color: selected ? AppColors.primary : Colors.transparent,
             borderRadius: BorderRadius.circular(10),
           ),
           child: Center(
@@ -1139,7 +1156,7 @@ class _FloorButton extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                color: selected ? Colors.white : const Color(0xFF142540),
+                color: selected ? Colors.white : AppColors.textPrimary,
                 fontSize: 10,
                 fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
               ),
@@ -1164,7 +1181,7 @@ class _PoiTile extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
 
-  static const _blue = Color(0xFF2B6ED8);
+  static const _blue = AppColors.primary;
 
   @override
   Widget build(BuildContext context) {
@@ -1175,10 +1192,10 @@ class _PoiTile extends StatelessWidget {
         duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
-          color: selected ? const Color(0xFFF0F5FD) : const Color(0xFFF8FAFC),
+          color: selected ? AppColors.surfaceSoft : AppColors.background,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: selected ? _blue : const Color(0xFFE5EBF4),
+            color: selected ? _blue : AppColors.border,
             width: selected ? 1.5 : 1.0,
           ),
         ),
@@ -1188,7 +1205,7 @@ class _PoiTile extends StatelessWidget {
               width: 32,
               height: 32,
               decoration: BoxDecoration(
-                color: selected ? _blue : const Color(0xFFEBF2FE),
+                color: selected ? _blue : AppColors.surfaceSoft,
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Icon(
@@ -1207,7 +1224,7 @@ class _PoiTile extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      color: Color(0xFF142540),
+                      color: AppColors.textPrimary,
                       fontSize: 12,
                       fontWeight: FontWeight.w800,
                     ),
@@ -1219,7 +1236,7 @@ class _PoiTile extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       fontSize: 10,
-                      color: Color(0xFF61718A),
+                      color: AppColors.textSecondary,
                     ),
                   ),
                 ],
@@ -1261,7 +1278,7 @@ class _CanvasMessage extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xFFEBF2FE), Color(0xFFF4F7FC)],
+          colors: [AppColors.surfaceSoft, Color(0xFFF4F7FC)],
         ),
       ),
       child: Center(
@@ -1277,13 +1294,13 @@ class _CanvasMessage extends StatelessWidget {
                   child: CircularProgressIndicator(strokeWidth: 3),
                 )
               else
-                Icon(icon, size: 40, color: const Color(0xFF2B6ED8)),
+                Icon(icon, size: 40, color: AppColors.primary),
               const SizedBox(height: 12),
               Text(
                 title,
                 textAlign: TextAlign.center,
                 style: const TextStyle(
-                  color: Color(0xFF142540),
+                  color: AppColors.textPrimary,
                   fontSize: 15,
                   fontWeight: FontWeight.w800,
                 ),
@@ -1293,7 +1310,7 @@ class _CanvasMessage extends StatelessWidget {
                 body,
                 textAlign: TextAlign.center,
                 style: const TextStyle(
-                  color: Color(0xFF61718A),
+                  color: AppColors.textSecondary,
                   fontSize: 12,
                   height: 1.4,
                 ),
@@ -1320,10 +1337,10 @@ class ContainerBadge extends StatelessWidget {
       width: 38,
       height: 38,
       decoration: BoxDecoration(
-        color: const Color(0xFFEBF2FE),
+        color: AppColors.surfaceSoft,
         borderRadius: BorderRadius.circular(10),
       ),
-      child: Icon(icon, color: const Color(0xFF2B6ED8), size: 20),
+      child: Icon(icon, color: AppColors.primary, size: 20),
     );
   }
 }
