@@ -5,6 +5,7 @@ import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/core/constants/asset_constants.dart';
 import 'package:wayflo_mobile/features/authentication/presentation/pages/login_page.dart';
 import 'package:wayflo_mobile/features/home/presentation/pages/home_page.dart';
+import 'package:wayflo_mobile/features/staff/presentation/staff_home_page.dart';
 
 class SplashPage extends StatefulWidget {
   const SplashPage({super.key});
@@ -46,7 +47,11 @@ class _SplashPageState extends State<SplashPage>
     Widget destination;
     try {
       final user = await AppDependencies.sessionRestorer.restore();
-      destination = user != null ? const HomePage() : const LoginPage();
+      destination = user == null
+          ? const LoginPage()
+          : user.role == 'BUILDING_STAFF'
+          ? const StaffHomePage()
+          : const HomePage();
     } catch (_) {
       // A temporary failure is not proof that the saved session expired.
       if (mounted) {

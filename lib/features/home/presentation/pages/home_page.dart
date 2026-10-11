@@ -14,6 +14,7 @@ import 'package:wayflo_mobile/core/location/goong_directions_service.dart';
 import 'package:wayflo_mobile/core/location/location_request_result.dart';
 import 'package:wayflo_mobile/core/location/route_tracking.dart';
 import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
+import 'package:wayflo_mobile/core/widgets/app_bottom_navigation.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/saved_places_page.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_discovery_pages.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_events_page.dart';
@@ -574,7 +575,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         }
       },
       child: Scaffold(
-        backgroundColor: const Color(0xFFF5F8FD),
+        backgroundColor: AppColors.background,
         body: Stack(
           children: [
             Positioned.fill(
@@ -672,7 +673,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   Widget _buildMapError() {
     return ColoredBox(
-      color: const Color(0xFFF3F7FC),
+      color: AppColors.background,
       child: CustomPaint(
         painter: _MapGridPainter(),
         child: Center(
@@ -698,7 +699,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                     'Không tải được bản đồ Goong',
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      color: Color(0xFF1C2A40),
+                      color: AppColors.textPrimary,
                       fontSize: 15,
                       fontWeight: FontWeight.w800,
                     ),
@@ -708,7 +709,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                     'Vui lòng kiểm tra Maptiles Key hoặc giới hạn sử dụng key.',
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      color: Color(0xFF718096),
+                      color: AppColors.textMuted,
                       fontSize: 12,
                       height: 1.4,
                     ),
@@ -760,14 +761,14 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                       readOnly: true,
                       onTap: _openBuildingSearch,
                       style: const TextStyle(
-                        color: Color(0xFF142540),
+                        color: AppColors.textPrimary,
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
                       ),
                       decoration: const InputDecoration(
                         hintText: 'Tìm tòa nhà, POI, sự kiện…',
                         hintStyle: TextStyle(
-                          color: Color(0xFF8792A8),
+                          color: AppColors.textMuted,
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
                         ),
@@ -782,21 +783,17 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                     visualDensity: VisualDensity.compact,
                     icon: const Icon(
                       Icons.mic_none_rounded,
-                      color: Color(0xFF66738A),
+                      color: AppColors.textSecondary,
                       size: 21,
                     ),
                   ),
-                  Container(
-                    width: 1,
-                    height: 22,
-                    color: const Color(0xFFE5EAF2),
-                  ),
+                  Container(width: 1, height: 22, color: AppColors.border),
                   IconButton(
                     onPressed: () => _showComingSoon('Quét mã'),
                     visualDensity: VisualDensity.compact,
                     icon: const Icon(
                       Icons.qr_code_scanner_rounded,
-                      color: Color(0xFF34445F),
+                      color: AppColors.textPrimary,
                       size: 21,
                     ),
                   ),
@@ -1070,7 +1067,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: const Color(0xFF155BDF),
+                  color: AppColors.primary,
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: _isRerouting
@@ -1098,7 +1095,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        color: Color(0xFF142540),
+                        color: AppColors.textPrimary,
                         fontSize: 14,
                         fontWeight: FontWeight.w800,
                       ),
@@ -1110,7 +1107,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                           Text(
                             route.distanceText,
                             style: const TextStyle(
-                              color: Color(0xFF155BDF),
+                              color: AppColors.primary,
                               fontSize: 13,
                               fontWeight: FontWeight.w700,
                             ),
@@ -1122,7 +1119,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                             width: 4,
                             height: 4,
                             decoration: const BoxDecoration(
-                              color: Color(0xFF9AA5B8),
+                              color: AppColors.textMuted,
                               shape: BoxShape.circle,
                             ),
                           ),
@@ -1130,7 +1127,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                           Text(
                             route.durationText,
                             style: const TextStyle(
-                              color: Color(0xFF61718A),
+                              color: AppColors.textSecondary,
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
                             ),
@@ -1169,55 +1166,33 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   Widget _buildBottomNavigation() {
     const items = [
-      (Icons.map_rounded, 'Bản đồ'),
-      (Icons.auto_awesome_rounded, 'Trợ lý'),
-      (Icons.confirmation_number_outlined, 'Ưu đãi'),
-      (Icons.favorite_border_rounded, 'Đã lưu'),
-      (Icons.person_outline_rounded, 'Tôi'),
+      AppNavItem(Icons.map_outlined, 'Bản đồ', activeIcon: Icons.map_rounded),
+      AppNavItem(
+        Icons.auto_awesome_outlined,
+        'Trợ lý',
+        activeIcon: Icons.auto_awesome_rounded,
+      ),
+      AppNavItem(Icons.confirmation_number_outlined, 'Ưu đãi'),
+      AppNavItem(
+        Icons.favorite_border_rounded,
+        'Đã lưu',
+        activeIcon: Icons.favorite_rounded,
+      ),
+      AppNavItem(
+        Icons.person_outline_rounded,
+        'Tôi',
+        activeIcon: Icons.person_rounded,
+      ),
     ];
 
     return Positioned(
       left: 0,
       right: 0,
       bottom: 0,
-      child: Container(
-        height: 72 + MediaQuery.paddingOf(context).bottom,
-        padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          border: Border(top: BorderSide(color: Color(0xFFE9EDF4))),
-        ),
-        child: Row(
-          children: List.generate(items.length, (index) {
-            final selected = index == _selectedNavigationIndex;
-            return Expanded(
-              child: InkWell(
-                onTap: () => _selectTab(index),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      items[index].$1,
-                      size: 23,
-                      color: selected ? _primary : const Color(0xFF9AA5B8),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      items[index].$2,
-                      style: TextStyle(
-                        color: selected ? _primary : const Color(0xFF9AA5B8),
-                        fontSize: 10.5,
-                        fontWeight: selected
-                            ? FontWeight.w800
-                            : FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          }),
-        ),
+      child: AppBottomNavigation(
+        items: items,
+        selectedIndex: _selectedNavigationIndex,
+        onSelected: _selectTab,
       ),
     );
   }
@@ -1229,7 +1204,7 @@ class _MissingMapKeyBackground extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: const Color(0xFFF3F7FC),
+      color: AppColors.background,
       child: CustomPaint(
         painter: _MapGridPainter(),
         child: const Center(
@@ -1237,7 +1212,7 @@ class _MissingMapKeyBackground extends StatelessWidget {
             padding: EdgeInsets.only(bottom: 80),
             child: Text(
               'Chưa cấu hình GOONG_MAPTILES_KEY',
-              style: TextStyle(color: Color(0xFF7B879A), fontSize: 12),
+              style: TextStyle(color: AppColors.textMuted, fontSize: 12),
             ),
           ),
         ),
@@ -1330,7 +1305,7 @@ class _HomeChip extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(right: 8),
       child: Material(
-        color: selected ? const Color(0xFFE9F1FF) : Colors.white,
+        color: selected ? AppColors.surfaceSoft : Colors.white,
         borderRadius: BorderRadius.circular(20),
         child: InkWell(
           onTap: onTap,
@@ -1340,9 +1315,7 @@ class _HomeChip extends StatelessWidget {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(20),
               border: Border.all(
-                color: selected
-                    ? const Color(0xFFBFD3FF)
-                    : const Color(0xFFE2E7EF),
+                color: selected ? const Color(0xFFBFD3FF) : AppColors.border,
               ),
             ),
             child: Row(
@@ -1352,17 +1325,15 @@ class _HomeChip extends StatelessWidget {
                   size: 17,
                   color:
                       iconColor ??
-                      (selected
-                          ? const Color(0xFF155BDF)
-                          : const Color(0xFF68758A)),
+                      (selected ? AppColors.primary : AppColors.textSecondary),
                 ),
                 const SizedBox(width: 6),
                 Text(
                   label,
                   style: TextStyle(
                     color: selected
-                        ? const Color(0xFF155BDF)
-                        : const Color(0xFF4F5D72),
+                        ? AppColors.primary
+                        : AppColors.textSecondary,
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
                   ),

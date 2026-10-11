@@ -1,0 +1,28 @@
+# WayFlo mobile — Visitor & Building Staff
+
+## Quy chuẩn chung
+
+- Màu lấy từ `lib/app/theme/app_colors.dart`; không tạo thêm một sắc xanh riêng cho mỗi màn.
+- Token kích thước trong `app_ui.dart`: lề trang 20, control bo góc 14, thẻ 20, bottom sheet 28.
+- Typography và trạng thái input, chip, dialog, snackbar, button, loading do `AppTheme.light` quản lý.
+- Visitor và Staff dùng cùng `AppBottomNavigation`: 5 mục, cao 72 cộng safe area, icon 23, nhãn 11, vùng chọn xanh nhạt. Số tab và luồng điều hướng không đổi.
+- `VisitorPlaceTile` và `StaffCard` dùng thẻ nền trắng, viền trung tính và cùng hệ bo góc; nút chính dùng `AppPrimaryButton`.
+- Bản đồ/3D vẫn giữ các vị trí điều khiển và gesture hiện tại; chỉ thống nhất màu, panel và phân cấp thông tin.
+- Màu trạng thái: xanh lá thành công, cam cảnh báo, đỏ sự cố; không dùng đỏ cho hành động thông thường.
+- Dữ liệu mock vẫn ghi rõ demo, không đổi thành thông báo gửi API thành công.
+
+## Những khu vực đã đối chiếu
+
+Visitor: navigation, tìm kiếm, ưu đãi/sự kiện/đã lưu dùng shared components, hồ sơ/sửa hồ sơ/sở thích/tóm tắt cá nhân hóa, thẻ tòa nhà, 3D/điều hướng, báo cáo sự cố.
+
+Staff: navigation, tổng quan/ca trực/bàn giao/tài khoản qua shared header/cards, form ca/bàn giao/kích hoạt, vận hành/chặn lối đi qua shared cards/buttons, bản đồ 3D chung.
+
+## Kiểm tra khi thêm màn mới
+
+1. Dùng màu và widget chung trước khi viết component riêng.
+2. Không đặt chiều cao cố định cho đoạn văn, form hoặc nút nhiều dòng.
+3. Kiểm tra màn nhỏ 320 px, chữ lớn, safe area, bàn phím và scroll.
+4. Kiểm tra loading, lỗi/thử lại, rỗng và disabled, không chỉ trạng thái có dữ liệu.
+5. Chạy `flutter analyze` và `flutter test`. Visual QA trên thiết bị thật vẫn cần thiết trước demo.
+
+APK local demo vẫn phụ thuộc địa chỉ BE được cấu hình khi build; thay đổi UI không đổi API hay quyền truy cập.

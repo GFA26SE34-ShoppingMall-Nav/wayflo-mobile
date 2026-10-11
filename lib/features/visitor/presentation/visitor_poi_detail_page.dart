@@ -9,8 +9,9 @@ import '../data/visitor_poi_source.dart';
 import 'poi_incident_report_page.dart';
 
 class VisitorPoiDetailPage extends StatefulWidget {
-  const VisitorPoiDetailPage({super.key, required this.poi});
+  const VisitorPoiDetailPage({super.key, required this.poi, this.building});
   final VisitorPoi poi;
+  final BuildingModel? building;
   @override
   State<VisitorPoiDetailPage> createState() => _VisitorPoiDetailPageState();
 }
@@ -60,13 +61,16 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
   Future<void> _openMap() async {
     setState(() => _opening = true);
     try {
-      final response = await AppDependencies.dioClient.dio
-          .get<Map<String, dynamic>>(
-            '/api/v1/buildings/${widget.poi.buildingId}',
-          );
-      final data = response.data?['data'];
-      if (data is! Map<String, dynamic>) throw StateError('Invalid building');
-      final building = BuildingModel.fromJson(data);
+      var building = widget.building;
+      if (building == null) {
+        final response = await AppDependencies.dioClient.dio
+            .get<Map<String, dynamic>>(
+              '/api/v1/buildings/${widget.poi.buildingId}',
+            );
+        final data = response.data?['data'];
+        if (data is! Map<String, dynamic>) throw StateError('Invalid building');
+        building = BuildingModel.fromJson(data);
+      }
       if (building.id != widget.poi.buildingId) {
         throw StateError('Invalid building');
       }
@@ -74,7 +78,7 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
       await Navigator.of(context).push(
         MaterialPageRoute<void>(
           builder: (_) => Building3DPage(
-            building: building,
+            building: building!,
             initialSpaceId: widget.poi.spaceId,
             initialPoiId: widget.poi.id,
           ),

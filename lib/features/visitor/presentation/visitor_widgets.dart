@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/theme/app_colors.dart';
+import 'package:wayflo_mobile/app/theme/app_ui.dart';
 import 'package:wayflo_mobile/core/widgets/app_primary_button.dart';
 
 class VisitorPage extends StatelessWidget {
@@ -33,6 +34,7 @@ class VisitorPage extends StatelessWidget {
                         title,
                         style: const TextStyle(
                           fontSize: 26,
+                          height: 1.25,
                           fontWeight: FontWeight.w800,
                           color: AppColors.textPrimary,
                         ),
@@ -77,11 +79,7 @@ class VisitorStateCard extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     width: double.infinity,
     padding: const EdgeInsets.all(24),
-    decoration: BoxDecoration(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(24),
-      border: Border.all(color: AppColors.border),
-    ),
+    decoration: AppUi.cardDecoration(),
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -134,10 +132,14 @@ class VisitorPlaceTile extends StatelessWidget {
     padding: const EdgeInsets.only(bottom: 10),
     child: Material(
       color: AppColors.surface,
-      borderRadius: BorderRadius.circular(18),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppUi.cardRadius),
+        side: AppUi.cardBorder,
+      ),
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(AppUi.cardRadius),
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Row(
