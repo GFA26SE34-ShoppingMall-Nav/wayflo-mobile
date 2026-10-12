@@ -277,6 +277,8 @@ abstract final class RouteKind {
   static const start = 'start';
   static const end = 'end';
   static const ride = 'ride';
+
+  static const step = 'step';
 }
 
 List<double> _planLngLat(
@@ -295,11 +297,11 @@ Map<String, dynamic> _routeFeature(
   'geometry': {'type': type, 'coordinates': coordinates},
 };
 
-/// The part of [route] on [floor]: its line, start, end and floor changes.
 Map<String, dynamic> buildRouteGeoJson({
   required RouteResult route,
   required MapFloor floor,
   required GeoAnchor anchor,
+  int? stepIndex,
 }) {
   final features = <Map<String, dynamic>>[];
   final legs = route.legs;
@@ -309,6 +311,18 @@ Map<String, dynamic> buildRouteGeoJson({
     features.add(
       _routeFeature(RouteKind.line, 'LineString', [
         for (final p in leg.coordinates) _planLngLat(p, floor, anchor),
+      ]),
+    );
+  }
+  final stepLeg = stepIndex == null ? null : route.legIndexOfStep(stepIndex);
+  final stepLine = stepIndex == null ? null : route.stepLine(stepIndex);
+  if (stepLeg != null &&
+      legs[stepLeg].floorId == floor.floorId &&
+      stepLine != null &&
+      stepLine.length >= 2) {
+    features.add(
+      _routeFeature(RouteKind.step, 'LineString', [
+        for (final p in stepLine) _planLngLat(p, floor, anchor),
       ]),
     );
   }

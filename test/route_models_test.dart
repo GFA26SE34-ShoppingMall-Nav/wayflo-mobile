@@ -99,6 +99,64 @@ void main() {
 
       expect(route.legIndexOfStep(0), 1);
     });
+
+    test('follows the turns the backend splits a leg into', () {
+      final route = RouteResult.fromJson({
+        'legs': [
+          {
+            'floorId': 'f1',
+            'distanceM': 18.0,
+            'coordinates': [
+              [0, 0],
+              [10, 0],
+              [10, 8],
+            ],
+          },
+        ],
+        'steps': [
+          {
+            'kind': 'walk',
+            'maneuver': 'depart',
+            'text': 'Ra khỏi Zara, đi 10 m',
+            'legIndex': 0,
+            'fromIndex': 0,
+            'toIndex': 1,
+            'point': [0, 0],
+          },
+          {
+            'kind': 'walk',
+            'maneuver': 'turn_left',
+            'text': 'Rẽ trái tại Highlands Coffee, đi 8 m',
+            'landmark': 'Highlands Coffee',
+            'legIndex': 0,
+            'fromIndex': 1,
+            'toIndex': 2,
+            'point': [10, 0],
+          },
+          {'kind': 'arrive', 'maneuver': 'arrive', 'text': 'Đến Haidilao'},
+        ],
+      });
+
+      final turn = route.steps[1];
+      expect(turn.maneuver, 'turn_left');
+      expect(turn.landmark, 'Highlands Coffee');
+      expect(turn.point, [10.0, 0.0]);
+      expect(route.legIndexOfStep(0), 0);
+      expect(route.legIndexOfStep(1), 0);
+      expect(route.stepLine(0), [
+        [0.0, 0.0],
+        [10.0, 0.0],
+      ]);
+      expect(route.stepLine(1), [
+        [10.0, 0.0],
+        [10.0, 8.0],
+      ]);
+      expect(route.stepLine(2), isNull);
+    });
+
+    test('a walk without a range follows its whole leg', () {
+      expect(twoFloorRoute().stepLine(0), twoFloorRoute().legs[0].coordinates);
+    });
   });
 
   group('RouteMode', () {
