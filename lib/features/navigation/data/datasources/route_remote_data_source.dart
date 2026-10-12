@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:wayflo_mobile/core/constants/api_constants.dart';
 import 'package:wayflo_mobile/core/errors/api_error_response_mapper.dart';
 import 'package:wayflo_mobile/core/errors/app_exception.dart';
+import 'package:wayflo_mobile/core/errors/route_notice.dart';
 import 'package:wayflo_mobile/core/network/api_response_decoder.dart';
 import 'package:wayflo_mobile/features/navigation/data/models/route_models.dart';
 
@@ -44,6 +45,8 @@ class RouteRemoteDataSource {
     'ROUTE_NOT_FOUND': 'Không tìm thấy đường đi giữa hai địa điểm này.',
     'POI_NOT_PLACED': 'Địa điểm này chưa có trên bản đồ.',
     'PLACE_NOT_ROUTABLE': 'Chưa dẫn đường được tới địa điểm này.',
+    'DESTINATION_BLOCKED': 'Địa điểm này đang tạm đóng.',
+    'ROUTE_BLOCKED': 'Các lối tới đây đang tạm đóng.',
   };
 
   AppException _failure(DioException error) {
@@ -55,9 +58,27 @@ class RouteRemoteDataSource {
     }
     final status = error.response?.statusCode;
     final body = ApiResponseDecoder.tryDecodeMap(error.response?.data);
-    final details = body?['details'];
+    // The backend wraps a failure as {success: false, error: {code, message, details}}.
+    final failure = body?['error'];
+    final details = failure is Map ? failure['details'] : body?['details'];
     final code = details is Map ? details['code']?.toString() : null;
     if (status == 409 && code != null && _messages.containsKey(code)) {
+      if (code == 'DESTINATION_BLOCKED' || code == 'ROUTE_BLOCKED') {
+        final blocks = details is Map ? details['blocks'] : null;
+        final notices = blocks is List
+            ? [
+                for (final block in blocks.whereType<Map>())
+                  RouteNotice.fromJson(Map<String, dynamic>.from(block)),
+              ]
+            : const <RouteNotice>[];
+        return RouteBlockedException(
+          code,
+          notices.isEmpty
+              ? _messages[code]!
+              : '${notices.first.sentence}${code == 'ROUTE_BLOCKED' ? ' Chưa có đường khác.' : ''}',
+          notices: notices,
+        );
+      }
       return RouteException(code, _messages[code]!);
     }
     if (status == 404) {

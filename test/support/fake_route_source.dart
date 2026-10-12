@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:wayflo_mobile/core/errors/app_exception.dart';
+import 'package:wayflo_mobile/core/errors/route_notice.dart';
 import 'package:wayflo_mobile/features/navigation/data/datasources/route_remote_data_source.dart';
 import 'package:wayflo_mobile/features/navigation/data/models/route_models.dart';
 
@@ -8,10 +9,12 @@ RouteResult twoFloorRoute({
   String from = 'Zara',
   String to = 'Haidilao',
   String arrival = 'inside',
+  List<RouteNotice> notices = const [],
 }) => RouteResult(
   from: from,
   to: to,
   arrival: arrival,
+  notices: notices,
   distanceM: 120,
   durationS: 200,
   legs: const [
@@ -71,6 +74,9 @@ class FakeRouteSource extends RouteRemoteDataSource {
       super(Dio());
 
   final RouteResult result;
+
+  /// Answers the next requests with this instead of [result] (a block started, say).
+  RouteResult? next;
   AppException? failWith;
   final asked =
       <
@@ -91,6 +97,6 @@ class FakeRouteSource extends RouteRemoteDataSource {
   }) async {
     asked.add((buildingId: buildingId, from: from, to: to, mode: mode));
     if (failWith != null) throw failWith!;
-    return result;
+    return next ?? result;
   }
 }

@@ -1,3 +1,5 @@
+import 'package:wayflo_mobile/core/errors/route_notice.dart';
+
 sealed class AppException implements Exception {
   const AppException(this.message);
 
@@ -38,8 +40,20 @@ final class CacheException extends AppException {
 }
 
 /// An indoor route that could not be made; [code] is the backend's reason.
-final class RouteException extends AppException {
+base class RouteException extends AppException {
   const RouteException(this.code, super.message);
 
   final String code;
+}
+
+/// No route because of temporary blocks: the place is closed (`DESTINATION_BLOCKED`) or every way there is
+/// (`ROUTE_BLOCKED`). [notices] say what is closed, why and until when.
+final class RouteBlockedException extends RouteException {
+  const RouteBlockedException(
+    super.code,
+    super.message, {
+    this.notices = const [],
+  });
+
+  final List<RouteNotice> notices;
 }

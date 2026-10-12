@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:wayflo_mobile/core/errors/route_notice.dart';
 import 'package:wayflo_mobile/features/navigation/data/models/route_models.dart';
 import 'package:wayflo_mobile/features/navigation/presentation/controllers/route_controller.dart';
 import 'package:wayflo_mobile/features/navigation/presentation/widgets/nav_theme.dart';
@@ -56,6 +57,8 @@ class RouteOverviewPanel extends StatelessWidget {
               ),
             ],
           ),
+          if (route.notices.isNotEmpty)
+            RouteNoticeBanner(notices: route.notices),
           Wrap(
             crossAxisAlignment: WrapCrossAlignment.center,
             spacing: 8,
@@ -409,6 +412,43 @@ class RouteArrivalPanel extends StatelessWidget {
                 ),
               ),
             ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// "Thang máy đang bảo trì, dự kiến mở lại lúc 15:30. Đường đi vòng thêm 20 m."
+class RouteNoticeBanner extends StatelessWidget {
+  const RouteNoticeBanner({super.key, required this.notices});
+
+  final List<RouteNotice> notices;
+
+  @override
+  Widget build(BuildContext context) {
+    if (notices.isEmpty) return const SizedBox.shrink();
+    final extra = notices.first.detourExtraM;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: NavColors.amber.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.alt_route_rounded, size: 18, color: NavColors.amber),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              [
+                for (final notice in notices) notice.sentence,
+                if (extra >= 1) 'Đường đi vòng thêm ${extra.round()} m.',
+              ].join(' '),
+              style: const TextStyle(color: NavColors.ink, fontSize: 12.5),
+            ),
           ),
         ],
       ),

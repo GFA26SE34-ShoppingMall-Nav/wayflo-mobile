@@ -13,6 +13,7 @@ abstract final class NavColors {
   static const surface = AppColors.background;
   static const green = AppColors.success;
   static const red = AppColors.error;
+  static const amber = AppColors.warning;
 }
 
 /// The sheet every bottom panel of the 3D page is drawn on.

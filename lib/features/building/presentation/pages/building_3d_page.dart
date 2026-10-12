@@ -126,6 +126,7 @@ class _Building3DPageState extends State<Building3DPage> {
   RouteController? _route;
   RoutePhase? _lastPhase;
   int _lastStep = -1;
+  int _lastRevision = 0;
   bool _isStaffMode = false;
   bool _searchEnabled = true;
 
@@ -201,6 +202,7 @@ class _Building3DPageState extends State<Building3DPage> {
     _route = route..addListener(_onRouteChanged);
     _lastPhase = route.phase;
     _lastStep = route.stepIndex;
+    _lastRevision = route.revision;
   }
 
   Future<void> _startDirections() async {
@@ -219,6 +221,10 @@ class _Building3DPageState extends State<Building3DPage> {
       dataSource:
           widget.routeDataSource ?? AppDependencies.routeRemoteDataSource,
       mode: widget.defaultRouteMode ?? RouteMode.fastest,
+      // Temporary blocks (a lift closed, a shop shut) change the route while it is shown: ask now and then.
+      blocksVersion: widget.routeDataSource == null
+          ? AppDependencies.blocksVersion
+          : null,
     );
     setState(() => _attachRoute(route));
     if (widget.defaultRouteMode == null) unawaited(_applyPreferredMode(route));
@@ -269,10 +275,18 @@ class _Building3DPageState extends State<Building3DPage> {
     final route = _route;
     if (route == null || !mounted) return;
     final changed = route.phase != _lastPhase || route.stepIndex != _lastStep;
+    final remade = route.revision != _lastRevision;
     _lastPhase = route.phase;
     _lastStep = route.stepIndex;
+    _lastRevision = route.revision;
     setState(() {});
+    final message = route.takeChangeMessage();
+    if (message != null) AppTopNotification.showInfo(context, message);
     final result = route.result;
+    if (result != null && remade && route.phase != RoutePhase.setup) {
+      // The route was made again on its own (a block started or ended): draw the new one.
+      unawaited(_controller.showRoute(result));
+    }
     if (!changed || result == null) return;
     switch (route.phase) {
       case RoutePhase.guidance:
