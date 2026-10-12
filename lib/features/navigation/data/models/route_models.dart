@@ -122,13 +122,21 @@ class RouteStep {
   const RouteStep({
     required this.kind,
     required this.text,
+    this.maneuver,
     this.floorId,
     this.distanceM,
     this.rideType,
+    this.landmark,
+    this.legIndex,
+    this.fromIndex,
+    this.toIndex,
+    this.point,
   });
 
   final RouteStepKind kind;
   final String text;
+
+  final String? maneuver;
 
   /// The floor the step happens on (a ride: the floor it starts on).
   final String? floorId;
@@ -136,17 +144,36 @@ class RouteStep {
 
   final String? rideType;
 
-  factory RouteStep.fromJson(Map<String, dynamic> json) => RouteStep(
-    kind: switch (json['kind']) {
-      'vertical' => RouteStepKind.vertical,
-      'arrive' => RouteStepKind.arrive,
-      _ => RouteStepKind.walk,
-    },
-    text: json['text']?.toString() ?? '',
-    floorId: json['floorId']?.toString(),
-    distanceM: (json['distanceM'] as num?)?.toDouble(),
-    rideType: json['rideType']?.toString(),
-  );
+  final String? landmark;
+
+  final int? legIndex;
+  final int? fromIndex;
+  final int? toIndex;
+
+  final List<double>? point;
+
+  factory RouteStep.fromJson(Map<String, dynamic> json) {
+    final point = json['point'];
+    return RouteStep(
+      kind: switch (json['kind']) {
+        'vertical' => RouteStepKind.vertical,
+        'arrive' => RouteStepKind.arrive,
+        _ => RouteStepKind.walk,
+      },
+      text: json['text']?.toString() ?? '',
+      maneuver: json['maneuver']?.toString(),
+      floorId: json['floorId']?.toString(),
+      distanceM: (json['distanceM'] as num?)?.toDouble(),
+      rideType: json['rideType']?.toString(),
+      landmark: json['landmark']?.toString(),
+      legIndex: (json['legIndex'] as num?)?.toInt(),
+      fromIndex: (json['fromIndex'] as num?)?.toInt(),
+      toIndex: (json['toIndex'] as num?)?.toInt(),
+      point: point is List && point.length >= 2
+          ? [(point[0] as num).toDouble(), (point[1] as num).toDouble()]
+          : null,
+    );
+  }
 }
 
 /// A walking route over the published map, as `POST .../map/routes` answers.
@@ -179,10 +206,13 @@ class RouteResult {
 
   bool get endsBeside => arrival == 'beside';
 
-  /// The leg a walking step follows (the n-th walking step is the n-th leg of a metre or more); null otherwise.
   int? legIndexOfStep(int stepIndex) {
     if (stepIndex < 0 || stepIndex >= steps.length) return null;
-    if (steps[stepIndex].kind != RouteStepKind.walk) return null;
+    final step = steps[stepIndex];
+    if (step.kind != RouteStepKind.walk) return null;
+    if (step.legIndex != null) {
+      return step.legIndex! < legs.length ? step.legIndex : null;
+    }
     final walkLegs = <int>[
       for (var i = 0; i < legs.length; i++)
         if (legs[i].distanceM >= 1) i,
@@ -192,6 +222,23 @@ class RouteResult {
         .where((s) => s.kind == RouteStepKind.walk)
         .length;
     return ordinal < walkLegs.length ? walkLegs[ordinal] : null;
+  }
+
+  List<List<double>>? stepLine(int stepIndex) {
+    final legIndex = legIndexOfStep(stepIndex);
+    if (legIndex == null) return null;
+    final points = legs[legIndex].coordinates;
+    final step = steps[stepIndex];
+    final from = step.fromIndex;
+    final to = step.toIndex;
+    if (from == null ||
+        to == null ||
+        from < 0 ||
+        to >= points.length ||
+        to <= from) {
+      return points;
+    }
+    return points.sublist(from, to + 1);
   }
 
   List<String> get floorIds {

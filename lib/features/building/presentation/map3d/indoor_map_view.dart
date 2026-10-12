@@ -123,6 +123,22 @@ class _IndoorMapViewState extends State<IndoorMapView> {
       filter: isLine,
       enableInteraction: false,
     );
+    await map.addLineLayer(
+      _routeSource,
+      'route-step',
+      const LineLayerProperties(
+        lineColor: '#123E8C',
+        lineWidth: 7.0,
+        lineCap: 'round',
+        lineJoin: 'round',
+      ),
+      filter: [
+        '==',
+        ['get', 'kind'],
+        RouteKind.step,
+      ],
+      enableInteraction: false,
+    );
     await map.addCircleLayer(
       _routeSource,
       'route-point',
@@ -141,9 +157,11 @@ class _IndoorMapViewState extends State<IndoorMapView> {
         ],
       ),
       filter: [
-        '!=',
+        'match',
         ['get', 'kind'],
-        RouteKind.line,
+        [RouteKind.line, RouteKind.step],
+        false,
+        true,
       ],
       enableInteraction: false,
     );

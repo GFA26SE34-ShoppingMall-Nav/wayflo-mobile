@@ -308,9 +308,8 @@ class _Building3DPageState extends State<Building3DPage> {
     switch (route.phase) {
       case RoutePhase.guidance:
         final step = route.currentStep;
-        final leg = result.legIndexOfStep(route.stepIndex);
-        if (leg != null) {
-          _controller.focusLeg(leg);
+        if (result.legIndexOfStep(route.stepIndex) != null) {
+          _controller.focusStep(route.stepIndex);
         } else if (step?.floorId != null) {
           _controller.showRouteFloor(step!.floorId!);
         }

@@ -78,6 +78,33 @@ void main() {
     },
   );
 
+  test('draws the stretch of the step followed, only on its floor', () {
+    final route = twoFloorRoute();
+
+    final onF1 = buildRouteGeoJson(
+      route: route,
+      floor: _f1,
+      anchor: anchor,
+      stepIndex: 0,
+    );
+    final onF2 = buildRouteGeoJson(
+      route: route,
+      floor: _f2,
+      anchor: anchor,
+      stepIndex: 0,
+    );
+    final ride = buildRouteGeoJson(
+      route: route,
+      floor: _f1,
+      anchor: anchor,
+      stepIndex: 1,
+    );
+
+    expect(_features(onF1, RouteKind.step), hasLength(1));
+    expect(_features(onF2, RouteKind.step), isEmpty);
+    expect(_features(ride, RouteKind.step), isEmpty);
+  });
+
   test('a floor the route does not touch has nothing', () {
     const other = MapFloor(
       floorId: 'f9',

@@ -98,7 +98,15 @@ class NavBadge extends StatelessWidget {
 IconData stepIcon(RouteStep step) {
   switch (step.kind) {
     case RouteStepKind.walk:
-      return Icons.directions_walk_rounded;
+      return switch (step.maneuver) {
+        'turn_left' => Icons.turn_left_rounded,
+        'turn_right' => Icons.turn_right_rounded,
+        'slight_left' => Icons.turn_slight_left_rounded,
+        'slight_right' => Icons.turn_slight_right_rounded,
+        'u_turn' => Icons.u_turn_left_rounded,
+        'depart' => Icons.straight_rounded,
+        _ => Icons.directions_walk_rounded,
+      };
     case RouteStepKind.arrive:
       return Icons.flag_rounded;
     case RouteStepKind.vertical:

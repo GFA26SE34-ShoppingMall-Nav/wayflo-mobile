@@ -296,6 +296,7 @@ class Building3DController extends ChangeNotifier {
 
   Future<void> showRoute(RouteResult result) async {
     route = result;
+    focusedStep = null;
     _routeKey = null;
     selectedSpaceId = null;
     await selectFloor(result.floorIds.firstOrNull);
@@ -305,23 +306,38 @@ class Building3DController extends ChangeNotifier {
   void clearRoute() {
     if (route == null) return;
     route = null;
+    focusedStep = null;
     _routeKey = null;
     _notify();
   }
 
   Future<void> showRouteFloor(String floorId) async {
+    focusedStep = null;
     await selectFloor(floorId);
     resetCamera();
   }
 
-  Future<void> focusLeg(int legIndex) async {
+  int? focusedStep;
+
+  Future<void> focusStep(int stepIndex) async {
     final r = route;
-    if (r == null || legIndex < 0 || legIndex >= r.legs.length) return;
+    final legIndex = r?.legIndexOfStep(stepIndex);
+    final line = r?.stepLine(stepIndex);
+    if (r == null || legIndex == null || line == null) return;
     final leg = r.legs[legIndex];
+    focusedStep = stepIndex;
     await selectFloor(leg.floorId);
     final floor = floors.where((f) => f.floorId == leg.floorId).firstOrNull;
-    final view = floor == null ? null : legView(leg, floor, anchor);
-    if (view == null) return;
+    final stretch = RouteLeg(
+      floorId: leg.floorId,
+      distanceM: r.steps[stepIndex].distanceM ?? leg.distanceM,
+      coordinates: line,
+    );
+    final view = floor == null ? null : legView(stretch, floor, anchor);
+    if (view == null) {
+      _notify();
+      return;
+    }
     focusTarget = view.target;
     focusBearing = view.bearing;
     focusZoom = _legZoom;
@@ -337,10 +353,15 @@ class Building3DController extends ChangeNotifier {
     final r = route;
     final floor = selectedFloor;
     if (r == null || floor == null) return null;
-    final key = '${identityHashCode(r)}|${floor.floorId}';
+    final key = '${identityHashCode(r)}|${floor.floorId}|$focusedStep';
     if (key != _routeKey || _routeCache == null) {
       _routeKey = key;
-      _routeCache = buildRouteGeoJson(route: r, floor: floor, anchor: anchor);
+      _routeCache = buildRouteGeoJson(
+        route: r,
+        floor: floor,
+        anchor: anchor,
+        stepIndex: focusedStep,
+      );
     }
     return _routeCache;
   }
