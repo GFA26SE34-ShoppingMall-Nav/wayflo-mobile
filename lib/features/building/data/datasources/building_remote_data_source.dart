@@ -127,7 +127,7 @@ class BuildingRemoteDataSource {
       var hasMore = true;
       while (hasMore) {
         final response = await _dio.get<Object?>(
-          '${ApiConstants.buildings}/search',
+          ApiConstants.buildings,
           queryParameters: {'page': page, 'size': 100},
         );
         final body = ApiResponseDecoder.tryDecodeMap(response.data);

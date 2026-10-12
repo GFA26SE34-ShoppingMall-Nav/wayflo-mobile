@@ -173,7 +173,7 @@ class ApiBuildingPoiSource implements BuildingPoiSource {
     String? status,
   }) async {
     final data = await _request(
-      _path(buildingId, _visitor ? '/visitor/all' : '/search'),
+      _path(buildingId),
       query: {
         'page': page,
         'size': 20,

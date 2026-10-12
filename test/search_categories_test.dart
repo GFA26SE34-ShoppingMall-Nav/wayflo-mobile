@@ -146,7 +146,7 @@ void main() {
         ),
       );
       await VisitorPoiSource(dio).search('', 0, categoryId: 'food-id');
-      expect(request!.path, '/api/v1/pois/search');
+      expect(request!.path, '/api/v1/pois');
       expect(request!.queryParameters['categoryId'], 'food-id');
       expect(request!.queryParameters.containsKey('keyword'), isFalse);
       await VisitorPoiSource(dio).search('Phở', 1, categoryId: 'food-id');

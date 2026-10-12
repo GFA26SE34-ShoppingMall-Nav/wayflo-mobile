@@ -55,7 +55,7 @@ void main() {
         keyword: 'ignored',
         status: 'HIDDEN',
       );
-      expect(calls.single.path, '/api/v1/buildings/b/pois/visitor/all');
+      expect(calls.single.path, '/api/v1/buildings/b/pois');
       expect(calls.single.queryParameters, {'page': 1, 'size': 20});
       expect(page.hasMore, true);
       expect(page.total, 23);
@@ -74,7 +74,7 @@ void main() {
     final calls = <RequestOptions>[];
     final source = ApiBuildingPoiSource.staff(
       mockDio(
-        (r) => r.path.endsWith('/search')
+        (r) => r.path.endsWith('/pois')
             ? {
                 'content': [poiJson()],
                 'last': true,
@@ -91,7 +91,7 @@ void main() {
       categoryId: 'c',
       status: 'HIDDEN',
     );
-    expect(calls.single.path, '/api/v1/buildings/b/pois/search');
+    expect(calls.single.path, '/api/v1/buildings/b/pois');
     expect(calls.single.queryParameters, {
       'page': 0,
       'size': 20,
