@@ -19,6 +19,7 @@ import 'package:wayflo_mobile/features/authentication/domain/usecases/resend_ver
 import 'package:wayflo_mobile/features/authentication/domain/usecases/reset_password_use_case.dart';
 import 'package:wayflo_mobile/features/authentication/domain/usecases/verify_email_use_case.dart';
 import 'package:wayflo_mobile/features/authentication/domain/usecases/verify_reset_otp_use_case.dart';
+import 'package:wayflo_mobile/features/blocks/data/datasources/block_remote_data_source.dart';
 import 'package:wayflo_mobile/features/building/data/datasources/building_map_remote_data_source.dart';
 import 'package:wayflo_mobile/features/building/data/datasources/building_remote_data_source.dart';
 import 'package:wayflo_mobile/features/navigation/data/datasources/route_remote_data_source.dart';
@@ -65,6 +66,13 @@ abstract final class AppDependencies {
 
   static final RouteRemoteDataSource routeRemoteDataSource =
       RouteRemoteDataSource(dioClient.dio);
+
+  static final BlockRemoteDataSource blockRemoteDataSource =
+      BlockRemoteDataSource(dioClient.dio);
+
+  /// The version of the blocks in force on a building's map; it changes when one starts, ends or is lifted.
+  static Future<String?> blocksVersion(String buildingId) async =>
+      (await blockRemoteDataSource.mapBlocks(buildingId)).version;
 
   static final AuthRemoteDataSource authRemoteDataSource = AuthRemoteDataSource(
     dioClient.dio,

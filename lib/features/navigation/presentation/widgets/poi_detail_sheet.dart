@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:wayflo_mobile/core/errors/route_notice.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_map_models.dart';
 import 'package:wayflo_mobile/features/navigation/presentation/widgets/nav_theme.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/poi_incident_report_page.dart';
@@ -194,6 +195,7 @@ class _Sheet extends StatelessWidget {
                   TextButton(onPressed: onRetry, child: const Text('Thử lại')),
               ],
             ),
+          if (detail?.closure != null) _Closure(notice: detail!.closure!),
           if (detail != null) _Hours(detail: detail, now: now),
           const SizedBox(height: 10),
           Row(
@@ -260,6 +262,43 @@ class _Sheet extends StatelessWidget {
             const SizedBox(height: 16),
             PoiIncidentReportButton(onPressed: onReport!),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// "Tạm đóng · đang bảo trì, dự kiến mở lại lúc 15:30".
+class _Closure extends StatelessWidget {
+  const _Closure({required this.notice});
+
+  final RouteNotice notice;
+
+  @override
+  Widget build(BuildContext context) {
+    final until = notice.endTime;
+    final clock = until == null
+        ? ''
+        : ', dự kiến mở lại lúc ${RouteNotice.clockOf(until)}';
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 6,
+        children: [
+          const Icon(Icons.block_rounded, size: 16, color: NavColors.red),
+          const Text(
+            'Tạm đóng',
+            style: TextStyle(
+              color: NavColors.red,
+              fontSize: 13,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          Text(
+            '· ${RouteNotice.reasonText(notice.reasonCode)}$clock',
+            style: const TextStyle(color: NavColors.ink, fontSize: 13),
+          ),
         ],
       ),
     );

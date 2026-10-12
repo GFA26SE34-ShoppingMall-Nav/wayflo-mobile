@@ -38,6 +38,7 @@ class AuthSessionModel {
         fullName: account['fullName']?.toString() ?? '',
         role: account['role']?.toString() ?? '',
         accountStatus: account['accountStatus']?.toString() ?? '',
+        buildingId: account['buildingId']?.toString(),
       ),
     );
   }

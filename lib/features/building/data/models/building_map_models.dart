@@ -1,3 +1,5 @@
+import 'package:wayflo_mobile/core/errors/route_notice.dart';
+
 /// The published map of a building as served to visitors.
 class BuildingMap {
   const BuildingMap({required this.buildingId, required this.floors});
@@ -185,6 +187,7 @@ class PoiDetail {
     this.googleRating,
     this.googleReviewCount,
     this.openingHours = const {},
+    this.closure,
   });
 
   final String poiId;
@@ -200,6 +203,9 @@ class PoiDetail {
 
   /// Day -> periods [["09:00", "22:00"], ...]; keys are the owner's, read by [hoursOn] as English day names or 1-7.
   final Map<String, List<List<String>>> openingHours;
+
+  /// Why visitors cannot be taken there now (a block on it or its room); null when it is open.
+  final RouteNotice? closure;
 
   String get floorTitle {
     if ((floorName ?? '').isNotEmpty) return floorName!;
@@ -234,6 +240,11 @@ class PoiDetail {
       googleRating: (json['googleRating'] as num?)?.toDouble(),
       googleReviewCount: (json['googleReviewCount'] as num?)?.toInt(),
       openingHours: hours,
+      closure: json['closure'] is Map
+          ? RouteNotice.fromJson(
+              Map<String, dynamic>.from(json['closure'] as Map),
+            )
+          : null,
     );
   }
 

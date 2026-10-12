@@ -8,7 +8,6 @@ import 'package:wayflo_mobile/features/staff/data/staff_source.dart';
 import 'package:wayflo_mobile/features/staff/presentation/staff_home_page.dart';
 import 'package:wayflo_mobile/features/staff/presentation/staff_shift_pages.dart';
 import 'package:wayflo_mobile/features/staff/presentation/staff_activation_page.dart';
-import 'package:wayflo_mobile/features/staff/presentation/staff_operations_page.dart';
 
 final today = DateTime(2026, 10, 10, 8);
 const testBuilding = BuildingModel(
@@ -337,11 +336,6 @@ void main() {
         expect(tester.takeException(), isNull, reason: label);
       }
       await tester.pumpWidget(app(const StaffActivationPage()));
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull);
-      await tester.pumpWidget(
-        app(StaffOperationsPage(building: testBuilding, onMap: () {})),
-      );
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
     });

@@ -86,7 +86,7 @@ class VisitorPoiSource {
   }) async {
     try {
       final response = await dio.get<Object?>(
-        '/api/v1/pois/search',
+        '/api/v1/pois',
         queryParameters: {
           if (keyword.trim().isNotEmpty) 'keyword': keyword,
           'categoryId': ?categoryId,

@@ -1,3 +1,5 @@
+import 'package:wayflo_mobile/core/errors/route_notice.dart';
+
 /// How the visitor wants to get there (the backend's `RouteMode`).
 enum RouteMode {
   fastest('FASTEST', 'Nhanh nhất', 'Đường ngắn nhất'),
@@ -158,6 +160,7 @@ class RouteResult {
     required this.legs,
     required this.transitions,
     required this.steps,
+    this.notices = const [],
   });
 
   final String from;
@@ -170,6 +173,9 @@ class RouteResult {
   final List<RouteLeg> legs;
   final List<RouteTransition> transitions;
   final List<RouteStep> steps;
+
+  /// Blocks the route goes around (it is longer than without them); empty when nothing is in the way.
+  final List<RouteNotice> notices;
 
   bool get endsBeside => arrival == 'beside';
 
@@ -245,6 +251,7 @@ class RouteResult {
       legs: list('legs', RouteLeg.fromJson),
       transitions: list('transitions', RouteTransition.fromJson),
       steps: list('steps', RouteStep.fromJson),
+      notices: list('notices', RouteNotice.fromJson),
     );
   }
 }

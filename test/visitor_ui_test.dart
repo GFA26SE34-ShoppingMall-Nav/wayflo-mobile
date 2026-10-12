@@ -101,7 +101,7 @@ void main() {
     dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) {
-          expect(options.path, '/api/v1/buildings/search');
+          expect(options.path, '/api/v1/buildings');
           final page = options.queryParameters['page'] as int;
           pages.add(page);
           handler.resolve(

@@ -189,7 +189,11 @@ class _StaffHomePageState extends State<StaffHomePage> {
       context,
       MaterialPageRoute(
         builder: (_) =>
-            StaffOperationsPage(building: _building!, onMap: _openMap),
+            StaffOperationsPage(
+              building: _building!,
+              accountId: _account!.id,
+              onMap: _openMap,
+            ),
       ),
     );
   }
