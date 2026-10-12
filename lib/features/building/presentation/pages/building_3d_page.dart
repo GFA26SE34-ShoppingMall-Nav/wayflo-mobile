@@ -238,6 +238,10 @@ class _Building3DPageState extends State<Building3DPage> {
       blocksVersion: widget.routeDataSource == null
           ? AppDependencies.blocksVersion
           : null,
+      // the visitor's way-findings are logged (a page given a route source is a test: nothing is sent)
+      navigationLog: widget.routeDataSource == null
+          ? AppDependencies.navigationLogSource
+          : null,
     );
     setState(() => _attachRoute(route));
     if (widget.defaultRouteMode == null) unawaited(_applyPreferredMode(route));

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:wayflo_mobile/core/errors/app_exception.dart';
 import 'package:wayflo_mobile/core/errors/route_notice.dart';
+import 'package:wayflo_mobile/features/navigation/data/datasources/navigation_log_source.dart';
 import 'package:wayflo_mobile/features/navigation/data/datasources/route_remote_data_source.dart';
 import 'package:wayflo_mobile/features/navigation/data/models/route_models.dart';
 
@@ -45,6 +46,7 @@ class RouteController extends ChangeNotifier {
     this.mode = RouteMode.fastest,
     this.blocksVersion,
     this.blocksPollEvery = const Duration(seconds: 30),
+    this.navigationLog,
   }) : _dataSource = dataSource;
 
   final String buildingId;
@@ -55,6 +57,14 @@ class RouteController extends ChangeNotifier {
   /// While a route is shown it is asked every [blocksPollEvery], and the route is made again when it changes.
   final Future<String?> Function(String buildingId)? blocksVersion;
   final Duration blocksPollEvery;
+
+  /// Logs the way-finding: opened when the guidance begins, closed when the
+  /// visitor arrives or gives up (another start or mode, a route closed, the
+  /// screen left). Null logs nothing.
+  final NavigationLogSource? navigationLog;
+
+  /// The way-finding logged and not yet closed (its id once the server answers).
+  Future<String?>? _openLog;
 
   StartPoint? start;
   RouteMode mode;
@@ -76,9 +86,34 @@ class RouteController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _closeLog(NavigationEnd.cancelled);
     _disposed = true;
     _watch?.cancel();
     super.dispose();
+  }
+
+  void _openLogFor(RouteResult route, StartPoint from) {
+    final log = navigationLog;
+    if (log == null || _openLog != null) return;
+    _openLog = log.start(
+      buildingId,
+      from: from.endpoint,
+      destinationPoiId: destination.poiId,
+      mode: mode,
+      distanceM: route.distanceM,
+      durationS: route.durationS,
+    );
+  }
+
+  void _closeLog(NavigationEnd how) {
+    final pending = _openLog;
+    final log = navigationLog;
+    if (pending == null || log == null) return;
+    _openLog = null;
+    unawaited(() async {
+      final id = await pending;
+      if (id != null) await log.end(id, how);
+    }());
   }
 
   /// What to tell the visitor about a route that changed on its own (once), or null.
@@ -111,6 +146,8 @@ class RouteController extends ChangeNotifier {
 
   /// A route belongs to the start and the mode it was found for.
   void _forgetRoute() {
+    // a new start or mode is another way-finding: the one under way was given up
+    _closeLog(NavigationEnd.cancelled);
     _generation++;
     _watch?.cancel();
     _watch = null;
@@ -213,6 +250,7 @@ class RouteController extends ChangeNotifier {
   }
 
   void _stopWithError(String message) {
+    _closeLog(NavigationEnd.cancelled);
     _watch?.cancel();
     _watch = null;
     result = null;
@@ -235,7 +273,11 @@ class RouteController extends ChangeNotifier {
   bool get onLastStep => stepIndex >= stepCount - 1;
 
   void begin() {
-    if (result == null) return;
+    final route = result;
+    final from = start;
+    if (route == null) return;
+    // beginning again after looking at the overview is the same way-finding
+    if (from != null) _openLogFor(route, from);
     stepIndex = 0;
     phase = RoutePhase.guidance;
     _notify();
@@ -246,6 +288,7 @@ class RouteController extends ChangeNotifier {
     if (phase != RoutePhase.guidance) return;
     if (onLastStep) {
       phase = RoutePhase.arrived;
+      _closeLog(NavigationEnd.completed);
       _watch?.cancel();
       _watch = null;
     } else {
