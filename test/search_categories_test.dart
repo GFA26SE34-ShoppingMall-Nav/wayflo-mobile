@@ -5,7 +5,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:wayflo_mobile/features/building/presentation/pages/building_search_page.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
 import 'package:wayflo_mobile/features/personalization/data/models/poi_category_model.dart';
+import 'package:wayflo_mobile/features/search/data/search_models.dart';
 import 'package:wayflo_mobile/features/visitor/data/visitor_poi_source.dart';
+import 'support/fake_search_source.dart';
 
 void main() {
   testWidgets(
@@ -19,7 +21,7 @@ void main() {
             hasLoadError: false,
             distanceForBuilding: (_) => null,
             categoryLoader: () async => [],
-            poiLoader: (_, _) async => const VisitorPoiPage([], false),
+            searchSource: FakeSearchSource(),
           ),
         ),
       );
@@ -45,7 +47,7 @@ void main() {
   testWidgets('Unified search ignores stale responses and clears both groups', (
     tester,
   ) async {
-    final first = Completer<VisitorPoiPage>();
+    final first = Completer<SearchResult>();
     await tester.pumpWidget(
       MaterialApp(
         home: BuildingSearchPage(
@@ -54,13 +56,13 @@ void main() {
           hasLoadError: false,
           distanceForBuilding: (_) => null,
           categoryLoader: () async => [],
-          poiLoader: (query, page) => query == 'Old'
-              ? first.future
-              : Future.value(
-                  const VisitorPoiPage([
-                    VisitorPoi(id: 'new', name: 'New place'),
-                  ], false),
-                ),
+          searchSource: FakeSearchSource(
+            respond: (call) => call.query == 'Old'
+                ? first.future
+                : Future.value(
+                    searchResult('New', pois: [poiItem('new', 'New place')]),
+                  ),
+          ),
         ),
       ),
     );
@@ -70,9 +72,7 @@ void main() {
     await tester.enterText(find.byType(TextField), 'New');
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
-    first.complete(
-      const VisitorPoiPage([VisitorPoi(id: 'old', name: 'Old place')], false),
-    );
+    first.complete(searchResult('Old', pois: [poiItem('old', 'Old place')]));
     await tester.pumpAndSettle();
     expect(find.text('New place'), findsOneWidget);
     expect(find.text('Old place'), findsNothing);
@@ -82,32 +82,28 @@ void main() {
     expect(find.byType(TextField), findsOneWidget);
   });
 
-  testWidgets('POI failure does not hide matching buildings and retry works', (
+  testWidgets('A failed search shows the reason and retry works', (
     tester,
   ) async {
     var attempts = 0;
     await tester.pumpWidget(
       MaterialApp(
         home: BuildingSearchPage(
-          initialBuildings: const [
-            BuildingModel(
-              id: 'b',
-              name: 'Mall One',
-              address: 'Quận 1',
-              latitude: null,
-              longitude: null,
-            ),
-          ],
+          initialBuildings: const [],
           isLoading: false,
           hasLoadError: false,
           distanceForBuilding: (_) => null,
           categoryLoader: () async => [],
-          poiLoader: (_, _) async {
-            if (++attempts == 1) throw StateError('network');
-            return const VisitorPoiPage([
-              VisitorPoi(id: 'p', name: 'Mall shop'),
-            ], false);
-          },
+          searchSource: FakeSearchSource(
+            respond: (call) async {
+              if (++attempts == 1) throw StateError('network');
+              return searchResult(
+                'Mall',
+                buildings: [buildingItem('b', 'Mall One', address: 'Quận 1')],
+                pois: [poiItem('p', 'Mall shop')],
+              );
+            },
+          ),
         ),
       ),
     );
@@ -115,8 +111,7 @@ void main() {
     await tester.enterText(find.byType(TextField), 'Mall');
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
-    expect(find.text('Mall One'), findsOneWidget);
-    expect(find.text('Chưa tải được cửa hàng, tiện ích'), findsOneWidget);
+    expect(find.text('Chưa tải được kết quả tìm kiếm'), findsOneWidget);
     await tester.ensureVisible(find.text('Thử lại'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Thử lại'));
@@ -124,6 +119,7 @@ void main() {
     expect(find.text('Mall One'), findsOneWidget);
     expect(find.text('Mall shop'), findsOneWidget);
   });
+
   test(
     'Category search uses categoryId without needing a name keyword',
     () async {
@@ -187,6 +183,13 @@ void main() {
             poiLoader: (query, page) async => const VisitorPoiPage([
               VisitorPoi(id: 'poi-1', name: 'Quán ngon'),
             ], false),
+            searchSource: FakeSearchSource(
+              respond: (call) async => searchResult(
+                call.query,
+                buildings: [buildingItem('building-1', 'Phở Mall')],
+                pois: [poiItem('poi-1', 'Quán ngon')],
+              ),
+            ),
           ),
         ),
       );

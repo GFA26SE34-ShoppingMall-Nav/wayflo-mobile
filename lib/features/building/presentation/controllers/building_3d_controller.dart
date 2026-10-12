@@ -203,8 +203,10 @@ class Building3DController extends ChangeNotifier {
     return result;
   }
 
-  MapSpace? get selectedSpace {
-    final id = selectedSpaceId;
+  MapSpace? get selectedSpace => spaceById(selectedSpaceId);
+
+  /// A room of any loaded floor.
+  MapSpace? spaceById(String? id) {
     if (id == null) return null;
     for (final list in _spaces.values) {
       for (final space in list) {

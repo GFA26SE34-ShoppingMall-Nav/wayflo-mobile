@@ -5,7 +5,6 @@ import 'package:wayflo_mobile/core/errors/app_exception.dart';
 import 'package:wayflo_mobile/core/network/api_response_decoder.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_floor_model.dart';
-import 'package:wayflo_mobile/features/building/data/models/building_poi_search_result.dart';
 
 class BuildingRemoteDataSource {
   const BuildingRemoteDataSource(this._dio);
@@ -45,53 +44,6 @@ class BuildingRemoteDataSource {
     } on TypeError {
       throw const ServerException(
         'Dữ liệu tầng từ máy chủ không đúng định dạng.',
-      );
-    }
-  }
-
-  Future<List<BuildingPoiSearchResult>> searchPois({
-    required String buildingId,
-    required String query,
-    String? floorId,
-    int limit = 20,
-  }) async {
-    try {
-      final response = await _dio.get<Object?>(
-        ApiConstants.buildingSearch(buildingId),
-        queryParameters: {
-          'q': query,
-          'type': 'POI',
-          'limit': limit,
-          if (floorId != null && floorId.isNotEmpty) 'floorId': floorId,
-        },
-      );
-      final body = ApiResponseDecoder.tryDecodeMap(response.data);
-      if (body?['success'] == false) {
-        throw _serverError(body, 'Không thể tìm địa điểm trong tòa nhà.');
-      }
-      final data = ApiResponseDecoder.tryDecodeMap(
-        body?['data'] ?? response.data,
-      );
-      final rawResults = data?['results'];
-      if (rawResults is! List) {
-        throw const ServerException(
-          'Kết quả tìm kiếm từ máy chủ không đúng định dạng.',
-        );
-      }
-      return rawResults
-          .whereType<Map>()
-          .map(
-            (item) => BuildingPoiSearchResult.fromJson(
-              Map<String, dynamic>.from(item),
-            ),
-          )
-          .where((poi) => poi.id.isNotEmpty && poi.name.isNotEmpty)
-          .toList(growable: false);
-    } on DioException catch (error) {
-      _throwApiException(error, 'Không thể tìm địa điểm trong tòa nhà.');
-    } on TypeError {
-      throw const ServerException(
-        'Kết quả tìm kiếm từ máy chủ không đúng định dạng.',
       );
     }
   }
