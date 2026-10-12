@@ -5,7 +5,9 @@ import 'package:wayflo_mobile/core/errors/app_exception.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
 import 'package:wayflo_mobile/features/building/presentation/pages/building_3d_page.dart';
 import 'package:wayflo_mobile/features/building/presentation/widgets/building_details_sheet.dart';
+import 'package:wayflo_mobile/features/search/data/search_models.dart';
 import 'support/fake_map_source.dart';
+import 'support/fake_search_source.dart';
 
 const building = BuildingModel(
   id: 'test-building',
@@ -15,10 +17,11 @@ const building = BuildingModel(
   longitude: 106.7,
 );
 
-Widget _app(FakeMapSource source) => MaterialApp(
+Widget _app(FakeMapSource source, {FakeSearchSource? search}) => MaterialApp(
   home: Building3DPage(
     building: building,
     dataSource: source,
+    searchSource: search ?? FakeSearchSource(),
     mapBuilder: (context, controller, onTap) =>
         const ColoredBox(color: Colors.white, child: Text('map-surface')),
   ),
@@ -78,7 +81,15 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    await tester.pumpWidget(_app(FakeMapSource()));
+    final search = FakeSearchSource(
+      respond: (call) async => searchResult(
+        call.query,
+        pois: [
+          poiItem('Zara', 'Zara', buildingId: 'test-building', spaceId: 'b'),
+        ],
+      ),
+    );
+    await tester.pumpWidget(_app(FakeMapSource(), search: search));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('2'));
@@ -89,10 +100,50 @@ void main() {
     await tester.tap(find.text('ALL'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'zara');
+    await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
     expect(find.text('1 địa điểm'), findsOneWidget);
     expect(find.text('Zara'), findsOneWidget);
     expect(find.text('Haidilao'), findsNothing);
+    expect(search.calls.single.buildingId, 'test-building');
+    expect(search.calls.single.types, [SearchResultType.poi]);
+  });
+
+  testWidgets('the map search finds POIs on every floor and reports the pick', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final search = FakeSearchSource(
+      respond: (call) async => searchResult(
+        call.query,
+        searchId: 'L8',
+        pois: [
+          poiItem('Haidilao', 'Haidilao', buildingId: 'test-building', spaceId: 'd'),
+        ],
+      ),
+    );
+    await tester.pumpWidget(_app(FakeMapSource(), search: search));
+    await tester.pumpAndSettle();
+
+    // floor 1 is shown, the result is on floor 2
+    await tester.tap(find.text('1'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'hai');
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    expect(find.text('Haidilao'), findsOneWidget);
+
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pumpAndSettle();
+    expect(search.calls.last.trigger, SearchTrigger.submit);
+
+    await tester.tap(find.text('Haidilao'));
+    await tester.pumpAndSettle();
+    expect(search.picks, [('L8', SearchResultType.poi, 'Haidilao')]);
+    expect(find.text('Mô tả của Haidilao'), findsOneWidget);
   });
 
   testWidgets('a building without a published map says so', (tester) async {

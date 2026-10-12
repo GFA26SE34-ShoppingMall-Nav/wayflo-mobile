@@ -1,16 +1,24 @@
 import 'dart:async';
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/app/theme/app_colors.dart';
 import 'package:wayflo_mobile/core/errors/app_exception.dart';
+import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
 import 'package:wayflo_mobile/features/personalization/data/models/poi_category_model.dart';
+import 'package:wayflo_mobile/features/search/data/search_models.dart';
+import 'package:wayflo_mobile/features/search/data/search_source.dart';
+import 'package:wayflo_mobile/features/search/presentation/recent_searches_list.dart';
 import 'package:wayflo_mobile/features/visitor/data/visitor_poi_source.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/poi_search_page.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_poi_detail_page.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_widgets.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_events_page.dart';
 
+/// The home screen search. A keyword searches buildings, POIs and categories in
+/// one call to `GET /api/v1/search`, which logs a visitor's searches itself; a
+/// category chip lists the POIs of that category (`GET /api/v1/pois`).
 class BuildingSearchPage extends StatefulWidget {
   const BuildingSearchPage({
     required this.initialBuildings,
@@ -20,12 +28,16 @@ class BuildingSearchPage extends StatefulWidget {
     super.key,
     this.categoryLoader,
     this.poiLoader,
+    this.searchSource,
   });
   final List<BuildingModel> initialBuildings;
   final bool isLoading, hasLoadError;
   final double? Function(BuildingModel building) distanceForBuilding;
   final Future<List<PoiCategoryModel>> Function()? categoryLoader;
+
+  /// Lists the POIs of the chosen category chip.
   final PoiSearchLoader? poiLoader;
+  final SearchSource? searchSource;
   @override
   State<BuildingSearchPage> createState() => _BuildingSearchPageState();
 }
@@ -33,58 +45,57 @@ class BuildingSearchPage extends StatefulWidget {
 class _BuildingSearchPageState extends State<BuildingSearchPage> {
   final _text = TextEditingController();
   Timer? _debounce;
+  CancelToken? _cancel;
   int _generation = 0, _page = 0;
+  late final SearchSource _source =
+      widget.searchSource ?? AppDependencies.searchSource;
+
+  /// Every building, to open the one picked with its position and distance.
   late List<BuildingModel> _buildings;
-  bool _buildingsLoading = false, _buildingsFailed = false;
-  String _buildingError = 'Chưa tải được tòa nhà.';
   List<PoiCategoryModel> _categories = [];
   PoiCategoryModel? _category;
   bool _categoriesFailed = false;
+  List<RecentSearch> _recent = [];
+
+  /// The keyword search shown, with the id that reports what is picked from it.
+  SearchResult? _result;
   List<VisitorPoi> _pois = [];
-  bool _poisLoading = false, _hasMore = false;
-  String? _poiError;
-  bool get _canSearch => _category != null || _text.text.trim().length >= 2;
+  int _poiTotal = 0;
+  bool _categoryHasMore = false;
+  bool _loading = false;
+  String? _error;
+
+  bool get _inCategory => _category != null;
+  bool get _canSearch => _inCategory || _text.text.trim().length >= 2;
+  bool get _showRecent => _text.text.trim().isEmpty && !_inCategory;
+  bool get _hasMore =>
+      _inCategory ? _categoryHasMore : _pois.length < _poiTotal;
 
   @override
   void initState() {
     super.initState();
     _buildings = List.of(widget.initialBuildings);
-    _buildingsLoading = widget.isLoading && _buildings.isEmpty;
-    _buildingsFailed = widget.hasLoadError && _buildings.isEmpty;
-    if (_buildingsLoading && !_buildingsFailed) unawaited(_loadBuildings());
+    if (_buildings.isEmpty && widget.isLoading) unawaited(_loadBuildings());
     unawaited(_loadCategories());
+    unawaited(_loadRecent());
   }
 
   @override
   void dispose() {
     _generation++;
     _debounce?.cancel();
+    _cancel?.cancel();
     _text.dispose();
     super.dispose();
   }
 
   Future<void> _loadBuildings() async {
-    setState(() {
-      _buildingsLoading = true;
-      _buildingsFailed = false;
-    });
     try {
       final items = await AppDependencies.buildingRemoteDataSource
           .getBuildings();
-      if (!mounted) return;
-      setState(() {
-        _buildings = items;
-        _buildingsLoading = false;
-      });
-    } catch (error) {
-      if (!mounted) return;
-      setState(() {
-        _buildingsLoading = false;
-        _buildingsFailed = true;
-        _buildingError = error is AppException
-            ? error.message
-            : 'Không thể tải tòa nhà. Vui lòng thử lại.';
-      });
+      if (mounted) setState(() => _buildings = items);
+    } catch (_) {
+      // only used to open a picked building with its position
     }
   }
 
@@ -106,56 +117,172 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
     }
   }
 
-  void _changed() {
-    _generation++;
-    _debounce?.cancel();
-    setState(() {
-      _pois = [];
-      _poiError = null;
-      _hasMore = false;
-      _page = 0;
-      _poisLoading = _canSearch;
-    });
-    if (_canSearch) {
-      _debounce = Timer(const Duration(milliseconds: 350), _search);
+  Future<void> _loadRecent() async {
+    try {
+      final items = await _source.recent();
+      if (mounted) setState(() => _recent = items);
+    } catch (_) {
+      // the list is a convenience: without it the box still works
     }
   }
 
-  Future<void> _search({bool next = false}) async {
+  void _changed() {
+    _generation++;
+    _debounce?.cancel();
+    _cancel?.cancel();
+    setState(() {
+      _result = null;
+      _pois = [];
+      _poiTotal = 0;
+      _categoryHasMore = false;
+      _error = null;
+      _page = 0;
+      _loading = _canSearch;
+    });
+    if (_canSearch) {
+      _debounce = Timer(const Duration(milliseconds: 350), _search);
+    } else if (_showRecent) {
+      unawaited(_loadRecent());
+    }
+  }
+
+  Future<void> _search({
+    bool next = false,
+    SearchTrigger trigger = SearchTrigger.typing,
+  }) async {
     _debounce?.cancel();
     if (!_canSearch) return;
     final generation = ++_generation;
+    _cancel?.cancel();
+    final cancel = _cancel = CancelToken();
     final query = _text.text.trim();
-    final categoryId = _category?.categoryId;
     final page = next ? _page + 1 : 0;
     setState(() {
-      _poisLoading = true;
-      _poiError = null;
+      _loading = true;
+      _error = null;
     });
     try {
-      final result = widget.poiLoader != null
-          ? await widget.poiLoader!(query, page)
-          : await VisitorPoiSource(
-              AppDependencies.dioClient.dio,
-            ).search(query, page, categoryId: categoryId);
+      if (_inCategory) {
+        final result = widget.poiLoader != null
+            ? await widget.poiLoader!(query, page)
+            : await VisitorPoiSource(
+                AppDependencies.dioClient.dio,
+              ).search(query, page, categoryId: _category!.categoryId);
+        if (!mounted || generation != _generation) return;
+        setState(() {
+          _pois = _distinct([if (next) ..._pois, ...result.items]);
+          _categoryHasMore = result.hasMore;
+          _page = page;
+          _loading = false;
+        });
+        return;
+      }
+      // "see more" asks for the next page of POIs only; the server keeps the
+      // search logged by the first page
+      final result = await _source.search(
+        query,
+        trigger: next ? SearchTrigger.typing : trigger,
+        types: next ? const [SearchResultType.poi] : null,
+        page: page,
+        cancelToken: cancel,
+      );
       if (!mounted || generation != _generation) return;
+      final pois = result
+          .items(SearchResultType.poi)
+          .map((i) => i.toVisitorPoi());
       setState(() {
-        final items = [if (next) ..._pois, ...result.items];
-        _pois = {for (final poi in items) poi.id: poi}.values.toList();
+        if (next) {
+          _pois = _distinct([..._pois, ...pois]);
+        } else {
+          _result = result;
+          _pois = pois.toList();
+          _poiTotal = result.section(SearchResultType.poi)?.total ?? 0;
+        }
         _page = page;
-        _hasMore = result.hasMore;
-        _poisLoading = false;
+        _loading = false;
       });
     } catch (error) {
       if (!mounted || generation != _generation) return;
       setState(() {
-        _poisLoading = false;
-        _poiError = error is AppException
+        _loading = false;
+        _error = error is AppException
             ? error.message
-            : 'Không thể tải cửa hàng, tiện ích. Vui lòng thử lại.';
+            : 'Không thể tìm kiếm. Vui lòng thử lại.';
       });
     }
   }
+
+  static List<VisitorPoi> _distinct(List<VisitorPoi> items) =>
+      {for (final poi in items) poi.id: poi}.values.toList();
+
+  /// Tells the server what the visitor picked from the search shown.
+  void _report(SearchResultType type, String id) {
+    final searchId = _result?.searchId;
+    if (searchId != null) unawaited(_source.select(searchId, type, id));
+  }
+
+  void _searchRecent(RecentSearch recent) {
+    _text.value = TextEditingValue(
+      text: recent.queryText,
+      selection: TextSelection.collapsed(offset: recent.queryText.length),
+    );
+    _changed();
+    unawaited(_search(trigger: SearchTrigger.suggestion));
+  }
+
+  Future<void> _removeRecent(RecentSearch recent) async {
+    final before = _recent;
+    setState(
+      () => _recent = [
+        for (final item in _recent)
+          if (item.queryNormalized != recent.queryNormalized) item,
+      ],
+    );
+    try {
+      await _source.hideRecent(recent.queryNormalized);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _recent = before);
+      AppTopNotification.showError(context, 'Không xóa được, thử lại.');
+    }
+  }
+
+  Future<void> _clearRecent() async {
+    final before = _recent;
+    setState(() => _recent = []);
+    try {
+      await _source.clearRecent();
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _recent = before);
+      AppTopNotification.showError(context, 'Không xóa được, thử lại.');
+    }
+  }
+
+  void _openCategory(SearchItem item) {
+    final category =
+        _categories.where((c) => c.categoryId == item.id).firstOrNull ??
+        PoiCategoryModel(categoryId: item.id, name: item.name);
+    _text.clear();
+    setState(() {
+      if (!_categories.contains(category)) {
+        _categories = [..._categories, category];
+      }
+      _category = category;
+    });
+    _changed();
+  }
+
+  /// The building of a result, with the position known from the full list.
+  BuildingModel _buildingOf(SearchItem item) =>
+      _buildings.where((b) => b.id == item.id).firstOrNull ??
+      BuildingModel(
+        id: item.id,
+        name: item.name,
+        address: item.subtitle,
+        latitude: null,
+        longitude: null,
+      );
 
   String _normalize(String value) {
     var result = value.trim().toLowerCase();
@@ -174,23 +301,19 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
     return result;
   }
 
-  List<BuildingModel> get _buildingResults {
-    final query = _normalize(_text.text);
-    if (query.isEmpty || _category != null) return [];
-    final seen = <String>{};
-    return _buildings.where((building) {
-      final name = _normalize(building.name),
-          address = _normalize(building.address);
-      return (name.contains(query) || address.contains(query)) &&
-          seen.add('$name|$address');
-    }).toList();
-  }
-
   @override
   Widget build(BuildContext context) {
-    final buildings = _buildingResults;
+    final buildings = _inCategory
+        ? <BuildingModel>[]
+        : (_result?.items(SearchResultType.building) ?? const [])
+              .map(_buildingOf)
+              .toList();
+    final categories = _inCategory
+        ? <SearchItem>[]
+        : _result?.items(SearchResultType.category) ?? const <SearchItem>[];
     final query = _normalize(_text.text);
-    final events = query.isEmpty || _category != null
+    // events have no API yet: the demo ones are matched here
+    final events = query.length < 2 || _inCategory
         ? <VisitorEvent>[]
         : visitorDemoEvents
               .where(
@@ -231,7 +354,7 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
                 controller: _text,
                 onChanged: (_) => _changed(),
                 textInputAction: TextInputAction.search,
-                onSubmitted: (_) => _search(),
+                onSubmitted: (_) => _search(trigger: SearchTrigger.submit),
                 decoration: InputDecoration(
                   hintText: 'Tòa nhà, POI, sự kiện…',
                   prefixIcon: const Icon(
@@ -276,15 +399,21 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
                 ],
               ),
             ),
-            if (_poisLoading || _buildingsLoading)
-              const LinearProgressIndicator(minHeight: 2),
+            if (_loading) const LinearProgressIndicator(minHeight: 2),
             Expanded(
               child: ListView(
                 keyboardDismissBehavior:
                     ScrollViewKeyboardDismissBehavior.onDrag,
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
                 children: [
-                  if (_text.text.trim().isEmpty && _category == null)
+                  if (_showRecent && _recent.isNotEmpty)
+                    RecentSearchesList(
+                      items: _recent,
+                      onPick: _searchRecent,
+                      onRemove: _removeRecent,
+                      onClear: _clearRecent,
+                    )
+                  else if (_showRecent)
                     const VisitorStateCard(
                       icon: Icons.travel_explore_rounded,
                       title: 'Tìm một nơi bạn muốn đến',
@@ -292,26 +421,37 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
                           'Nhập tên tòa nhà, cửa hàng, tiện ích hoặc sự kiện.',
                     ),
                   if (buildings.isNotEmpty) ...[
-                    _section('Tòa nhà', buildings.length),
+                    _section(
+                      'Tòa nhà',
+                      _result?.section(SearchResultType.building)?.total ??
+                          buildings.length,
+                    ),
                     for (final building in buildings) _buildingTile(building),
                     const SizedBox(height: 16),
                   ],
-                  if (_buildingsFailed && _category == null)
-                    VisitorStateCard(
-                      icon: Icons.cloud_off_rounded,
-                      title: 'Chưa tải được tòa nhà',
-                      message: _buildingError,
-                      action: 'Thử lại',
-                      onAction: _loadBuildings,
-                    ),
+                  if (categories.isNotEmpty) ...[
+                    _section('Danh mục', categories.length),
+                    for (final category in categories)
+                      VisitorPlaceTile(
+                        title: category.name,
+                        subtitle: 'Xem các địa điểm trong danh mục',
+                        icon: Icons.category_outlined,
+                        onTap: () => _openCategory(category),
+                      ),
+                    const SizedBox(height: 16),
+                  ],
                   if (_pois.isNotEmpty) ...[
-                    _section('Cửa hàng & tiện ích', _pois.length),
+                    _section(
+                      'Cửa hàng & tiện ích',
+                      _inCategory ? _pois.length : _poiTotal,
+                    ),
                     for (final poi in _pois)
                       VisitorPlaceTile(
                         title: poi.name,
                         subtitle: poi.locationLabel,
                         onTap: () {
                           FocusScope.of(context).unfocus();
+                          _report(SearchResultType.poi, poi.id);
                           Navigator.of(context).push(
                             MaterialPageRoute<void>(
                               builder: (_) => VisitorPoiDetailPage(poi: poi),
@@ -344,33 +484,32 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
                         },
                       ),
                   ],
-                  if (_poiError != null)
+                  if (_error != null)
                     VisitorStateCard(
                       icon: Icons.wifi_off_rounded,
-                      title: 'Chưa tải được cửa hàng, tiện ích',
-                      message: _poiError!,
+                      title: 'Chưa tải được kết quả tìm kiếm',
+                      message: _error!,
                       action: 'Thử lại',
                       onAction: () => _search(next: _pois.isNotEmpty),
                     ),
-                  if (_hasMore && !_poisLoading && _poiError == null)
+                  if (_hasMore && !_loading && _error == null)
                     TextButton(
                       onPressed: () => _search(next: true),
                       child: const Text('Xem thêm địa điểm'),
                     ),
-                  if (!_poisLoading &&
-                      !_buildingsLoading &&
+                  if (!_loading &&
                       _canSearch &&
                       buildings.isEmpty &&
+                      categories.isEmpty &&
                       events.isEmpty &&
                       _pois.isEmpty &&
-                      _poiError == null &&
-                      !_buildingsFailed)
+                      _error == null)
                     const VisitorStateCard(
                       icon: Icons.search_off_rounded,
                       title: 'Chưa tìm thấy địa điểm',
                       message: 'Thử từ khóa khác hoặc chọn Tất cả.',
                     ),
-                  if (_text.text.trim().length == 1 && _category == null)
+                  if (_text.text.trim().length == 1 && !_inCategory)
                     const Padding(
                       padding: EdgeInsets.only(top: 12),
                       child: Text(
@@ -435,6 +574,7 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
       icon: Icons.apartment_rounded,
       onTap: () {
         FocusScope.of(context).unfocus();
+        _report(SearchResultType.building, building.id);
         Navigator.of(context).pop(building);
       },
     );

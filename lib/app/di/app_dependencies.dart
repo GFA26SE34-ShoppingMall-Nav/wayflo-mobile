@@ -30,6 +30,7 @@ import 'package:wayflo_mobile/features/personalization/domain/usecases/get_poi_c
 import 'package:wayflo_mobile/features/personalization/domain/usecases/get_user_preferences_use_case.dart';
 import 'package:wayflo_mobile/features/personalization/domain/usecases/update_preferences_use_case.dart';
 import 'package:wayflo_mobile/features/profile/data/datasources/profile_remote_data_source.dart';
+import 'package:wayflo_mobile/features/search/data/search_source.dart';
 import 'package:wayflo_mobile/features/profile/data/repositories/profile_repository_impl.dart';
 import 'package:wayflo_mobile/features/profile/domain/usecases/delete_avatar_use_case.dart';
 import 'package:wayflo_mobile/features/profile/domain/usecases/get_profile_use_case.dart';
@@ -69,6 +70,8 @@ abstract final class AppDependencies {
 
   static final BlockRemoteDataSource blockRemoteDataSource =
       BlockRemoteDataSource(dioClient.dio);
+
+  static final SearchSource searchSource = ApiSearchSource(dioClient.dio);
 
   /// The version of the blocks in force on a building's map; it changes when one starts, ends or is lifted.
   static Future<String?> blocksVersion(String buildingId) async =>

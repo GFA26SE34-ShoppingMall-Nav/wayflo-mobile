@@ -21,6 +21,9 @@ import 'package:wayflo_mobile/features/navigation/presentation/start_point_sourc
 import 'package:wayflo_mobile/features/navigation/presentation/widgets/poi_detail_sheet.dart';
 import 'package:wayflo_mobile/features/navigation/presentation/widgets/route_panels.dart';
 import 'package:wayflo_mobile/features/personalization/domain/models/user_preferences.dart';
+import 'package:wayflo_mobile/features/search/data/search_models.dart';
+import 'package:wayflo_mobile/features/search/data/search_source.dart';
+import 'package:wayflo_mobile/features/search/presentation/map_search_controller.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/poi_incident_report_page.dart';
 
 /// Builds the map surface; a test hands in a plain widget.
@@ -46,6 +49,7 @@ class Building3DPage extends StatefulWidget {
     this.enableStaffTools = false,
     this.onStaffOperations,
     this.onBack,
+    this.searchSource,
   });
 
   final BuildingModel building;
@@ -56,6 +60,9 @@ class Building3DPage extends StatefulWidget {
   final VoidCallback? onBack;
   final BuildingMapRemoteDataSource? dataSource;
   final IndoorMapBuilder? mapBuilder;
+
+  /// The POI search of the map; the app's API when null.
+  final SearchSource? searchSource;
 
   final RouteRemoteDataSource? routeDataSource;
 
@@ -129,6 +136,7 @@ class _Building3DPageState extends State<Building3DPage> {
   int _lastRevision = 0;
   bool _isStaffMode = false;
   bool _searchEnabled = true;
+  late final MapSearchController _mapSearch;
 
   BuildingModel get building => widget.building;
 
@@ -140,6 +148,10 @@ class _Building3DPageState extends State<Building3DPage> {
       anchor: GeoAnchor(building.latitude ?? 0, building.longitude ?? 0),
       dataSource:
           widget.dataSource ?? AppDependencies.buildingMapRemoteDataSource,
+    );
+    _mapSearch = MapSearchController(
+      buildingId: building.id,
+      source: widget.searchSource ?? AppDependencies.searchSource,
     );
     unawaited(_loadInitialMap());
   }
@@ -173,6 +185,7 @@ class _Building3DPageState extends State<Building3DPage> {
   void dispose() {
     _route?.removeListener(_onRouteChanged);
     _controller.dispose();
+    _mapSearch.dispose();
     _searchController.dispose();
     super.dispose();
   }
@@ -418,7 +431,7 @@ class _Building3DPageState extends State<Building3DPage> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: _controller,
+      listenable: Listenable.merge([_controller, _mapSearch]),
       builder: (context, _) => PopScope(
         // Back first leaves the route, then the POI, then the page.
         canPop:
@@ -923,7 +936,17 @@ class _Building3DPageState extends State<Building3DPage> {
         ),
       );
     }
-    final pois = _controller.pois;
+    // from two characters the server search (every floor); below that the
+    // POIs of the floor shown
+    final searching = _mapSearch.active;
+    final found = <String, SearchItem>{};
+    final pois = searching
+        ? [
+            for (final item in _mapSearch.pois)
+              if (_controller.spaceById(item.spaceId) case final space?)
+                if (found.putIfAbsent(space.spaceId, () => item) == item) space,
+          ]
+        : _controller.pois;
     return GestureDetector(
       key: const ValueKey('building-3d-explore-sheet'),
       behavior: HitTestBehavior.opaque,
@@ -1056,7 +1079,12 @@ class _Building3DPageState extends State<Building3DPage> {
                     TextField(
                       controller: _searchController,
                       enabled: _searchEnabled,
-                      onChanged: _controller.setQuery,
+                      textInputAction: TextInputAction.search,
+                      onChanged: (value) {
+                        _controller.setQuery(value);
+                        _mapSearch.changed(value);
+                      },
+                      onSubmitted: (_) => _mapSearch.submit(),
                       decoration: InputDecoration(
                         hintText: 'Tìm phòng, cửa hàng, tiện ích',
                         hintStyle: const TextStyle(
@@ -1078,6 +1106,7 @@ class _Building3DPageState extends State<Building3DPage> {
                                 onPressed: () {
                                   _searchController.clear();
                                   _controller.setQuery('');
+                                  _mapSearch.changed('');
                                 },
                               )
                             : null,
@@ -1110,7 +1139,11 @@ class _Building3DPageState extends State<Building3DPage> {
               child: pois.isEmpty
                   ? Center(
                       child: Text(
-                        _controller.query.isEmpty
+                        searching && _mapSearch.loading
+                            ? 'Đang tìm…'
+                            : searching && _mapSearch.error != null
+                            ? _mapSearch.error!
+                            : _controller.query.isEmpty
                             ? 'Tầng này chưa có địa điểm nào.'
                             : 'Không tìm thấy địa điểm phù hợp.',
                         style: const TextStyle(color: _muted, fontSize: 12),
@@ -1125,7 +1158,11 @@ class _Building3DPageState extends State<Building3DPage> {
                         floor: _controller.floorOf(pois[index]),
                         selected:
                             pois[index].spaceId == _controller.selectedSpaceId,
-                        onTap: () => _selectSpace(pois[index].spaceId),
+                        onTap: () {
+                          final item = found[pois[index].spaceId];
+                          if (item != null) _mapSearch.picked(item);
+                          _selectSpace(pois[index].spaceId);
+                        },
                       ),
                     ),
             ),
