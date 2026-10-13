@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:wayflo_mobile/core/errors/app_exception.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
 import 'package:wayflo_mobile/features/building/presentation/pages/building_3d_page.dart';
+import 'package:wayflo_mobile/features/building/presentation/controllers/building_3d_controller.dart';
 import 'package:wayflo_mobile/features/navigation/data/models/route_models.dart';
 
 import 'support/fake_map_source.dart';
@@ -19,15 +20,21 @@ const _building = BuildingModel(
 // A Monday at ten: the fake POIs are open from 09:00 to 22:00 every day.
 final _monday10 = DateTime(2026, 10, 5, 10);
 
-Widget _app(FakeMapSource map, FakeRouteSource routes) => MaterialApp(
+Widget _app(
+  FakeMapSource map,
+  FakeRouteSource routes, {
+  ValueChanged<Building3DController>? observe,
+}) => MaterialApp(
   home: Building3DPage(
     building: _building,
     dataSource: map,
     routeDataSource: routes,
     defaultRouteMode: RouteMode.fastest,
     clock: () => _monday10,
-    mapBuilder: (context, controller, onTap) =>
-        const ColoredBox(color: Colors.white, child: Text('map-surface')),
+    mapBuilder: (context, controller, onTap) {
+      observe?.call(controller);
+      return const ColoredBox(color: Colors.white, child: Text('map-surface'));
+    },
   ),
 );
 
@@ -83,6 +90,45 @@ Future<void> _chooseStart(WidgetTester tester, String name) async {
 }
 
 void main() {
+  testWidgets('2D and 3D share the route without making another API request', (
+    tester,
+  ) async {
+    final routes = FakeRouteSource();
+    Building3DController? map;
+    await _open(tester, _app(FakeMapSource(), routes, observe: (c) => map = c));
+    await _openPoi(tester, 'Haidilao');
+    await tester.tap(find.text('Chỉ đường'));
+    await tester.pumpAndSettle();
+    await _chooseStart(tester, 'Zara');
+    await tester.tap(find.text('Xem lộ trình'));
+    await tester.pumpAndSettle();
+    final original = map!.route;
+    expect(map!.selectedFloorId, isNull);
+    expect(map!.view2D, isFalse);
+    await tester.tap(find.byKey(const ValueKey('route-view-2d')));
+    await tester.pumpAndSettle();
+    expect(map!.view2D, isTrue);
+    expect(map!.selectedFloorId, original!.floorIds.first);
+    expect(map!.route, same(original));
+    await tester.tap(find.byKey(const ValueKey('route-view-3d')));
+    await tester.pumpAndSettle();
+    expect(map!.view2D, isFalse);
+    expect(map!.selectedFloorId, isNull);
+    expect(map!.route, same(original));
+    expect(routes.asked, hasLength(1));
+    await tester.tap(find.text('Bắt đầu'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tiếp'));
+    await tester.pumpAndSettle();
+    expect(map!.selectedFloorId, isNull);
+    await tester.tap(find.byKey(const ValueKey('route-view-2d')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tiếp'));
+    await tester.pumpAndSettle();
+    expect(map!.selectedFloorId, original.floorIds.last);
+    expect(routes.asked, hasLength(1));
+    expect(tester.takeException(), isNull);
+  });
   testWidgets('touching a POI shows its name, hours and the way there', (
     tester,
   ) async {
@@ -108,22 +154,23 @@ void main() {
         .height;
     final resting = height();
 
-    double descriptionTop() =>
-        tester.getTopLeft(find.text('Mô tả của Zara')).dy;
-    final before = descriptionTop();
+    double sheetTop() =>
+        tester.getTopLeft(find.byKey(const ValueKey('poi-details-scroll'))).dy;
+    final before = sheetTop();
 
     await tester.drag(find.text('Chỉ đường'), const Offset(0, -500));
     await tester.pumpAndSettle();
 
     expect(height(), greaterThan(resting + 200));
-    expect(descriptionTop(), lessThan(before - 200));
+    expect(sheetTop(), lessThan(before - 200));
+    expect(find.text('Mô tả của Zara'), findsOneWidget);
     expect(find.text('Giờ mở cửa'), findsOneWidget);
     expect(find.textContaining('4.5'), findsOneWidget);
     expect(find.text('Chỉ đường'), findsOneWidget);
 
-    await tester.drag(find.text('Chỉ đường'), const Offset(0, 600));
+    await tester.drag(find.text('Chỉ đường'), const Offset(0, 1200));
     await tester.pumpAndSettle();
-    expect(height(), resting);
+    expect(find.byKey(const ValueKey('poi-details-scroll')), findsNothing);
   });
 
   testWidgets('a POI whose details cannot be read can still be walked to', (
@@ -175,6 +222,12 @@ void main() {
     expect((asked.to as PoiEndpoint).poiId, 'Haidilao');
     expect(asked.mode, RouteMode.fastest);
 
+    await tester.drag(
+      find.byKey(const ValueKey('route-sheet-gesture')),
+      const Offset(0, -100),
+    );
+    await tester.pumpAndSettle();
+
     expect(find.text('4 phút'), findsOneWidget);
     expect(find.text('(120 m)'), findsOneWidget);
     expect(find.text('· 1 lần đổi tầng'), findsOneWidget);
@@ -225,6 +278,8 @@ void main() {
     await tester.tap(find.text('Xem lộ trình'));
     await tester.pumpAndSettle();
 
+    await tester.tap(find.byKey(const ValueKey('route-sheet-expand')));
+    await tester.pumpAndSettle();
     expect(find.textContaining('Bản vẽ không có lối vào'), findsOneWidget);
   });
 

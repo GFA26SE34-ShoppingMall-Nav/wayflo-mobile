@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'">
+<style>
+html,body,#root,.canvas-unzoom{margin:0;width:100%;height:100%;overflow:hidden;background:#f4f6f9;touch-action:none}
+canvas{display:block;touch-action:none}
+[role=alert]{padding:24px;box-sizing:border-box;font:14px system-ui}
+</style>
+</head>
+<body><div id="root"></div>
+<script>
+function ownerReport(reason,message){
+  window.WayFloNative?.postMessage(JSON.stringify({type:'error',reason,message:String(message||'').slice(0,300)}));
+}
+function ownerTrace(error){
+  String(error?.stack||error).split('\n').slice(0,8).forEach(function(line){
+    window.WayFloNative?.postMessage(JSON.stringify({type:'trace',message:line.slice(0,350)}));
+  });
+}
+window.addEventListener('error',function(e){
+  if(e.error) ownerTrace(e.error);
+  ownerReport('bootstrap',e.message||'script-resource');
+});
+window.addEventListener('unhandledrejection',function(e){
+  ownerTrace(e.reason);
+  ownerReport('promise',e.reason?.message||'promise-rejected');
+});
+window.WayFloNative?.postMessage(JSON.stringify({type:'boot'}));
+</script>
+<script src="scene.js" onerror="ownerReport('bundle','scene.js-load-failed')"></script></body>
+</html>

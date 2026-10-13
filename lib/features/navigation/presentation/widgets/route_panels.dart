@@ -5,7 +5,7 @@ import 'package:wayflo_mobile/features/navigation/presentation/controllers/route
 import 'package:wayflo_mobile/features/navigation/presentation/widgets/nav_theme.dart';
 
 /// The route found, before the visitor sets off.
-class RouteOverviewPanel extends StatelessWidget {
+class RouteOverviewPanel extends StatefulWidget {
   const RouteOverviewPanel({
     super.key,
     required this.route,
@@ -19,6 +19,123 @@ class RouteOverviewPanel extends StatelessWidget {
 
   final RouteResult route;
 
+  final Map<String, String> floorTitles;
+  final String? shownFloorId;
+  final ValueChanged<String> onFloor;
+  final VoidCallback onStart;
+  final VoidCallback onChange;
+  final VoidCallback onClose;
+
+  @override
+  State<RouteOverviewPanel> createState() => _RouteOverviewPanelState();
+}
+
+class _RouteOverviewPanelState extends State<RouteOverviewPanel> {
+  bool _expanded = false;
+  double _drag = 0;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: 'Bảng lộ trình',
+    onIncrease: () => setState(() => _expanded = true),
+    onDecrease: () => setState(() => _expanded = false),
+    child: GestureDetector(
+      key: const ValueKey('route-sheet-gesture'),
+      behavior: HitTestBehavior.opaque,
+      onVerticalDragStart: (_) => _drag = 0,
+      onVerticalDragUpdate: (details) => _drag += details.delta.dy,
+      onVerticalDragEnd: (details) {
+        final velocity = details.primaryVelocity ?? 0;
+        if (_drag.abs() > 28 || velocity.abs() > 250) {
+          setState(
+            () => _expanded = velocity.abs() > 250 ? velocity < 0 : _drag < 0,
+          );
+        }
+      },
+      child: AnimatedSize(
+        duration: const Duration(milliseconds: 180),
+        curve: Curves.easeOutCubic,
+        alignment: Alignment.bottomCenter,
+        child: _expanded
+            ? _RouteOverviewDetails(
+                route: widget.route,
+                floorTitles: widget.floorTitles,
+                shownFloorId: widget.shownFloorId,
+                onFloor: widget.onFloor,
+                onStart: widget.onStart,
+                onChange: widget.onChange,
+                onClose: widget.onClose,
+              )
+            : NavPanel(
+                maxHeight: 126,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: InkWell(
+                        key: const ValueKey('route-sheet-expand'),
+                        borderRadius: BorderRadius.circular(10),
+                        onTap: () => setState(() => _expanded = true),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 4),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                widget.route.durationLabel,
+                                style: const TextStyle(
+                                  color: NavColors.blue,
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                              Text(
+                                '(${widget.route.distanceLabel}) · Chi tiết',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: NavColors.muted,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    FilledButton.icon(
+                      onPressed: widget.onStart,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: NavColors.blue,
+                        minimumSize: const Size(0, 44),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      icon: const Icon(Icons.navigation_rounded, size: 18),
+                      label: const Text('Bắt đầu'),
+                    ),
+                  ],
+                ),
+              ),
+      ),
+    ),
+  );
+}
+
+class _RouteOverviewDetails extends StatelessWidget {
+  const _RouteOverviewDetails({
+    required this.route,
+    required this.floorTitles,
+    required this.shownFloorId,
+    required this.onFloor,
+    required this.onStart,
+    required this.onChange,
+    required this.onClose,
+  });
+
+  final RouteResult route;
   final Map<String, String> floorTitles;
   final String? shownFloorId;
   final ValueChanged<String> onFloor;

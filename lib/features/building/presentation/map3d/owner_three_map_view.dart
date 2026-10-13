@@ -1,0 +1,323 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart';
+import 'package:webview_flutter/webview_flutter.dart';
+import 'package:webview_flutter_android/webview_flutter_android.dart';
+import '../controllers/building_3d_controller.dart';
+import 'indoor_map_view.dart';
+
+/// Only the canvas is web-based; Flutter retains authentication, APIs and UI.
+class OwnerThreeMapView extends StatefulWidget {
+  const OwnerThreeMapView({
+    super.key,
+    required this.controller,
+    required this.onSpaceTap,
+  });
+  final Building3DController controller;
+  final ValueChanged<String?> onSpaceTap;
+  @override
+  State<OwnerThreeMapView> createState() => _OwnerThreeMapViewState();
+}
+
+class _OwnerThreeMapViewState extends State<OwnerThreeMapView> {
+  WebViewController? _web;
+  bool _ready = false;
+  bool _failed = false;
+  String _failureCode = '';
+  bool _sending = false;
+  String? _sentKey;
+  Timer? _loadTimeout;
+  Building3DController get _c => widget.controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _c.addListener(_sync);
+    // Keep desktop/web previews working; native mobile uses the Owner renderer.
+    if (!kIsWeb &&
+        (defaultTargetPlatform == TargetPlatform.android ||
+            defaultTargetPlatform == TargetPlatform.iOS)) {
+      _web = WebViewController()
+        ..setBackgroundColor(const Color(0xFFF4F6F9))
+        ..setJavaScriptMode(JavaScriptMode.unrestricted)
+        ..addJavaScriptChannel('WayFloNative', onMessageReceived: _message)
+        ..setNavigationDelegate(
+          NavigationDelegate(
+            onNavigationRequest: (r) =>
+                r.url.startsWith('file:') || r.url == 'about:blank'
+                ? NavigationDecision.navigate
+                : NavigationDecision.prevent,
+            onWebResourceError: (e) {
+              _log(
+                'resource code=${e.errorCode} main=${e.isForMainFrame} ${e.description}',
+              );
+              if (e.isForMainFrame == true) _fail('page');
+            },
+            onPageStarted: (_) => _log('page-start'),
+            onPageFinished: (_) => _probe(),
+          ),
+        )
+        ..loadFlutterAsset('assets/owner_map3d/index.html');
+      final platform = _web!.platform;
+      if (platform is AndroidWebViewController) {
+        platform.setOnConsoleMessage(
+          (message) => _log('console ${message.message}'),
+        );
+      }
+      _loadTimeout = Timer(const Duration(seconds: 12), () {
+        if (!_ready) {
+          _probe();
+          _fail('timeout');
+        }
+      });
+    }
+  }
+
+  void _message(JavaScriptMessage message) {
+    if (!mounted) return;
+    try {
+      final data = jsonDecode(message.message) as Map<String, dynamic>;
+      switch (data['type']) {
+        case 'boot':
+          _log('html-boot');
+        case 'ready':
+          _log('scene-ready');
+          _loadTimeout?.cancel();
+          _ready = true;
+          setState(() {});
+          _sync();
+        case 'space':
+          final id = data['id'];
+          if (id == null || (id is String && _c.spaceById(id) != null)) {
+            widget.onSpaceTap(id as String?);
+          }
+        case 'floor':
+          final id = data['id'];
+          if (_c.floors.any((f) => f.floorId == id)) {
+            _c.selectFloor(id as String);
+          }
+        case 'trace':
+          _log('trace ${data['message']}');
+          break;
+        case 'error':
+          _log('js-error ${data['reason']} ${data['message']}');
+          _fail('javascript');
+      }
+    } on Object catch (error) {
+      _log('channel-error ${error.runtimeType}');
+      _fail('channel');
+    }
+  }
+
+  void _log(String message) {
+    if (RegExp(
+      'accessToken|refreshToken|Authorization|idToken',
+      caseSensitive: false,
+    ).hasMatch(message)) {
+      return;
+    }
+    debugPrint(
+      '[Owner3D] ${message.length > 400 ? message.substring(0, 400) : message}',
+    );
+  }
+
+  Future<void> _probe() async {
+    if (!mounted || _web == null) return;
+    try {
+      final result = await _web!.runJavaScriptReturningResult(
+        "JSON.stringify({state:document.readyState,bridge:typeof window.WayFloMap,native:typeof window.WayFloNative,canvases:document.querySelectorAll('canvas').length})",
+      );
+      _log('probe $result');
+    } on Object catch (error) {
+      _log('probe-error ${error.runtimeType}');
+    }
+  }
+
+  void _fail(String code) {
+    _log('fallback $code');
+    if (mounted) {
+      setState(() {
+        _failed = true;
+        _failureCode = code;
+      });
+    }
+  }
+
+  @override
+  void didUpdateWidget(OwnerThreeMapView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != widget.controller) {
+      oldWidget.controller.removeListener(_sync);
+      _c.addListener(_sync);
+      _sentKey = null;
+      _sync();
+    }
+  }
+
+  List<double> _local(List<double> lngLat) {
+    final a = _c.anchor;
+    return [
+      (lngLat[0] - a.longitude) *
+              111320 *
+              math.cos(a.latitude * math.pi / 180) +
+          a.originX,
+      (lngLat[1] - a.latitude) * 110574 + a.originY,
+    ];
+  }
+
+  String get _key =>
+      '${_c.selectedFloorId}|${_c.selectedSpaceId}|'
+      '${identityHashCode(_c.geoJson)}|${identityHashCode(_c.routeGeoJson)}|${identityHashCode(_c.route)}|'
+      '${_c.fitCount}|${_c.focusCount}|${_c.cameraCount}';
+
+  Future<void> _sync() async {
+    if (!_ready || _failed || _sending || !mounted || _web == null) return;
+    if (_sentKey == _key) return;
+    _sending = true;
+    final key = _key;
+    try {
+      final routes = <Map<String, dynamic>>[];
+      for (final f in (_c.routeGeoJson?['features'] as List? ?? [])) {
+        final g = f['geometry'];
+        routes.add({
+          'kind': f['properties']['kind'],
+          'type': g['type'],
+          'points': g['type'] == 'Point'
+              ? [
+                  _local(
+                    (g['coordinates'] as List)
+                        .cast<num>()
+                        .map((n) => n.toDouble())
+                        .toList(),
+                  ),
+                ]
+              : [
+                  for (final p in g['coordinates'] as List)
+                    _local(
+                      (p as List).cast<num>().map((n) => n.toDouble()).toList(),
+                    ),
+                ],
+        });
+      }
+      final payload = {
+        'models': _c.ownerFloorModels,
+        'selectedFloorId': _c.selectedFloorId,
+        'selectedSpaceId': _c.selectedSpaceId,
+        'onlySelected': _c.selectedFloorId != null,
+        'dragMode': 'rotate',
+        'viewMode': _c.view2D ? '2d' : '3d',
+        'routes': routes,
+        'routeLegs': [
+          for (final leg in _c.route?.legs ?? [])
+            {
+              'floorId': leg.floorId,
+              'points': [
+                for (final point in leg.coordinates)
+                  [
+                    point[0] +
+                        (_c.floors
+                                .where((f) => f.floorId == leg.floorId)
+                                .firstOrNull
+                                ?.offsetX ??
+                            0),
+                    point[1] +
+                        (_c.floors
+                                .where((f) => f.floorId == leg.floorId)
+                                .firstOrNull
+                                ?.offsetY ??
+                            0),
+                  ],
+              ],
+            },
+        ],
+        'rides': [
+          for (final transition in _c.route?.transitions ?? []) transition.type,
+        ],
+        'fit': _c.fitCount,
+        'focus': _c.focusCount,
+        'target': _c.focusTarget == null ? null : _local(_c.focusTarget!),
+        'camera': _c.cameraCount,
+        'rotate': _c.cameraRotate,
+        'tilt': _c.cameraTilt,
+        'north': _c.cameraNorth,
+      };
+      await _web!.runJavaScript(
+        'window.WayFloMap.setState(${jsonEncode(payload)});',
+      );
+      _sentKey = key;
+    } on Object catch (error) {
+      _log('sync-error ${error.runtimeType}');
+      _fail('data');
+    } finally {
+      _sending = false;
+    }
+    if (mounted && !_failed && _sentKey != _key) _sync();
+  }
+
+  @override
+  void dispose() {
+    _loadTimeout?.cancel();
+    _c.removeListener(_sync);
+    _web
+        ?.runJavaScript('window.WayFloMap?.dispose();')
+        .catchError((Object _) {});
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_web == null || _failed) {
+      return Stack(
+        children: [
+          Positioned.fill(
+            child: IndoorMapView(controller: _c, onSpaceTap: widget.onSpaceTap),
+          ),
+          if (_failed)
+            Positioned(
+              left: 12,
+              right: 64,
+              bottom: 56,
+              child: IgnorePointer(
+                child: Material(
+                  color: Color(0xEEFFFFFF),
+                  child: Padding(
+                    padding: EdgeInsets.all(8),
+                    child: Text(
+                      'Chưa tải được bản đồ 3D mới ($_failureCode). Đang dùng bản đồ dự phòng.',
+                      style: TextStyle(fontSize: 11),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      );
+    }
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: WebViewWidget(
+            controller: _web!,
+            gestureRecognizers: {
+              Factory<OneSequenceGestureRecognizer>(
+                () => EagerGestureRecognizer(),
+              ),
+            },
+          ),
+        ),
+        if (!_ready)
+          const Center(
+            child: SizedBox(
+              width: 22,
+              height: 22,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
+          ),
+      ],
+    );
+  }
+}
