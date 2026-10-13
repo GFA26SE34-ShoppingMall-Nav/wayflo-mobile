@@ -25,6 +25,7 @@ abstract class NavigationLogSource {
     required RouteMode mode,
     double? distanceM,
     int? durationS,
+    String? recommendationId,
   });
 
   Future<void> end(String navigationLogId, NavigationEnd how);
@@ -43,6 +44,7 @@ class ApiNavigationLogSource implements NavigationLogSource {
     required RouteMode mode,
     double? distanceM,
     int? durationS,
+    String? recommendationId,
   }) async {
     try {
       final response = await _dio.post<Object?>(
@@ -53,6 +55,7 @@ class ApiNavigationLogSource implements NavigationLogSource {
           'mode': mode.code,
           'distanceM': ?distanceM,
           'durationS': ?durationS,
+          'recommendationId': ?recommendationId,
         },
       );
       final data = ApiResponseDecoder.tryDecodeMap(

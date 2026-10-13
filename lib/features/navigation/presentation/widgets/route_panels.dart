@@ -447,17 +447,19 @@ class RouteArrivalPanel extends StatelessWidget {
     required this.endsBeside,
     required this.onDone,
     required this.onReview,
+    this.next,
   });
 
   final String destination;
   final bool endsBeside;
   final VoidCallback onDone;
   final VoidCallback onReview;
+  final Widget? next;
 
   @override
   Widget build(BuildContext context) {
     return NavPanel(
-      maxHeight: 280,
+      maxHeight: next == null ? 280 : 460,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -490,6 +492,14 @@ class RouteArrivalPanel extends StatelessWidget {
                         'Bản vẽ không có lối vào, địa điểm ở ngay bên cạnh.',
                         textAlign: TextAlign.center,
                         style: TextStyle(color: NavColors.muted, fontSize: 12),
+                      ),
+                    ),
+                  if (next != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 14),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: next,
                       ),
                     ),
                 ],

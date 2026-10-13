@@ -21,6 +21,9 @@ import 'package:wayflo_mobile/features/navigation/presentation/start_point_sourc
 import 'package:wayflo_mobile/features/navigation/presentation/widgets/poi_detail_sheet.dart';
 import 'package:wayflo_mobile/features/navigation/presentation/widgets/route_panels.dart';
 import 'package:wayflo_mobile/features/personalization/domain/models/user_preferences.dart';
+import 'package:wayflo_mobile/features/recommendation/data/recommendation_models.dart';
+import 'package:wayflo_mobile/features/recommendation/data/recommendation_source.dart';
+import 'package:wayflo_mobile/features/recommendation/presentation/recommendation_block.dart';
 import 'package:wayflo_mobile/features/search/data/search_models.dart';
 import 'package:wayflo_mobile/features/search/data/search_source.dart';
 import 'package:wayflo_mobile/features/search/presentation/map_search_controller.dart';
@@ -50,6 +53,7 @@ class Building3DPage extends StatefulWidget {
     this.onStaffOperations,
     this.onBack,
     this.searchSource,
+    this.recommendationSource,
   });
 
   final BuildingModel building;
@@ -63,6 +67,8 @@ class Building3DPage extends StatefulWidget {
 
   /// The POI search of the map; the app's API when null.
   final SearchSource? searchSource;
+
+  final RecommendationSource? recommendationSource;
 
   final RouteRemoteDataSource? routeDataSource;
 
@@ -241,6 +247,9 @@ class _Building3DPageState extends State<Building3DPage> {
       // the visitor's way-findings are logged (a page given a route source is a test: nothing is sent)
       navigationLog: widget.routeDataSource == null
           ? AppDependencies.navigationLogSource
+          : null,
+      recommendationAttribution: widget.routeDataSource == null
+          ? AppDependencies.recommendationAttribution
           : null,
     );
     setState(() => _attachRoute(route));
@@ -884,6 +893,15 @@ class _Building3DPageState extends State<Building3DPage> {
             endsBeside: result.endsBeside,
             onDone: _endRoute,
             onReview: route.backToOverview,
+            next: RecommendationBlock(
+              key: ValueKey('next:${route.destination.poiId}'),
+              surface: RecommendationSurface.afterArrival,
+              buildingId: building.id,
+              building: building,
+              poiId: route.destination.poiId,
+              limit: 3,
+              source: widget.recommendationSource,
+            ),
           );
         case RoutePhase.setup:
           break;

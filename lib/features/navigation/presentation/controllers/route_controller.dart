@@ -6,6 +6,7 @@ import 'package:wayflo_mobile/core/errors/route_notice.dart';
 import 'package:wayflo_mobile/features/navigation/data/datasources/navigation_log_source.dart';
 import 'package:wayflo_mobile/features/navigation/data/datasources/route_remote_data_source.dart';
 import 'package:wayflo_mobile/features/navigation/data/models/route_models.dart';
+import 'package:wayflo_mobile/features/recommendation/data/recommendation_attribution.dart';
 
 class RouteDestination {
   const RouteDestination({
@@ -47,6 +48,7 @@ class RouteController extends ChangeNotifier {
     this.blocksVersion,
     this.blocksPollEvery = const Duration(seconds: 30),
     this.navigationLog,
+    this.recommendationAttribution,
   }) : _dataSource = dataSource;
 
   final String buildingId;
@@ -62,6 +64,7 @@ class RouteController extends ChangeNotifier {
   /// visitor arrives or gives up (another start or mode, a route closed, the
   /// screen left). Null logs nothing.
   final NavigationLogSource? navigationLog;
+  final RecommendationAttribution? recommendationAttribution;
 
   /// The way-finding logged and not yet closed (its id once the server answers).
   Future<String?>? _openLog;
@@ -102,6 +105,7 @@ class RouteController extends ChangeNotifier {
       mode: mode,
       distanceM: route.distanceM,
       durationS: route.durationS,
+      recommendationId: recommendationAttribution?.take(destination.poiId),
     );
   }
 

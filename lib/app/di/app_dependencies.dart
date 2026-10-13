@@ -33,6 +33,8 @@ import 'package:wayflo_mobile/features/profile/data/datasources/profile_remote_d
 import 'package:wayflo_mobile/features/navigation/data/datasources/navigation_log_source.dart';
 import 'package:wayflo_mobile/features/search/data/search_source.dart';
 import 'package:wayflo_mobile/features/favorites/data/favorites_source.dart';
+import 'package:wayflo_mobile/features/recommendation/data/recommendation_attribution.dart';
+import 'package:wayflo_mobile/features/recommendation/data/recommendation_source.dart';
 import 'package:wayflo_mobile/features/profile/data/repositories/profile_repository_impl.dart';
 import 'package:wayflo_mobile/features/profile/domain/usecases/delete_avatar_use_case.dart';
 import 'package:wayflo_mobile/features/profile/domain/usecases/get_profile_use_case.dart';
@@ -81,6 +83,12 @@ abstract final class AppDependencies {
 
   /// The visitor's saved buildings and POIs, kept on their account.
   static FavoritesSource favorites = ApiFavoritesSource(dioClient.dio);
+  static RecommendationSource recommendations = ApiRecommendationSource(
+    dioClient.dio,
+  );
+
+  static final RecommendationAttribution recommendationAttribution =
+      RecommendationAttribution();
 
   /// The version of the blocks in force on a building's map; it changes when one starts, ends or is lifted.
   static Future<String?> blocksVersion(String buildingId) async =>

@@ -9,6 +9,9 @@ import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
 import 'package:wayflo_mobile/features/building/presentation/pages/building_3d_page.dart';
 import 'package:wayflo_mobile/features/building/presentation/pages/building_poi_list_page.dart';
+import 'package:wayflo_mobile/features/recommendation/data/recommendation_models.dart';
+import 'package:wayflo_mobile/features/recommendation/data/recommendation_source.dart';
+import 'package:wayflo_mobile/features/recommendation/presentation/recommendation_block.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_widgets.dart';
 
 /// A persistent map sheet: drag its content to expand, then scroll the details.
@@ -23,6 +26,7 @@ class BuildingDetailsSheet extends StatefulWidget {
     this.bottomInset = 0,
     this.initiallyExpanded = false,
     this.favorites,
+    this.recommendationSource,
   });
 
   final BuildingModel building;
@@ -32,6 +36,7 @@ class BuildingDetailsSheet extends StatefulWidget {
   final bool isRouting;
   final double bottomInset;
   final bool initiallyExpanded;
+  final RecommendationSource? recommendationSource;
 
   /// Where the heart is kept; the visitor's account unless a test gives another.
   final FavoritesSource? favorites;
@@ -431,6 +436,13 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
                             ]),
                             const SizedBox(height: 16),
                           ],
+                          RecommendationBlock(
+                            key: ValueKey('reco:${building.id}'),
+                            surface: RecommendationSurface.building,
+                            buildingId: building.id,
+                            building: building,
+                            source: widget.recommendationSource,
+                          ),
                           VisitorPlaceTile(
                             title: 'Cửa hàng & tiện ích',
                             subtitle: 'Xem danh sách POI của ${building.name}',

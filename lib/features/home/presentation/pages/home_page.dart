@@ -22,6 +22,8 @@ import 'package:wayflo_mobile/features/building/data/models/building_model.dart'
 import 'package:wayflo_mobile/features/building/presentation/pages/building_search_page.dart';
 import 'package:wayflo_mobile/features/building/presentation/widgets/building_details_sheet.dart';
 import 'package:wayflo_mobile/features/profile/presentation/pages/profile_page.dart';
+import 'package:wayflo_mobile/features/recommendation/data/recommendation_models.dart';
+import 'package:wayflo_mobile/features/recommendation/presentation/recommendation_block.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -590,6 +592,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                         Positioned.fill(child: _buildMapError()),
                       _buildTopContent(),
                       _buildMapControls(),
+                      if (_activeRouteInfo == null && _selectedBuilding == null)
+                        _buildRecommendations(),
                       if (_activeRouteInfo != null)
                         _buildActiveRouteCard()
                       else if (_selectedBuilding != null)
@@ -833,6 +837,23 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildRecommendations() {
+    return Positioned(
+      left: 16,
+      right: 76,
+      bottom: 84 + MediaQuery.paddingOf(context).bottom,
+      child: RecommendationBlock(
+        surface: RecommendationSurface.home,
+        kinds: const {
+          RecommendationSectionKind.forYou,
+          RecommendationSectionKind.popular,
+        },
+        maxSections: 1,
+        limit: 5,
       ),
     );
   }
