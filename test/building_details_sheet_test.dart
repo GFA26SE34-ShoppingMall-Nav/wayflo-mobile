@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
 import 'package:wayflo_mobile/features/building/presentation/widgets/building_details_sheet.dart';
+import 'support/fake_favorites_source.dart';
 
 const building = BuildingModel(
   id: 'building-1',
@@ -105,21 +106,68 @@ void main() {
     );
   }
 
-  testWidgets('Favorite persists locally and can be removed', (tester) async {
+  testWidgets('Favorite is kept on the account and can be removed', (
+    tester,
+  ) async {
+    final favorites = FakeFavoritesSource();
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: BuildingDetailsSheet(building: building, onClose: () {}),
+          body: BuildingDetailsSheet(
+            building: building,
+            onClose: () {},
+            favorites: favorites,
+          ),
         ),
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Lưu trên thiết bị'));
+    await tester.tap(find.byTooltip('Lưu tòa nhà'));
     await tester.pumpAndSettle();
-    final prefs = await SharedPreferences.getInstance();
-    expect(prefs.getStringList('wayflo_saved_map_buildings'), ['building-1']);
-    await tester.tap(find.byTooltip('Bỏ lưu trên thiết bị'));
+    expect((await favorites.ids()).buildingIds, {'building-1'});
+    await tester.tap(find.byTooltip('Bỏ lưu tòa nhà'));
     await tester.pumpAndSettle();
-    expect(prefs.getStringList('wayflo_saved_map_buildings'), isEmpty);
+    expect((await favorites.ids()).buildingIds, isEmpty);
+  });
+
+  testWidgets('a saved building shows its heart on', (tester) async {
+    final favorites = FakeFavoritesSource();
+    await favorites.setBuilding('building-1', true);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: BuildingDetailsSheet(
+            building: building,
+            onClose: () {},
+            favorites: favorites,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Bỏ lưu tòa nhà'), findsOneWidget);
+  });
+
+  testWidgets('a failed save keeps the heart off and tells the visitor', (
+    tester,
+  ) async {
+    final favorites = FakeFavoritesSource();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: BuildingDetailsSheet(
+            building: building,
+            onClose: () {},
+            favorites: favorites,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    favorites.failure = StateError('offline');
+    await tester.tap(find.byTooltip('Lưu tòa nhà'));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Lưu tòa nhà'), findsOneWidget);
+    expect(find.text('Không thể lưu tòa nhà. Vui lòng thử lại.'), findsOneWidget);
   });
 }

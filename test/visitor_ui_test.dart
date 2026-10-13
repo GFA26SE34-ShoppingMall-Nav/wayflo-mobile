@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wayflo_mobile/features/building/data/datasources/building_remote_data_source.dart';
-import 'package:wayflo_mobile/features/visitor/data/saved_places_store.dart';
+import 'package:wayflo_mobile/app/di/app_dependencies.dart';
+import 'package:wayflo_mobile/features/search/data/search_models.dart';
+import 'support/fake_favorites_source.dart';
 import 'package:wayflo_mobile/features/visitor/data/visitor_poi_source.dart';
 import 'package:wayflo_mobile/features/visitor/data/visitor_offer.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/offer_detail_page.dart';
@@ -47,9 +49,12 @@ void main() {
   testWidgets('saved POI can be reopened and removed from saved list', (
     tester,
   ) async {
-    await SavedPlacesStore().setPoi(
-      const VisitorPoi(id: 'p1', name: 'Địa điểm đã lưu'),
-      true,
+    (AppDependencies.favorites as FakeFavoritesSource).pois.add(
+      const SearchItem(
+        type: SearchResultType.poi,
+        id: 'p1',
+        name: 'Địa điểm đã lưu',
+      ),
     );
     await tester.pumpWidget(
       MaterialApp(
@@ -131,19 +136,6 @@ void main() {
     expect(result.map((b) => b.id), ['b0', 'b1']);
     dio.close();
   });
-
-  test(
-    'POI bookmarks persist without duplicates and support removal',
-    () async {
-      final store = SavedPlacesStore();
-      const poi = VisitorPoi(id: 'p1', name: 'Cà phê');
-      await store.setPoi(poi, true);
-      await store.setPoi(poi, true);
-      expect((await store.readPois()).length, 1);
-      await store.setPoi(poi, false);
-      expect(await store.readPois(), isEmpty);
-    },
-  );
 
   testWidgets('search debounces and ignores a stale response', (tester) async {
     final pending = <String, Completer<VisitorPoiPage>>{};

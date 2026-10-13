@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/app/theme/app_colors.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
-import '../data/saved_places_store.dart';
+import 'package:wayflo_mobile/features/favorites/data/favorites_source.dart';
 import '../data/visitor_poi_source.dart';
 import 'visitor_poi_detail_page.dart';
 import 'visitor_widgets.dart';
@@ -13,9 +12,13 @@ class SavedPlacesPage extends StatefulWidget {
     super.key,
     required this.onBuilding,
     required this.onExplore,
+    this.favorites,
   });
   final ValueChanged<BuildingModel> onBuilding;
   final VoidCallback onExplore;
+
+  /// Where the saved places are kept; the visitor's account unless a test gives another.
+  final FavoritesSource? favorites;
   @override
   State<SavedPlacesPage> createState() => _SavedPlacesPageState();
 }
@@ -26,7 +29,7 @@ class _SavedPlacesPageState extends State<SavedPlacesPage> {
   int _tab = 0;
   List<BuildingModel> _buildings = [];
   List<VisitorPoi> _pois = [];
-  int _missingBuildings = 0;
+  int _unavailable = 0;
   @override
   void initState() {
     super.initState();
@@ -39,18 +42,28 @@ class _SavedPlacesPageState extends State<SavedPlacesPage> {
       _error = null;
     });
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final ids = (prefs.getStringList(SavedPlacesStore.buildingKey) ?? [])
-          .toSet();
-      final pois = await SavedPlacesStore().readPois();
-      if (mounted) setState(() => _pois = pois);
-      final all = ids.isEmpty
+      final saved = await (widget.favorites ?? AppDependencies.favorites)
+          .list();
+      if (mounted) {
+        setState(() {
+          _pois = [for (final item in saved.pois) item.toVisitorPoi()];
+          _unavailable = saved.unavailable;
+        });
+      }
+      // The map needs the whole building (position, photos), which the list
+      // does not carry: take it from the buildings the server shows.
+      final all = saved.buildings.isEmpty
           ? <BuildingModel>[]
           : await AppDependencies.buildingRemoteDataSource.getBuildings();
       if (!mounted) return;
+      final byId = {for (final b in all) b.id: b};
       setState(() {
-        _buildings = all.where((b) => ids.contains(b.id)).toList();
-        _missingBuildings = ids.length - _buildings.length;
+        // in the order they were saved, the latest first
+        _buildings = [
+          for (final item in saved.buildings)
+            if (byId[item.id] != null) byId[item.id]!,
+        ];
+        _unavailable += saved.buildings.length - _buildings.length;
       });
     } catch (_) {
       if (mounted) {
@@ -67,7 +80,7 @@ class _SavedPlacesPageState extends State<SavedPlacesPage> {
   @override
   Widget build(BuildContext context) => VisitorPage(
     title: 'Đã lưu',
-    subtitle: 'Những nơi bạn muốn quay lại · Lưu trên thiết bị',
+    subtitle: 'Những nơi bạn muốn quay lại · Lưu trong tài khoản',
     action: IconButton(
       tooltip: 'Tải lại danh sách',
       onPressed: _loading ? null : _load,
@@ -148,15 +161,15 @@ class _SavedPlacesPageState extends State<SavedPlacesPage> {
                       icon: Icons.apartment_rounded,
                       onTap: () => widget.onBuilding(building),
                     ),
-                  if (_missingBuildings > 0)
-                    const Padding(
-                      padding: EdgeInsets.all(12),
-                      child: Text(
-                        'Một số tòa nhà đã lưu hiện không còn khả dụng.',
-                        style: TextStyle(color: AppColors.textSecondary),
-                      ),
-                    ),
                 ],
+                if (!_loading && _unavailable > 0)
+                  const Padding(
+                    padding: EdgeInsets.all(12),
+                    child: Text(
+                      'Một số nơi đã lưu hiện không còn khả dụng.',
+                      style: TextStyle(color: AppColors.textSecondary),
+                    ),
+                  ),
                 if (!_loading && _tab == 1)
                   for (final poi in _pois)
                     VisitorPlaceTile(
@@ -165,7 +178,10 @@ class _SavedPlacesPageState extends State<SavedPlacesPage> {
                       onTap: () async {
                         await Navigator.of(context).push(
                           MaterialPageRoute<void>(
-                            builder: (_) => VisitorPoiDetailPage(poi: poi),
+                            builder: (_) => VisitorPoiDetailPage(
+                              poi: poi,
+                              favorites: widget.favorites,
+                            ),
                           ),
                         );
                         if (mounted) await _load();

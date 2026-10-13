@@ -4,20 +4,29 @@ import 'package:wayflo_mobile/app/theme/app_colors.dart';
 import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
 import 'package:wayflo_mobile/features/building/presentation/pages/building_3d_page.dart';
-import '../data/saved_places_store.dart';
+import 'package:wayflo_mobile/features/favorites/data/favorites_source.dart';
 import '../data/visitor_poi_source.dart';
 import 'poi_incident_report_page.dart';
 
 class VisitorPoiDetailPage extends StatefulWidget {
-  const VisitorPoiDetailPage({super.key, required this.poi, this.building});
+  const VisitorPoiDetailPage({
+    super.key,
+    required this.poi,
+    this.building,
+    this.favorites,
+  });
   final VisitorPoi poi;
   final BuildingModel? building;
+
+  /// Where the heart is kept; the visitor's account unless a test gives another.
+  final FavoritesSource? favorites;
   @override
   State<VisitorPoiDetailPage> createState() => _VisitorPoiDetailPageState();
 }
 
 class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
-  final _store = SavedPlacesStore();
+  FavoritesSource get _favorites =>
+      widget.favorites ?? AppDependencies.favorites;
   bool _saved = false, _ready = false, _saving = false, _opening = false;
   @override
   void initState() {
@@ -27,10 +36,10 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
 
   Future<void> _readSaved() async {
     try {
-      final items = await _store.readPois();
+      final ids = await _favorites.ids();
       if (mounted) {
         setState(() {
-          _saved = items.any((v) => v.id == widget.poi.id);
+          _saved = ids.poiIds.contains(widget.poi.id);
           _ready = true;
         });
       }
@@ -44,7 +53,7 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
   Future<void> _save() async {
     setState(() => _saving = true);
     try {
-      await _store.setPoi(widget.poi, !_saved);
+      await _favorites.setPoi(widget.poi.id, !_saved);
       if (mounted) setState(() => _saved = !_saved);
     } catch (_) {
       if (mounted) {
@@ -196,14 +205,14 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Icon(
-                Icons.phone_android_rounded,
+                Icons.cloud_done_outlined,
                 size: 16,
                 color: AppColors.textMuted,
               ),
               SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'Địa điểm được lưu trên thiết bị này.',
+                  'Địa điểm được lưu vào tài khoản của bạn.',
                   style: TextStyle(
                     fontSize: 12,
                     height: 1.5,
