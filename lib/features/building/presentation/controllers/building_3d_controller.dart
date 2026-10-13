@@ -38,6 +38,15 @@ class Building3DController extends ChangeNotifier {
   /// Bumped to fit the camera to the drawing again.
   int fitCount = 0;
 
+  bool view2D = false;
+
+  void setView2D(bool value) {
+    if (view2D == value) return;
+    view2D = value;
+    fitCount++;
+    _notify();
+  }
+
   /// Bumped with [focusTarget] to fly the camera to a room.
   int focusCount = 0;
   List<double>? focusTarget;
@@ -204,6 +213,44 @@ class Building3DController extends ChangeNotifier {
   }
 
   MapSpace? get selectedSpace => spaceById(selectedSpaceId);
+
+  bool get _ownerElevationsRise => floors.every((floor) {
+    final i = floors.indexOf(floor);
+    return floor.elevation != null &&
+        (i == 0 ||
+            (floors[i - 1].elevation != null &&
+                floor.elevation! > floors[i - 1].elevation!));
+  });
+
+  /// Local-metre geometry for the bundled Owner Three.js renderer.
+  /// No credentials or API URLs enter the WebView.
+  List<Map<String, dynamic>> get ownerFloorModels => [
+    for (var i = 0; i < floors.length; i++)
+      if (_structures.containsKey(floors[i].floorId))
+        {
+          'floorId': floors[i].floorId,
+          'label': floors[i].shortLabel,
+          'elevation': _ownerElevationsRise ? floors[i].elevation : i * 4.0,
+          'bounds': floors[i].frameBounds,
+          'offset': [floors[i].offsetX, floors[i].offsetY],
+          'structure': _structures[floors[i].floorId]!.toJson(),
+          'spaces': [
+            for (final s in _spaces[floors[i].floorId] ?? <MapSpace>[])
+              {
+                'spaceId': s.spaceId,
+                'engineKey': s.engineKey,
+                'name': s.name,
+                'spaceType': s.spaceType,
+                'category': s.category,
+                'geometry': s.geometry,
+                'anchorX': s.anchorX,
+                'anchorY': s.anchorY,
+                'poiId': s.poiId,
+                'poiName': s.poiName,
+              },
+          ],
+        },
+  ];
 
   /// A room of any loaded floor.
   MapSpace? spaceById(String? id) {

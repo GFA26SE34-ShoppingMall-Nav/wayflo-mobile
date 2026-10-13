@@ -28,6 +28,21 @@ Widget _app(FakeMapSource source, {FakeSearchSource? search}) => MaterialApp(
 );
 
 void main() {
+  testWidgets('map has no left camera buttons and keeps reset and floors', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_app(FakeMapSource()));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('map-rotate-mode-toggle')), findsNothing);
+    expect(find.byTooltip('Xoay trái'), findsNothing);
+    expect(find.byTooltip('Xoay phải'), findsNothing);
+    expect(find.byTooltip('Nghiêng thêm'), findsNothing);
+    expect(find.byTooltip('Quay về hướng bắc'), findsNothing);
+    expect(find.byTooltip('Đặt lại góc nhìn 3D'), findsOneWidget);
+    expect(find.text('Xem toàn tòa nhà'), findsOneWidget);
+    expect(find.text('1'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
   testWidgets('external POI selection opens its floor and detail', (
     tester,
   ) async {
@@ -35,8 +50,8 @@ void main() {
       MaterialApp(
         home: Building3DPage(
           building: building,
-            initialSpaceId: 'd',
-            initialPoiId: 'Haidilao',
+          initialSpaceId: 'd',
+          initialPoiId: 'Haidilao',
           dataSource: FakeMapSource(),
           mapBuilder: (context, controller, onTap) => const SizedBox.expand(),
         ),
@@ -121,7 +136,12 @@ void main() {
         call.query,
         searchId: 'L8',
         pois: [
-          poiItem('Haidilao', 'Haidilao', buildingId: 'test-building', spaceId: 'd'),
+          poiItem(
+            'Haidilao',
+            'Haidilao',
+            buildingId: 'test-building',
+            spaceId: 'd',
+          ),
         ],
       ),
     );
@@ -143,6 +163,11 @@ void main() {
     await tester.tap(find.text('Haidilao'));
     await tester.pumpAndSettle();
     expect(search.picks, [('L8', SearchResultType.poi, 'Haidilao')]);
+    await tester.drag(
+      find.byKey(const ValueKey('poi-details-scroll')),
+      const Offset(0, -400),
+    );
+    await tester.pumpAndSettle();
     expect(find.text('Mô tả của Haidilao'), findsOneWidget);
   });
 

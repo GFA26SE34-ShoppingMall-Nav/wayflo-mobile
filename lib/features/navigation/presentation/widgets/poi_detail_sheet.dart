@@ -6,7 +6,7 @@ import 'package:wayflo_mobile/features/visitor/presentation/poi_incident_report_
 
 /// A POI's details with the way there. Rests low over the map and is dragged up for more;
 /// put it in a [Stack] that fills the map.
-class PoiDetailSheet extends StatelessWidget {
+class PoiDetailSheet extends StatefulWidget {
   const PoiDetailSheet({
     super.key,
     required this.name,
@@ -34,32 +34,54 @@ class PoiDetailSheet extends StatelessWidget {
   final ValueChanged<String>? onOpenMaps;
   final VoidCallback? onReport;
 
+  @override
+  State<PoiDetailSheet> createState() => _PoiDetailSheetState();
+}
+
+class _PoiDetailSheetState extends State<PoiDetailSheet> {
   static const _restingHeight = 250.0;
+  bool _closing = false;
+
+  bool _onExtentChanged(DraggableScrollableNotification notification) {
+    if (notification.depth == 0 && notification.extent <= 0.02 && !_closing) {
+      _closing = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) widget.onClose();
+      });
+    }
+    return false;
+  }
 
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
         final rest = (_restingHeight / constraints.maxHeight).clamp(0.2, 0.6);
-        return DraggableScrollableSheet(
-          initialChildSize: rest,
-          minChildSize: rest,
-          maxChildSize: 0.92,
-          snap: true,
-          snapSizes: [if (rest < 0.6) 0.6],
-          builder: (context, scroll) => _Sheet(
-            scroll: scroll,
-            name: name,
-            floorTitle: floorTitle,
-            detail: detail,
-            loading: loading,
-            error: error,
-            now: now,
-            onClose: onClose,
-            onDirections: onDirections,
-            onRetry: onRetry,
-            onOpenMaps: onOpenMaps,
-            onReport: onReport,
+        return NotificationListener<DraggableScrollableNotification>(
+          onNotification: _onExtentChanged,
+          child: DraggableScrollableSheet(
+            initialChildSize: rest,
+            minChildSize: 0,
+            maxChildSize: 0.92,
+            snap: true,
+            snapSizes: [rest, if (rest < 0.6) 0.6],
+            shouldCloseOnMinExtent: false,
+            builder: (context, scroll) => Semantics(
+              onDismiss: widget.onClose,
+              child: _Sheet(
+                scroll: scroll,
+                name: widget.name,
+                floorTitle: widget.floorTitle,
+                detail: widget.detail,
+                loading: widget.loading,
+                error: widget.error,
+                now: widget.now,
+                onDirections: widget.onDirections,
+                onRetry: widget.onRetry,
+                onOpenMaps: widget.onOpenMaps,
+                onReport: widget.onReport,
+              ),
+            ),
           ),
         );
       },
@@ -76,7 +98,6 @@ class _Sheet extends StatelessWidget {
     required this.loading,
     required this.error,
     required this.now,
-    required this.onClose,
     required this.onDirections,
     required this.onRetry,
     required this.onOpenMaps,
@@ -90,7 +111,6 @@ class _Sheet extends StatelessWidget {
   final bool loading;
   final String? error;
   final DateTime now;
-  final VoidCallback onClose;
   final VoidCallback onDirections;
   final VoidCallback? onRetry;
   final ValueChanged<String>? onOpenMaps;
@@ -115,6 +135,7 @@ class _Sheet extends StatelessWidget {
         ],
       ),
       child: ListView(
+        key: const ValueKey('poi-details-scroll'),
         controller: scroll,
         padding: EdgeInsets.fromLTRB(
           16,
@@ -123,14 +144,16 @@ class _Sheet extends StatelessWidget {
           12 + MediaQuery.paddingOf(context).bottom,
         ),
         children: [
-          Center(
-            child: Container(
-              width: 36,
-              height: 4,
-              margin: const EdgeInsets.only(bottom: 10),
-              decoration: BoxDecoration(
-                color: NavColors.line,
-                borderRadius: BorderRadius.circular(2),
+          SizedBox(
+            height: 28,
+            child: Center(
+              child: Container(
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: NavColors.line,
+                  borderRadius: BorderRadius.circular(2),
+                ),
               ),
             ),
           ),
@@ -165,12 +188,6 @@ class _Sheet extends StatelessWidget {
                     ),
                   ],
                 ),
-              ),
-              IconButton(
-                tooltip: 'Đóng',
-                onPressed: onClose,
-                visualDensity: VisualDensity.compact,
-                icon: const Icon(Icons.close_rounded, color: NavColors.muted),
               ),
             ],
           ),

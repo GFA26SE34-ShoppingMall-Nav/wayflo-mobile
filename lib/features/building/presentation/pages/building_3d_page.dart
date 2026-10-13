@@ -12,7 +12,7 @@ import 'package:wayflo_mobile/features/building/data/models/building_map_models.
 import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
 import 'package:wayflo_mobile/features/building/presentation/controllers/building_3d_controller.dart';
 import 'package:wayflo_mobile/features/building/presentation/map3d/indoor_geojson.dart';
-import 'package:wayflo_mobile/features/building/presentation/map3d/indoor_map_view.dart';
+import 'package:wayflo_mobile/features/building/presentation/map3d/owner_three_map_view.dart';
 import 'package:wayflo_mobile/features/navigation/data/datasources/route_remote_data_source.dart';
 import 'package:wayflo_mobile/features/navigation/data/models/route_models.dart';
 import 'package:wayflo_mobile/features/navigation/presentation/controllers/route_controller.dart';
@@ -283,6 +283,7 @@ class _Building3DPageState extends State<Building3DPage> {
     final result = route.result;
     if (found == true && result != null) {
       await _controller.showRoute(result);
+      if (!_controller.view2D) _controller.showWholeBuilding();
     } else if (result == null) {
       _endRoute();
     }
@@ -302,9 +303,13 @@ class _Building3DPageState extends State<Building3DPage> {
     final result = route.result;
     if (result != null && remade && route.phase != RoutePhase.setup) {
       // The route was made again on its own (a block started or ended): draw the new one.
-      unawaited(_controller.showRoute(result));
+      unawaited(_displayRoute(result));
     }
     if (!changed || result == null) return;
+    if (!_controller.view2D && route.phase != RoutePhase.setup) {
+      _controller.showWholeBuilding();
+      return;
+    }
     switch (route.phase) {
       case RoutePhase.guidance:
         final step = route.currentStep;
@@ -329,7 +334,26 @@ class _Building3DPageState extends State<Building3DPage> {
   void _endRoute() {
     _route?.removeListener(_onRouteChanged);
     _controller.clearRoute();
+    _controller.setView2D(false);
     setState(() => _route = null);
+  }
+
+  Future<void> _displayRoute(RouteResult result) async {
+    await _controller.showRoute(result);
+    if (mounted && !_controller.view2D) _controller.showWholeBuilding();
+  }
+
+  Future<void> _setRouteView(bool flat) async {
+    final result = _route?.result;
+    if (result == null) return;
+    _controller.setView2D(flat);
+    if (flat) {
+      final floor = _route?.currentStep?.floorId ?? result.floorIds.firstOrNull;
+      if (floor != null) await _controller.showRouteFloor(floor);
+    } else {
+      _controller.showWholeBuilding();
+      _controller.resetCamera();
+    }
   }
 
   Future<void> _openMapsLink(String url) async {
@@ -386,7 +410,9 @@ class _Building3DPageState extends State<Building3DPage> {
                   'Xoay và di chuyển',
                   style: TextStyle(fontWeight: FontWeight.w700),
                 ),
-                subtitle: Text('Kéo một ngón để di chuyển, hai ngón để xoay.'),
+                subtitle: Text(
+                  'Kéo một ngón để xoay 360°. Kéo hai ngón để di chuyển bản đồ.',
+                ),
               ),
               const ListTile(
                 contentPadding: EdgeInsets.zero,
@@ -395,7 +421,7 @@ class _Building3DPageState extends State<Building3DPage> {
                   'Phóng to và thu nhỏ',
                   style: TextStyle(fontWeight: FontWeight.w700),
                 ),
-                subtitle: Text('Chụm hoặc tách hai ngón để đổi góc nhìn.'),
+                subtitle: Text('Chụm hoặc tách hai ngón để phóng to, thu nhỏ.'),
               ),
               const ListTile(
                 contentPadding: EdgeInsets.zero,
@@ -627,12 +653,15 @@ class _Building3DPageState extends State<Building3DPage> {
             Positioned.fill(
               child:
                   widget.mapBuilder?.call(context, _controller, _onMapTap) ??
-                  IndoorMapView(controller: _controller, onSpaceTap: _onMapTap),
+                  OwnerThreeMapView(
+                    controller: _controller,
+                    onSpaceTap: _onMapTap,
+                  ),
             ),
             _buildFloorChip(),
             _buildFloorBar(),
             _buildViewControls(),
-            _buildCameraControls(),
+            if (_routeActive) _buildRouteViewSwitch(),
           ],
         );
     }
@@ -674,9 +703,56 @@ class _Building3DPageState extends State<Building3DPage> {
     );
   }
 
+  Widget _buildRouteViewSwitch() => Positioned(
+    top: 46,
+    left: 10,
+    child: Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(14),
+      elevation: 2,
+      child: Padding(
+        padding: const EdgeInsets.all(3),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final flat in [true, false])
+              Semantics(
+                selected: _controller.view2D == flat,
+                child: TextButton.icon(
+                  key: ValueKey(flat ? 'route-view-2d' : 'route-view-3d'),
+                  onPressed: () => _setRouteView(flat),
+                  style: TextButton.styleFrom(
+                    backgroundColor: _controller.view2D == flat
+                        ? _blue
+                        : Colors.white,
+                    foregroundColor: _controller.view2D == flat
+                        ? Colors.white
+                        : _muted,
+                    minimumSize: const Size(64, 36),
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(11),
+                    ),
+                  ),
+                  icon: Icon(
+                    flat ? Icons.map_outlined : Icons.view_in_ar_rounded,
+                    size: 16,
+                  ),
+                  label: Text(flat ? '2D' : '3D'),
+                ),
+              ),
+          ],
+        ),
+      ),
+    ),
+  );
+
   Widget _buildFloorBar() {
     // Top floor first, like a lift panel.
-    final entries = <MapFloor?>[null, ..._controller.floors.reversed];
+    final entries = <MapFloor?>[
+      if (!_controller.view2D) null,
+      ..._controller.floors.reversed,
+    ];
     return Positioned(
       top: 10,
       right: 10,
@@ -714,65 +790,6 @@ class _Building3DPageState extends State<Building3DPage> {
     );
   }
 
-  /// Turn and tilt buttons: a mouse can only rotate with a right-button drag.
-  Widget _buildCameraControls() {
-    Widget button(IconData icon, String tooltip, VoidCallback onTap) {
-      return Tooltip(
-        message: tooltip,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(10),
-          onTap: onTap,
-          child: SizedBox(
-            width: 36,
-            height: 36,
-            child: Icon(icon, color: _blue, size: 20),
-          ),
-        ),
-      );
-    }
-
-    return Positioned(
-      top: 48,
-      left: 10,
-      child: Material(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        elevation: 2,
-        shadowColor: const Color(0x1F142540),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            button(
-              Icons.rotate_left_rounded,
-              'Xoay trái',
-              () => _controller.rotateBy(-45),
-            ),
-            button(
-              Icons.rotate_right_rounded,
-              'Xoay phải',
-              () => _controller.rotateBy(45),
-            ),
-            button(
-              Icons.height_rounded,
-              'Nghiêng thêm',
-              () => _controller.tiltBy(10),
-            ),
-            button(
-              Icons.vertical_align_center_rounded,
-              'Nhìn thẳng xuống hơn',
-              () => _controller.tiltBy(-10),
-            ),
-            button(
-              Icons.explore_outlined,
-              'Quay về hướng bắc',
-              _controller.faceNorth,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   Widget _buildViewControls() {
     return Positioned(
       bottom: 8,
@@ -787,7 +804,11 @@ class _Building3DPageState extends State<Building3DPage> {
             shadowColor: const Color(0x1F142540),
             child: InkWell(
               borderRadius: BorderRadius.circular(12),
-              onTap: _controller.showWholeBuilding,
+              onTap: () {
+                _controller.setView2D(false);
+                _controller.showWholeBuilding();
+                _controller.resetCamera();
+              },
               child: const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                 child: Row(
