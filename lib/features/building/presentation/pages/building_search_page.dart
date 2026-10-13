@@ -7,6 +7,9 @@ import 'package:wayflo_mobile/core/errors/app_exception.dart';
 import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
 import 'package:wayflo_mobile/features/personalization/data/models/poi_category_model.dart';
+import 'package:wayflo_mobile/features/recommendation/data/recommendation_models.dart';
+import 'package:wayflo_mobile/features/recommendation/data/recommendation_source.dart';
+import 'package:wayflo_mobile/features/recommendation/presentation/recommendation_block.dart';
 import 'package:wayflo_mobile/features/search/data/search_models.dart';
 import 'package:wayflo_mobile/features/search/data/search_source.dart';
 import 'package:wayflo_mobile/features/search/presentation/recent_searches_list.dart';
@@ -29,6 +32,7 @@ class BuildingSearchPage extends StatefulWidget {
     this.categoryLoader,
     this.poiLoader,
     this.searchSource,
+    this.recommendationSource,
   });
   final List<BuildingModel> initialBuildings;
   final bool isLoading, hasLoadError;
@@ -38,6 +42,7 @@ class BuildingSearchPage extends StatefulWidget {
   /// Lists the POIs of the chosen category chip.
   final PoiSearchLoader? poiLoader;
   final SearchSource? searchSource;
+  final RecommendationSource? recommendationSource;
   @override
   State<BuildingSearchPage> createState() => _BuildingSearchPageState();
 }
@@ -225,6 +230,15 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
     _text.value = TextEditingValue(
       text: recent.queryText,
       selection: TextSelection.collapsed(offset: recent.queryText.length),
+    );
+    _changed();
+    unawaited(_search(trigger: SearchTrigger.suggestion));
+  }
+
+  void _searchQuery(String query) {
+    _text.value = TextEditingValue(
+      text: query,
+      selection: TextSelection.collapsed(offset: query.length),
     );
     _changed();
     unawaited(_search(trigger: SearchTrigger.suggestion));
@@ -419,6 +433,14 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
                       title: 'Tìm một nơi bạn muốn đến',
                       message:
                           'Nhập tên tòa nhà, cửa hàng, tiện ích hoặc sự kiện.',
+                    ),
+                  if (_showRecent)
+                    RecommendationBlock(
+                      surface: RecommendationSurface.searchEmpty,
+                      source: widget.recommendationSource,
+                      layout: RecommendationLayout.list,
+                      padding: const EdgeInsets.only(top: 12),
+                      onQuery: _searchQuery,
                     ),
                   if (buildings.isNotEmpty) ...[
                     _section(
