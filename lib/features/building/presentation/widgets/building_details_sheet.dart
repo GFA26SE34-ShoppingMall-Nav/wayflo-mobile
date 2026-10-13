@@ -2,8 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/theme/app_colors.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:wayflo_mobile/app/di/app_dependencies.dart';
+import 'package:wayflo_mobile/features/favorites/data/favorites_source.dart';
 import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
 import 'package:wayflo_mobile/features/building/presentation/pages/building_3d_page.dart';
@@ -21,6 +22,7 @@ class BuildingDetailsSheet extends StatefulWidget {
     this.isRouting = false,
     this.bottomInset = 0,
     this.initiallyExpanded = false,
+    this.favorites,
   });
 
   final BuildingModel building;
@@ -31,6 +33,9 @@ class BuildingDetailsSheet extends StatefulWidget {
   final double bottomInset;
   final bool initiallyExpanded;
 
+  /// Where the heart is kept; the visitor's account unless a test gives another.
+  final FavoritesSource? favorites;
+
   @override
   State<BuildingDetailsSheet> createState() => _BuildingDetailsSheetState();
 }
@@ -38,7 +43,6 @@ class BuildingDetailsSheet extends StatefulWidget {
 class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
   static const _blue = AppColors.primary;
   static const _ink = AppColors.textPrimary;
-  static const _savedKey = 'wayflo_saved_map_buildings';
   final _controller = DraggableScrollableController();
   bool _saved = false;
   bool _saving = false;
@@ -64,18 +68,19 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
     super.dispose();
   }
 
+  FavoritesSource get _favorites =>
+      widget.favorites ?? AppDependencies.favorites;
+
   Future<void> _readSaved() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final ids = await _favorites.ids();
       if (!mounted) return;
       setState(() {
-        _saved = (prefs.getStringList(_savedKey) ?? []).contains(
-          widget.building.id,
-        );
+        _saved = ids.buildingIds.contains(widget.building.id);
         _savedReady = true;
       });
     } catch (_) {
-      if (mounted) _error('Không thể đọc danh sách đã lưu trên thiết bị.');
+      if (mounted) _error('Không thể đọc danh sách đã lưu.');
     }
   }
 
@@ -83,13 +88,8 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
     if (_saving || !_savedReady) return;
     setState(() => _saving = true);
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final ids = (prefs.getStringList(_savedKey) ?? []).toSet();
       final next = !_saved;
-      next ? ids.add(widget.building.id) : ids.remove(widget.building.id);
-      if (!await prefs.setStringList(_savedKey, ids.toList())) {
-        throw StateError('Save failed');
-      }
+      await _favorites.setBuilding(widget.building.id, next);
       if (mounted) setState(() => _saved = next);
     } catch (_) {
       if (mounted) _error('Không thể lưu tòa nhà. Vui lòng thử lại.');
@@ -374,9 +374,7 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
                                     _saved
                                         ? Icons.favorite_rounded
                                         : Icons.favorite_border_rounded,
-                                    _saved
-                                        ? 'Bỏ lưu trên thiết bị'
-                                        : 'Lưu trên thiết bị',
+                                    _saved ? 'Bỏ lưu tòa nhà' : 'Lưu tòa nhà',
                                     _savedReady && !_saving
                                         ? _toggleSaved
                                         : null,
@@ -489,7 +487,7 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
                           ]),
                           const SizedBox(height: 16),
                           const Text(
-                            'Thông tin do tòa nhà cung cấp. Mục yêu thích được lưu trên thiết bị này.',
+                            'Thông tin do tòa nhà cung cấp. Mục yêu thích được lưu vào tài khoản của bạn.',
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               color: AppColors.textMuted,
