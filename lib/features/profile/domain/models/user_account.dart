@@ -7,6 +7,8 @@ class UserAccount {
   final String? address;
   final String? role;
   final String? buildingId;
+  /// Trả về `true` khi backend yêu cầu staff phải đổi mật khẩu tạm.
+  final bool mustChangePassword;
 
   const UserAccount({
     required this.id,
@@ -17,6 +19,7 @@ class UserAccount {
     this.address,
     this.role,
     this.buildingId,
+    this.mustChangePassword = false,
   });
 
   UserAccount copyWith({
@@ -26,6 +29,7 @@ class UserAccount {
     String? phoneNumber,
     String? avatarUrl,
     String? address,
+    bool? mustChangePassword,
   }) {
     return UserAccount(
       id: id ?? this.id,
@@ -36,6 +40,7 @@ class UserAccount {
       address: address ?? this.address,
       role: role,
       buildingId: buildingId,
+      mustChangePassword: mustChangePassword ?? this.mustChangePassword,
     );
   }
 }

@@ -69,15 +69,21 @@ class TemporaryBlock {
     required this.phase,
     this.targetId,
     this.floorId,
+    this.floorVersionId,
     this.note,
     this.endTime,
     this.createdBy,
+    this.zone,
+    this.line,
+    this.x,
+    this.y,
   });
 
   final String blockId;
   final BlockTarget target;
   final String? targetId;
   final String? floorId;
+  final String? floorVersionId;
   final String label;
   final BlockReason reason;
 
@@ -92,16 +98,34 @@ class TemporaryBlock {
   /// Who made it; the public map leaves it out.
   final String? createdBy;
 
+  final Map<String, dynamic>? zone;
+  final List<List<double>>? line;
+  final double? x;
+  final double? y;
+
   bool get live => phase == BlockPhase.inForce || phase == BlockPhase.scheduled;
 
   factory TemporaryBlock.fromJson(Map<String, dynamic> json) {
     final target = BlockTarget.fromCode(json['targetType']?.toString());
     final label = json['label']?.toString() ?? '';
+    final rawZone = json['zone'];
+    final Map<String, dynamic>? zone =
+        rawZone is Map ? Map<String, dynamic>.from(rawZone) : null;
+    final rawLine = json['line'];
+    List<List<double>>? line;
+    if (rawLine is List) {
+      line = [
+        for (final item in rawLine)
+          if (item is List)
+            [for (final v in item) (v as num).toDouble()],
+      ];
+    }
     return TemporaryBlock(
       blockId: json['blockId']?.toString() ?? '',
       target: target,
       targetId: json['targetId']?.toString(),
       floorId: json['floorId']?.toString(),
+      floorVersionId: json['floorVersionId']?.toString(),
       label: label.isEmpty ? target.label : label,
       reason: BlockReason.fromCode(json['reasonCode']?.toString()),
       note: json['reason']?.toString(),
@@ -111,6 +135,10 @@ class TemporaryBlock {
       endTime: DateTime.tryParse(json['endTime']?.toString() ?? '')?.toLocal(),
       phase: _phase(json['phase']?.toString()),
       createdBy: json['createdBy']?.toString(),
+      zone: zone,
+      line: line,
+      x: (json['x'] as num?)?.toDouble(),
+      y: (json['y'] as num?)?.toDouble(),
     );
   }
 }

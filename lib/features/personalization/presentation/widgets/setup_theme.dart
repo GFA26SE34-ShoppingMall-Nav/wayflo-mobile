@@ -1,6 +1,6 @@
-import 'package:wayflo_mobile/app/theme/app_colors.dart';
+import 'package:wayflo_mobile/app/theme/wayflo_design_tokens.dart';
 
-const setupBlue = AppColors.primary;
-const setupText = AppColors.textPrimary;
-const setupMuted = AppColors.textMuted;
-const setupBackground = AppColors.background;
+const setupBlue = WfColors.actionPrimary;
+const setupText = WfColors.textHeading;
+const setupMuted = WfColors.textSecondary;
+const setupBackground = WfColors.backgroundPage;

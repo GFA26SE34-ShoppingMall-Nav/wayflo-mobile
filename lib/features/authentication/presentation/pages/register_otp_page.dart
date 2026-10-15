@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/sky_glass.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -225,7 +226,7 @@ class _RegisterOtpPageState extends State<RegisterOtpPage> {
                   description,
                   textAlign: TextAlign.center,
                   style: const TextStyle(
-                    color: Color(0xFF7B8497),
+                    color: WfColors.textMuted,
                     fontSize: 13,
                     height: 1.5,
                   ),
@@ -246,7 +247,7 @@ class _RegisterOtpPageState extends State<RegisterOtpPage> {
                       _clearOtp();
                     },
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF075BDE),
+                      backgroundColor: WfColors.actionPrimary,
                       foregroundColor: Colors.white,
                       elevation: 0,
                       shape: RoundedRectangleBorder(
@@ -299,7 +300,7 @@ class _RegisterOtpPageState extends State<RegisterOtpPage> {
                   ),
                   child: const Icon(
                     Icons.check_circle_rounded,
-                    color: Color(0xFF16A34A),
+                    color: WfColors.statusSuccess,
                     size: 50,
                   ),
                 ),
@@ -310,7 +311,7 @@ class _RegisterOtpPageState extends State<RegisterOtpPage> {
                   'Xác thực thành công!',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: Color(0xFF07172E),
+                    color: WfColors.textHeading,
                     fontSize: 20,
                     fontWeight: FontWeight.w800,
                   ),
@@ -322,7 +323,7 @@ class _RegisterOtpPageState extends State<RegisterOtpPage> {
                   'Tài khoản ${widget.email} đã được xác thực.',
                   textAlign: TextAlign.center,
                   style: const TextStyle(
-                    color: Color(0xFF7B8497),
+                    color: WfColors.textMuted,
                     fontSize: 13,
                     height: 1.5,
                   ),
@@ -348,7 +349,7 @@ class _RegisterOtpPageState extends State<RegisterOtpPage> {
                       );
                     },
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF075BDE),
+                      backgroundColor: WfColors.actionPrimary,
                       foregroundColor: Colors.white,
                       elevation: 0,
                       shape: RoundedRectangleBorder(
@@ -468,170 +469,82 @@ class _RegisterOtpPageState extends State<RegisterOtpPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF7F8FE),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 22, 20, 24),
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    return SkyPage(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SkyBack(),
+          const SkyArt('envelope', height: 230),
+          const SkyHeading(
+            'Xác thực tài khoản',
+            'Chúng tôi đã gửi mã xác thực 6 số đến địa chỉ email của bạn.',
+            center: true,
+          ),
+          const SizedBox(height: 24),
+          SkyCard(
+            child: Row(
+              children: [
+                const Icon(Icons.mail_outline, color: WfColors.actionPrimary),
+                const SizedBox(width: 12),
+                Expanded(child: Text(widget.email, style: WfType.cardTitle)),
+              ],
+            ),
+          ),
+          const SizedBox(height: 24),
+          LayoutBuilder(
+            builder: (context, constraints) => Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (var index = 0; index < 6; index++)
+                  SizedBox(
+                    width: (constraints.maxWidth - 40) / 6,
+                    child: _buildOtpField(index),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 12,
+            runSpacing: 8,
             children: [
-              IconButton(
-                onPressed: () {
-                  Navigator.of(context).pop();
-                },
-                padding: EdgeInsets.zero,
-                alignment: Alignment.centerLeft,
-                icon: const Icon(
-                  Icons.arrow_back_rounded,
-                  color: Color(0xFF07172E),
-                ),
+              TextButton.icon(
+                onPressed:
+                    _remainingSeconds == 0 && !_isResending && !_isResendLocked
+                    ? _resendOtp
+                    : null,
+                icon: _isResending
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.schedule_outlined, size: 20),
+                label: Text(_resendLabel),
               ),
-
-              const SizedBox(height: 18),
-
-              const Text(
-                'XÁC THỰC TÀI KHOẢN',
-                style: TextStyle(
-                  color: Color(0xFF075BDE),
-                  fontSize: 26,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-
-              const SizedBox(height: 22),
-
-              const Text(
-                'Chúng tôi đã gửi mã xác thực (OTP) đến email.',
-                style: TextStyle(
-                  color: Color(0xFF626B7F),
-                  fontSize: 14,
-                  height: 1.5,
-                ),
-              ),
-
-              const SizedBox(height: 8),
-
               Text(
-                widget.email,
-                style: const TextStyle(
-                  color: Color(0xFF075BDE),
-                  fontSize: 20,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-
-              const SizedBox(height: 12),
-
-              const Text(
-                'Vui lòng nhập mã xác thực để hoàn tất '
-                'quá trình đăng ký tài khoản.',
-                style: TextStyle(
-                  color: Color(0xFF8A93A5),
-                  fontSize: 13,
-                  height: 1.5,
-                ),
-              ),
-
-              const SizedBox(height: 28),
-
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: List.generate(6, (index) => _buildOtpField(index)),
-              ),
-
-              const SizedBox(height: 18),
-
-              Row(
-                children: [
-                  TextButton.icon(
-                    onPressed:
-                        _remainingSeconds == 0 &&
-                            !_isResending &&
-                            !_isResendLocked
-                        ? _resendOtp
-                        : null,
-                    style: TextButton.styleFrom(
-                      padding: EdgeInsets.zero,
-                      minimumSize: const Size(0, 38),
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      foregroundColor: const Color(0xFF075BDE),
-                      disabledForegroundColor: const Color(0xFF7B8DAF),
-                    ),
-                    icon: _isResending
-                        ? const SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.refresh_rounded, size: 18),
-                    label: Text(
-                      _resendLabel,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                  const Spacer(),
-                  if (_resendCount > 0)
-                    Text(
-                      '$_resendCount/$_maxResendCount lần',
-                      style: const TextStyle(
-                        color: Color(0xFF8A93A5),
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                ],
-              ),
-
-              const SizedBox(height: 34),
-
-              SizedBox(
-                width: double.infinity,
-                height: 52,
-                child: ElevatedButton(
-                  onPressed: !_isVerifying ? _verifyOtp : null,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF075BDE),
-                    foregroundColor: Colors.white,
-                    disabledBackgroundColor: const Color(0xFF9BB6E8),
-                    disabledForegroundColor: Colors.white70,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
-                  child: _isVerifying
-                      ? const SizedBox(
-                          width: 22,
-                          height: 22,
-                          child: CircularProgressIndicator(
-                            color: Colors.white,
-                            strokeWidth: 2.5,
-                          ),
-                        )
-                      : const Text(
-                          'XÁC NHẬN',
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                ),
+                '$_resendCount/$_maxResendCount lần',
+                style: WfType.bodySmall,
               ),
             ],
           ),
-        ),
+          const SizedBox(height: 28),
+          SkyButton(
+            'Xác nhận',
+            loading: _isVerifying,
+            onPressed: _isResending ? null : _verifyOtp,
+          ),
+        ],
       ),
     );
   }
 
   Widget _buildOtpField(int index) {
     return SizedBox(
-      width: 44,
-      height: 54,
+      height: 60,
       child: Focus(
         canRequestFocus: false,
         skipTraversal: true,
@@ -673,27 +586,28 @@ class _RegisterOtpPageState extends State<RegisterOtpPage> {
             }
           },
           style: const TextStyle(
-            color: Color(0xFF07172E),
+            color: WfColors.textHeading,
             fontSize: 20,
             fontWeight: FontWeight.w800,
           ),
           decoration: InputDecoration(
+            semanticCounterText: 'Số thứ ${index + 1} trong mã 6 số',
             counterText: '',
             filled: true,
             fillColor: Colors.white,
             contentPadding: EdgeInsets.zero,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
-              borderSide: const BorderSide(color: Color(0xFFDCE3EF)),
+              borderSide: const BorderSide(color: WfColors.borderControl),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
-              borderSide: const BorderSide(color: Color(0xFFDCE3EF)),
+              borderSide: const BorderSide(color: WfColors.borderControl),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
               borderSide: const BorderSide(
-                color: Color(0xFF075BDE),
+                color: WfColors.actionPrimary,
                 width: 1.5,
               ),
             ),

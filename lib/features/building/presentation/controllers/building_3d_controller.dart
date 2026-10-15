@@ -3,6 +3,7 @@ import 'package:wayflo_mobile/core/errors/app_exception.dart';
 import 'package:wayflo_mobile/features/building/data/datasources/building_map_remote_data_source.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_map_models.dart';
 import 'package:wayflo_mobile/features/building/presentation/map3d/indoor_geojson.dart';
+import 'package:wayflo_mobile/features/blocks/data/models/block_models.dart';
 import 'package:wayflo_mobile/features/navigation/data/models/route_models.dart';
 
 enum Building3DStatus { loading, ready, unavailable, error }
@@ -31,6 +32,44 @@ class Building3DController extends ChangeNotifier {
   String? selectedFloorId;
   String? selectedSpaceId;
   String query = '';
+
+  MapBlocks? mapBlocks;
+
+  List<Map<String, dynamic>> get ownerBlocks {
+    final blocks = mapBlocks?.blocks;
+    if (blocks == null) return const [];
+    final result = <Map<String, dynamic>>[];
+    for (final b in blocks) {
+      if (b.phase != BlockPhase.inForce) continue;
+      final floor = floors.where((f) => f.floorId == b.floorId).firstOrNull;
+      if (floor == null) continue;
+      if (b.floorVersionId != null && b.floorVersionId != floor.floorVersionId) {
+        continue;
+      }
+      Map<String, dynamic>? geometry;
+      if (b.zone != null) {
+        geometry = b.zone;
+      } else if (b.line != null) {
+        geometry = {
+          'type': 'LineString',
+          'coordinates': b.line,
+        };
+      } else if (b.x != null && b.y != null) {
+        geometry = {
+          'type': 'Point',
+          'coordinates': [b.x, b.y],
+        };
+      }
+      if (geometry == null) continue;
+      result.add({
+        'id': b.blockId,
+        'geometry': geometry,
+        'label': b.label,
+        'floorId': b.floorId,
+      });
+    }
+    return result;
+  }
 
   final _spaces = <String, List<MapSpace>>{};
   final _structures = <String, FloorStructure>{};

@@ -34,6 +34,62 @@ class MemoryTokens extends TokenStorage {
 }
 
 void main() {
+  for (final afterRefresh in [false, true]) {
+    for (final missingAccount in [false, true]) {
+      test('404 account=$missingAccount afterRefresh=$afterRefresh', () async {
+        final tokens = MemoryTokens(access: afterRefresh ? null : 'old-access');
+        final dio = Dio();
+        dio.interceptors.add(
+          InterceptorsWrapper(
+            onRequest: (options, handler) {
+              if (options.path == ApiConstants.refresh) {
+                handler.resolve(
+                  Response(
+                    requestOptions: options,
+                    data: {
+                      'success': true,
+                      'data': {
+                        'accessToken': 'new-access',
+                        'refreshToken': 'new-refresh',
+                      },
+                    },
+                  ),
+                );
+                return;
+              }
+              handler.reject(
+                DioException(
+                  requestOptions: options,
+                  type: DioExceptionType.badResponse,
+                  response: Response(
+                    requestOptions: options,
+                    statusCode: 404,
+                    data: {
+                      'success': false,
+                      'message': missingAccount
+                          ? 'Account not found'
+                          : 'Not found',
+                      'error': {'code': 'RESOURCE_NOT_FOUND'},
+                    },
+                  ),
+                ),
+              );
+            },
+          ),
+        );
+        final result = SessionRestorer(dio, tokens).restore();
+        if (missingAccount) {
+          expect(await result, isNull);
+          expect(tokens.access, isNull);
+          expect(tokens.refresh, isNull);
+        } else {
+          await expectLater(result, throwsA(isA<DioException>()));
+        }
+        expect(tokens.cleared, missingAccount);
+        dio.close();
+      });
+    }
+  }
   for (final scenario in [
     'valid',
     'expired',

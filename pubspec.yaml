@@ -38,5 +38,6 @@ flutter:
 
   assets:
     - assets/images/
+    - assets/images/sky_glass/
     - assets/animations/
     - assets/owner_map3d/

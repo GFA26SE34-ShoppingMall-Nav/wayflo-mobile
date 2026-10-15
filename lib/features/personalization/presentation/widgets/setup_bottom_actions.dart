@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:wayflo_mobile/core/widgets/app_primary_button.dart';
-import 'package:wayflo_mobile/features/personalization/presentation/widgets/setup_theme.dart';
+import 'package:wayflo_mobile/core/widgets/sky_glass.dart';
 
 class SetupBottomActions extends StatelessWidget {
   const SetupBottomActions({
@@ -9,40 +8,38 @@ class SetupBottomActions extends StatelessWidget {
     required this.onPrimary,
     this.onSkip,
     this.primaryEnabled = true,
+    this.horizontal = false,
   });
-
   final String primaryText;
   final VoidCallback onPrimary;
   final VoidCallback? onSkip;
   final bool primaryEnabled;
-
+  final bool horizontal;
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        if (onSkip != null) ...[
-          SizedBox(
-            width: 86,
-            height: 50,
-            child: TextButton(
-              onPressed: onSkip,
-              child: const Text(
-                'Bỏ qua',
-                style: TextStyle(
-                  color: setupMuted,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
+    if (horizontal && onSkip != null) {
+      return Row(
+        children: [
+          Expanded(
+            flex: 2,
+            child: SkyButton('Bỏ qua', outlined: true, onPressed: onSkip),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            flex: 3,
+            child: SkyButton(
+              primaryText,
+              onPressed: primaryEnabled ? onPrimary : null,
             ),
           ),
-          const SizedBox(width: 10),
         ],
-        Expanded(
-          child: AppPrimaryButton(
-            text: primaryText,
-            onPressed: primaryEnabled ? onPrimary : null,
-          ),
-        ),
+      );
+    }
+    return Column(
+      children: [
+        SkyButton(primaryText, onPressed: primaryEnabled ? onPrimary : null),
+        if (onSkip != null)
+          TextButton(onPressed: onSkip, child: const Text('Bỏ qua')),
       ],
     );
   }

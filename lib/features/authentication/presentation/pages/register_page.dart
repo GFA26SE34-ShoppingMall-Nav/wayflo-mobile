@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/sky_glass.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -257,236 +258,212 @@ class _RegisterPageState extends State<RegisterPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF7F8FE),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _buildBackButton(),
-
-                const SizedBox(height: 18),
-
-                const Text(
-                  'ĐĂNG KÝ',
-                  style: TextStyle(
-                    color: Color(0xFF075BDE),
-                    fontSize: 30,
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-
-                const SizedBox(height: 8),
-
-                const Text(
-                  'Tạo tài khoản WayFlo để lưu sơ đồ tòa nhà '
-                  'và đồng bộ lộ trình điều hướng thông minh.',
-                  style: TextStyle(
-                    color: Color(0xFF626B7F),
-                    fontSize: 14,
-                    height: 1.5,
-                  ),
-                ),
-
-                const SizedBox(height: 24),
-
-                _buildLabel('HỌ VÀ TÊN'),
-
-                const SizedBox(height: 7),
-
-                _buildTextField(
-                  controller: _fullNameController,
-                  hintText: 'Nhập họ và tên của bạn',
-                  prefixIcon: Icons.person_outline_rounded,
-                  keyboardType: TextInputType.name,
-                  textInputAction: TextInputAction.next,
-                  validator: (value) {
-                    final name = value?.trim() ?? '';
-
-                    if (name.isEmpty) {
-                      return 'Vui lòng nhập họ và tên';
-                    }
-
-                    if (name.length < 2) {
-                      return 'Họ và tên chưa hợp lệ';
-                    }
-
-                    return null;
-                  },
-                ),
-
-                const SizedBox(height: 18),
-
-                _buildLabel('EMAIL'),
-
-                const SizedBox(height: 7),
-
-                _buildTextField(
-                  controller: _emailController,
-                  hintText: 'Nhập email của bạn',
-                  prefixIcon: Icons.mail_outline_rounded,
-                  keyboardType: TextInputType.emailAddress,
-                  textInputAction: TextInputAction.next,
-                  validator: (value) {
-                    final email = value?.trim() ?? '';
-
-                    if (email.isEmpty) {
-                      return 'Vui lòng nhập email';
-                    }
-
-                    if (!_isValidEmail(email)) {
-                      return 'Email chưa đúng định dạng';
-                    }
-
-                    return null;
-                  },
-                ),
-
-                const SizedBox(height: 18),
-
-                _buildLabel('MẬT KHẨU'),
-
-                const SizedBox(height: 7),
-
-                _buildPasswordField(
-                  controller: _passwordController,
-                  focusNode: _passwordFocusNode,
-                  hintText: 'Nhập mật khẩu',
-                  obscureText: _hidePassword,
-                  textInputAction: TextInputAction.next,
-                  onVisibilityPressed: () {
-                    setState(() {
-                      _hidePassword = !_hidePassword;
-                    });
-                  },
-                  onSubmitted: (_) {
-                    _confirmPasswordFocusNode.requestFocus();
-                  },
-                  validator: (value) {
-                    final password = value?.trim() ?? '';
-
-                    if (password.isEmpty) {
-                      return 'Vui lòng nhập mật khẩu';
-                    }
-
-                    if (!_isStrongPassword(password)) {
-                      return 'Tối thiểu 8 ký tự, có chữ hoa, chữ thường và số';
-                    }
-
-                    return null;
-                  },
-                ),
-
-                const SizedBox(height: 18),
-
-                _buildLabel('NHẬP LẠI MẬT KHẨU'),
-
-                const SizedBox(height: 7),
-
-                _buildPasswordField(
-                  controller: _confirmPasswordController,
-                  focusNode: _confirmPasswordFocusNode,
-                  hintText: 'Nhập lại mật khẩu',
-                  obscureText: _hideConfirmPassword,
-                  textInputAction: TextInputAction.done,
-                  autovalidateMode: AutovalidateMode.onUserInteraction,
-                  onVisibilityPressed: () {
-                    setState(() {
-                      _hideConfirmPassword = !_hideConfirmPassword;
-                    });
-                  },
-                  onSubmitted: (_) {
-                    _handleRegister();
-                  },
-                  validator: (value) {
-                    final confirmPassword = value?.trim() ?? '';
-
-                    if (confirmPassword.isEmpty) {
-                      return 'Vui lòng nhập lại mật khẩu';
-                    }
-
-                    if (confirmPassword != _password) {
-                      return 'Hai mật khẩu chưa trùng nhau';
-                    }
-
-                    return null;
-                  },
-                ),
-
-                const SizedBox(height: 16),
-
-                _buildPasswordRules(),
-
-                const SizedBox(height: 16),
-
-                _buildTermsSection(),
-
-                const SizedBox(height: 20),
-
-                _buildRegisterButton(),
-
-                const SizedBox(height: 20),
-
-                _buildDivider(),
-
-                const SizedBox(height: 18),
-
-                _buildGoogleButton(),
-
-                const SizedBox(height: 22),
-
-                _buildLoginSection(),
-              ],
+    final media = MediaQuery.of(context);
+    final availableHeight = media.size.height - media.padding.vertical;
+    final heroHeight = media.viewInsets.bottom > 0
+        ? 32.0
+        : (availableHeight - 756).clamp(32.0, 64.0);
+    return SkyPage(
+      padding: EdgeInsets.zero,
+      child: Column(
+        children: [
+          const Padding(
+            padding: EdgeInsets.fromLTRB(20, 8, 20, 0),
+            child: Row(
+              children: [SkyBack(), SizedBox(width: 12), SkyWordmark(size: 26)],
             ),
           ),
-        ),
-      ),
-    );
-  }
+          SkyArt('location', height: heroHeight, fit: BoxFit.cover),
+          Container(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+            ),
+            child: Form(
+              key: _formKey,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Tạo tài khoản',
+                    style: WfType.pageTitle.copyWith(fontSize: 24),
+                  ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Khám phá và lưu địa điểm yêu thích với WayFlo.',
+                    style: TextStyle(
+                      fontSize: 13,
+                      height: 1.35,
+                      color: WfColors.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  _buildLabel('Họ và tên'),
 
-  Widget _buildBackButton() {
-    return Container(
-      width: 48,
-      height: 48,
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        shape: BoxShape.circle,
-        boxShadow: [
-          BoxShadow(
-            color: Color(0x0D000000),
-            blurRadius: 12,
-            offset: Offset(0, 5),
+                  const SizedBox(height: 6),
+
+                  _buildTextField(
+                    controller: _fullNameController,
+                    hintText: 'Nhập họ và tên của bạn',
+                    prefixIcon: Icons.person_outline_rounded,
+                    keyboardType: TextInputType.name,
+                    textInputAction: TextInputAction.next,
+                    validator: (value) {
+                      final name = value?.trim() ?? '';
+
+                      if (name.isEmpty) {
+                        return 'Vui lòng nhập họ và tên';
+                      }
+
+                      if (name.length < 2) {
+                        return 'Họ và tên chưa hợp lệ';
+                      }
+
+                      return null;
+                    },
+                  ),
+
+                  const SizedBox(height: 8),
+
+                  _buildLabel('Email'),
+
+                  const SizedBox(height: 6),
+
+                  _buildTextField(
+                    controller: _emailController,
+                    hintText: 'Nhập email của bạn',
+                    prefixIcon: Icons.mail_outline_rounded,
+                    keyboardType: TextInputType.emailAddress,
+                    textInputAction: TextInputAction.next,
+                    validator: (value) {
+                      final email = value?.trim() ?? '';
+
+                      if (email.isEmpty) {
+                        return 'Vui lòng nhập email';
+                      }
+
+                      if (!_isValidEmail(email)) {
+                        return 'Email chưa đúng định dạng';
+                      }
+
+                      return null;
+                    },
+                  ),
+
+                  const SizedBox(height: 8),
+
+                  _buildLabel('Mật khẩu'),
+
+                  const SizedBox(height: 6),
+
+                  _buildPasswordField(
+                    controller: _passwordController,
+                    focusNode: _passwordFocusNode,
+                    hintText: 'Nhập mật khẩu',
+                    obscureText: _hidePassword,
+                    textInputAction: TextInputAction.next,
+                    onVisibilityPressed: () {
+                      setState(() {
+                        _hidePassword = !_hidePassword;
+                      });
+                    },
+                    onSubmitted: (_) {
+                      _confirmPasswordFocusNode.requestFocus();
+                    },
+                    validator: (value) {
+                      final password = value?.trim() ?? '';
+
+                      if (password.isEmpty) {
+                        return 'Vui lòng nhập mật khẩu';
+                      }
+
+                      if (!_isStrongPassword(password)) {
+                        return 'Tối thiểu 8 ký tự, có chữ hoa, chữ thường và số';
+                      }
+
+                      return null;
+                    },
+                  ),
+
+                  const SizedBox(height: 8),
+
+                  _buildLabel('Nhập lại mật khẩu'),
+
+                  const SizedBox(height: 6),
+
+                  _buildPasswordField(
+                    controller: _confirmPasswordController,
+                    focusNode: _confirmPasswordFocusNode,
+                    hintText: 'Nhập lại mật khẩu',
+                    obscureText: _hideConfirmPassword,
+                    textInputAction: TextInputAction.done,
+                    autovalidateMode: AutovalidateMode.onUserInteraction,
+                    onVisibilityPressed: () {
+                      setState(() {
+                        _hideConfirmPassword = !_hideConfirmPassword;
+                      });
+                    },
+                    onSubmitted: (_) {
+                      _handleRegister();
+                    },
+                    validator: (value) {
+                      final confirmPassword = value?.trim() ?? '';
+
+                      if (confirmPassword.isEmpty) {
+                        return 'Vui lòng nhập lại mật khẩu';
+                      }
+
+                      if (confirmPassword != _password) {
+                        return 'Hai mật khẩu chưa trùng nhau';
+                      }
+
+                      return null;
+                    },
+                  ),
+
+                  const SizedBox(height: 12),
+
+                  _buildPasswordRules(),
+
+                  const SizedBox(height: 12),
+
+                  _buildTermsSection(),
+
+                  const SizedBox(height: 12),
+
+                  _buildRegisterButton(),
+
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 10),
+                    child: Row(
+                      children: [
+                        Expanded(child: Divider(color: WfColors.borderDefault)),
+                        Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 12),
+                          child: Text('Hoặc', style: WfType.bodySmall),
+                        ),
+                        Expanded(child: Divider(color: WfColors.borderDefault)),
+                      ],
+                    ),
+                  ),
+
+                  _buildGoogleButton(),
+
+                  const SizedBox(height: 12),
+
+                  Center(child: _buildLoginSection()),
+                ],
+              ),
+            ),
           ),
         ],
       ),
-      child: IconButton(
-        onPressed: () {
-          Navigator.of(context).pop();
-        },
-        icon: const Icon(
-          Icons.arrow_back_ios_new_rounded,
-          color: Color(0xFF07172E),
-          size: 21,
-        ),
-      ),
     );
   }
 
-  Widget _buildLabel(String text) {
-    return Text(
-      text,
-      style: const TextStyle(
-        color: Color(0xFF263248),
-        fontSize: 11,
-        fontWeight: FontWeight.w800,
-      ),
-    );
-  }
+  Widget _buildLabel(String text) =>
+      Text(text, style: WfType.label.copyWith(fontSize: 13, height: 1.3));
 
   Widget _buildTextField({
     required TextEditingController controller,
@@ -505,7 +482,7 @@ class _RegisterPageState extends State<RegisterPage> {
       onTapOutside: (event) {
         FocusManager.instance.primaryFocus?.unfocus();
       },
-      style: const TextStyle(color: Color(0xFF07172E), fontSize: 15),
+      style: const TextStyle(color: WfColors.textHeading, fontSize: 14),
       decoration: _inputDecoration(hintText: hintText, prefixIcon: prefixIcon),
     );
   }
@@ -552,8 +529,8 @@ class _RegisterPageState extends State<RegisterPage> {
           FocusManager.instance.primaryFocus?.unfocus();
         },
         style: const TextStyle(
-          color: Color(0xFF07172E),
-          fontSize: 15,
+          color: WfColors.textHeading,
+          fontSize: 14,
           letterSpacing: 0,
         ),
         decoration: _inputDecoration(
@@ -565,7 +542,7 @@ class _RegisterPageState extends State<RegisterPage> {
               obscureText
                   ? Icons.visibility_off_outlined
                   : Icons.visibility_outlined,
-              color: const Color(0xFF626B7F),
+              color: WfColors.textSecondary,
             ),
           ),
         ),
@@ -578,91 +555,68 @@ class _RegisterPageState extends State<RegisterPage> {
     required IconData prefixIcon,
     Widget? suffixIcon,
   }) {
-    return InputDecoration(
-      hintText: hintText,
-      hintStyle: const TextStyle(
-        color: Color(0xFF9AA3B5),
+    return SkyGlass.input(
+      hint: hintText,
+      icon: prefixIcon,
+      suffix: suffixIcon,
+    ).copyWith(
+      constraints: const BoxConstraints(minHeight: 52),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      hintStyle: WfType.bodySmall.copyWith(
         fontSize: 14,
-        letterSpacing: 0,
-      ),
-      prefixIcon: Icon(prefixIcon, color: const Color(0xFF626B7F), size: 20),
-      suffixIcon: suffixIcon,
-      filled: true,
-      fillColor: const Color(0xFFEDF2FC),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide.none,
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide.none,
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFF2D6BEA), width: 1.5),
-      ),
-      errorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFFE53935)),
-      ),
-      focusedErrorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFFE53935), width: 1.5),
+        color: WfColors.textPlaceholder,
       ),
     );
   }
 
-  Widget _buildPasswordRules() {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
-      decoration: BoxDecoration(
-        color: const Color(0xFFEDF2FC),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Mật khẩu cần có:',
-            style: TextStyle(
-              color: Color(0xFF626B7F),
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-            ),
+  Widget _buildPasswordRules() => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+    decoration: BoxDecoration(
+      color: WfColors.backgroundSubtle,
+      borderRadius: BorderRadius.circular(12),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Mật khẩu cần có:',
+          style: TextStyle(
+            color: WfColors.textSecondary,
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
           ),
-          const SizedBox(height: 8),
-          _PasswordRule(
-            text: 'Tối thiểu 8 ký tự',
-            isCompleted: _hasMinimumLength,
-          ),
-          const SizedBox(height: 5),
-          _PasswordRule(
-            text: 'Bao gồm cả chữ in hoa và in thường',
-            isCompleted: _hasUpperAndLowercase,
-          ),
-          const SizedBox(height: 5),
-          _PasswordRule(
-            text: 'Có ít nhất 1 chữ số hoặc ký tự đặc biệt',
-            isCompleted: _hasNumberOrSpecialCharacter,
-          ),
-        ],
-      ),
-    );
-  }
+        ),
+        const SizedBox(height: 4),
+        _PasswordRule(
+          text: 'Tối thiểu 8 ký tự',
+          isCompleted: _hasMinimumLength,
+        ),
+        const SizedBox(height: 4),
+        _PasswordRule(
+          text: 'Bao gồm cả chữ in hoa và in thường',
+          isCompleted: _hasUpperAndLowercase,
+        ),
+        const SizedBox(height: 4),
+        _PasswordRule(
+          text: 'Có ít nhất 1 chữ số hoặc ký tự đặc biệt',
+          isCompleted: _hasNumberOrSpecialCharacter,
+        ),
+      ],
+    ),
+  );
 
   Widget _buildTermsSection() {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SizedBox(
-          width: 24,
-          height: 24,
+          width: 48,
+          height: 48,
           child: Checkbox(
             value: _agreedToTerms,
-            activeColor: const Color(0xFF2D6BEA),
-            side: const BorderSide(color: Color(0xFF9AA3B5)),
+            activeColor: WfColors.actionPrimary,
+            side: const BorderSide(color: WfColors.textPlaceholder),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(5),
             ),
@@ -674,15 +628,17 @@ class _RegisterPageState extends State<RegisterPage> {
           ),
         ),
 
-        const SizedBox(width: 10),
+        const SizedBox(width: 4),
 
         Expanded(
           child: RichText(
+            textScaler: MediaQuery.textScalerOf(context),
             text: TextSpan(
-              style: const TextStyle(
-                color: Color(0xFF626B7F),
+              style: TextStyle(
+                fontFamily: Theme.of(context).textTheme.bodyMedium?.fontFamily,
+                color: WfColors.textSecondary,
                 fontSize: 12,
-                height: 1.5,
+                height: 1.4,
               ),
               children: [
                 const TextSpan(text: 'Tôi đồng ý với '),
@@ -690,7 +646,7 @@ class _RegisterPageState extends State<RegisterPage> {
                   text: 'Điều khoản dịch vụ',
                   recognizer: _termsRecognizer,
                   style: const TextStyle(
-                    color: Color(0xFF075BDE),
+                    color: WfColors.actionPrimary,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -699,7 +655,7 @@ class _RegisterPageState extends State<RegisterPage> {
                   text: 'Chính sách quyền riêng tư',
                   recognizer: _privacyRecognizer,
                   style: const TextStyle(
-                    color: Color(0xFF075BDE),
+                    color: WfColors.actionPrimary,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -712,154 +668,28 @@ class _RegisterPageState extends State<RegisterPage> {
     );
   }
 
-  Widget _buildRegisterButton() {
-    return SizedBox(
-      width: double.infinity,
-      height: 54,
-      child: ElevatedButton(
-        onPressed: !_isRegistering ? _handleRegister : null,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: const Color(0xFF2D6BEA),
-          foregroundColor: Colors.white,
-          disabledBackgroundColor: const Color(0xFF9BB6E8),
-          disabledForegroundColor: Colors.white70,
-          elevation: 4,
-          shadowColor: const Color(0x552D6BEA),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(11),
-          ),
-        ),
-        child: _isRegistering
-            ? const SizedBox(
-                width: 22,
-                height: 22,
-                child: CircularProgressIndicator(
-                  color: Colors.white,
-                  strokeWidth: 2.5,
-                ),
-              )
-            : const Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    'ĐĂNG KÝ',
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
-                  ),
-                  SizedBox(width: 8),
-                  Icon(Icons.arrow_forward_rounded, size: 20),
-                ],
-              ),
-      ),
-    );
-  }
+  Widget _buildRegisterButton() => SkyButton(
+    'Đăng ký',
+    loading: _isRegistering,
+    onPressed: _isGoogleLoading ? null : _handleRegister,
+  );
 
-  Widget _buildDivider() {
-    return const Row(
-      children: [
-        Expanded(child: Divider(color: Color(0xFFD9E0EC))),
-        Padding(
-          padding: EdgeInsets.symmetric(horizontal: 16),
-          child: Text(
-            'HOẶC',
-            style: TextStyle(
-              color: Color(0xFF687286),
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ),
-        Expanded(child: Divider(color: Color(0xFFD9E0EC))),
-      ],
-    );
-  }
+  Widget _buildGoogleButton() => SkyButton(
+    'Đăng ký với Google',
+    outlined: true,
+    loading: _isGoogleLoading,
+    onPressed: _isRegistering ? null : _handleGoogleRegister,
+    icon: Image.asset(AssetConstants.googleLogo, width: 22, height: 22),
+  );
 
-  Widget _buildGoogleButton() {
-    return SizedBox(
-      width: double.infinity,
-      height: 54,
-      child: OutlinedButton(
-        onPressed: _isRegistering || _isGoogleLoading
-            ? null
-            : _handleGoogleRegister,
-        style: OutlinedButton.styleFrom(
-          backgroundColor: Colors.white,
-          foregroundColor: const Color(0xFF07172E),
-          side: const BorderSide(color: Color(0xFFE9EDF4)),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-        ),
-        child: _isGoogleLoading
-            ? const SizedBox(
-                width: 22,
-                height: 22,
-                child: CircularProgressIndicator(
-                  color: Color(0xFF4285F4),
-                  strokeWidth: 2.4,
-                ),
-              )
-            : Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Image.asset(
-                    AssetConstants.googleLogo,
-                    width: 22,
-                    height: 22,
-                    fit: BoxFit.contain,
-                    errorBuilder: (context, error, stackTrace) {
-                      return const Icon(
-                        Icons.account_circle_outlined,
-                        color: Color(0xFF4285F4),
-                        size: 22,
-                      );
-                    },
-                  ),
-                  const SizedBox(width: 11),
-                  const Text(
-                    'Đăng ký với Google',
-                    maxLines: 1,
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
-                  ),
-                ],
-              ),
-      ),
-    );
-  }
-
-  Widget _buildLoginSection() {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        const Text(
-          'Đã có tài khoản? ',
-          style: TextStyle(color: Color(0xFF737D90), fontSize: 13),
-        ),
-        GestureDetector(
-          onTap: _openLoginPage,
-          child: const Row(
-            children: [
-              Text(
-                'Đăng nhập',
-                style: TextStyle(
-                  color: Color(0xFF075BDE),
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              SizedBox(width: 3),
-              Icon(
-                Icons.chevron_right_rounded,
-                color: Color(0xFF075BDE),
-                size: 17,
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
+  Widget _buildLoginSection() => Wrap(
+    alignment: WrapAlignment.center,
+    crossAxisAlignment: WrapCrossAlignment.center,
+    children: [
+      const Text('Đã có tài khoản?', style: WfType.bodySmall),
+      TextButton(onPressed: _openLoginPage, child: const Text('Đăng nhập')),
+    ],
+  );
 }
 
 class _PasswordRule extends StatelessWidget {
@@ -870,9 +700,7 @@ class _PasswordRule extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = isCompleted
-        ? const Color(0xFF16A34A)
-        : const Color(0xFF7B8497);
+    final color = isCompleted ? WfColors.statusSuccess : WfColors.textMuted;
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -882,7 +710,7 @@ class _PasswordRule extends StatelessWidget {
           width: 16,
           height: 16,
           decoration: BoxDecoration(
-            color: isCompleted ? const Color(0xFF16A34A) : Colors.transparent,
+            color: isCompleted ? WfColors.statusSuccess : Colors.transparent,
             shape: BoxShape.circle,
             border: Border.all(color: color, width: 1.5),
           ),
@@ -896,7 +724,7 @@ class _PasswordRule extends StatelessWidget {
             text,
             style: TextStyle(
               color: color,
-              fontSize: 11.5,
+              fontSize: 12,
               height: 1.25,
               fontWeight: isCompleted ? FontWeight.w700 : FontWeight.w400,
             ),

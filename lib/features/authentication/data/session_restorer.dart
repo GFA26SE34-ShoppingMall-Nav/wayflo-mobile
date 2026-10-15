@@ -20,6 +20,10 @@ class SessionRestorer {
       try {
         return await _profile();
       } on DioException catch (error) {
+        if (_accountNoLongerExists(error)) {
+          await _storage.clear();
+          return null;
+        }
         // This backend's Spring Security entry point also returns 403 when
         // the access token is invalid. Only probe refresh here at startup;
         // a normal forbidden feature request must not be treated as logout.
@@ -61,10 +65,27 @@ class SessionRestorer {
     try {
       return await _profile();
     } on DioException catch (error) {
-      if (error.response?.statusCode != 401) rethrow;
+      if (error.response?.statusCode != 401 && !_accountNoLongerExists(error)) {
+        rethrow;
+      }
       await _storage.clear();
       return null;
     }
+  }
+
+  bool _accountNoLongerExists(DioException error) {
+    if (error.response?.statusCode != 404 ||
+        error.requestOptions.path != ApiConstants.accountMe) {
+      return false;
+    }
+    final body = ApiResponseDecoder.tryDecodeMap(error.response?.data);
+    final apiError = body?['error'];
+    // An absent endpoint must stay retryable; only a confirmed missing account
+    // invalidates the saved credentials.
+    return body?['success'] == false &&
+        apiError is Map &&
+        apiError['code'] == 'RESOURCE_NOT_FOUND' &&
+        body?['message'] == 'Account not found';
   }
 
   Future<UserAccountModel> _profile() async {

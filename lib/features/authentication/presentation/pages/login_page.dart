@@ -1,5 +1,5 @@
+import 'package:wayflo_mobile/core/widgets/sky_glass.dart';
 import 'package:flutter/material.dart';
-import 'package:wayflo_mobile/app/theme/app_colors.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/core/constants/asset_constants.dart';
 import 'package:wayflo_mobile/core/errors/failure.dart';
@@ -9,7 +9,6 @@ import 'package:wayflo_mobile/features/authentication/presentation/pages/forgot_
 import 'package:wayflo_mobile/features/authentication/presentation/pages/register_page.dart';
 import 'package:wayflo_mobile/features/home/presentation/pages/home_page.dart';
 import 'package:wayflo_mobile/features/staff/presentation/staff_home_page.dart';
-import 'package:wayflo_mobile/features/staff/presentation/staff_activation_page.dart';
 import 'package:wayflo_mobile/features/personalization/presentation/pages/experience_setup_intro_page.dart';
 
 class LoginPage extends StatefulWidget {
@@ -193,153 +192,108 @@ class _LoginPageState extends State<LoginPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF7F8FE),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+    final media = MediaQuery.of(context);
+    final availableHeight =
+        media.size.height - media.padding.vertical - media.viewInsets.bottom;
+    // Retain the original photo above the sheet. Only decorative height yields
+    // on short screens; content can still scroll for keyboard/large text/errors.
+    final heroHeight = media.viewInsets.bottom > 0
+        ? 32.0
+        : (availableHeight - 640).clamp(32.0, 168.0);
+    final sheetHeight = (availableHeight - 56 - heroHeight).clamp(
+      0.0,
+      double.infinity,
+    );
+    return SkyPage(
+      padding: EdgeInsets.zero,
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+            child: Row(
               children: [
-                _buildBackButton(),
-
-                const SizedBox(height: 18),
-
-                const Text(
-                  'ĐĂNG NHẬP',
-                  style: TextStyle(
-                    color: AppColors.primary,
-                    fontSize: 30,
-                    height: 1.1,
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-
-                const SizedBox(height: 8),
-
-                const Text(
-                  'Chào mừng bạn quay lại với WayFlo',
-                  style: TextStyle(
-                    color: Color(0xFF626B7F),
-                    fontSize: 16,
-                    fontWeight: FontWeight.w400,
-                  ),
-                ),
-
-                const SizedBox(height: 32),
-
-                const Text(
-                  'EMAIL',
-                  style: TextStyle(
-                    color: Color(0xFF263248),
-                    fontSize: 12,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-
-                const SizedBox(height: 7),
-
-                _buildEmailField(),
-
-                const SizedBox(height: 24),
-
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Text(
-                      'MẬT KHẨU',
-                      style: TextStyle(
-                        color: Color(0xFF263248),
-                        fontSize: 12,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    GestureDetector(
-                      onTap: _openForgotPassword,
-                      child: const Text(
-                        'Quên mật khẩu?',
-                        style: TextStyle(
-                          color: AppColors.primary,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-
-                const SizedBox(height: 7),
-
-                _buildPasswordField(),
-
-                const SizedBox(height: 28),
-
-                _buildLoginButton(),
-
-                const SizedBox(height: 24),
-
-                _buildDivider(),
-
-                const SizedBox(height: 22),
-
-                _buildGoogleButton(),
-
-                const SizedBox(height: 20),
-
-                _buildRegisterSection(),
-                const SizedBox(height: 8),
-                Center(
-                  child: TextButton.icon(
-                    onPressed: _isLoading || _isGoogleLoading
-                        ? null
-                        : () => Navigator.push<void>(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => const StaffActivationPage(),
-                            ),
-                          ),
-                    icon: const Icon(Icons.badge_outlined, size: 18),
-                    label: const Text('Kích hoạt tài khoản nhân viên'),
-                  ),
-                ),
+                const SkyBack(),
+                const SizedBox(width: 12),
+                const SkyWordmark(size: 26),
               ],
             ),
           ),
-        ),
+          SkyArt('facade', height: heroHeight, fit: BoxFit.cover),
+          IntrinsicHeight(
+            child: Container(
+              constraints: BoxConstraints(minHeight: sheetHeight),
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+              ),
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Đăng nhập', style: WfType.pageTitle),
+                    const SizedBox(height: 4),
+                    const Text(
+                      'Chào mừng bạn quay lại',
+                      style: WfType.bodySmall,
+                    ),
+                    const SizedBox(height: 12),
+                    _buildLabel('Email'),
+                    _buildEmailField(),
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      width: double.infinity,
+                      child: Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          const Text('Mật khẩu', style: WfType.label),
+                          TextButton(
+                            onPressed: _openForgotPassword,
+                            child: const Text('Quên mật khẩu?'),
+                          ),
+                        ],
+                      ),
+                    ),
+                    _buildPasswordField(),
+                    const SizedBox(height: 12),
+                    _buildLoginButton(),
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 10),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Divider(color: WfColors.borderDefault),
+                          ),
+                          Padding(
+                            padding: EdgeInsets.symmetric(horizontal: 12),
+                            child: Text('Hoặc', style: WfType.bodySmall),
+                          ),
+                          Expanded(
+                            child: Divider(color: WfColors.borderDefault),
+                          ),
+                        ],
+                      ),
+                    ),
+                    _buildGoogleButton(),
+                    const Spacer(),
+                    const SizedBox(height: 12),
+                    Center(child: _buildRegisterSection()),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
 
-  Widget _buildBackButton() {
-    return Container(
-      width: 48,
-      height: 48,
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        shape: BoxShape.circle,
-        boxShadow: [
-          BoxShadow(
-            color: Color(0x0D000000),
-            blurRadius: 12,
-            offset: Offset(0, 5),
-          ),
-        ],
-      ),
-      child: IconButton(
-        onPressed: () {
-          Navigator.of(context).pop();
-        },
-        icon: const Icon(
-          Icons.arrow_back_ios_new_rounded,
-          color: Color(0xFF07172E),
-          size: 21,
-        ),
-      ),
-    );
-  }
+  Widget _buildLabel(String text) => Padding(
+    padding: const EdgeInsets.only(bottom: 6),
+    child: Text(text, style: WfType.label),
+  );
 
   Widget _buildEmailField() {
     return TextFormField(
@@ -347,7 +301,7 @@ class _LoginPageState extends State<LoginPage> {
       keyboardType: TextInputType.emailAddress,
       textInputAction: TextInputAction.next,
       onChanged: (_) => _clearCredentialError(),
-      style: const TextStyle(color: Color(0xFF07172E), fontSize: 16),
+      style: const TextStyle(color: WfColors.textHeading, fontSize: 15),
       decoration: _inputDecoration(
         hintText: 'Nhập email của bạn',
         prefixIcon: Icons.mail_outline_rounded,
@@ -376,8 +330,8 @@ class _LoginPageState extends State<LoginPage> {
       onChanged: (_) => _clearCredentialError(),
       onFieldSubmitted: (_) => _handleLogin(),
       style: const TextStyle(
-        color: Color(0xFF07172E),
-        fontSize: 16,
+        color: WfColors.textHeading,
+        fontSize: 15,
         letterSpacing: 0,
       ),
       decoration: _inputDecoration(
@@ -394,7 +348,7 @@ class _LoginPageState extends State<LoginPage> {
             _obscurePassword
                 ? Icons.visibility_off_outlined
                 : Icons.visibility_outlined,
-            color: const Color(0xFF626B7F),
+            color: WfColors.textSecondary,
           ),
         ),
       ),
@@ -420,193 +374,46 @@ class _LoginPageState extends State<LoginPage> {
     Widget? suffixIcon,
     String? errorText,
   }) {
-    return InputDecoration(
-      hintText: hintText,
-      errorText: errorText,
-      errorStyle: const TextStyle(
-        color: Color(0xFFD92D20),
-        fontSize: 12,
-        height: 1.25,
-      ),
-      hintStyle: const TextStyle(
-        color: Color(0xFF9AA3B5),
+    return SkyGlass.input(
+      hint: hintText,
+      icon: prefixIcon,
+      suffix: suffixIcon,
+      error: errorText,
+    ).copyWith(
+      constraints: const BoxConstraints(minHeight: 52),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      hintStyle: WfType.bodySmall.copyWith(
         fontSize: 15,
-        letterSpacing: 0,
-      ),
-      prefixIcon: Icon(prefixIcon, color: const Color(0xFF626B7F), size: 21),
-      suffixIcon: suffixIcon,
-      filled: true,
-      fillColor: const Color(0xFFEDF2FC),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(13),
-        borderSide: BorderSide.none,
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(13),
-        borderSide: BorderSide.none,
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(13),
-        borderSide: const BorderSide(color: Color(0xFF2D6BEA), width: 1.5),
-      ),
-      errorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(13),
-        borderSide: const BorderSide(color: Colors.red, width: 1),
-      ),
-      focusedErrorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(13),
-        borderSide: const BorderSide(color: Colors.red, width: 1.5),
+        color: WfColors.textPlaceholder,
       ),
     );
   }
 
-  Widget _buildLoginButton() {
-    return SizedBox(
-      width: double.infinity,
-      height: 54,
-      child: ElevatedButton(
-        onPressed: _isLoading ? null : _handleLogin,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: const Color(0xFF2D6BEA),
-          foregroundColor: Colors.white,
-          elevation: 5,
-          shadowColor: const Color(0x552D6BEA),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(11),
-          ),
-        ),
-        child: _isLoading
-            ? const SizedBox(
-                width: 22,
-                height: 22,
-                child: CircularProgressIndicator(
-                  color: Colors.white,
-                  strokeWidth: 2.4,
-                ),
-              )
-            : const Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    'ĐĂNG NHẬP',
-                    maxLines: 1,
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
-                  ),
-                  SizedBox(width: 7),
-                  Icon(Icons.arrow_forward_rounded, size: 20),
-                ],
-              ),
+  Widget _buildLoginButton() => SkyButton(
+    'Đăng nhập',
+    loading: _isLoading,
+    onPressed: _isGoogleLoading ? null : _handleLogin,
+  );
+
+  Widget _buildGoogleButton() => SkyButton(
+    'Tiếp tục với Google',
+    outlined: true,
+    loading: _isGoogleLoading,
+    onPressed: _isLoading ? null : _handleGoogleLogin,
+    icon: Image.asset(AssetConstants.googleLogo, width: 22, height: 22),
+  );
+
+  Widget _buildRegisterSection() => Wrap(
+    alignment: WrapAlignment.center,
+    crossAxisAlignment: WrapCrossAlignment.center,
+    children: [
+      const Text('Chưa có tài khoản?', style: WfType.bodySmall),
+      TextButton(
+        onPressed: () => Navigator.of(
+          context,
+        ).push(MaterialPageRoute<void>(builder: (_) => const RegisterPage())),
+        child: const Text('Đăng ký'),
       ),
-    );
-  }
-
-  Widget _buildDivider() {
-    return const Row(
-      children: [
-        Expanded(child: Divider(color: Color(0xFFD9E0EC), thickness: 1)),
-        Padding(
-          padding: EdgeInsets.symmetric(horizontal: 16),
-          child: Text(
-            'HOẶC',
-            maxLines: 1,
-            style: TextStyle(
-              color: Color(0xFF687286),
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ),
-        Expanded(child: Divider(color: Color(0xFFD9E0EC), thickness: 1)),
-      ],
-    );
-  }
-
-  Widget _buildGoogleButton() {
-    return SizedBox(
-      width: double.infinity,
-      height: 54,
-      child: OutlinedButton(
-        onPressed: _isLoading || _isGoogleLoading ? null : _handleGoogleLogin,
-        style: OutlinedButton.styleFrom(
-          backgroundColor: Colors.white,
-          foregroundColor: const Color(0xFF07172E),
-          side: const BorderSide(color: AppColors.border, width: 1),
-          elevation: 1,
-          shadowColor: const Color(0x10000000),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-        ),
-        child: _isGoogleLoading
-            ? const SizedBox(
-                width: 22,
-                height: 22,
-                child: CircularProgressIndicator(
-                  color: Color(0xFF4285F4),
-                  strokeWidth: 2.4,
-                ),
-              )
-            : Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Image.asset(
-                    AssetConstants.googleLogo,
-                    width: 23,
-                    height: 23,
-                    fit: BoxFit.contain,
-                    errorBuilder: (context, error, stackTrace) {
-                      return const Icon(
-                        Icons.account_circle_outlined,
-                        color: Color(0xFF4285F4),
-                        size: 23,
-                      );
-                    },
-                  ),
-                  const SizedBox(width: 12),
-                  const Text(
-                    'Tiếp tục với Google',
-                    maxLines: 1,
-                    style: TextStyle(
-                      color: Color(0xFF07172E),
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
-              ),
-      ),
-    );
-  }
-
-  Widget _buildRegisterSection() {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        const Text(
-          'Chưa có tài khoản? ',
-          style: TextStyle(color: Color(0xFF737D90), fontSize: 14),
-        ),
-        GestureDetector(
-          onTap: () {
-            Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (context) => const RegisterPage(),
-              ),
-            );
-          },
-          child: const Text(
-            'Đăng ký',
-            style: TextStyle(
-              color: AppColors.primary,
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
+    ],
+  );
 }

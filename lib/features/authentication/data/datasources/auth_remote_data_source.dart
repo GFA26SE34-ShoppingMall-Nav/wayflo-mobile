@@ -190,6 +190,64 @@ class AuthRemoteDataSource {
     }
   }
 
+  /// Đổi mật khẩu cho tài khoản đang đăng nhập.
+  /// Staff dùng sau khi nhận mật khẩu tạm từ invitation.
+  /// POST /api/v1/accounts/me/change-password
+  Future<void> changePassword({
+    required String oldPassword,
+    required String newPassword,
+    required String confirmPassword,
+  }) async {
+    await _post(
+      ApiConstants.changePassword,
+      data: {
+        'oldPassword': oldPassword,
+        'newPassword': newPassword,
+        'confirmPassword': confirmPassword,
+      },
+      invalidResponseMessage: 'Phản hồi đổi mật khẩu không hợp lệ.',
+      fallbackMessage: 'Đổi mật khẩu không thành công.',
+    );
+  }
+
+  /// Kích hoạt tài khoản được mời (Manager/Staff) bằng email + mã mời + mật khẩu mới.
+  /// POST /api/v1/auth/accept-invitation → trả về AuthSession.
+  Future<AuthSessionModel> acceptInvitation({
+    required String email,
+    required String token,
+    required String password,
+  }) async {
+    final body = await _post(
+      ApiConstants.acceptInvitation,
+      data: {
+        'email': email.trim(),
+        'token': token.trim(),
+        'password': password,
+      },
+      invalidResponseMessage: 'Phản hồi kích hoạt tài khoản không hợp lệ.',
+      fallbackMessage: 'Kích hoạt tài khoản không thành công.',
+    );
+
+    try {
+      return AuthSessionModel.fromJson(
+        _readDataMap(body, message: 'Phản hồi kích hoạt tài khoản thiếu dữ liệu.'),
+      );
+    } on FormatException {
+      throw const ServerException('Dữ liệu kích hoạt tài khoản không đúng định dạng.');
+    }
+  }
+
+  /// Gửi lại mã lời mời khi mã đã hết hạn.
+  /// POST /api/v1/auth/invitation/resend
+  Future<void> resendInvitation({required String email}) async {
+    await _post(
+      ApiConstants.resendInvitation,
+      data: {'email': email.trim()},
+      invalidResponseMessage: 'Phản hồi gửi lại lời mời không hợp lệ.',
+      fallbackMessage: 'Không thể gửi lại mã lời mời.',
+    );
+  }
+
   Future<Map<String, dynamic>> _post(
     String path, {
     required Map<String, dynamic> data,
