@@ -160,7 +160,11 @@ class _LoginPageState extends State<LoginPage> {
     try {
       final prefResult = await AppDependencies.getUserPreferences();
       if (prefResult case Success(:final data)) {
-        isCompleted = data.personalizationEnabled;
+        isCompleted =
+            data.personalizationEnabled ||
+            await AppDependencies.onboardingStorage.isOnboardingCompleted(
+              email,
+            );
         if (isCompleted) {
           await AppDependencies.onboardingStorage.setOnboardingCompleted(email);
         }

@@ -29,8 +29,8 @@ void main() {
     );
     expect(AppTheme.light.colorScheme.primary, AppColors.primary);
     expect(AppTheme.light.scaffoldBackgroundColor, AppColors.background);
-    expect(AppUi.cardRadius, 14);
-    expect(AppUi.sheetRadius, 24);
+    expect(AppUi.cardRadius, 20);
+    expect(AppUi.sheetRadius, 28);
   });
 
   testWidgets('Shared button keeps readable disabled state and touch size', (

@@ -208,8 +208,13 @@ void main() {
     await tapVisible(t, find.text('Định vị POI trên bản đồ 3D'));
     expect(
       t
-          .widget<OutlinedButton>(
-            find.widgetWithText(OutlinedButton, 'Định vị POI trên bản đồ 3D'),
+          .widget<FilledButton>(
+            find
+                .ancestor(
+                  of: find.text('Định vị POI trên bản đồ 3D'),
+                  matching: find.byWidgetPredicate((w) => w is FilledButton),
+                )
+                .first,
           )
           .onPressed,
       isNull,

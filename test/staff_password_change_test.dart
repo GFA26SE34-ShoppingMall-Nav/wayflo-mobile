@@ -8,6 +8,7 @@ import 'package:wayflo_mobile/features/profile/data/models/user_account_model.da
 import 'package:wayflo_mobile/features/profile/domain/models/user_account.dart';
 import 'package:wayflo_mobile/features/staff/presentation/staff_password_change_page.dart';
 import 'package:wayflo_mobile/features/staff/presentation/staff_home_page.dart';
+import 'package:wayflo_mobile/features/staff/presentation/staff_activation_page.dart';
 import 'staff_ui_test.dart' show FakeStaff;
 
 const staff = UserAccount(
@@ -25,6 +26,60 @@ Future<void> fill(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('each Staff password-change eye controls only its own input', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const MaterialApp(home: StaffPasswordChangePage()));
+    await tester.pumpAndSettle();
+    List<bool> hidden() => tester
+        .widgetList<TextField>(find.byType(TextField))
+        .map((field) => field.obscureText)
+        .toList();
+    expect(hidden(), [true, true, true]);
+    for (var index = 0; index < 3; index++) {
+      final eye = find.descendant(
+        of: find.byType(TextFormField).at(index),
+        matching: find.byType(IconButton),
+      );
+      await tester.ensureVisible(eye);
+      await tester.pumpAndSettle();
+      await tester.tap(eye);
+      await tester.pump();
+      expect(hidden(), List.generate(3, (other) => other != index));
+      await tester.tap(eye);
+      await tester.pump();
+      expect(hidden(), [true, true, true]);
+    }
+  });
+
+  testWidgets(
+    'Staff activation password and confirmation have independent eyes',
+    (tester) async {
+      await tester.pumpWidget(const MaterialApp(home: StaffActivationPage()));
+      await tester.pumpAndSettle();
+      List<bool> hidden() => tester
+          .widgetList<TextField>(find.byType(TextField))
+          .skip(2)
+          .map((field) => field.obscureText)
+          .toList();
+      expect(hidden(), [true, true]);
+      for (var index = 0; index < 2; index++) {
+        final eye = find.descendant(
+          of: find.byType(TextFormField).at(index + 2),
+          matching: find.byType(IconButton),
+        );
+        await tester.ensureVisible(eye);
+        await tester.pumpAndSettle();
+        await tester.tap(eye);
+        await tester.pump();
+        expect(hidden(), List.generate(2, (other) => other != index));
+        await tester.tap(eye);
+        await tester.pump();
+        expect(hidden(), [true, true]);
+      }
+    },
+  );
+
   test('auth/profile flags are parsed and survive copy and serialization', () {
     for (final topLevel in [true, false]) {
       final user = AuthSessionModel.fromJson({

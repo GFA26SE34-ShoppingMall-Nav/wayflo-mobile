@@ -161,7 +161,7 @@ class _RouteOverviewDetails extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     color: NavColors.ink,
-                    fontSize: 14,
+                    fontSize: 20,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -293,15 +293,15 @@ class _StepRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        NavBadge(stepIcon(step), size: 32),
-        const SizedBox(width: 10),
+        NavBadge(stepIcon(step), size: 44),
+        const SizedBox(width: 14),
         Expanded(
           child: Text(
             step.text,
             style: const TextStyle(
               color: NavColors.ink,
-              fontSize: 13,
-              height: 1.3,
+              fontSize: 14,
+              height: 1.5,
             ),
           ),
         ),
@@ -349,7 +349,7 @@ class RouteGuidancePanel extends StatelessWidget {
                           'Bước ${index + 1}/$count${floorTitle.isEmpty ? '' : ' · $floorTitle'}',
                           style: const TextStyle(
                             color: NavColors.muted,
-                            fontSize: 12,
+                            fontSize: 13,
                             fontWeight: FontWeight.w800,
                           ),
                         ),
@@ -386,7 +386,7 @@ class RouteGuidancePanel extends StatelessWidget {
                           step.text,
                           style: const TextStyle(
                             color: NavColors.ink,
-                            fontSize: 17,
+                            fontSize: 21,
                             fontWeight: FontWeight.w800,
                             height: 1.3,
                           ),
@@ -471,7 +471,7 @@ class RouteArrivalPanel extends StatelessWidget {
                   const NavBadge(
                     Icons.check_circle_rounded,
                     color: NavColors.blue,
-                    size: 56,
+                    size: 76,
                   ),
                   const SizedBox(height: 10),
                   Text(
@@ -481,7 +481,7 @@ class RouteArrivalPanel extends StatelessWidget {
                     textAlign: TextAlign.center,
                     style: const TextStyle(
                       color: NavColors.ink,
-                      fontSize: 18,
+                      fontSize: 24,
                       fontWeight: FontWeight.w700,
                     ),
                   ),

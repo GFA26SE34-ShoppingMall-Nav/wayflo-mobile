@@ -233,6 +233,27 @@ void main() {
     });
   }
 
+  testWidgets('setup intro keeps Skip and Start visible together', (
+    tester,
+  ) async {
+    await mount(
+      tester,
+      const ExperienceSetupIntroPage(
+        fullName: 'Quân',
+        email: 'quan@example.com',
+      ),
+    );
+    final skip = find.widgetWithText(OutlinedButton, 'Bỏ qua');
+    final start = find.widgetWithText(ElevatedButton, 'Bắt đầu');
+    expect(skip, findsOneWidget);
+    expect(tester.widget<OutlinedButton>(skip).onPressed, isNotNull);
+    expect(tester.getCenter(skip).dy, tester.getCenter(start).dy);
+    await tester.tap(start);
+    await tester.pumpAndSettle();
+    expect(find.byType(UserTypePage), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('purpose choices update the same draft and can be deselected', (
     tester,
   ) async {

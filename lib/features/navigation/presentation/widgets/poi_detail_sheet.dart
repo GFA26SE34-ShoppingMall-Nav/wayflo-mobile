@@ -160,7 +160,7 @@ class _Sheet extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const NavBadge(Icons.storefront_rounded, size: 44),
+              const NavBadge(Icons.storefront_outlined, size: 72),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -172,7 +172,7 @@ class _Sheet extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         color: NavColors.ink,
-                        fontSize: 17,
+                        fontSize: 21,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -258,8 +258,8 @@ class _Sheet extends StatelessWidget {
             const Text(
               'Giới thiệu',
               style: TextStyle(
-                color: NavColors.muted,
-                fontSize: 12,
+                color: NavColors.ink,
+                fontSize: 18,
                 fontWeight: FontWeight.w800,
               ),
             ),

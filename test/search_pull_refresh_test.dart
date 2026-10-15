@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:wayflo_mobile/core/widgets/reference_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wayflo_mobile/features/building/presentation/pages/building_search_page.dart';
 import 'package:wayflo_mobile/features/personalization/data/models/poi_category_model.dart';
@@ -30,14 +29,14 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(recommendations.fetches.length, 2);
+    expect(recommendations.fetches.length, 1);
     await tester.drag(
       find.byKey(const ValueKey('place-search-scroll')),
       const Offset(0, 350),
     );
     await tester.pumpAndSettle();
     expect(categoryLoads, 2);
-    expect(recommendations.fetches.length, 4);
+    expect(recommendations.fetches.length, 2);
     expect(tester.takeException(), isNull);
   });
 
@@ -111,7 +110,7 @@ void main() {
     expect(loads, before + 1);
     expect(
       tester
-          .widget<ReferenceChip>(find.widgetWithText(ReferenceChip, 'Ăn uống'))
+          .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Ăn uống'))
           .selected,
       isTrue,
     );

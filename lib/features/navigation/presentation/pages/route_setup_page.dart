@@ -52,7 +52,7 @@ class RouteSetupPage extends StatelessWidget {
               elevation: 0.5,
               title: const Text(
                 'Chỉ đường',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                style: TextStyle(fontSize: 21, fontWeight: FontWeight.w700),
               ),
             ),
             body: ListView(
@@ -65,19 +65,11 @@ class RouteSetupPage extends StatelessWidget {
                   style: WfType.bodySmall,
                 ),
                 const SizedBox(height: 16),
-                _PlaceCard(
-                  icon: Icons.flag_rounded,
-                  color: NavColors.red,
-                  caption: 'Điểm đến',
-                  title: controller.destination.name,
-                  subtitle: controller.destination.floorTitle,
-                ),
-                const SizedBox(height: 20),
                 const _Caption('Điểm bắt đầu'),
                 if (start != null)
                   _PlaceCard(
                     icon: Icons.my_location_rounded,
-                    color: NavColors.green,
+                    color: NavColors.blue,
                     caption: 'Bạn đang ở',
                     title: start.title,
                     subtitle: start.subtitle,
@@ -87,13 +79,21 @@ class RouteSetupPage extends StatelessWidget {
                           : () => controller.setStart(null),
                       child: const Text('Đổi'),
                     ),
-                  )
-                else
-                  for (final source in sources)
-                    _SourceTile(
-                      source: source,
-                      onTap: () => _choose(context, source),
-                    ),
+                  ),
+                const SizedBox(height: 14),
+                _PlaceCard(
+                  icon: Icons.location_on_outlined,
+                  color: NavColors.blue,
+                  caption: 'Điểm đến',
+                  title: controller.destination.name,
+                  subtitle: controller.destination.floorTitle,
+                ),
+                const SizedBox(height: 14),
+                for (final source in sources)
+                  _SourceTile(
+                    source: source,
+                    onTap: () => _choose(context, source),
+                  ),
                 const SizedBox(height: 20),
                 const _Caption('Cách đi'),
                 for (final mode in RouteMode.values)

@@ -69,9 +69,16 @@ void main() {
     await tester.tap(find.text('Địa điểm đã lưu'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Bỏ lưu địa điểm'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Bỏ lưu địa điểm'));
     await tester.pumpAndSettle();
-    await tester.pageBack();
+    await tester.scrollUntilVisible(
+      find.byTooltip('Quay lại'),
+      -200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Quay lại'));
     await tester.pumpAndSettle();
     expect(find.text('Địa điểm đã lưu'), findsNothing);
     expect(find.text('Chưa lưu địa điểm nào'), findsOneWidget);

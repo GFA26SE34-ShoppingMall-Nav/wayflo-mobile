@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:wayflo_mobile/app/theme/app_colors.dart';
+import 'package:wayflo_mobile/core/widgets/sky_mobile_page.dart';
+import 'package:wayflo_mobile/core/widgets/discovery_ui.dart';
+import 'package:wayflo_mobile/core/widgets/reference_ui.dart';
 import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
 
 class PersonalizationSummaryPage extends StatefulWidget {
@@ -64,7 +66,7 @@ class _PersonalizationSummaryPageState
   void _removeSignal(int index) {
     final title = _signals[index].title;
     setState(() => _signals.removeAt(index));
-    AppTopNotification.showInfo(context, 'Đã xóa tín hiệu: $title');
+    AppTopNotification.showInfo(context, 'Đã xóa tín hiệu mẫu: $title');
   }
 
   void _handleResetPreferences() {
@@ -74,7 +76,7 @@ class _PersonalizationSummaryPageState
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: const Text('Đặt lại sở thích'),
         content: const Text(
-          'Hành động này sẽ đặt các tùy chọn danh mục và mục đích về mặc định.',
+          'Chỉ xóa các tín hiệu minh họa trên màn hình này, không đặt lại sở thích đã lưu của bạn.',
         ),
         actions: [
           TextButton(
@@ -87,7 +89,7 @@ class _PersonalizationSummaryPageState
               setState(() => _signals.clear());
               AppTopNotification.showInfo(
                 context,
-                'Đã đặt lại sở thích về mặc định.',
+                'Đã xóa các tín hiệu minh họa trong phiên này.',
               );
             },
             style: ElevatedButton.styleFrom(
@@ -102,491 +104,127 @@ class _PersonalizationSummaryPageState
   }
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF7F9FC),
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: Color(0xFF1E293B)),
-          onPressed: () => Navigator.of(context).pop(),
+  Widget build(BuildContext context) => SkyMobilePage(
+    title: 'AI hiểu gì về bạn',
+    child: ListView(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+      children: [
+        const DiscoveryBanner(
+          title: 'Hồ sơ cá nhân hóa',
+          subtitle:
+              'Tìm hiểu cách sở thích có thể ảnh hưởng tới gợi ý của WayFlo.',
+          icon: Icons.auto_awesome_outlined,
         ),
-        title: const Text(
-          'Chỉnh Sửa Thông Tin',
-          style: TextStyle(
-            color: Color(0xFF1E293B),
-            fontSize: 18,
-            fontWeight: FontWeight.w800,
-          ),
+        const SizedBox(height: 18),
+        const DiscoveryNotice(
+          'Dữ liệu minh họa · Các tín hiệu và thao tác ở màn này chỉ là bản mẫu, không thay đổi hồ sơ thật.',
         ),
-        centerTitle: true,
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 14),
-            child: CircleAvatar(
-              radius: 16,
-              backgroundColor: AppColors.primary,
-              child: const Icon(
-                Icons.person_rounded,
-                size: 18,
-                color: Colors.white,
+        const SizedBox(height: 18),
+        SkyCard(
+          color: WfColors.actionPrimary,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'HỒ SƠ HÀNH TRÌNH MẪU',
+                style: TextStyle(fontSize: 11, color: Colors.white70),
               ),
-            ),
-          ),
-        ],
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(18, 8, 18, 30),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Top Badge Header
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFEEF4FF),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: const [
-                      Icon(
-                        Icons.auto_awesome_rounded,
-                        size: 14,
-                        color: AppColors.primary,
-                      ),
-                      SizedBox(width: 5),
-                      Text(
-                        'HỒ SƠ HÀNH TRÌNH',
-                        style: TextStyle(
-                          color: AppColors.primary,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            const Text(
-              'Bạn sửa hoặc xoá được từng mục để kiểm soát gợi ý và lộ trình cá nhân hoá.',
-              style: TextStyle(
-                color: AppColors.textSecondary,
-                fontSize: 12.5,
-                height: 1.4,
-              ),
-            ),
-
-            const SizedBox(height: 16),
-
-            // Style Summary Card
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: const Color(0xFFEEF4FF),
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: const Color(0xFFD6E4FF)),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    width: 42,
-                    height: 42,
-                    decoration: const BoxDecoration(
-                      color: AppColors.primary,
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.smart_toy_rounded,
-                      color: Colors.white,
-                      size: 22,
-                    ),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: const [
-                        Row(
-                          children: [
-                            Text(
-                              'Tóm tắt phong cách WayFlo',
-                              style: TextStyle(
-                                color: AppColors.textPrimary,
-                                fontSize: 14,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            Spacer(),
-                            Text(
-                              '• Cập nhật trực tiếp',
-                              style: TextStyle(
-                                color: Color(0xFF0D9488),
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ],
-                        ),
-                        SizedBox(height: 6),
-                        Text(
-                          '“Bạn hay đi cùng gia đình có con nhỏ, thích quán yên tĩnh, thường ghé cà phê buổi sáng và ăn tối cuối tuần.”',
-                          style: TextStyle(
-                            color: Color(0xFF334155),
-                            fontSize: 12.5,
-                            height: 1.45,
-                            fontStyle: FontStyle.italic,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-            const SizedBox(height: 22),
-
-            // Signals List Header
-            Row(
-              children: [
-                Text(
-                  'Trợ lý đang dùng ${_signals.length} tín hiệu',
-                  style: const TextStyle(
-                    color: AppColors.textPrimary,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const Spacer(),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFDBEAFE),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Text(
-                    '${_signals.length} active',
-                    style: const TextStyle(
-                      color: Color(0xFF1D4ED8),
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-
-            const SizedBox(height: 12),
-
-            // Signals Cards List
-            if (_signals.isEmpty)
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
+              const SizedBox(height: 10),
+              const Text(
+                'Trải nghiệm phù hợp với sở thích của bạn',
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
                   color: Colors.white,
-                  borderRadius: BorderRadius.circular(16),
                 ),
-                child: const Center(
-                  child: Text(
-                    'Chưa có tín hiệu cá nhân hóa nào.',
-                    style: TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: 13,
-                    ),
-                  ),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Danh mục yêu thích và nhu cầu di chuyển giúp định hướng các gợi ý.',
+                style: TextStyle(
+                  fontSize: 13,
+                  height: 1.5,
+                  color: Colors.white,
                 ),
-              )
-            else
-              ListView.separated(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: _signals.length,
-                separatorBuilder: (_, _) => const SizedBox(height: 10),
-                itemBuilder: (context, index) {
-                  final signal = _signals[index];
-                  return Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(16),
-                      boxShadow: const [
-                        BoxShadow(
-                          color: Color(0x060F172A),
-                          blurRadius: 10,
-                          offset: Offset(0, 3),
-                        ),
-                      ],
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 40,
-                          height: 40,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFEEF4FF),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Icon(
-                            signal.iconData,
-                            color: AppColors.primary,
-                            size: 20,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                signal.title,
-                                style: const TextStyle(
-                                  color: AppColors.textPrimary,
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              const SizedBox(height: 3),
-                              Text(
-                                signal.source,
-                                style: const TextStyle(
-                                  color: AppColors.textSecondary,
-                                  fontSize: 11.5,
-                                ),
-                              ),
-                              if (signal.confidence != null) ...[
-                                const SizedBox(height: 6),
-                                ClipRRect(
-                                  borderRadius: BorderRadius.circular(4),
-                                  child: LinearProgressIndicator(
-                                    value: 0.8,
-                                    minHeight: 4,
-                                    backgroundColor: AppColors.border,
-                                    valueColor:
-                                        const AlwaysStoppedAnimation<Color>(
-                                          AppColors.primary,
-                                        ),
-                                  ),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  signal.confidence!,
-                                  style: const TextStyle(
-                                    color: AppColors.textSecondary,
-                                    fontSize: 10.5,
-                                  ),
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
-                        IconButton(
-                          icon: const Icon(
-                            Icons.close_rounded,
-                            size: 18,
-                            color: Color(0xFF94A3B8),
-                          ),
-                          onPressed: () => _removeSignal(index),
-                        ),
-                      ],
-                    ),
-                  );
-                },
               ),
-
-            const SizedBox(height: 22),
-
-            // Impact Box
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: AppColors.background,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: AppColors.border),
-              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        for (var i = 0; i < _signals.length; i++)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: SkyCard(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
-                    children: const [
-                      Icon(
-                        Icons.location_searching_rounded,
-                        size: 16,
-                        color: AppColors.primary,
-                      ),
-                      SizedBox(width: 6),
-                      Text(
-                        'Ảnh hưởng tới gợi ý thế nào?',
-                        style: TextStyle(
-                          color: AppColors.textPrimary,
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: RichText(
-                      text: const TextSpan(
-                        style: TextStyle(
-                          color: Color(0xFF334155),
-                          fontSize: 12,
-                          height: 1.45,
-                        ),
-                        children: [
-                          TextSpan(
-                            text: 'Ví dụ thực tế: ',
-                            style: TextStyle(fontWeight: FontWeight.w700),
-                          ),
-                          TextSpan(
-                            text:
-                                'Khi bạn hỏi "Ăn tối ở đâu?": Hệ thống sẽ ưu tiên các nhà hàng có ',
-                          ),
-                          TextSpan(
-                            text: 'ghế trẻ em',
-                            style: TextStyle(
-                              color: AppColors.primary,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          TextSpan(text: ', '),
-                          TextSpan(
-                            text: 'không gian yên tĩnh',
-                            style: TextStyle(
-                              color: AppColors.primary,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          TextSpan(text: ' và vạch đường dẫn qua '),
-                          TextSpan(
-                            text: 'thang máy',
-                            style: TextStyle(
-                              color: AppColors.primary,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          TextSpan(text: ' thay vì thang cuốn.'),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-            const SizedBox(height: 22),
-
-            // Privacy & Data Section
-            const Text(
-              'Quyền riêng tư & Dữ liệu',
-              style: TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: 15,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            const SizedBox(height: 12),
-
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(18),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x060F172A),
-                    blurRadius: 10,
-                    offset: Offset(0, 3),
-                  ),
-                ],
-              ),
-              child: Column(
-                children: [
-                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      DiscoveryIcon(icon: _signals[i].iconData, size: 52),
+                      const SizedBox(width: 12),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
-                          children: const [
+                          children: [
                             Text(
-                              'Tắt cá nhân hóa',
-                              style: TextStyle(
-                                color: AppColors.textPrimary,
-                                fontSize: 13.5,
+                              _signals[i].title,
+                              style: const TextStyle(
+                                fontSize: 16,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
-                            SizedBox(height: 3),
+                            const SizedBox(height: 6),
                             Text(
-                              'Không ghi nhận các lần tìm kiếm và tuyến đường mới vào mô hình cá nhân.',
-                              style: TextStyle(
-                                color: AppColors.textSecondary,
-                                fontSize: 11.5,
-                                height: 1.35,
+                              _signals[i].confidence == null
+                                  ? 'Lựa chọn minh họa'
+                                  : 'Tín hiệu mẫu',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: WfColors.actionPrimary,
                               ),
                             ),
                           ],
                         ),
                       ),
-                      Switch(
-                        value: _pauseLearning,
-                        activeThumbColor: AppColors.primary,
-                        onChanged: (val) =>
-                            setState(() => _pauseLearning = val),
+                      IconButton(
+                        tooltip: 'Xóa tín hiệu mẫu',
+                        onPressed: () => _removeSignal(i),
+                        icon: const Icon(
+                          Icons.delete_outline_rounded,
+                          size: 21,
+                          color: WfColors.statusDanger,
+                        ),
                       ),
                     ],
-                  ),
-                  const SizedBox(height: 14),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 48,
-                    child: ElevatedButton.icon(
-                      onPressed: _handleResetPreferences,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFFFFECEC),
-                        foregroundColor: const Color(0xFFDC2626),
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                      ),
-                      icon: const Icon(Icons.delete_sweep_rounded, size: 18),
-                      label: const Text(
-                        'Đặt lại sở thích',
-                        style: TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
                   ),
                 ],
               ),
             ),
-          ],
+          ),
+        const ReferenceSection('Ảnh hưởng tới gợi ý'),
+        const DiscoveryNotice(
+          'Sở thích và cách di chuyển có thể giúp ưu tiên địa điểm, tiện ích và lộ trình phù hợp hơn. Nội dung trên chỉ minh họa.',
         ),
-      ),
-    );
-  }
+        const SizedBox(height: 18),
+        SkyCard(
+          child: SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Tắt cá nhân hóa'),
+            subtitle: const Text(
+              'Công tắc mẫu trong phiên xem trước, không thay đổi dữ liệu thật.',
+            ),
+            value: _pauseLearning,
+            onChanged: (v) => setState(() => _pauseLearning = v),
+          ),
+        ),
+        const SizedBox(height: 14),
+        OutlinedButton.icon(
+          onPressed: _handleResetPreferences,
+          icon: const Icon(Icons.restart_alt_rounded),
+          label: const Text('Đặt lại sở thích'),
+        ),
+      ],
+    ),
+  );
 }

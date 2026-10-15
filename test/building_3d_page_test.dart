@@ -58,6 +58,11 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    await tester.drag(
+      find.byKey(const ValueKey('poi-details-scroll')),
+      const Offset(0, -260),
+    );
+    await tester.pumpAndSettle();
     expect(find.text('Mô tả của Haidilao'), findsOneWidget);
     expect(find.byTooltip('Chế độ Khách tham quan'), findsNothing);
     expect(tester.takeException(), isNull);

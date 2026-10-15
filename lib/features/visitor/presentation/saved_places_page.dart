@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:wayflo_mobile/core/widgets/discovery_ui.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/app/theme/app_colors.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
@@ -80,7 +81,7 @@ class _SavedPlacesPageState extends State<SavedPlacesPage> {
   @override
   Widget build(BuildContext context) => VisitorPage(
     title: 'Đã lưu',
-    subtitle: 'Những nơi bạn muốn quay lại · Lưu trong tài khoản',
+    subtitle: 'Những nơi bạn muốn quay lại',
     action: IconButton(
       tooltip: 'Tải lại danh sách',
       onPressed: _loading ? null : _load,
@@ -138,6 +139,10 @@ class _SavedPlacesPageState extends State<SavedPlacesPage> {
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
               children: [
+                const DiscoveryNotice(
+                  'Những nơi đã lưu được giữ trong tài khoản của bạn và có thể xem lại trên các thiết bị.',
+                ),
+                const SizedBox(height: 16),
                 if (_loading)
                   const Padding(
                     padding: EdgeInsets.all(32),
@@ -159,6 +164,8 @@ class _SavedPlacesPageState extends State<SavedPlacesPage> {
                       title: building.name,
                       subtitle: building.address,
                       icon: Icons.apartment_rounded,
+                      imageUrl: building.images.firstOrNull ?? building.logoUrl,
+                      badge: '♥ Đã lưu',
                       onTap: () => widget.onBuilding(building),
                     ),
                 ],
@@ -175,6 +182,7 @@ class _SavedPlacesPageState extends State<SavedPlacesPage> {
                     VisitorPlaceTile(
                       title: poi.name,
                       subtitle: poi.locationLabel,
+                      badge: '♥ Đã lưu',
                       onTap: () async {
                         await Navigator.of(context).push(
                           MaterialPageRoute<void>(

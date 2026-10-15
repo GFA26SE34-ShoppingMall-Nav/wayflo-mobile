@@ -1,9 +1,12 @@
 import 'package:wayflo_mobile/core/widgets/sky_glass.dart';
 import 'package:flutter/material.dart';
+import 'package:wayflo_mobile/app/di/app_dependencies.dart';
+import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
+import 'package:wayflo_mobile/features/home/presentation/pages/home_page.dart';
 import 'package:wayflo_mobile/features/personalization/domain/models/visitor_profile_draft.dart';
 import 'package:wayflo_mobile/features/personalization/presentation/pages/user_type_page.dart';
 
-class ExperienceSetupIntroPage extends StatelessWidget {
+class ExperienceSetupIntroPage extends StatefulWidget {
   const ExperienceSetupIntroPage({
     super.key,
     required this.fullName,
@@ -13,24 +16,75 @@ class ExperienceSetupIntroPage extends StatelessWidget {
   final String fullName;
   final String email;
 
+  @override
+  State<ExperienceSetupIntroPage> createState() =>
+      _ExperienceSetupIntroPageState();
+}
+
+class _ExperienceSetupIntroPageState extends State<ExperienceSetupIntroPage> {
+  bool _skipping = false;
+
   String get _displayName {
-    final value = fullName.trim();
+    final value = widget.fullName.trim();
     return value.isEmpty ? 'bạn' : value;
   }
 
   void _start(BuildContext context) {
-    final draft = VisitorProfileDraft(fullName: fullName, email: email);
+    final draft = VisitorProfileDraft(
+      fullName: widget.fullName,
+      email: widget.email,
+    );
     Navigator.of(
       context,
     ).push(MaterialPageRoute<void>(builder: (_) => UserTypePage(draft: draft)));
   }
 
+  Future<void> _skip() async {
+    if (_skipping) return;
+    setState(() => _skipping = true);
+    try {
+      // Skipping is local onboarding state, not consent to personalized data.
+      await AppDependencies.onboardingStorage.setOnboardingCompleted(
+        widget.email,
+      );
+      if (!mounted) return;
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute<void>(builder: (_) => const HomePage()),
+        (_) => false,
+      );
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _skipping = false);
+      AppTopNotification.showError(
+        context,
+        'Chưa thể bỏ qua thiết lập. Vui lòng thử lại.',
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return SkyPage(
-      footer: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [SkyButton('Bắt đầu', onPressed: () => _start(context))],
+      footer: Row(
+        children: [
+          Expanded(
+            flex: 2,
+            child: SkyButton(
+              'Bỏ qua',
+              outlined: true,
+              loading: _skipping,
+              onPressed: _skipping ? null : _skip,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            flex: 3,
+            child: SkyButton(
+              'Bắt đầu',
+              onPressed: _skipping ? null : () => _start(context),
+            ),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

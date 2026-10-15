@@ -82,6 +82,7 @@ Future<void> _openPoi(WidgetTester tester, String name) async {
     80,
     scrollable: find.byType(Scrollable).last,
   );
+  await tester.pumpAndSettle();
   await tester.tap(find.text(name));
   await tester.pumpAndSettle();
 }

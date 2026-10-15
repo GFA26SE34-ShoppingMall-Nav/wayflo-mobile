@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:wayflo_mobile/core/widgets/discovery_ui.dart';
+import 'package:wayflo_mobile/core/widgets/sky_mobile_page.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/app/theme/app_colors.dart';
 import 'package:wayflo_mobile/core/errors/route_notice.dart';
@@ -176,7 +178,7 @@ class _StaffOperationsPageState extends State<StaffOperationsPage> {
                     icon: Icons.edit_road_outlined,
                     onPressed: _quickBlock,
                   ),
-                  const StaffSection('Khu vực cần theo dõi'),
+                  const StaffSection('Chặn tạm thời'),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
@@ -231,10 +233,10 @@ class _StaffOperationsPageState extends State<StaffOperationsPage> {
                         onTap: () => _detail(block),
                       ),
                     ),
-                  const StaffSection('Báo cáo tại POI thật'),
+                  const StaffSection('Kiểm tra trên bản đồ'),
                   VisitorPlaceTile(
                     title: 'Chọn POI trên bản đồ',
-                    subtitle: 'Mở chi tiết POI → Báo cáo sự cố → Thêm ảnh',
+                    subtitle: 'Xem vị trí, lối đi và thông tin địa điểm',
                     icon: Icons.add_location_alt_outlined,
                     onTap: widget.onMap,
                   ),
@@ -270,55 +272,72 @@ class _BlockTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: AppColors.surface,
-    borderRadius: BorderRadius.circular(18),
+    color: Colors.transparent,
     child: InkWell(
-      borderRadius: BorderRadius.circular(18),
       onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
+      borderRadius: BorderRadius.circular(20),
+      child: SkyCard(
+        child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                StaffBadge(_phaseLabel(block), color: _phaseColor(block)),
-                StaffBadge(block.target.label),
-                if (floorName != null) StaffBadge(floorName!),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Text(
-              block.label,
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              block.reason.label,
-              style: const TextStyle(
-                color: AppColors.primary,
-                fontWeight: FontWeight.w700,
+            Container(
+              width: 52,
+              height: 64,
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFF4E5),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Icon(
+                Icons.block_outlined,
+                size: 28,
+                color: _phaseColor(block),
               ),
             ),
-            const SizedBox(height: 6),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    '${_timeText(block)}${mine ? ' · Do bạn tạo' : ''}',
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    block.label,
                     style: const TextStyle(
-                      fontSize: 11,
-                      color: AppColors.textMuted,
+                      fontSize: 17,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
-                ),
-                const Icon(
-                  Icons.chevron_right_rounded,
-                  color: AppColors.primary,
-                ),
-              ],
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      StaffBadge(_phaseLabel(block), color: _phaseColor(block)),
+                      StaffBadge(block.target.label),
+                      if (floorName != null) StaffBadge(floorName!),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    block.reason.label,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: WfColors.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    '${_timeText(block)}${mine ? ' · Do bạn tạo' : ''}',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: WfColors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(
+              Icons.chevron_right_rounded,
+              color: WfColors.actionPrimary,
+              size: 22,
             ),
           ],
         ),

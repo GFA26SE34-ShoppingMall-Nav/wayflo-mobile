@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import 'package:wayflo_mobile/core/widgets/discovery_ui.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:wayflo_mobile/app/theme/app_colors.dart';
 import 'package:wayflo_mobile/core/widgets/app_primary_button.dart';
@@ -232,436 +233,447 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
     onPopInvokedWithResult: (didPop, _) {
       if (!didPop) _leave();
     },
-    child: Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
+    child: DiscoveryTheme(
+      child: Scaffold(
         backgroundColor: AppColors.background,
-        foregroundColor: AppColors.textPrimary,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        centerTitle: true,
-        title: const Text(
-          'Báo cáo sự cố',
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+        appBar: AppBar(
+          backgroundColor: AppColors.background,
+          foregroundColor: AppColors.textPrimary,
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          centerTitle: false,
+          title: const Text(
+            'Báo cáo sự cố',
+            style: TextStyle(fontSize: 21, fontWeight: FontWeight.w700),
+          ),
+          leading: IconButton(
+            onPressed: _leave,
+            icon: const Icon(Icons.arrow_back_rounded),
+          ),
         ),
-        leading: IconButton(
-          onPressed: _leave,
-          icon: const Icon(Icons.arrow_back_rounded),
-        ),
-      ),
-      body: _sent
-          ? _successView()
-          : AbsorbPointer(
-              absorbing: _sending,
-              child: Form(
-                key: _form,
-                child: SingleChildScrollView(
-                  key: const ValueKey('incident-report-scroll'),
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(
-                          color: AppColors.surfaceSoft,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: const Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Icon(
-                              Icons.info_outline_rounded,
-                              color: AppColors.primary,
-                              size: 18,
-                            ),
-                            SizedBox(width: 10),
-                            Expanded(
-                              child: Text(
-                                'Bản demo · Chưa gửi báo cáo hoặc tải ảnh lên máy chủ.',
-                                style: TextStyle(
-                                  color: AppColors.primary,
-                                  fontSize: 12,
-                                  height: 1.5,
+        body: _sent
+            ? _successView()
+            : AbsorbPointer(
+                absorbing: _sending,
+                child: Form(
+                  key: _form,
+                  child: SingleChildScrollView(
+                    key: const ValueKey('incident-report-scroll'),
+                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: AppColors.surfaceSoft,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: const Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Icon(
+                                Icons.info_outline_rounded,
+                                color: AppColors.primary,
+                                size: 18,
+                              ),
+                              SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  'Bản demo · Chưa gửi báo cáo hoặc tải ảnh lên máy chủ.',
+                                  style: TextStyle(
+                                    color: AppColors.primary,
+                                    fontSize: 12,
+                                    height: 1.5,
+                                  ),
                                 ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 16),
-                      _card(
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(12),
-                              decoration: BoxDecoration(
-                                color: AppColors.surfaceSoft,
-                                borderRadius: BorderRadius.circular(14),
+                        const SizedBox(height: 16),
+                        _card(
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: AppColors.surfaceSoft,
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                                child: const Icon(
+                                  Icons.storefront_rounded,
+                                  color: AppColors.primary,
+                                  size: 24,
+                                ),
                               ),
-                              child: const Icon(
-                                Icons.storefront_rounded,
-                                color: AppColors.primary,
-                                size: 24,
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Text(
+                                      'ĐỊA ĐIỂM BÁO CÁO',
+                                      style: TextStyle(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppColors.textSecondary,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 5),
+                                    Text(
+                                      widget.poiName,
+                                      style: const TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w800,
+                                        color: AppColors.textPrimary,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 5),
+                                    Text(
+                                      [widget.buildingName, widget.floorName]
+                                          .whereType<String>()
+                                          .where(
+                                            (text) => text.trim().isNotEmpty,
+                                          )
+                                          .join(' · '),
+                                      style: const TextStyle(
+                                        color: AppColors.textSecondary,
+                                        fontSize: 12,
+                                        height: 1.5,
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        _section(
+                          'Loại sự cố *',
+                          'Chọn vấn đề bạn gặp tại địa điểm này.',
+                          [
+                            FormField<String>(
+                              validator: (_) => _type == null
+                                  ? 'Vui lòng chọn loại sự cố.'
+                                  : null,
+                              builder: (field) => Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Text(
-                                    'ĐỊA ĐIỂM BÁO CÁO',
-                                    style: TextStyle(
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w700,
-                                      color: AppColors.textSecondary,
-                                    ),
+                                  Wrap(
+                                    spacing: 8,
+                                    runSpacing: 8,
+                                    children: [
+                                      for (final type in [
+                                        'Thông tin địa điểm không đúng',
+                                        'Cửa hàng đóng cửa',
+                                        'Lối đi bị cản / khó tiếp cận',
+                                        'Sự cố khác',
+                                      ])
+                                        ChoiceChip(
+                                          label: Text(type),
+                                          selected: _type == type,
+                                          selectedColor: AppColors.primary,
+                                          backgroundColor:
+                                              AppColors.surfaceSoft,
+                                          checkmarkColor: Colors.white,
+                                          labelStyle: TextStyle(
+                                            color: _type == type
+                                                ? Colors.white
+                                                : AppColors.textSecondary,
+                                            fontWeight: FontWeight.w600,
+                                            fontSize: 12.5,
+                                          ),
+                                          side: BorderSide(
+                                            color: _type == type
+                                                ? AppColors.primary
+                                                : AppColors.border,
+                                          ),
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.circular(
+                                              22,
+                                            ),
+                                          ),
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 8,
+                                            vertical: 6,
+                                          ),
+                                          onSelected: (_) {
+                                            setState(() => _type = type);
+                                            field.didChange(type);
+                                          },
+                                        ),
+                                    ],
                                   ),
-                                  const SizedBox(height: 5),
-                                  Text(
-                                    widget.poiName,
-                                    style: const TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w800,
-                                      color: AppColors.textPrimary,
+                                  if (field.hasError)
+                                    Padding(
+                                      padding: const EdgeInsets.only(top: 8),
+                                      child: Text(
+                                        field.errorText!,
+                                        style: const TextStyle(
+                                          color: AppColors.error,
+                                          fontSize: 12,
+                                        ),
+                                      ),
                                     ),
-                                  ),
-                                  const SizedBox(height: 5),
-                                  Text(
-                                    [widget.buildingName, widget.floorName]
-                                        .whereType<String>()
-                                        .where((text) => text.trim().isNotEmpty)
-                                        .join(' · '),
-                                    style: const TextStyle(
-                                      color: AppColors.textSecondary,
-                                      fontSize: 12,
-                                      height: 1.5,
-                                    ),
-                                  ),
                                 ],
                               ),
                             ),
                           ],
                         ),
-                      ),
-                      const SizedBox(height: 16),
-                      _section(
-                        'Loại sự cố *',
-                        'Chọn vấn đề bạn gặp tại địa điểm này.',
-                        [
-                          FormField<String>(
-                            validator: (_) => _type == null
-                                ? 'Vui lòng chọn loại sự cố.'
-                                : null,
-                            builder: (field) => Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Wrap(
-                                  spacing: 8,
-                                  runSpacing: 8,
+                        const SizedBox(height: 16),
+                        _section(
+                          'Mô tả sự cố *',
+                          'Thông tin cụ thể giúp nhân viên hiểu rõ vấn đề.',
+                          [
+                            TextFormField(
+                              controller: _description,
+                              minLines: 4,
+                              maxLines: 7,
+                              maxLength: 1000,
+                              style: const TextStyle(
+                                color: AppColors.textPrimary,
+                                fontSize: 14,
+                                height: 1.5,
+                              ),
+                              onChanged: (_) => setState(() {}),
+                              validator: (value) => (value ?? '').trim().isEmpty
+                                  ? 'Vui lòng mô tả sự cố bạn gặp.'
+                                  : null,
+                              decoration: InputDecoration(
+                                hintText:
+                                    'Điều gì đang xảy ra tại địa điểm này?',
+                                hintStyle: const TextStyle(
+                                  color: AppColors.hint,
+                                  fontSize: 14,
+                                ),
+                                filled: true,
+                                fillColor: AppColors.background,
+                                contentPadding: const EdgeInsets.all(14),
+                                border: _inputBorder(AppColors.border),
+                                enabledBorder: _inputBorder(AppColors.border),
+                                focusedBorder: _inputBorder(
+                                  AppColors.primary,
+                                  width: 1.5,
+                                ),
+                                errorBorder: _inputBorder(AppColors.error),
+                                focusedErrorBorder: _inputBorder(
+                                  AppColors.error,
+                                  width: 1.5,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+                        _section(
+                          'Hình ảnh (${_photos.length}/3)',
+                          'Không bắt buộc · Tối đa 3 ảnh, mỗi ảnh không quá 5 MB.',
+                          [
+                            if (_photos.isEmpty)
+                              Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 24,
+                                  horizontal: 12,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppColors.background,
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(color: AppColors.border),
+                                ),
+                                child: const Column(
                                   children: [
-                                    for (final type in [
-                                      'Thông tin địa điểm không đúng',
-                                      'Cửa hàng đóng cửa',
-                                      'Lối đi bị cản / khó tiếp cận',
-                                      'Sự cố khác',
-                                    ])
-                                      ChoiceChip(
-                                        label: Text(type),
-                                        selected: _type == type,
-                                        selectedColor: AppColors.primary,
-                                        backgroundColor: AppColors.surfaceSoft,
-                                        checkmarkColor: Colors.white,
-                                        labelStyle: TextStyle(
-                                          color: _type == type
-                                              ? Colors.white
-                                              : AppColors.textSecondary,
-                                          fontWeight: FontWeight.w600,
-                                          fontSize: 12.5,
-                                        ),
-                                        side: BorderSide(
-                                          color: _type == type
-                                              ? AppColors.primary
-                                              : AppColors.border,
-                                        ),
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius: BorderRadius.circular(
-                                            22,
-                                          ),
-                                        ),
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 8,
-                                          vertical: 6,
-                                        ),
-                                        onSelected: (_) {
-                                          setState(() => _type = type);
-                                          field.didChange(type);
-                                        },
+                                    Icon(
+                                      Icons.add_photo_alternate_outlined,
+                                      size: 30,
+                                      color: AppColors.primary,
+                                    ),
+                                    SizedBox(height: 8),
+                                    Text(
+                                      'Thêm ảnh minh họa sự cố',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: AppColors.textSecondary,
                                       ),
+                                    ),
                                   ],
                                 ),
-                                if (field.hasError)
-                                  Padding(
-                                    padding: const EdgeInsets.only(top: 8),
-                                    child: Text(
-                                      field.errorText!,
-                                      style: const TextStyle(
-                                        color: AppColors.error,
-                                        fontSize: 12,
-                                      ),
+                              ),
+                            Wrap(
+                              spacing: 10,
+                              runSpacing: 10,
+                              children: [
+                                for (var i = 0; i < _photos.length; i++)
+                                  SizedBox(
+                                    width: 100,
+                                    height: 110,
+                                    child: Stack(
+                                      children: [
+                                        Positioned.fill(
+                                          child: ClipRRect(
+                                            borderRadius: BorderRadius.circular(
+                                              12,
+                                            ),
+                                            child: InkWell(
+                                              onTap: () => _preview(_photos[i]),
+                                              child: Image.memory(
+                                                _photos[i],
+                                                fit: BoxFit.cover,
+                                                cacheWidth: 300,
+                                                errorBuilder:
+                                                    (
+                                                      _,
+                                                      error,
+                                                      stack,
+                                                    ) => const Center(
+                                                      child: Icon(
+                                                        Icons
+                                                            .broken_image_outlined,
+                                                      ),
+                                                    ),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                        Positioned(
+                                          top: 0,
+                                          right: 0,
+                                          child: IconButton.filled(
+                                            tooltip: 'Xóa ảnh ${i + 1}',
+                                            style: IconButton.styleFrom(
+                                              backgroundColor:
+                                                  AppColors.surface,
+                                              foregroundColor:
+                                                  AppColors.textPrimary,
+                                            ),
+                                            onPressed: _picking
+                                                ? null
+                                                : () => setState(
+                                                    () => _photos.removeAt(i),
+                                                  ),
+                                            icon: const Icon(
+                                              Icons.close,
+                                              size: 16,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ),
                               ],
                             ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                      _section(
-                        'Mô tả sự cố *',
-                        'Thông tin cụ thể giúp nhân viên hiểu rõ vấn đề.',
-                        [
-                          TextFormField(
-                            controller: _description,
-                            minLines: 4,
-                            maxLines: 7,
-                            maxLength: 1000,
-                            style: const TextStyle(
-                              color: AppColors.textPrimary,
-                              fontSize: 14,
-                              height: 1.5,
+                            const SizedBox(height: 12),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                _photoButton(
+                                  'Chụp ảnh',
+                                  Icons.camera_alt_outlined,
+                                  ImageSource.camera,
+                                ),
+                                _photoButton(
+                                  'Thư viện',
+                                  Icons.photo_library_outlined,
+                                  ImageSource.gallery,
+                                ),
+                              ],
                             ),
-                            onChanged: (_) => setState(() {}),
-                            validator: (value) => (value ?? '').trim().isEmpty
-                                ? 'Vui lòng mô tả sự cố bạn gặp.'
-                                : null,
-                            decoration: InputDecoration(
-                              hintText: 'Điều gì đang xảy ra tại địa điểm này?',
-                              hintStyle: const TextStyle(
-                                color: AppColors.hint,
-                                fontSize: 14,
-                              ),
-                              filled: true,
-                              fillColor: AppColors.background,
-                              contentPadding: const EdgeInsets.all(14),
-                              border: _inputBorder(AppColors.border),
-                              enabledBorder: _inputBorder(AppColors.border),
-                              focusedBorder: _inputBorder(
-                                AppColors.primary,
-                                width: 1.5,
-                              ),
-                              errorBorder: _inputBorder(AppColors.error),
-                              focusedErrorBorder: _inputBorder(
-                                AppColors.error,
-                                width: 1.5,
+                            const SizedBox(height: 10),
+                            const Text(
+                              'Tránh chụp thông tin cá nhân của người khác.',
+                              style: TextStyle(
+                                color: AppColors.textSecondary,
+                                fontSize: 11,
+                                height: 1.5,
                               ),
                             ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                      _section(
-                        'Hình ảnh (${_photos.length}/3)',
-                        'Không bắt buộc · Tối đa 3 ảnh, mỗi ảnh không quá 5 MB.',
-                        [
-                          if (_photos.isEmpty)
-                            Container(
-                              width: double.infinity,
-                              padding: const EdgeInsets.symmetric(
-                                vertical: 24,
-                                horizontal: 12,
+                            if (_picking)
+                              const Padding(
+                                padding: EdgeInsets.only(top: 10),
+                                child: LinearProgressIndicator(
+                                  minHeight: 2,
+                                  color: AppColors.primary,
+                                ),
                               ),
-                              decoration: BoxDecoration(
-                                color: AppColors.background,
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(color: AppColors.border),
-                              ),
-                              child: const Column(
-                                children: [
-                                  Icon(
-                                    Icons.add_photo_alternate_outlined,
-                                    size: 30,
-                                    color: AppColors.primary,
-                                  ),
-                                  SizedBox(height: 8),
-                                  Text(
-                                    'Thêm ảnh minh họa sự cố',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      color: AppColors.textSecondary,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          Wrap(
-                            spacing: 10,
-                            runSpacing: 10,
-                            children: [
-                              for (var i = 0; i < _photos.length; i++)
-                                SizedBox(
-                                  width: 100,
-                                  height: 110,
-                                  child: Stack(
-                                    children: [
-                                      Positioned.fill(
-                                        child: ClipRRect(
-                                          borderRadius: BorderRadius.circular(
-                                            12,
-                                          ),
-                                          child: InkWell(
-                                            onTap: () => _preview(_photos[i]),
-                                            child: Image.memory(
-                                              _photos[i],
-                                              fit: BoxFit.cover,
-                                              cacheWidth: 300,
-                                              errorBuilder: (_, error, stack) =>
-                                                  const Center(
-                                                    child: Icon(
-                                                      Icons
-                                                          .broken_image_outlined,
-                                                    ),
-                                                  ),
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                      Positioned(
-                                        top: 0,
-                                        right: 0,
-                                        child: IconButton.filled(
-                                          tooltip: 'Xóa ảnh ${i + 1}',
-                                          style: IconButton.styleFrom(
-                                            backgroundColor: AppColors.surface,
-                                            foregroundColor:
-                                                AppColors.textPrimary,
-                                          ),
-                                          onPressed: _picking
-                                              ? null
-                                              : () => setState(
-                                                  () => _photos.removeAt(i),
-                                                ),
-                                          icon: const Icon(
-                                            Icons.close,
-                                            size: 16,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
+                            if (_photoError != null)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 8),
+                                child: Text(
+                                  _photoError!,
+                                  style: const TextStyle(
+                                    color: AppColors.error,
+                                    fontSize: 12,
+                                    height: 1.5,
                                   ),
                                 ),
-                            ],
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 24),
+                        SwitchListTile.adaptive(
+                          contentPadding: EdgeInsets.zero,
+                          title: const Text(
+                            'Mô phỏng gửi thất bại',
+                            style: TextStyle(fontSize: 13),
+                          ),
+                          subtitle: const Text(
+                            'Chỉ dùng để xem luồng lỗi trong bản demo.',
+                            style: TextStyle(fontSize: 11),
+                          ),
+                          value: _simulateFailure,
+                          onChanged: (value) =>
+                              setState(() => _simulateFailure = value),
+                        ),
+                        if (_sendError != null) ...[
+                          _card(
+                            Text(
+                              _sendError!,
+                              style: const TextStyle(
+                                color: AppColors.error,
+                                height: 1.5,
+                              ),
+                            ),
                           ),
                           const SizedBox(height: 12),
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            children: [
-                              _photoButton(
-                                'Chụp ảnh',
-                                Icons.camera_alt_outlined,
-                                ImageSource.camera,
-                              ),
-                              _photoButton(
-                                'Thư viện',
-                                Icons.photo_library_outlined,
-                                ImageSource.gallery,
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 10),
-                          const Text(
-                            'Tránh chụp thông tin cá nhân của người khác.',
-                            style: TextStyle(
-                              color: AppColors.textSecondary,
-                              fontSize: 11,
-                              height: 1.5,
-                            ),
-                          ),
-                          if (_picking)
-                            const Padding(
-                              padding: EdgeInsets.only(top: 10),
-                              child: LinearProgressIndicator(
-                                minHeight: 2,
-                                color: AppColors.primary,
-                              ),
-                            ),
-                          if (_photoError != null)
-                            Padding(
-                              padding: const EdgeInsets.only(top: 8),
-                              child: Text(
-                                _photoError!,
-                                style: const TextStyle(
-                                  color: AppColors.error,
-                                  fontSize: 12,
-                                  height: 1.5,
-                                ),
-                              ),
-                            ),
                         ],
-                      ),
-                      const SizedBox(height: 24),
-                      SwitchListTile.adaptive(
-                        contentPadding: EdgeInsets.zero,
-                        title: const Text(
-                          'Mô phỏng gửi thất bại',
-                          style: TextStyle(fontSize: 13),
-                        ),
-                        subtitle: const Text(
-                          'Chỉ dùng để xem luồng lỗi trong bản demo.',
-                          style: TextStyle(fontSize: 11),
-                        ),
-                        value: _simulateFailure,
-                        onChanged: (value) =>
-                            setState(() => _simulateFailure = value),
-                      ),
-                      if (_sendError != null) ...[
-                        _card(
-                          Text(
-                            _sendError!,
-                            style: const TextStyle(
-                              color: AppColors.error,
-                              height: 1.5,
+                        if (_sending)
+                          const Padding(
+                            padding: EdgeInsets.only(bottom: 12),
+                            child: LinearProgressIndicator(
+                              minHeight: 2,
+                              color: AppColors.primary,
                             ),
                           ),
+                        AppPrimaryButton(
+                          text: _sending
+                              ? 'Đang gửi…'
+                              : _sendError != null
+                              ? 'Thử gửi lại'
+                              : 'Gửi báo cáo mẫu',
+                          icon: Icons.flag_outlined,
+                          onPressed: _picking || _sending ? null : _submitDemo,
                         ),
                         const SizedBox(height: 12),
-                      ],
-                      if (_sending)
-                        const Padding(
-                          padding: EdgeInsets.only(bottom: 12),
-                          child: LinearProgressIndicator(
-                            minHeight: 2,
-                            color: AppColors.primary,
+                        const Text(
+                          'Bản nháp chỉ giữ khi trang còn mở, chưa lưu vào thiết bị.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: AppColors.textSecondary,
+                            fontSize: 11,
+                            height: 1.5,
                           ),
                         ),
-                      AppPrimaryButton(
-                        text: _sending
-                            ? 'Đang gửi…'
-                            : _sendError != null
-                            ? 'Thử gửi lại'
-                            : 'Gửi báo cáo mẫu',
-                        icon: Icons.flag_outlined,
-                        onPressed: _picking || _sending ? null : _submitDemo,
-                      ),
-                      const SizedBox(height: 12),
-                      const Text(
-                        'Bản nháp chỉ giữ khi trang còn mở, chưa lưu vào thiết bị.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: AppColors.textSecondary,
-                          fontSize: 11,
-                          height: 1.5,
-                        ),
-                      ),
-                      SizedBox(height: MediaQuery.paddingOf(context).bottom),
-                    ],
+                        SizedBox(height: MediaQuery.paddingOf(context).bottom),
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
+      ),
     ),
   );
 

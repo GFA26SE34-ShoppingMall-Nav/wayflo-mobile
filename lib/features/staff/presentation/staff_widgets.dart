@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'reference_staff_widgets.dart';
+import 'package:wayflo_mobile/core/widgets/sky_mobile_page.dart';
+import 'package:wayflo_mobile/core/widgets/discovery_ui.dart';
 import 'package:wayflo_mobile/app/theme/app_colors.dart';
 import 'package:wayflo_mobile/app/theme/app_ui.dart';
 import 'package:wayflo_mobile/features/staff/data/staff_source.dart';
@@ -20,7 +23,18 @@ class StaffCard extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     width: double.infinity,
     padding: const EdgeInsets.all(16),
-    decoration: AppUi.cardDecoration(),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(20),
+      border: Border.all(color: WfColors.borderDefault),
+      boxShadow: const [
+        BoxShadow(
+          color: Color(0x06101B3B),
+          blurRadius: 16,
+          offset: Offset(0, 5),
+        ),
+      ],
+    ),
     child: child,
   );
 }
@@ -34,7 +48,7 @@ class StaffBadge extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
     decoration: BoxDecoration(
       color: color.withValues(alpha: .09),
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(10),
     ),
     child: Text(
       label,
@@ -56,7 +70,7 @@ class StaffSection extends StatelessWidget {
           child: Text(
             title,
             style: const TextStyle(
-              fontSize: 17,
+              fontSize: 21,
               fontWeight: FontWeight.w800,
               color: AppColors.textPrimary,
             ),
@@ -110,21 +124,8 @@ class StaffScaffold extends StatelessWidget {
   final String title;
   final Widget child;
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: AppColors.background,
-    appBar: AppBar(
-      title: Text(
-        title,
-        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
-      ),
-      backgroundColor: AppColors.background,
-      foregroundColor: AppColors.textPrimary,
-      centerTitle: true,
-      elevation: 0,
-      scrolledUnderElevation: 0,
-    ),
-    body: SafeArea(top: false, child: child),
-  );
+  Widget build(BuildContext context) =>
+      SkyMobilePage(title: title, child: child);
 }
 
 class StaffShiftTile extends StatelessWidget {
@@ -132,62 +133,45 @@ class StaffShiftTile extends StatelessWidget {
   final StaffShift shift;
   final VoidCallback onTap;
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 10),
-    child: Material(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(AppUi.cardRadius),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppUi.cardRadius),
-        child: StaffCard(
+  Widget build(BuildContext context) =>
+      ReferenceShiftCard(shift: shift, onTap: onTap);
+}
+
+class StaffBuildingContext extends StatelessWidget {
+  const StaffBuildingContext({super.key, required this.name, this.subtitle});
+  final String name;
+  final String? subtitle;
+  @override
+  Widget build(BuildContext context) => SkyCard(
+    color: WfColors.backgroundSubtle,
+    child: Row(
+      children: [
+        const DiscoveryIcon(icon: Icons.apartment_outlined, size: 52),
+        const SizedBox(width: 14),
+        Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  const Icon(Icons.schedule_rounded, color: AppColors.primary),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      shift.title,
-                      style: const TextStyle(fontWeight: FontWeight.w800),
-                    ),
-                  ),
-                  const Icon(Icons.chevron_right, color: AppColors.textMuted),
-                ],
-              ),
-              const SizedBox(height: 10),
               Text(
-                shiftSchedule(shift),
+                name,
                 style: const TextStyle(
-                  fontSize: 12,
-                  color: AppColors.textSecondary,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
-              const SizedBox(height: 10),
-              StaffBadge(
-                shift.statusLabel,
-                color: shift.canComplete
-                    ? AppColors.success
-                    : AppColors.primary,
-              ),
-              if (shift.notes.isNotEmpty) ...[
-                const SizedBox(height: 8),
-                Text(
-                  shift.notes,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: AppColors.textSecondary,
-                  ),
+              const SizedBox(height: 6),
+              Text(
+                subtitle ?? 'Tòa nhà được phân công',
+                style: const TextStyle(
+                  fontSize: 13,
+                  height: 1.5,
+                  color: WfColors.textSecondary,
                 ),
-              ],
+              ),
             ],
           ),
         ),
-      ),
+      ],
     ),
   );
 }

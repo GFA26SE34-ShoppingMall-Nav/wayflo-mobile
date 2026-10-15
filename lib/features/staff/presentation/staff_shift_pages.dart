@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/theme/app_colors.dart';
-import 'package:wayflo_mobile/app/theme/app_ui.dart';
 import 'package:wayflo_mobile/core/widgets/app_primary_button.dart';
 import 'package:wayflo_mobile/features/staff/data/staff_source.dart';
 import 'package:wayflo_mobile/features/staff/presentation/staff_widgets.dart';
@@ -171,6 +170,8 @@ class _StaffShiftDetailPageState extends State<StaffShiftDetailPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          StaffBuildingContext(name: widget.buildingName),
+          const SizedBox(height: 16),
           if (_loadingDetails)
             const Padding(
               padding: EdgeInsets.only(bottom: 16),
@@ -500,10 +501,10 @@ class _StaffHandoverPageState extends State<StaffHandoverPage> {
 InputDecoration staffInput(String label) => InputDecoration(
   labelText: label,
   filled: true,
-  fillColor: AppColors.surfaceSoft,
+  fillColor: Colors.white,
   alignLabelWithHint: true,
   border: OutlineInputBorder(
-    borderRadius: BorderRadius.circular(AppUi.controlRadius),
+    borderRadius: BorderRadius.circular(14),
     borderSide: const BorderSide(color: AppColors.border),
   ),
 );
