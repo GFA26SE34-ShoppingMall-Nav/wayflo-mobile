@@ -257,10 +257,17 @@ class ReferenceMedia extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(icon, color: const Color(0xFF8CB5F4), size: 32),
+          Icon(
+            icon,
+            color: const Color(0xFF8CB5F4),
+            size: 32,
+            applyTextScaling: false,
+          ),
           const SizedBox(height: 6),
           const Text(
             'Chưa có ảnh',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: TextStyle(fontSize: 9, color: ReferenceStyle.muted),
           ),
         ],

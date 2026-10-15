@@ -50,6 +50,12 @@ void main() {
             .enableStaffTools,
         isTrue,
       );
+      await tester.scrollUntilVisible(
+        find.text('Haidilao'),
+        80,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Haidilao'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Chỉ đường'));

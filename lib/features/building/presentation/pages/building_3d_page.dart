@@ -5,7 +5,6 @@ import 'package:wayflo_mobile/core/widgets/discovery_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/app/theme/app_colors.dart';
-import 'package:wayflo_mobile/app/theme/app_ui.dart';
 import 'package:wayflo_mobile/core/utils/result.dart';
 import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
 import 'package:wayflo_mobile/features/building/data/datasources/building_map_remote_data_source.dart';
@@ -355,7 +354,18 @@ class _Building3DPageState extends State<Building3DPage> {
 
   Future<void> _setRouteView(bool flat) async {
     final result = _route?.result;
-    if (result == null) return;
+    if (result == null) {
+      _controller.setView2D(flat);
+      if (flat) {
+        final floor =
+            _controller.selectedFloorId ??
+            _controller.floors.firstOrNull?.floorId;
+        if (floor != null) await _controller.selectFloor(floor);
+      } else {
+        _controller.showWholeBuilding();
+      }
+      return;
+    }
     _controller.setView2D(flat);
     if (flat) {
       final floor = _route?.currentStep?.floorId ?? result.floorIds.firstOrNull;
@@ -382,6 +392,80 @@ class _Building3DPageState extends State<Building3DPage> {
         'Không mở được liên kết. Vui lòng thử lại.',
       );
     }
+  }
+
+  void _showQrPreview() {
+    showDialog<void>(
+      context: context,
+      builder: (dialog) => DiscoveryTheme(
+        child: Dialog(
+          backgroundColor: Colors.white,
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 24,
+            vertical: 32,
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(28),
+          ),
+          child: SingleChildScrollView(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(24),
+                    decoration: const BoxDecoration(
+                      color: WfColors.backgroundSubtle,
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.qr_code_scanner_rounded,
+                      size: 72,
+                      color: _blue,
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  const Text(
+                    'Xác định vị trí bằng QR',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 23,
+                      fontWeight: FontWeight.w700,
+                      color: _ink,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  const Text(
+                    'Tính năng đang được chuẩn bị',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 15,
+                      color: _blue,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  const Text(
+                    'Quét mã tại tòa nhà sẽ giúp xác định điểm xuất phát trong nhà khi dịch vụ được kết nối.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 14, height: 1.65, color: _muted),
+                  ),
+                  const SizedBox(height: 24),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton(
+                      onPressed: () => Navigator.pop(dialog),
+                      child: const Text('Đã hiểu'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   void _showHelp(BuildContext context) {
@@ -524,7 +608,8 @@ class _Building3DPageState extends State<Building3DPage> {
       backgroundColor: Colors.white,
       surfaceTintColor: Colors.transparent,
       foregroundColor: _ink,
-      elevation: 0.5,
+      elevation: 0,
+      toolbarHeight: 70,
       leading: IconButton(
         tooltip: 'Quay lại bản đồ',
         onPressed: widget.onBack ?? () => Navigator.maybePop(context),
@@ -539,7 +624,7 @@ class _Building3DPageState extends State<Building3DPage> {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
-              fontSize: 16,
+              fontSize: 18,
               fontWeight: FontWeight.w800,
               color: _ink,
             ),
@@ -551,8 +636,7 @@ class _Building3DPageState extends State<Building3DPage> {
               const SizedBox(width: 4),
               Flexible(
                 child: Text(
-                  '$_floorLabel · '
-                  '${building.address.isEmpty ? "Bản đồ trong nhà" : building.address}',
+                  _isStaffMode ? 'Bản đồ Staff' : 'Bản đồ trong nhà',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontSize: 12, color: _muted),
@@ -566,40 +650,7 @@ class _Building3DPageState extends State<Building3DPage> {
         IconButton(
           tooltip: 'Quét QR điểm xuất phát',
           icon: const Icon(Icons.qr_code_scanner_rounded),
-          onPressed: () => showModalBottomSheet<void>(
-            context: context,
-            showDragHandle: true,
-            builder: (context) => SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.qr_code_2_rounded, size: 48, color: _blue),
-                    const SizedBox(height: 16),
-                    const Text(
-                      'Xác định vị trí bằng QR',
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    const Text(
-                      'Tính năng đang được chuẩn bị. Quét mã tại tòa nhà sẽ giúp xác định điểm xuất phát trong nhà khi dịch vụ được kết nối.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(height: 1.5),
-                    ),
-                    const SizedBox(height: 16),
-                    FilledButton(
-                      onPressed: () => Navigator.pop(context),
-                      child: const Text('Đã hiểu'),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
+          onPressed: _showQrPreview,
         ),
         if (widget.onStaffOperations != null)
           IconButton(
@@ -673,7 +724,7 @@ class _Building3DPageState extends State<Building3DPage> {
             _buildFloorChip(),
             _buildFloorBar(),
             _buildViewControls(),
-            if (_routeActive) _buildRouteViewSwitch(),
+            _buildRouteViewSwitch(),
           ],
         );
     }
@@ -716,8 +767,8 @@ class _Building3DPageState extends State<Building3DPage> {
   }
 
   Widget _buildRouteViewSwitch() => Positioned(
-    top: 46,
-    left: 10,
+    top: 10,
+    right: 10,
     child: Material(
       color: Colors.white,
       borderRadius: BorderRadius.circular(14),
@@ -766,7 +817,7 @@ class _Building3DPageState extends State<Building3DPage> {
       ..._controller.floors.reversed,
     ];
     return Positioned(
-      top: 10,
+      top: 70,
       right: 10,
       child: Container(
         padding: const EdgeInsets.all(2),
@@ -1001,12 +1052,10 @@ class _Building3DPageState extends State<Building3DPage> {
       child: Container(
         width: double.infinity,
         height: _panelHeight,
-        padding: const EdgeInsets.fromLTRB(14, 8, 14, 10),
+        padding: const EdgeInsets.fromLTRB(20, 10, 20, 12),
         decoration: const BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.vertical(
-            top: Radius.circular(AppUi.sheetRadius),
-          ),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
           boxShadow: [
             BoxShadow(
               color: Color(0x1F142540),
@@ -1057,8 +1106,8 @@ class _Building3DPageState extends State<Building3DPage> {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w800,
+                                fontSize: 21,
+                                fontWeight: FontWeight.w700,
                                 color: _ink,
                               ),
                             ),
@@ -1077,8 +1126,8 @@ class _Building3DPageState extends State<Building3DPage> {
                               '${pois.length} địa điểm',
                               style: const TextStyle(
                                 color: _blue,
-                                fontSize: 10,
-                                fontWeight: FontWeight.w800,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
                           ),
@@ -1299,8 +1348,8 @@ class _PoiTile extends StatelessWidget {
         child: Row(
           children: [
             Container(
-              width: 40,
-              height: 40,
+              width: 64,
+              height: 64,
               decoration: BoxDecoration(
                 color: selected ? _blue : AppColors.surfaceSoft,
                 borderRadius: BorderRadius.circular(8),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:wayflo_mobile/core/widgets/discovery_ui.dart';
 import 'package:wayflo_mobile/features/blocks/data/models/block_models.dart';
 import 'package:wayflo_mobile/features/blocks/presentation/controllers/staff_block_controller.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_map_models.dart';
@@ -127,107 +128,109 @@ class _QuickBlockSheetState extends State<QuickBlockSheet> {
         initialChildSize: 0.92,
         minChildSize: 0.5,
         maxChildSize: 0.96,
-        builder: (context, scroll) => ListView(
-          controller: scroll,
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-          children: [
-            const Text(
-              'Chặn nhanh',
-              style: TextStyle(
-                color: NavColors.ink,
-                fontSize: 20,
-                fontWeight: FontWeight.w900,
-              ),
-            ),
-            const SizedBox(height: 4),
-            const Text(
-              'Lộ trình của khách tự né ngay khi bạn chặn.',
-              style: TextStyle(color: NavColors.muted, fontSize: 13),
-            ),
-            const SizedBox(height: 12),
-            SegmentedButton<_Kind>(
-              segments: const [
-                ButtonSegment(
-                  value: _Kind.room,
-                  label: Text('Phòng / gian hàng'),
-                ),
-                ButtonSegment(value: _Kind.lift, label: Text('Thang')),
-              ],
-              selected: {_kind},
-              onSelectionChanged: (value) => setState(() {
-                _kind = value.first;
-                _error = null;
-              }),
-            ),
-            const SizedBox(height: 12),
-            if (_kind == _Kind.room)
-              ..._roomPicker(visible)
-            else
-              ..._liftPicker(),
-            const SizedBox(height: 16),
-            const _Label('Lý do'),
-            Wrap(
-              spacing: 8,
-              children: [
-                for (final reason in BlockReason.values)
-                  ChoiceChip(
-                    label: Text(reason.label),
-                    selected: reason == _reason,
-                    onSelected: (_) => setState(() => _reason = reason),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            const _Label('Chặn trong'),
-            Wrap(
-              spacing: 8,
-              children: [
-                for (final duration in BlockDuration.values)
-                  ChoiceChip(
-                    label: Text(duration.label),
-                    selected: duration == _duration,
-                    onSelected: (_) => setState(() => _duration = duration),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _note,
-              maxLength: 200,
-              decoration: const InputDecoration(
-                labelText: 'Ghi chú cho khách (không bắt buộc)',
-                border: OutlineInputBorder(),
-              ),
-            ),
-            if (_error != null)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Text(
-                  _error!,
-                  style: const TextStyle(color: NavColors.red, fontSize: 13),
+        builder: (context, scroll) => DiscoveryTheme(
+          child: ListView(
+            controller: scroll,
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+            children: [
+              const Text(
+                'Chặn nhanh',
+                style: TextStyle(
+                  color: NavColors.ink,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w900,
                 ),
               ),
-            FilledButton(
-              onPressed: _ready && !_busy ? _submit : null,
-              style: FilledButton.styleFrom(
-                backgroundColor: NavColors.red,
-                minimumSize: const Size.fromHeight(48),
+              const SizedBox(height: 4),
+              const Text(
+                'Lộ trình của khách tự né ngay khi bạn chặn.',
+                style: TextStyle(color: NavColors.muted, fontSize: 13),
               ),
-              child: _busy
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.white,
-                      ),
-                    )
-                  : const Text(
-                      'Chặn ngay',
-                      style: TextStyle(fontWeight: FontWeight.w800),
+              const SizedBox(height: 12),
+              SegmentedButton<_Kind>(
+                segments: const [
+                  ButtonSegment(
+                    value: _Kind.room,
+                    label: Text('Phòng / gian hàng'),
+                  ),
+                  ButtonSegment(value: _Kind.lift, label: Text('Thang')),
+                ],
+                selected: {_kind},
+                onSelectionChanged: (value) => setState(() {
+                  _kind = value.first;
+                  _error = null;
+                }),
+              ),
+              const SizedBox(height: 12),
+              if (_kind == _Kind.room)
+                ..._roomPicker(visible)
+              else
+                ..._liftPicker(),
+              const SizedBox(height: 16),
+              const _Label('Lý do'),
+              Wrap(
+                spacing: 8,
+                children: [
+                  for (final reason in BlockReason.values)
+                    ChoiceChip(
+                      label: Text(reason.label),
+                      selected: reason == _reason,
+                      onSelected: (_) => setState(() => _reason = reason),
                     ),
-            ),
-          ],
+                ],
+              ),
+              const SizedBox(height: 12),
+              const _Label('Chặn trong'),
+              Wrap(
+                spacing: 8,
+                children: [
+                  for (final duration in BlockDuration.values)
+                    ChoiceChip(
+                      label: Text(duration.label),
+                      selected: duration == _duration,
+                      onSelected: (_) => setState(() => _duration = duration),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _note,
+                maxLength: 200,
+                decoration: const InputDecoration(
+                  labelText: 'Ghi chú cho khách (không bắt buộc)',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              if (_error != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Text(
+                    _error!,
+                    style: const TextStyle(color: NavColors.red, fontSize: 13),
+                  ),
+                ),
+              FilledButton(
+                onPressed: _ready && !_busy ? _submit : null,
+                style: FilledButton.styleFrom(
+                  backgroundColor: NavColors.red,
+                  minimumSize: const Size.fromHeight(48),
+                ),
+                child: _busy
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Text(
+                        'Chặn ngay',
+                        style: TextStyle(fontWeight: FontWeight.w800),
+                      ),
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -72,7 +72,7 @@ class _PoiPickerPageState extends State<PoiPickerPage> {
           elevation: 0.5,
           title: const Text(
             'Chọn nơi bạn đang đứng',
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+            style: TextStyle(fontSize: 21, fontWeight: FontWeight.w700),
           ),
         ),
         body: Column(
@@ -99,7 +99,7 @@ class _PoiPickerPageState extends State<PoiPickerPage> {
                           },
                         ),
                   filled: true,
-                  fillColor: const Color(0xFFF3F6FA),
+                  fillColor: Colors.white,
                   contentPadding: const EdgeInsets.symmetric(vertical: 10),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),

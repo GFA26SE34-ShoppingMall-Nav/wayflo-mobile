@@ -29,7 +29,7 @@ class AppPrimaryButton extends StatelessWidget {
           backgroundColor: backgroundColor,
           foregroundColor: Colors.white,
           disabledBackgroundColor: AppColors.primaryDisabled,
-          disabledForegroundColor: Colors.white70,
+          disabledForegroundColor: AppColors.textMuted,
           elevation: 0,
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
           shape: RoundedRectangleBorder(

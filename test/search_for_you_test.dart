@@ -45,7 +45,8 @@ void main() {
       expect(find.text('CGV Cinemas'), findsOneWidget);
       final personalizedBlock = find.byWidgetPredicate(
         (w) =>
-            w is RecommendationBlock && w.surface == RecommendationSurface.home,
+            w is RecommendationBlock &&
+            w.surface == RecommendationSurface.searchEmpty,
       );
       final block = tester.widget<RecommendationBlock>(personalizedBlock);
       expect(block.layout, RecommendationLayout.list);

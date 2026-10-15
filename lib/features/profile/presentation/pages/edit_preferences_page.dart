@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:wayflo_mobile/core/widgets/sky_mobile_page.dart';
+import 'package:wayflo_mobile/core/widgets/discovery_ui.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/app/theme/app_colors.dart';
 import 'package:wayflo_mobile/core/utils/result.dart';
@@ -175,30 +177,69 @@ class _EditPreferencesPageState extends State<EditPreferencesPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF7F9FC),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFFF7F9FC),
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        leading: IconButton(
-          icon: const Icon(
-            Icons.arrow_back_rounded,
-            color: AppColors.textPrimary,
-          ),
-          onPressed: _isSaving ? null : () => Navigator.of(context).pop(),
-        ),
-        title: const Text(
-          'Sở thích cá nhân',
-          style: TextStyle(
-            color: AppColors.textPrimary,
-            fontSize: 18,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        centerTitle: true,
-      ),
-      body: switch ((_isLoading, _errorMessage)) {
+    return SkyMobilePage(
+      title: 'Sở thích cá nhân',
+      bottom: _isLoading || _errorMessage != null
+          ? null
+          : SafeArea(
+              top: false,
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(18, 12, 18, 14),
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  border: Border(top: BorderSide(color: Color(0xFFE8EDF5))),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Color(0x120F172A),
+                      blurRadius: 18,
+                      offset: Offset(0, -5),
+                    ),
+                  ],
+                ),
+                child: SizedBox(
+                  height: 52,
+                  child: ElevatedButton(
+                    onPressed: _isSaving || _occupationCode == null
+                        ? null
+                        : _handleSave,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      foregroundColor: Colors.white,
+                      disabledBackgroundColor: const Color(0xFFB8CDF6),
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(15),
+                      ),
+                    ),
+                    child: _isSaving
+                        ? const SizedBox(
+                            width: 22,
+                            height: 22,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2.5,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.check_rounded, size: 20),
+                              SizedBox(width: 8),
+                              Text(
+                                'Lưu thay đổi',
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ],
+                          ),
+                  ),
+                ),
+              ),
+            ),
+      child: switch ((_isLoading, _errorMessage)) {
         (true, _) => const Center(
           child: CircularProgressIndicator(color: AppColors.primary),
         ),
@@ -276,134 +317,18 @@ class _EditPreferencesPageState extends State<EditPreferencesPage> {
           ),
         ),
       },
-      bottomNavigationBar: _isLoading || _errorMessage != null
-          ? null
-          : SafeArea(
-              top: false,
-              child: Container(
-                padding: const EdgeInsets.fromLTRB(18, 12, 18, 14),
-                decoration: const BoxDecoration(
-                  color: Colors.white,
-                  border: Border(top: BorderSide(color: Color(0xFFE8EDF5))),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Color(0x120F172A),
-                      blurRadius: 18,
-                      offset: Offset(0, -5),
-                    ),
-                  ],
-                ),
-                child: SizedBox(
-                  height: 52,
-                  child: ElevatedButton(
-                    onPressed: _isSaving || _occupationCode == null
-                        ? null
-                        : _handleSave,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primary,
-                      foregroundColor: Colors.white,
-                      disabledBackgroundColor: const Color(0xFFB8CDF6),
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(15),
-                      ),
-                    ),
-                    child: _isSaving
-                        ? const SizedBox(
-                            width: 22,
-                            height: 22,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2.5,
-                              color: Colors.white,
-                            ),
-                          )
-                        : const Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(Icons.check_rounded, size: 20),
-                              SizedBox(width: 8),
-                              Text(
-                                'Lưu thay đổi',
-                                style: TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                            ],
-                          ),
-                  ),
-                ),
-              ),
-            ),
     );
   }
 }
 
 class _IntroCard extends StatelessWidget {
   const _IntroCard();
-
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF155EEF), AppColors.primary],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x29155EEF),
-            blurRadius: 18,
-            offset: Offset(0, 7),
-          ),
-        ],
-      ),
-      child: const Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          DecoratedBox(
-            decoration: BoxDecoration(
-              color: Color(0x2BFFFFFF),
-              borderRadius: BorderRadius.all(Radius.circular(12)),
-            ),
-            child: Padding(
-              padding: EdgeInsets.all(10),
-              child: Icon(Icons.auto_awesome_rounded, color: Colors.white),
-            ),
-          ),
-          SizedBox(width: 13),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Cá nhân hóa trải nghiệm',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 17,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                SizedBox(height: 5),
-                Text(
-                  'Các lựa chọn màu xanh là sở thích hiện tại của bạn.',
-                  style: TextStyle(
-                    color: Color(0xFFEAF2FF),
-                    fontSize: 13,
-                    height: 1.4,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => const DiscoveryBanner(
+    title: 'Trải nghiệm phù hợp hơn cùng WayFlo',
+    subtitle: 'Chọn sở thích để gợi ý địa điểm và lộ trình phù hợp với bạn.',
+    icon: Icons.near_me_outlined,
+  );
 }
 
 class _OptionsChipCard extends StatelessWidget {
@@ -496,44 +421,45 @@ class _PreferenceChip extends StatelessWidget {
     required this.selected,
     required this.onTap,
   });
-
   final String label;
   final bool selected;
   final VoidCallback onTap;
-
   @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
+  Widget build(BuildContext context) => Semantics(
+    selected: selected,
+    button: true,
+    child: Material(
+      color: selected ? WfColors.backgroundSubtle : Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(
+          color: selected ? WfColors.actionPrimary : WfColors.borderDefault,
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(22),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 170),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-          decoration: BoxDecoration(
-            color: selected ? AppColors.primary : const Color(0xFFEEF2FF),
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(
-              color: selected ? AppColors.primary : const Color(0xFFE2E8F8),
-            ),
-          ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 13),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (selected) ...[
-                const Icon(Icons.check_rounded, size: 15, color: Colors.white),
-                const SizedBox(width: 5),
-              ],
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 210),
+              Icon(
+                selected
+                    ? Icons.check_circle_rounded
+                    : Icons.radio_button_unchecked_rounded,
+                size: 18,
+                color: selected
+                    ? WfColors.actionPrimary
+                    : WfColors.borderControl,
+              ),
+              const SizedBox(width: 8),
+              Flexible(
                 child: Text(
                   label,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: selected ? Colors.white : const Color(0xFF475569),
-                    fontSize: 12.5,
-                    fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: WfColors.textHeading,
                   ),
                 ),
               ),
@@ -541,8 +467,8 @@ class _PreferenceChip extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
 }
 
 class _LoadError extends StatelessWidget {

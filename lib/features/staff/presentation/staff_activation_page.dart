@@ -17,7 +17,7 @@ class _StaffActivationPageState extends State<StaffActivationPage> {
       _token = TextEditingController(),
       _password = TextEditingController(),
       _confirm = TextEditingController();
-  bool _busy = false, _obscure = true;
+  bool _busy = false, _obscure = true, _confirmObscure = true;
   String? _error;
   @override
   void dispose() {
@@ -45,7 +45,9 @@ class _StaffActivationPageState extends State<StaffActivationPage> {
       if (session.user.role != 'BUILDING_STAFF' ||
           session.accessToken.isEmpty ||
           session.refreshToken.isEmpty) {
-        throw const FormatException('Role không hợp lệ hoặc session thiếu token.');
+        throw const FormatException(
+          'Role không hợp lệ hoặc session thiếu token.',
+        );
       }
       await AppDependencies.tokenStorage.saveTokens(
         accessToken: session.accessToken,
@@ -86,12 +88,16 @@ class _StaffActivationPageState extends State<StaffActivationPage> {
       await AppDependencies.authRemoteDataSource.resendInvitation(email: email);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Mã mời mới đã được gửi tới email của bạn.')),
+          const SnackBar(
+            content: Text('Mã mời mới đã được gửi tới email của bạn.'),
+          ),
         );
       }
     } catch (e) {
       if (mounted) {
-        setState(() => _error = 'Không thể gửi lại mã. Kiểm tra email và kết nối.');
+        setState(
+          () => _error = 'Không thể gửi lại mã. Kiểm tra email và kết nối.',
+        );
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -108,6 +114,11 @@ class _StaffActivationPageState extends State<StaffActivationPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            const StaffBuildingContext(
+              name: 'Kích hoạt tài khoản Staff',
+              subtitle: 'Sử dụng lời mời được quản lý hoặc chủ tòa nhà cấp.',
+            ),
+            const SizedBox(height: 20),
             const StaffNotice(
               'Bạn cần lời mời từ quản lý hoặc chủ tòa nhà. Nhập email nhận lời mời và mã được gửi trong email.',
             ),
@@ -140,7 +151,9 @@ class _StaffActivationPageState extends State<StaffActivationPage> {
               decoration: staffInput('Mật khẩu mới').copyWith(
                 suffixIcon: IconButton(
                   tooltip: 'Ẩn / hiện mật khẩu',
-                  onPressed: () => setState(() => _obscure = !_obscure),
+                  onPressed: _busy
+                      ? null
+                      : () => setState(() => _obscure = !_obscure),
                   icon: Icon(
                     _obscure
                         ? Icons.visibility_outlined
@@ -155,8 +168,23 @@ class _StaffActivationPageState extends State<StaffActivationPage> {
             TextFormField(
               controller: _confirm,
               enabled: !_busy,
-              obscureText: _obscure,
-              decoration: staffInput('Nhập lại mật khẩu'),
+              obscureText: _confirmObscure,
+              decoration: staffInput('Nhập lại mật khẩu').copyWith(
+                suffixIcon: IconButton(
+                  tooltip: _confirmObscure
+                      ? 'Hiện xác nhận mật khẩu'
+                      : 'Ẩn xác nhận mật khẩu',
+                  onPressed: _busy
+                      ? null
+                      : () =>
+                            setState(() => _confirmObscure = !_confirmObscure),
+                  icon: Icon(
+                    _confirmObscure
+                        ? Icons.visibility_outlined
+                        : Icons.visibility_off_outlined,
+                  ),
+                ),
+              ),
               validator: (v) =>
                   v != _password.text ? 'Mật khẩu chưa khớp.' : null,
             ),

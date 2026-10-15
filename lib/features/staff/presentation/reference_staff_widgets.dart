@@ -14,6 +14,7 @@ class ReferenceStaffBuilding extends StatelessWidget {
   final VoidCallback onTap;
   @override
   Widget build(BuildContext context) => ReferenceSurface(
+    radius: 20,
     color: ReferenceStyle.soft,
     onTap: onTap,
     child: Padding(
@@ -71,6 +72,7 @@ class ReferenceShiftCard extends StatelessWidget {
   final Widget? action;
   String _time(DateTime value) =>
       '${value.hour.toString().padLeft(2, '0')}:${value.minute.toString().padLeft(2, '0')}';
+  String _date(DateTime value) => '${value.day}/${value.month}/${value.year}';
   @override
   Widget build(BuildContext context) {
     final active = shift.canComplete || shift.status == 'COMPLETED';
@@ -92,7 +94,7 @@ class ReferenceShiftCard extends StatelessWidget {
           Text(
             shift.statusLabel,
             style: TextStyle(
-              fontSize: 10,
+              fontSize: 12,
               color: active ? const Color(0xFF059669) : const Color(0xFFB86A08),
             ),
           ),
@@ -105,6 +107,7 @@ class ReferenceShiftCard extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: ReferenceSurface(
+        radius: 20,
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.all(12),
@@ -136,7 +139,7 @@ class ReferenceShiftCard extends StatelessWidget {
                         Text(
                           shift.title,
                           style: const TextStyle(
-                            fontSize: 14,
+                            fontSize: 16,
                             fontWeight: FontWeight.w700,
                             color: ReferenceStyle.ink,
                           ),
@@ -145,7 +148,15 @@ class ReferenceShiftCard extends StatelessWidget {
                         Text(
                           '${_time(shift.start)} – ${_time(shift.end)}',
                           style: const TextStyle(
-                            fontSize: 11,
+                            fontSize: 13,
+                            color: ReferenceStyle.muted,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          '${_date(shift.start)}${_date(shift.start) != _date(shift.end) ? ' → ${_date(shift.end)}' : ''}',
+                          style: const TextStyle(
+                            fontSize: 12,
                             color: ReferenceStyle.muted,
                           ),
                         ),
@@ -213,6 +224,7 @@ class ReferenceStaffRow extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 8),
     child: ReferenceSurface(
+      radius: 20,
       onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.all(14),
@@ -243,7 +255,7 @@ class ReferenceStaffRow extends StatelessWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        fontSize: 11,
+                        fontSize: 13,
                         color: ReferenceStyle.muted,
                       ),
                     ),
@@ -277,6 +289,7 @@ class ReferenceOperationTile extends StatelessWidget {
   final bool danger;
   @override
   Widget build(BuildContext context) => ReferenceSurface(
+    radius: 20,
     onTap: onTap,
     child: Padding(
       padding: const EdgeInsets.all(12),
@@ -295,7 +308,7 @@ class ReferenceOperationTile extends StatelessWidget {
                 child: Text(
                   title,
                   style: const TextStyle(
-                    fontSize: 11,
+                    fontSize: 13,
                     height: 1.4,
                     fontWeight: FontWeight.w600,
                     color: ReferenceStyle.ink,
