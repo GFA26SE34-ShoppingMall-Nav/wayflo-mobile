@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:wayflo_mobile/core/errors/api_error_response_mapper.dart';
 import 'package:wayflo_mobile/core/errors/app_exception.dart';
+import 'package:wayflo_mobile/core/location/device_location.dart';
 import 'package:wayflo_mobile/core/network/api_response_decoder.dart';
 import 'package:wayflo_mobile/features/recommendation/data/recommendation_models.dart';
 
@@ -17,9 +18,11 @@ abstract class RecommendationSource {
 }
 
 class ApiRecommendationSource implements RecommendationSource {
-  const ApiRecommendationSource(this._dio);
+  const ApiRecommendationSource(this._dio, {this.locate});
 
   final Dio _dio;
+
+  final Future<DeviceLocation?> Function()? locate;
 
   static const _path = '/api/v1/recommendations';
 
@@ -31,6 +34,7 @@ class ApiRecommendationSource implements RecommendationSource {
     String? poiId,
     int? limit,
   }) async {
+    final at = await _position();
     try {
       final response = await _dio.get<Object?>(
         _path,
@@ -40,6 +44,8 @@ class ApiRecommendationSource implements RecommendationSource {
           'floorId': ?floorId,
           'poiId': ?poiId,
           'limit': ?limit,
+          'lat': ?at?.latitude,
+          'lng': ?at?.longitude,
         },
       );
       final body = ApiResponseDecoder.tryDecodeMap(response.data);
@@ -57,6 +63,14 @@ class ApiRecommendationSource implements RecommendationSource {
         statusCode: error.response?.statusCode,
         fallbackMessage: 'Không thể tải gợi ý. Kiểm tra kết nối và thử lại.',
       );
+    }
+  }
+
+  Future<DeviceLocation?> _position() async {
+    try {
+      return await locate?.call();
+    } on Object {
+      return null;
     }
   }
 
