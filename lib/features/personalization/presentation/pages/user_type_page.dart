@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/sky_glass.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/core/utils/result.dart';
@@ -65,39 +66,33 @@ class _UserTypePageState extends State<UserTypePage> {
 
   @override
   Widget build(BuildContext context) {
-    return SetupScaffold(
-      title: 'Thiết lập trải nghiệm',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    return SkyPage(
+      footer: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          const SetupStepHeader(
-            step: 1,
-            total: 3,
-            trailing: 'Tùy biến trải nghiệm',
-          ),
-          const SizedBox(height: 18),
-          const Text(
-            'Bạn là ai?',
-            style: TextStyle(
-              color: setupText,
-              fontSize: 27,
-              fontWeight: FontWeight.w900,
-            ),
-          ),
-          const SizedBox(height: 5),
-          const Text(
-            'Chọn một nhóm gần đúng với bạn để chúng tôi gợi ý không gian lý tưởng nhất.',
-            style: TextStyle(color: setupMuted, fontSize: 14, height: 1.4),
-          ),
-          const SizedBox(height: 18),
-          Expanded(child: _buildOptions()),
-          const SizedBox(height: 12),
           SetupBottomActions(
+            horizontal: true,
             primaryText: 'Tiếp tục',
             primaryEnabled: widget.draft.occupationCode != null,
             onPrimary: _next,
             onSkip: _next,
           ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SkyBack(),
+          const SizedBox(height: 16),
+          const SetupStepHeader(step: 1, total: 3, trailing: ''),
+          const SizedBox(height: 20),
+          const SkyHeading(
+            'Bạn là ai?',
+            'Chọn nhóm phù hợp nhất để WayFlo gợi ý trải nghiệm dành cho bạn.',
+          ),
+          const SizedBox(height: 16),
+          _buildOptions(),
+          const SizedBox(height: 12),
         ],
       ),
     );
@@ -127,11 +122,14 @@ class _UserTypePageState extends State<UserTypePage> {
 
     final items = _options!.visitorTypes;
     return ListView.separated(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
       itemCount: items.length,
-      separatorBuilder: (_, _) => const SizedBox(height: 10),
+      separatorBuilder: (_, _) => const SizedBox(height: 8),
       itemBuilder: (_, index) {
         final item = items[index];
         return SetupOptionTile(
+          compact: true,
           icon: personalizationOptionIcon(
             item.iconKey,
             fallback: Icons.person_outline_rounded,

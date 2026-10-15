@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
-import 'package:wayflo_mobile/core/network/api_response_decoder.dart';
 import 'package:wayflo_mobile/core/widgets/app_primary_button.dart';
-import 'package:wayflo_mobile/features/authentication/data/models/auth_session_model.dart';
 import 'package:wayflo_mobile/features/staff/presentation/staff_home_page.dart';
 import 'package:wayflo_mobile/features/staff/presentation/staff_widgets.dart';
 import 'package:wayflo_mobile/features/staff/presentation/staff_shift_pages.dart';
@@ -37,25 +35,17 @@ class _StaffActivationPageState extends State<StaffActivationPage> {
       _error = null;
     });
     try {
-      final response = await AppDependencies.dioClient.dio.post<Object?>(
-        '/api/v1/auth/accept-invitation',
-        data: {
-          'email': _email.text.trim(),
-          'token': _token.text.trim(),
-          'password': _password.text,
-        },
-      );
-      final body = ApiResponseDecoder.tryDecodeMap(response.data);
-      if (body?['success'] != true || body?['data'] is! Map) {
-        throw const FormatException();
-      }
-      final session = AuthSessionModel.fromJson(
-        Map<String, dynamic>.from(body!['data'] as Map),
-      ).toEntity();
+      final session =
+          (await AppDependencies.authRemoteDataSource.acceptInvitation(
+            email: _email.text.trim(),
+            token: _token.text.trim(),
+            password: _password.text,
+          )).toEntity();
+
       if (session.user.role != 'BUILDING_STAFF' ||
           session.accessToken.isEmpty ||
           session.refreshToken.isEmpty) {
-        throw const FormatException();
+        throw const FormatException('Role không hợp lệ hoặc session thiếu token.');
       }
       await AppDependencies.tokenStorage.saveTokens(
         accessToken: session.accessToken,
@@ -68,12 +58,40 @@ class _StaffActivationPageState extends State<StaffActivationPage> {
           (_) => false,
         );
       }
-    } catch (_) {
+    } catch (e) {
       if (mounted) {
         setState(
           () => _error =
               'Chưa kích hoạt được tài khoản Staff. Kiểm tra email, mã mời và kết nối. Nếu tài khoản đã kích hoạt, quay lại Đăng nhập.',
         );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// Gửi lại mã mời khi mã cũ đã hết hạn.
+  Future<void> _resend() async {
+    final email = _email.text.trim();
+    if (email.isEmpty) {
+      setState(() => _error = 'Nhập email để gửi lại mã mời.');
+      return;
+    }
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await AppDependencies.authRemoteDataSource.resendInvitation(email: email);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Mã mời mới đã được gửi tới email của bạn.')),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _error = 'Không thể gửi lại mã. Kiểm tra email và kết nối.');
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -154,6 +172,10 @@ class _StaffActivationPageState extends State<StaffActivationPage> {
               onPressed: _busy ? null : _activate,
             ),
             const SizedBox(height: 12),
+            TextButton(
+              onPressed: _busy ? null : _resend,
+              child: const Text('Gửi lại mã mời'),
+            ),
             TextButton(
               onPressed: _busy ? null : () => Navigator.pop(context),
               child: const Text('Đã kích hoạt? Quay lại đăng nhập'),

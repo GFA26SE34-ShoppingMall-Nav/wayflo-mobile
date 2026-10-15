@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/sky_glass.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/core/utils/result.dart';
@@ -83,36 +84,63 @@ class _PreferencesPageState extends State<PreferencesPage> {
 
   @override
   Widget build(BuildContext context) {
-    return SetupScaffold(
-      title: 'Thiết lập sở thích',
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    return SkyPage(
+      footer: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          const SetupStepHeader(step: 3, total: 3, trailing: '3/3'),
-          const SizedBox(height: 18),
-          const Text(
-            'Bạn quan tâm tới danh mục nào?',
-            style: TextStyle(
-              color: setupText,
-              fontSize: 26,
-              fontWeight: FontWeight.w900,
-            ),
-          ),
-          const SizedBox(height: 6),
-          const Text(
-            'Chọn các danh mục thương mại bạn thường ghé thăm để WayFlo gợi ý chính xác nhất.',
-            style: TextStyle(color: setupMuted, fontSize: 13.5, height: 1.4),
-          ),
-          const SizedBox(height: 20),
-          Expanded(child: _buildPoiCategories()),
-          const SizedBox(height: 14),
           SetupBottomActions(
+            horizontal: true,
             primaryText: 'Hoàn tất',
             primaryEnabled: widget.draft.preferredCategoryIds.isNotEmpty,
             onPrimary: _next,
             onSkip: _next,
           ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SkyBack(),
+          const SizedBox(height: 16),
+          const SetupStepHeader(step: 3, total: 3, trailing: ''),
+          const SizedBox(height: 20),
+          const SkyHeading(
+            'Bạn quan tâm điều gì?',
+            'Chọn những lĩnh vực bạn yêu thích để WayFlo gợi ý địa điểm phù hợp hơn cho bạn.',
+          ),
+          const SizedBox(height: 16),
+          _buildPoiCategories(),
+          const SizedBox(height: 12),
+          if (widget.draft.preferredCategoryIds.isNotEmpty) ...[
+            SkyCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Đã chọn ${widget.draft.preferredCategoryIds.length} lĩnh vực',
+                    style: WfType.cardTitle,
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final category in _poiCategories.where(
+                        (item) => widget.draft.preferredCategoryIds.contains(
+                          item.categoryId,
+                        ),
+                      ))
+                        InputChip(
+                          label: Text(category.name),
+                          onDeleted: () => _toggleInterest(category),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+          ],
         ],
       ),
     );
@@ -166,24 +194,44 @@ class _PreferencesPageState extends State<PreferencesPage> {
       );
     }
 
-    return ListView.separated(
-      itemCount: _poiCategories.length,
-      separatorBuilder: (_, _) => const SizedBox(height: 10),
-      itemBuilder: (_, index) {
-        final category = _poiCategories[index];
-        final selected = widget.draft.preferredCategoryIds.contains(
-          category.categoryId,
-        );
-        return SetupOptionTile(
-          icon: personalizationOptionIcon(
-            category.iconUrl,
-            fallback: Icons.storefront_outlined,
+    return Column(
+      children: [
+        for (final category in _poiCategories)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: SetupOptionTile(
+              compact: true,
+              multiSelect: true,
+              title: category.name,
+              icon: _categoryIcon(category),
+              selected: widget.draft.preferredCategoryIds.contains(
+                category.categoryId,
+              ),
+              onTap: () => _toggleInterest(category),
+            ),
           ),
-          title: category.name,
-          selected: selected,
-          onTap: () => _toggleInterest(category),
-        );
-      },
+      ],
+    );
+  }
+
+  IconData _categoryIcon(PoiCategory category) {
+    final name = category.name.toLowerCase();
+    if (name.contains('cà phê') || name.contains('đồ uống'))
+      return Icons.local_cafe_outlined;
+    if (name.contains('ẩm thực') || name.contains('ăn uống'))
+      return Icons.restaurant_outlined;
+    if (name.contains('thời trang')) return Icons.checkroom_outlined;
+    if (name.contains('điện ảnh') || name.contains('phim'))
+      return Icons.local_movies_outlined;
+    if (name.contains('sức khỏe') ||
+        name.contains('gym') ||
+        category.iconUrl == 'gym-icon' ||
+        category.iconUrl == 'fitness-icon')
+      return Icons.fitness_center_outlined;
+    if (name.contains('siêu thị')) return Icons.local_grocery_store_outlined;
+    return personalizationOptionIcon(
+      category.iconUrl,
+      fallback: Icons.category_outlined,
     );
   }
 }

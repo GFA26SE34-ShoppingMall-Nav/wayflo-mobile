@@ -1,3 +1,4 @@
+  import 'package:wayflo_mobile/core/widgets/sky_glass.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/features/personalization/domain/models/personalization_options.dart';
 import 'package:wayflo_mobile/features/personalization/domain/models/visitor_profile_draft.dart';
@@ -25,10 +26,10 @@ class _VisitPurposePageState extends State<VisitPurposePage> {
     // Keep the catalog visually scannable. These icons intentionally use
     // different silhouettes so they remain distinguishable at 20-24dp.
     final iconByCode = switch (code) {
-      'QUICK_LUNCH' => Icons.lunch_dining_rounded,
+      'QUICK_LUNCH' => Icons.restaurant_outlined,
       'WEEKEND_OUTING' => Icons.family_restroom_rounded,
-      'WORK_STUDY' => Icons.local_cafe_rounded,
-      'SHOPPING' => Icons.checkroom_rounded,
+      'WORK_STUDY' => Icons.laptop_mac_rounded,
+      'SHOPPING' => Icons.shopping_bag_outlined,
       'ENTERTAINMENT' => Icons.local_movies_rounded,
       'GROCERY' => Icons.local_grocery_store_rounded,
       'MEET_FRIENDS' => Icons.people_alt_rounded,
@@ -121,50 +122,50 @@ class _VisitPurposePageState extends State<VisitPurposePage> {
 
   @override
   Widget build(BuildContext context) {
-    return SetupScaffold(
-      title: 'Thiết lập trải nghiệm',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    return SkyPage(
+      footer: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          const SetupStepHeader(step: 2, total: 3, trailing: ''),
-          const SizedBox(height: 17),
-          const Text(
-            'Bạn thường đến trung tâm thương mại để làm gì?',
-            style: TextStyle(
-              color: setupText,
-              fontSize: 25,
-              height: 1.15,
-              fontWeight: FontWeight.w900,
-            ),
-          ),
-          const SizedBox(height: 6),
-          const Text(
-            'Bạn có thể chọn nhiều mục đích để gợi ý phù hợp hơn.',
-            style: TextStyle(color: setupMuted, fontSize: 13.5, height: 1.4),
-          ),
-          const SizedBox(height: 15),
-          Expanded(
-            child: ListView.separated(
-              itemCount: widget.options.visitPurposes.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 8),
-              itemBuilder: (_, index) {
-                final item = widget.options.visitPurposes[index];
-                return SetupOptionTile(
-                  icon: _purposeIcon(item),
-                  title: item.title,
-                  selected: widget.draft.visitPurposeCodes.contains(item.code),
-                  onTap: () => _toggle(item),
-                );
-              },
-            ),
-          ),
-          const SizedBox(height: 10),
           SetupBottomActions(
+            horizontal: true,
             primaryText: 'Tiếp tục',
             primaryEnabled: widget.draft.visitPurposeCodes.isNotEmpty,
             onPrimary: _next,
             onSkip: _next,
           ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SkyBack(),
+          const SizedBox(height: 16),
+          const SetupStepHeader(step: 2, total: 3, trailing: ''),
+          const SizedBox(height: 20),
+          const SkyHeading(
+            'Bạn thường đến đây để làm gì?',
+            'Chọn một hoặc nhiều mục đích ghé thăm để chúng tôi gợi ý phù hợp hơn.',
+          ),
+          const SizedBox(height: 16),
+          Column(
+            children: [
+              for (final item in widget.options.visitPurposes)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: SetupOptionTile(
+                    compact: true,
+                    multiSelect: true,
+                    title: item.title,
+                    icon: _purposeIcon(item),
+                    selected: widget.draft.visitPurposeCodes.contains(
+                      item.code,
+                    ),
+                    onTap: () => _toggle(item),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 4),
         ],
       ),
     );

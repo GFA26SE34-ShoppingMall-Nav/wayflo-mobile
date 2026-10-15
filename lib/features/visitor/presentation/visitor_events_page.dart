@@ -1,22 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/app/theme/app_colors.dart';
+import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
+import 'package:wayflo_mobile/features/visitor/data/visitor_event_source.dart';
+export 'package:wayflo_mobile/features/visitor/data/visitor_event.dart';
 import 'visitor_widgets.dart';
-
-/// UI preview only. Replace this catalog with published events when an API exists.
-class VisitorEvent {
-  const VisitorEvent({
-    required this.title,
-    required this.building,
-    required this.location,
-    required this.schedule,
-    required this.description,
-    required this.isOngoing,
-    required this.icon,
-  });
-  final String title, building, location, schedule, description;
-  final bool isOngoing;
-  final IconData icon;
-}
 
 const visitorDemoEvents = [
   VisitorEvent(
@@ -52,8 +40,16 @@ const visitorDemoEvents = [
 ];
 
 class VisitorEventsPage extends StatefulWidget {
-  const VisitorEventsPage({super.key, this.events = visitorDemoEvents});
+  const VisitorEventsPage({
+    super.key,
+    this.events = visitorDemoEvents,
+    this.buildings = const [],
+    this.source,
+  });
+
   final List<VisitorEvent> events;
+  final List<BuildingModel> buildings;
+  final VisitorEventSource? source;
 
   @override
   State<VisitorEventsPage> createState() => _VisitorEventsPageState();
@@ -126,16 +122,100 @@ void showVisitorEventDetails(BuildContext context, VisitorEvent event) {
 
 class _VisitorEventsPageState extends State<VisitorEventsPage> {
   int _filter = 0;
+  bool _loading = false;
+  String? _error;
+  List<VisitorEvent>? _loadedEvents;
+
+  bool get _isLive => widget.source != null || widget.buildings.isNotEmpty;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_isLive) {
+      _load();
+    }
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final src =
+          widget.source ??
+          ApiVisitorEventSource(AppDependencies.dioClient.dio);
+      final list = <VisitorEvent>[];
+      for (final b in widget.buildings) {
+        final res = await src.live(b);
+        list.addAll(res);
+      }
+      if (mounted) {
+        setState(() {
+          _loadedEvents = list;
+          _loading = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _error = 'Không thể tải sự kiện từ tòa nhà';
+          _loading = false;
+        });
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final events = widget.events
+    if (_isLive && _loading) {
+      return Scaffold(
+        backgroundColor: AppColors.background,
+        appBar: AppBar(
+          title: const Text('Sự kiện'),
+          backgroundColor: AppColors.surface,
+          surfaceTintColor: Colors.transparent,
+        ),
+        body: const Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    if (_isLive && _error != null) {
+      return Scaffold(
+        backgroundColor: AppColors.background,
+        appBar: AppBar(
+          title: const Text('Sự kiện'),
+          backgroundColor: AppColors.surface,
+          surfaceTintColor: Colors.transparent,
+        ),
+        body: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                _error!,
+                style: const TextStyle(color: AppColors.textSecondary),
+              ),
+              const SizedBox(height: 16),
+              ElevatedButton(
+                onPressed: _load,
+                child: const Text('Thử lại'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    final rawList = _isLive ? (_loadedEvents ?? const <VisitorEvent>[]) : widget.events;
+    final events = rawList
         .where(
           (event) =>
               _filter == 0 ||
               (_filter == 1 ? event.isOngoing : !event.isOngoing),
         )
         .toList();
+
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -149,22 +229,24 @@ class _VisitorEventsPageState extends State<VisitorEventsPage> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
           children: [
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: AppColors.primary.withValues(alpha: .07),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: const Text(
-                'Bản xem trước · Dữ liệu sự kiện mẫu, chưa kết nối API.',
-                style: TextStyle(
-                  color: AppColors.primary,
-                  fontSize: 12,
-                  height: 1.4,
+            if (!_isLive) ...[
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withValues(alpha: .07),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Text(
+                  'Bản xem trước · Dữ liệu sự kiện mẫu, chưa kết nối API.',
+                  style: TextStyle(
+                    color: AppColors.primary,
+                    fontSize: 12,
+                    height: 1.4,
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: 16),
+              const SizedBox(height: 16),
+            ],
             Wrap(
               spacing: 8,
               runSpacing: 6,

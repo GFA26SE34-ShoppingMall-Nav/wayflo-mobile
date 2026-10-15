@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:wayflo_mobile/features/personalization/presentation/widgets/setup_theme.dart';
+import 'package:wayflo_mobile/core/widgets/sky_glass.dart';
 
 class SetupStepHeader extends StatelessWidget {
   const SetupStepHeader({
@@ -8,53 +8,31 @@ class SetupStepHeader extends StatelessWidget {
     required this.total,
     required this.trailing,
   });
-
   final int step;
   final int total;
   final String trailing;
-
   @override
-  Widget build(BuildContext context) {
-    return Column(
+  Widget build(BuildContext context) => Semantics(
+    label: 'Bước $step trên $total',
+    child: Row(
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              'BƯỚC $step / $total',
-              style: const TextStyle(
-                color: setupMuted,
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            Text(
-              trailing,
-              style: const TextStyle(
-                color: setupBlue,
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 7),
-        Row(
-          children: List.generate(
-            total,
-            (index) => Expanded(
-              child: Container(
-                height: 4,
-                margin: EdgeInsets.only(right: index == total - 1 ? 0 : 5),
-                decoration: BoxDecoration(
-                  color: index < step ? setupBlue : const Color(0xFFD9E5FA),
-                  borderRadius: BorderRadius.circular(20),
-                ),
+        Text('Bước $step/$total', style: WfType.label),
+        const SizedBox(width: 16),
+        for (var index = 1; index <= total; index++) ...[
+          Expanded(
+            child: Container(
+              height: 5,
+              decoration: BoxDecoration(
+                color: index <= step
+                    ? WfColors.actionPrimary
+                    : WfColors.primitiveBlue100,
+                borderRadius: BorderRadius.circular(8),
               ),
             ),
           ),
-        ),
+          if (index < total) const SizedBox(width: 5),
+        ],
       ],
-    );
-  }
+    ),
+  );
 }

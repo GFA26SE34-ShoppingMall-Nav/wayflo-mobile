@@ -8,6 +8,7 @@ abstract final class AppColors {
   static const background = Color(0xFFF7F8FE);
   static const surface = Colors.white;
   static const surfaceSoft = Color(0xFFEDF2FC);
+  static const selected = Color(0xFFE8EFFD);
 
   static const textPrimary = Color(0xFF07172E);
   static const textSecondary = Color(0xFF626B7F);

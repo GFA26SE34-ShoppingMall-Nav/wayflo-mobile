@@ -10,6 +10,7 @@ class UserAccountModel extends UserAccount {
     super.address,
     super.role,
     super.buildingId,
+    super.mustChangePassword,
   });
 
   factory UserAccountModel.fromJson(Map<String, dynamic> json) {
@@ -24,6 +25,32 @@ class UserAccountModel extends UserAccount {
       address: json['address'] as String?,
       role: json['role'] as String?,
       buildingId: json['buildingId'] as String?,
+      mustChangePassword: json['mustChangePassword'] == true,
+    );
+  }
+
+  @override
+  UserAccountModel copyWith({
+    String? id,
+    String? email,
+    String? fullName,
+    String? phoneNumber,
+    String? avatarUrl,
+    String? address,
+    String? role,
+    String? buildingId,
+    bool? mustChangePassword,
+  }) {
+    return UserAccountModel(
+      id: id ?? this.id,
+      email: email ?? this.email,
+      fullName: fullName ?? this.fullName,
+      phoneNumber: phoneNumber ?? this.phoneNumber,
+      avatarUrl: avatarUrl ?? this.avatarUrl,
+      address: address ?? this.address,
+      role: role ?? this.role,
+      buildingId: buildingId ?? this.buildingId,
+      mustChangePassword: mustChangePassword ?? this.mustChangePassword,
     );
   }
 
@@ -37,6 +64,7 @@ class UserAccountModel extends UserAccount {
       'address': address,
       'role': role,
       'buildingId': buildingId,
+      'mustChangePassword': mustChangePassword,
     };
   }
 }

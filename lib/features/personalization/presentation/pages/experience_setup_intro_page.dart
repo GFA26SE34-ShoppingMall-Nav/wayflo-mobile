@@ -1,7 +1,7 @@
+import 'package:wayflo_mobile/core/widgets/sky_glass.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/features/personalization/domain/models/visitor_profile_draft.dart';
 import 'package:wayflo_mobile/features/personalization/presentation/pages/user_type_page.dart';
-import 'package:wayflo_mobile/features/personalization/presentation/widgets/setup_widgets.dart';
 
 class ExperienceSetupIntroPage extends StatelessWidget {
   const ExperienceSetupIntroPage({
@@ -27,129 +27,52 @@ class ExperienceSetupIntroPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SetupScaffold(
-      padding: const EdgeInsets.fromLTRB(24, 28, 24, 20),
+    return SkyPage(
+      footer: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [SkyButton('Bắt đầu', onPressed: () => _start(context))],
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'KHỞI ĐẦU TRẢI NGHIỆM',
-            style: TextStyle(
-              color: setupBlue,
-              fontSize: 12,
-              fontWeight: FontWeight.w800,
+          const SkyArt('mall', height: 260),
+          const SizedBox(height: 12),
+          SkyHeading(
+            'Chào $_displayName,\ncùng thiết lập nhé',
+            'WayFlo sẽ gợi ý những địa điểm và trải nghiệm phù hợp với sở thích của bạn hơn.',
+          ),
+          const SizedBox(height: 24),
+          const SkyCard(
+            child: SkyInfoRow(
+              icon: Icons.auto_awesome_outlined,
+              title: 'Gợi ý theo nhu cầu',
+              description:
+                  'Khám phá địa điểm ăn uống, mua sắm và giải trí bạn quan tâm.',
             ),
-          ),
-          const SizedBox(height: 10),
-          Text(
-            'Chào $_displayName,\ncùng thiết lập nhanh nhé',
-            style: const TextStyle(
-              color: setupText,
-              fontSize: 30,
-              height: 1.14,
-              fontWeight: FontWeight.w900,
-            ),
-          ),
-          const SizedBox(height: 10),
-          const Text(
-            'Ba câu hỏi ngắn giúp WayFlo gợi ý chính xác địa điểm phù hợp theo phong cách của bạn ngay từ lần đầu tiên.',
-            style: TextStyle(color: setupMuted, fontSize: 14.5, height: 1.5),
-          ),
-          const SizedBox(height: 26),
-          const _BenefitCard(
-            icon: Icons.explore_outlined,
-            title: 'Gợi ý theo nhu cầu',
-            description:
-                'Tìm đúng nơi phù hợp với nhu cầu và sở thích của bạn.',
           ),
           const SizedBox(height: 12),
-          const _BenefitCard(
-            icon: Icons.account_balance_wallet_outlined,
-            title: 'Lộ trình vừa ngân sách',
-            description: 'Ưu tiên địa điểm phù hợp với mức chi tiêu mong muốn.',
+          const SkyCard(
+            child: SkyInfoRow(
+              icon: Icons.near_me_outlined,
+              title: 'Lộ trình phù hợp',
+              description: 'Chọn địa điểm và xem đường đi trong tòa nhà.',
+            ),
           ),
           const SizedBox(height: 12),
-          const _BenefitCard(
-            icon: Icons.auto_awesome_outlined,
-            title: 'Càng dùng càng đúng ý',
-            description:
-                'Hồ sơ sở thích tự hoàn thiện theo trải nghiệm thực tế.',
-          ),
-          const Spacer(),
-          const Center(
-            child: Text(
-              'Thông tin được bảo mật tối đa, chỉ dùng cá nhân hóa gợi ý cho bạn.',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: Color(0xFF9AA3B5), fontSize: 11.5),
+          const SkyCard(
+            child: SkyInfoRow(
+              icon: Icons.person_outline,
+              title: 'Trải nghiệm riêng của bạn',
+              description:
+                  'Bạn có thể điều chỉnh lại lựa chọn sở thích sau này.',
             ),
           ),
-          const SizedBox(height: 14),
-          SetupBottomActions(
-            primaryText: 'Bắt đầu',
-            onPrimary: () => _start(context),
+          const SizedBox(height: 20),
+          const Text(
+            'Chỉ vài bước ngắn để thiết lập hồ sơ sở thích.',
+            style: WfType.bodySmall,
           ),
-        ],
-      ),
-    );
-  }
-}
-
-class _BenefitCard extends StatelessWidget {
-  const _BenefitCard({
-    required this.icon,
-    required this.title,
-    required this.description,
-  });
-
-  final IconData icon;
-  final String title;
-  final String description;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(15),
-        border: Border.all(color: const Color(0xFFE8ECF3)),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 42,
-            height: 42,
-            decoration: BoxDecoration(
-              color: const Color(0xFFEAF2FF),
-              borderRadius: BorderRadius.circular(11),
-            ),
-            child: Icon(icon, color: setupBlue, size: 21),
-          ),
-          const SizedBox(width: 13),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    color: setupText,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  description,
-                  style: const TextStyle(
-                    color: setupMuted,
-                    fontSize: 12.5,
-                    height: 1.35,
-                  ),
-                ),
-              ],
-            ),
-          ),
+          const SizedBox(height: 20),
         ],
       ),
     );
