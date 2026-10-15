@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/theme/app_colors.dart';
+import 'package:wayflo_mobile/core/widgets/discovery_ui.dart';
 export 'visitor_assistant_page.dart';
 import '../data/visitor_offer.dart';
 import 'offer_detail_page.dart';
@@ -20,47 +21,15 @@ class VisitorOffersPage extends StatelessWidget {
     child: ListView(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
       children: [
-        Container(
-          padding: const EdgeInsets.all(24),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(24),
-            gradient: const LinearGradient(
-              colors: [AppColors.primary, Color(0xFF5489F5)],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-          ),
-          child: const Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(Icons.local_offer_outlined, color: Colors.white, size: 34),
-              SizedBox(height: 24),
-              Text(
-                'Một điểm đến,\nnhiều điều thú vị',
-                style: TextStyle(
-                  fontSize: 25,
-                  height: 1.25,
-                  fontWeight: FontWeight.w800,
-                  color: Colors.white,
-                ),
-              ),
-              SizedBox(height: 12),
-              Text(
-                'Các chương trình từ cửa hàng yêu thích của bạn.',
-                style: TextStyle(color: Colors.white, height: 1.5),
-              ),
-            ],
-          ),
+        const DiscoveryBanner(
+          title: 'Một điểm đến,\nnhiều điều thú vị',
+          subtitle: 'Các chương trình từ cửa hàng yêu thích của bạn.',
+          icon: Icons.redeem_outlined,
         ),
         const SizedBox(height: 20),
         if (offers.any((offer) => offer.isDemo)) ...[
-          const Text(
+          const DiscoveryNotice(
             'Dữ liệu mẫu · Chương trình và thương hiệu minh họa, không thể đổi ưu đãi.',
-            style: TextStyle(
-              fontSize: 12,
-              height: 1.5,
-              color: AppColors.textSecondary,
-            ),
           ),
           const SizedBox(height: 16),
         ],
@@ -84,6 +53,7 @@ class VisitorOffersPage extends StatelessWidget {
                   title: offer.title,
                   subtitle: '${offer.merchantName} · ${offer.buildingName}',
                   icon: Icons.confirmation_number_outlined,
+                  badge: offer.isDemo ? 'DEMO · Không thể đổi ưu đãi' : null,
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
                       builder: (_) => OfferDetailPage(offer: offer),

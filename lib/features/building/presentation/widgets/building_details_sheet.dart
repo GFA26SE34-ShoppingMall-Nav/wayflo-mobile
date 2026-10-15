@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:wayflo_mobile/core/widgets/discovery_ui.dart';
+import 'package:wayflo_mobile/core/widgets/reference_ui.dart';
 import 'package:wayflo_mobile/app/theme/app_colors.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
@@ -12,7 +14,6 @@ import 'package:wayflo_mobile/features/building/presentation/pages/building_poi_
 import 'package:wayflo_mobile/features/recommendation/data/recommendation_models.dart';
 import 'package:wayflo_mobile/features/recommendation/data/recommendation_source.dart';
 import 'package:wayflo_mobile/features/recommendation/presentation/recommendation_block.dart';
-import 'package:wayflo_mobile/features/visitor/presentation/visitor_widgets.dart';
 
 /// A persistent map sheet: drag its content to expand, then scroll the details.
 class BuildingDetailsSheet extends StatefulWidget {
@@ -46,8 +47,7 @@ class BuildingDetailsSheet extends StatefulWidget {
 }
 
 class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
-  static const _blue = AppColors.primary;
-  static const _ink = AppColors.textPrimary;
+  static const _blue = WfColors.actionPrimary;
   final _controller = DraggableScrollableController();
   bool _saved = false;
   bool _saving = false;
@@ -161,19 +161,31 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
     return '$addressText · $_distance';
   }
 
+  void _openMap() => Navigator.of(context).push<void>(
+    MaterialPageRoute(
+      builder: (_) => Building3DPage(building: widget.building),
+    ),
+  );
+
+  void _openShops() => Navigator.of(context).push<void>(
+    MaterialPageRoute(
+      builder: (_) => BuildingPoiListPage(building: widget.building),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final building = widget.building;
-    final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
     return LayoutBuilder(
-      builder: (context, constraints) {
-        final headerHeight = 166 + (scale - 1) * 32 + widget.bottomInset;
-        final minSize = (headerHeight / constraints.maxHeight)
-            .clamp(0.15, 0.75)
-            .toDouble();
+      builder: (context, box) {
+        final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+        final resting =
+            ((194 + (scale - 1) * 70 + widget.bottomInset) / box.maxHeight)
+                .clamp(.2, .7)
+                .toDouble();
         return NotificationListener<DraggableScrollableNotification>(
-          onNotification: (notification) {
-            if (notification.extent <= 0.02) {
+          onNotification: (n) {
+            if (n.extent <= .02) {
               WidgetsBinding.instance.addPostFrameCallback((_) {
                 if (mounted) _handleClose();
               });
@@ -182,335 +194,261 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
           },
           child: DraggableScrollableSheet(
             controller: _controller,
-            initialChildSize: widget.initiallyExpanded ? 1 : minSize,
+            initialChildSize: widget.initiallyExpanded ? .78 : resting,
             minChildSize: 0,
             maxChildSize: 1,
             snap: true,
-            snapSizes: [minSize],
+            snapSizes: [resting, .78],
             shouldCloseOnMinExtent: false,
-            builder: (context, scrollController) => Material(
-              elevation: 12,
-              shadowColor: const Color(0x33142540),
-              color: Colors.white,
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(24),
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: NotificationListener<ScrollNotification>(
-                onNotification: (notification) {
-                  if (_controller.isAttached &&
-                      _controller.size >= minSize - 0.01 &&
-                      _controller.size <= minSize + 0.01 &&
-                      notification.metrics.pixels > 0) {
-                    scrollController.jumpTo(0);
-                  }
-                  return false;
-                },
-                child: CustomScrollView(
-                  key: const ValueKey('building-details-scroll'),
-                  controller: scrollController,
-                  slivers: [
-                    SliverPersistentHeader(
-                      pinned: true,
-                      delegate: _SheetHandle(
-                        onExpand: () async {
-                          final collapse = _controller.size > 0.8;
-                          if (collapse) {
-                            await scrollController.animateTo(
-                              0,
-                              duration: const Duration(milliseconds: 180),
-                              curve: Curves.easeOut,
-                            );
-                          }
-                          if (!mounted || !_controller.isAttached) return;
-                          await _controller.animateTo(
-                            collapse ? minSize : 1,
-                            duration: const Duration(milliseconds: 300),
-                            curve: Curves.easeOutCubic,
-                          );
-                        },
-                      ),
-                    ),
-                    SliverToBoxAdapter(
-                      child: ColoredBox(
-                        color: Colors.white,
-                        child: Padding(
-                          padding: EdgeInsets.fromLTRB(
-                            16,
-                            0,
-                            16,
-                            16 + widget.bottomInset,
+            builder: (context, scroll) => DiscoveryTheme(
+              child: Material(
+                color: Colors.white,
+                elevation: 4,
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(28),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: ListenableBuilder(
+                  listenable: _controller,
+                  builder: (context, _) {
+                    final expanded = _controller.isAttached
+                        ? _controller.size > resting + .06
+                        : widget.initiallyExpanded;
+                    return CustomScrollView(
+                      key: const ValueKey('building-details-scroll'),
+                      controller: scroll,
+                      slivers: [
+                        SliverPersistentHeader(
+                          pinned: true,
+                          delegate: _SheetHandle(
+                            onExpand: () async {
+                              await scroll.animateTo(
+                                0,
+                                duration: const Duration(milliseconds: 120),
+                                curve: Curves.easeOut,
+                              );
+                              if (!mounted || !_controller.isAttached) return;
+                              await _controller.animateTo(
+                                expanded ? resting : .78,
+                                duration: const Duration(milliseconds: 280),
+                                curve: Curves.easeOutCubic,
+                              );
+                            },
                           ),
-                          child: Column(
-                            children: [
-                              Row(
-                                children: [
-                                  Container(
-                                    width: 48,
-                                    height: 48,
-                                    decoration: BoxDecoration(
-                                      color: _blue,
-                                      borderRadius: BorderRadius.circular(14),
-                                    ),
-                                    clipBehavior: Clip.antiAlias,
-                                    child: building.logoUrl == null
-                                        ? const Icon(
-                                            Icons.apartment_rounded,
-                                            color: Colors.white,
-                                            size: 28,
-                                          )
-                                        : Image.network(
-                                            building.logoUrl!,
-                                            fit: BoxFit.cover,
-                                            errorBuilder: (_, error, stack) =>
-                                                const Icon(
-                                                  Icons.apartment_rounded,
-                                                  color: Colors.white,
-                                                ),
-                                          ),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
+                        ),
+                        if (!expanded)
+                          SliverPadding(
+                            padding: EdgeInsets.fromLTRB(
+                              16,
+                              0,
+                              16,
+                              16 + widget.bottomInset,
+                            ),
+                            sliver: SliverToBoxAdapter(
+                              child: ReferenceBuildingCard(
+                                name: building.name,
+                                address: _subtitle,
+                                imageUrl:
+                                    building.images.firstOrNull ??
+                                    building.logoUrl,
+                                on3d: _openMap,
+                                onDirections:
+                                    widget.onStartDirections ??
+                                    (_directions == null
+                                        ? null
+                                        : () => _open(_directions!)),
+                                routing: widget.isRouting,
+                                saved: _saved,
+                                onSaved: _savedReady && !_saving
+                                    ? _toggleSaved
+                                    : null,
+                              ),
+                            ),
+                          ),
+                        if (expanded)
+                          SliverPadding(
+                            padding: EdgeInsets.fromLTRB(
+                              18,
+                              0,
+                              18,
+                              28 + widget.bottomInset,
+                            ),
+                            sliver: SliverList.list(
+                              children: [
+                                _photos(),
+                                const SizedBox(height: 18),
+                                Text(building.name, style: WfType.pageTitle),
+                                const SizedBox(height: 10),
+                                _info(Icons.location_on_outlined, _subtitle),
+                                _info(Icons.schedule_rounded, _hours),
+                                const SizedBox(height: 14),
+                                LayoutBuilder(
+                                  builder: (context, constraints) {
+                                    final compact =
+                                        constraints.maxWidth < 350 ||
+                                        MediaQuery.textScalerOf(
+                                              context,
+                                            ).scale(14) >
+                                            18;
+                                    final main = FilledButton.icon(
+                                      onPressed: _openMap,
+                                      icon: const Icon(
+                                        Icons.apartment_outlined,
+                                      ),
+                                      label: const Text('Xem bản đồ 3D'),
+                                    );
+                                    final actions = Row(
                                       children: [
-                                        Row(
-                                          children: [
-                                            Expanded(
-                                              child: Text(
-                                                building.name,
-                                                maxLines: 1,
-                                                overflow: TextOverflow.ellipsis,
-                                                style: const TextStyle(
-                                                  color: _ink,
-                                                  fontSize: 17,
-                                                  fontWeight: FontWeight.w800,
-                                                ),
-                                              ),
-                                            ),
-                                            const SizedBox(width: 8),
-                                            Container(
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                    horizontal: 8,
-                                                    vertical: 3,
-                                                  ),
-                                              decoration: BoxDecoration(
-                                                color: AppColors.surfaceSoft,
-                                                borderRadius:
-                                                    BorderRadius.circular(10),
-                                              ),
-                                              child: const Text(
-                                                '3D',
-                                                style: TextStyle(
-                                                  color: _blue,
-                                                  fontSize: 11,
-                                                  fontWeight: FontWeight.w800,
-                                                ),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                        const SizedBox(height: 4),
-                                        Text(
-                                          _subtitle,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
-                                            fontSize: 12,
-                                            color: AppColors.textSecondary,
+                                        Expanded(
+                                          child: _detailAction(
+                                            Icons.near_me_outlined,
+                                            'Chỉ đường',
+                                            widget.onStartDirections ??
+                                                (_directions == null
+                                                    ? null
+                                                    : () =>
+                                                          _open(_directions!)),
                                           ),
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Expanded(
+                                          child: _detailAction(
+                                            _saved
+                                                ? Icons.favorite_rounded
+                                                : Icons.favorite_border_rounded,
+                                            'Yêu thích',
+                                            _savedReady && !_saving
+                                                ? _toggleSaved
+                                                : null,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Expanded(
+                                          child: _detailAction(
+                                            Icons.open_in_new_rounded,
+                                            'Website',
+                                            _website == null
+                                                ? null
+                                                : () => _open(_website!),
+                                          ),
+                                        ),
+                                      ],
+                                    );
+                                    return compact
+                                        ? Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.stretch,
+                                            children: [
+                                              main,
+                                              const SizedBox(height: 10),
+                                              actions,
+                                            ],
+                                          )
+                                        : Row(
+                                            children: [
+                                              Expanded(flex: 5, child: main),
+                                              const SizedBox(width: 8),
+                                              Expanded(flex: 6, child: actions),
+                                            ],
+                                          );
+                                  },
+                                ),
+                                const Divider(height: 34),
+                                const Text(
+                                  'Giới thiệu',
+                                  style: WfType.sectionTitle,
+                                ),
+                                const SizedBox(height: 10),
+                                Text(
+                                  building.description?.trim().isNotEmpty ==
+                                          true
+                                      ? building.description!
+                                      : 'Tòa nhà chưa cập nhật giới thiệu.',
+                                  style: const TextStyle(
+                                    fontSize: 14,
+                                    height: 1.65,
+                                    color: WfColors.textSecondary,
+                                  ),
+                                ),
+                                ReferenceSection(
+                                  'Cửa hàng & tiện ích',
+                                  action: TextButton(
+                                    onPressed: _openShops,
+                                    child: const Text('Xem tất cả ›'),
+                                  ),
+                                ),
+                                ReferenceSurface(
+                                  onTap: _openShops,
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(16),
+                                    child: Row(
+                                      children: [
+                                        const Icon(
+                                          Icons.storefront_outlined,
+                                          color: _blue,
+                                        ),
+                                        const SizedBox(width: 12),
+                                        const Expanded(
+                                          child: Text(
+                                            'Khám phá cửa hàng và tiện ích',
+                                            style: TextStyle(fontSize: 14),
+                                          ),
+                                        ),
+                                        const Icon(
+                                          Icons.chevron_right_rounded,
+                                          color: _blue,
                                         ),
                                       ],
                                     ),
                                   ),
-                                ],
-                              ),
-                              const SizedBox(height: 14),
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: FilledButton.icon(
-                                      onPressed: () =>
-                                          Navigator.of(context).push(
-                                            MaterialPageRoute<void>(
-                                              builder: (_) => Building3DPage(
-                                                building: building,
-                                              ),
-                                            ),
-                                          ),
-                                      style: FilledButton.styleFrom(
-                                        minimumSize: const Size(0, 48),
-                                        backgroundColor: _blue,
-                                        foregroundColor: Colors.white,
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius: BorderRadius.circular(
-                                            14,
-                                          ),
-                                        ),
-                                      ),
-                                      icon: const Icon(
-                                        Icons.view_in_ar_outlined,
-                                        size: 19,
-                                      ),
-                                      label: const Text(
-                                        'Xem bản đồ 3D',
-                                        style: TextStyle(
-                                          fontSize: 13.5,
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  _squareButton(
-                                    Icons.near_me_outlined,
-                                    'Chỉ đường',
-                                    widget.onStartDirections ??
-                                        (_directions == null
-                                            ? null
-                                            : () => _open(_directions!)),
-                                    primary: false,
-                                    loading: widget.isRouting,
-                                  ),
-                                  const SizedBox(width: 8),
-                                  _squareButton(
-                                    _saved
-                                        ? Icons.favorite_rounded
-                                        : Icons.favorite_border_rounded,
-                                    _saved ? 'Bỏ lưu tòa nhà' : 'Lưu tòa nhà',
-                                    _savedReady && !_saving
-                                        ? _toggleSaved
-                                        : null,
-                                    primary: false,
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                    SliverPadding(
-                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
-                      sliver: SliverList.list(
-                        children: [
-                          _photos(),
-                          const SizedBox(height: 16),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: _action(
-                                  Icons.near_me_outlined,
-                                  'Chỉ đường',
-                                  widget.onStartDirections ??
-                                      (_directions == null
-                                          ? null
-                                          : () => _open(_directions!)),
-                                  loading: widget.isRouting,
                                 ),
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: _action(
+                                const Divider(height: 32),
+                                const Text(
+                                  'Thông tin liên hệ',
+                                  style: WfType.sectionTitle,
+                                ),
+                                _contact(
+                                  Icons.call_outlined,
+                                  building.hotline ?? 'Chưa cập nhật hotline',
+                                  building.hotline?.trim().isNotEmpty == true
+                                      ? () => _open(
+                                          Uri(
+                                            scheme: 'tel',
+                                            path: building.hotline,
+                                          ),
+                                        )
+                                      : null,
+                                ),
+                                _contact(
                                   Icons.language_rounded,
-                                  'Website',
+                                  building.website ?? 'Chưa cập nhật website',
                                   _website == null
                                       ? null
                                       : () => _open(_website!),
                                 ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 16),
-                          if (building.description?.isNotEmpty == true) ...[
-                            _section('Giới thiệu', [
-                              Text(
-                                building.description!,
-                                style: const TextStyle(
-                                  color: AppColors.textSecondary,
-                                  height: 1.6,
+                                _contact(
+                                  Icons.location_on_outlined,
+                                  building.address.isEmpty
+                                      ? 'Chưa cập nhật địa chỉ'
+                                      : building.address,
+                                  _directions == null
+                                      ? null
+                                      : () => _open(_directions!),
                                 ),
-                              ),
-                            ]),
-                            const SizedBox(height: 16),
-                          ],
-                          RecommendationBlock(
-                            key: ValueKey('reco:${building.id}'),
-                            surface: RecommendationSurface.building,
-                            buildingId: building.id,
-                            building: building,
-                            source: widget.recommendationSource,
-                          ),
-                          VisitorPlaceTile(
-                            title: 'Cửa hàng & tiện ích',
-                            subtitle: 'Xem danh sách POI của ${building.name}',
-                            onTap: () => Navigator.push<void>(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) =>
-                                    BuildingPoiListPage(building: building),
-                              ),
-                            ),
-                          ),
-                          _section('Thông tin tòa nhà', [
-                            _info(
-                              Icons.location_on_outlined,
-                              building.address.isEmpty
-                                  ? 'Chưa cập nhật địa chỉ'
-                                  : building.address,
-                            ),
-                            const Divider(height: 1),
-                            _info(Icons.schedule_rounded, _hours),
-                            const Divider(height: 1),
-                            _info(
-                              Icons.call_outlined,
-                              building.hotline ?? 'Chưa cập nhật hotline',
-                            ),
-                            const Divider(height: 1),
-                            _info(
-                              Icons.language_rounded,
-                              building.website ?? 'Chưa cập nhật website',
-                            ),
-                          ]),
-                          const SizedBox(height: 16),
-                          _section('Bản đồ trong nhà 3D', [
-                            const Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Icon(
-                                  Icons.view_in_ar_outlined,
-                                  color: _blue,
-                                  size: 28,
-                                ),
-                                SizedBox(width: 12),
-                                Expanded(
-                                  child: Text(
-                                    'Tính năng xem tầng và tìm đường trong tòa nhà sẽ được cập nhật sau.',
-                                    style: TextStyle(
-                                      color: AppColors.textSecondary,
-                                      height: 1.5,
-                                    ),
-                                  ),
+                                RecommendationBlock(
+                                  key: ValueKey('reco:${building.id}'),
+                                  surface: RecommendationSurface.building,
+                                  buildingId: building.id,
+                                  building: building,
+                                  source: widget.recommendationSource,
+                                  layout: RecommendationLayout.list,
                                 ),
                               ],
                             ),
-                          ]),
-                          const SizedBox(height: 16),
-                          const Text(
-                            'Thông tin do tòa nhà cung cấp. Mục yêu thích được lưu vào tài khoản của bạn.',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: AppColors.textMuted,
-                              fontSize: 12,
-                              height: 1.5,
-                            ),
                           ),
-                        ],
-                      ),
-                    ),
-                  ],
+                      ],
+                    );
+                  },
                 ),
               ),
             ),
@@ -520,131 +458,59 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
     );
   }
 
-  Widget _squareButton(
-    IconData icon,
-    String tooltip,
-    VoidCallback? onPressed, {
-    bool primary = false,
-    bool loading = false,
-  }) {
-    return SizedBox(
-      width: 48,
-      height: 48,
-      child: IconButton.outlined(
-        tooltip: tooltip,
-        onPressed: loading ? null : onPressed,
-        style: IconButton.styleFrom(
-          backgroundColor: primary ? _blue : Colors.white,
-          foregroundColor: primary ? Colors.white : AppColors.textPrimary,
-          side: BorderSide(color: primary ? _blue : AppColors.border),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-          ),
+  Widget _detailAction(IconData icon, String label, VoidCallback? onTap) =>
+      OutlinedButton(
+        onPressed: onTap,
+        style: OutlinedButton.styleFrom(
+          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 8),
+          minimumSize: const Size(0, 58),
         ),
-        icon: loading ? _routeSpinner() : Icon(icon, size: 21),
-      ),
-    );
-  }
-
-  Widget _routeSpinner() => const SizedBox.square(
-    dimension: 19,
-    child: CircularProgressIndicator(
-      strokeWidth: 2,
-      color: _blue,
-      semanticsLabel: 'Đang xử lý chỉ đường',
-    ),
-  );
-
-  Widget _action(
-    IconData icon,
-    String label,
-    VoidCallback? onPressed, {
-    bool loading = false,
-  }) {
-    return TextButton(
-      onPressed: loading ? null : onPressed,
-      style: TextButton.styleFrom(
-        backgroundColor: AppColors.background,
-        foregroundColor: _blue,
-        disabledForegroundColor: const Color(0xFF9AA6B8),
-        minimumSize: const Size(0, 64),
-        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
-        side: const BorderSide(color: AppColors.border),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 34,
-            height: 34,
-            decoration: BoxDecoration(
-              color: onPressed == null
-                  ? const Color(0xFFF3F5F8)
-                  : AppColors.surfaceSoft,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: loading
-                ? Center(child: _routeSpinner())
-                : Icon(icon, size: 19),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 22),
+            const SizedBox(height: 4),
+            Text(
               label,
-              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 10),
             ),
-          ),
-          const Icon(Icons.chevron_right_rounded, size: 16),
-        ],
-      ),
-    );
-  }
-
-  Widget _section(String title, List<Widget> children) => Container(
-    padding: const EdgeInsets.all(16),
-    decoration: BoxDecoration(
-      color: AppColors.background,
-      borderRadius: BorderRadius.circular(18),
-      border: Border.all(color: AppColors.border),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          title,
-          style: const TextStyle(
-            color: _ink,
-            fontSize: 15,
-            fontWeight: FontWeight.w800,
-          ),
+          ],
         ),
-        const SizedBox(height: 14),
-        ...children,
-      ],
-    ),
+      );
+
+  Widget _contact(IconData icon, String text, VoidCallback? onTap) => Column(
+    children: [
+      ListTile(
+        contentPadding: EdgeInsets.zero,
+        onTap: onTap,
+        leading: Icon(icon, color: _blue),
+        title: Text(
+          text,
+          style: const TextStyle(fontSize: 14, color: WfColors.textSecondary),
+        ),
+        trailing: onTap == null
+            ? null
+            : const Icon(Icons.chevron_right_rounded, size: 20),
+      ),
+      const Divider(height: 1),
+    ],
   );
 
   Widget _info(IconData icon, String text) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 12),
+    padding: const EdgeInsets.symmetric(vertical: 4),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
-          width: 34,
-          height: 34,
-          decoration: BoxDecoration(
-            color: AppColors.surfaceSoft,
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: Icon(icon, size: 18, color: _blue),
-        ),
-        const SizedBox(width: 12),
+        Icon(icon, size: 19, color: WfColors.textSecondary),
+        const SizedBox(width: 8),
         Expanded(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
-            child: Text(
-              text,
-              style: const TextStyle(color: _ink, fontSize: 13, height: 1.6),
+          child: Text(
+            text,
+            style: const TextStyle(
+              fontSize: 13,
+              height: 1.5,
+              color: WfColors.textSecondary,
             ),
           ),
         ),

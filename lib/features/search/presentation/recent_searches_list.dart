@@ -28,30 +28,40 @@ class RecentSearchesList extends StatelessWidget {
             const Expanded(
               child: Text(
                 'Tìm kiếm gần đây',
-                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
+                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 21),
               ),
             ),
             TextButton(onPressed: onClear, child: const Text('Xóa tất cả')),
           ],
         ),
         for (final item in items)
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            dense: true,
-            leading: const Icon(
-              Icons.history_rounded,
-              color: AppColors.textSecondary,
-            ),
-            title: Text(
-              item.queryText,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            onTap: () => onPick(item),
-            trailing: IconButton(
-              tooltip: 'Xóa "${item.queryText}"',
-              icon: const Icon(Icons.close_rounded, size: 18),
-              onPressed: () => onRemove(item),
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: Colors.white,
+                border: Border.all(color: const Color(0xFFE2EBFB)),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: ListTile(
+                contentPadding: const EdgeInsets.only(left: 16, right: 8),
+                minVerticalPadding: 12,
+                leading: const Icon(
+                  Icons.history_rounded,
+                  color: AppColors.textSecondary,
+                ),
+                title: Text(
+                  item.queryText,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                onTap: () => onPick(item),
+                trailing: IconButton(
+                  tooltip: 'Xóa "${item.queryText}"',
+                  icon: const Icon(Icons.close_rounded, size: 18),
+                  onPressed: () => onRemove(item),
+                ),
+              ),
             ),
           ),
       ],

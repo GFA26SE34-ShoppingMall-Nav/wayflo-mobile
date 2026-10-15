@@ -12,11 +12,11 @@ class HomeMapPaint implements LayerProperties {
 Map<String, dynamic> homeBaseMapPaint(String id, String? type) {
   final name = id.toLowerCase();
   if (type == 'background' && name == 'background') {
-    return {'background-color': '#F6F9FE'};
+    return {'background-color': '#F8FBFF'};
   }
   if (type != 'fill') return const {};
   if (RegExp(r'^water(?:[-_]|$)').hasMatch(name)) {
-    return {'fill-color': '#CFE5FC'};
+    return {'fill-color': '#A9D6FF'};
   }
   if (RegExp(r'^(landcover|landuse)(?:[-_]|$)').hasMatch(name)) {
     return {
@@ -24,12 +24,12 @@ Map<String, dynamic> homeBaseMapPaint(String id, String? type) {
           name.contains('park') ||
               name.contains('wood') ||
               name.contains('grass')
-          ? '#EAF5F0'
-          : '#F0F4FA',
+          ? '#CBEFD8'
+          : '#EEF4FC',
     };
   }
   if (name == 'building' || name.startsWith('building-')) {
-    return {'fill-color': '#E2EAF5'};
+    return {'fill-color': '#DAE6F5'};
   }
   return const {};
 }

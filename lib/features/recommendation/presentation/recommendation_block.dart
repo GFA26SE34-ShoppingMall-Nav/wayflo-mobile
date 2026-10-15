@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/app/theme/app_colors.dart';
+import 'package:wayflo_mobile/core/widgets/reference_ui.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
 import 'package:wayflo_mobile/features/recommendation/data/recommendation_models.dart';
 import 'package:wayflo_mobile/features/recommendation/data/recommendation_source.dart';
@@ -90,6 +91,7 @@ class _RecommendationBlockState extends State<RecommendationBlock> {
         MaterialPageRoute(
           builder: (_) => VisitorPoiDetailPage(
             poi: item.toVisitorPoi(),
+            imageUrl: item.logoUrl,
             building: widget.building,
           ),
         ),
@@ -148,7 +150,8 @@ class _RecommendationBlockState extends State<RecommendationBlock> {
             if (widget.kinds == null || widget.kinds!.contains(section.kind))
               section,
         ];
-        if (widget.maxSections != null && sections.length > widget.maxSections!) {
+        if (widget.maxSections != null &&
+            sections.length > widget.maxSections!) {
           sections = sections.sublist(0, widget.maxSections!);
         }
         if (sections.isEmpty) return const SizedBox.shrink();
@@ -163,9 +166,11 @@ class _RecommendationBlockState extends State<RecommendationBlock> {
                   padding: const EdgeInsets.only(bottom: 8),
                   child: Text(
                     section.title,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.w800,
-                      fontSize: 14,
+                      fontSize: widget.layout == RecommendationLayout.list
+                          ? 22
+                          : 14,
                       color: AppColors.textPrimary,
                     ),
                   ),
@@ -213,10 +218,7 @@ class _RecommendationBlockState extends State<RecommendationBlock> {
         return _strip(context, [
           for (final item in section.items)
             if (item is PoiRecommendation)
-              _PoiCard(
-                poi: item,
-                onTap: () => _openPoi(item, section.kind),
-              ),
+              _PoiCard(poi: item, onTap: () => _openPoi(item, section.kind)),
         ]);
     }
   }
@@ -382,59 +384,13 @@ class _PoiTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Material(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Row(
-              children: [
-                const Icon(Icons.storefront_rounded, color: AppColors.primary),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        poi.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.textPrimary,
-                        ),
-                      ),
-                      Text(
-                        poi.subtitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                      if (poi.reason != null)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 4),
-                          child: _Reason(poi.reason!),
-                        ),
-                    ],
-                  ),
-                ),
-                if (poi.openNow != null) ...[
-                  const SizedBox(width: 8),
-                  _OpenBadge(open: poi.openNow!),
-                ],
-              ],
-            ),
-          ),
-        ),
-      ),
+    return ReferenceDestinationCard(
+      title: poi.name,
+      subtitle: poi.subtitle,
+      onTap: onTap,
+      imageUrl: poi.logoUrl,
+      open: poi.openNow,
+      reason: poi.reason,
     );
   }
 }
@@ -460,7 +416,11 @@ class _EventCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(Icons.bolt_rounded, color: AppColors.warning, size: 20),
+                const Icon(
+                  Icons.bolt_rounded,
+                  color: AppColors.warning,
+                  size: 20,
+                ),
                 const SizedBox(height: 4),
                 Text(
                   event.name,

@@ -15,7 +15,23 @@ class OnboardingPage extends StatefulWidget {
 class _OnboardingPageState extends State<OnboardingPage> {
   final PageController _pageController = PageController();
 
-  final List<String> _images = ['mall', 'location', 'facade'];
+  static const _slides = [
+    (
+      art: 'mall',
+      title: 'Khám phá từng tầng',
+      description: 'Dễ dàng tìm cửa hàng và tiện ích trong tòa nhà.',
+    ),
+    (
+      art: 'location',
+      title: 'Tìm đường dễ dàng',
+      description: 'Từng bước rõ ràng, đến đúng nơi bạn cần.',
+    ),
+    (
+      art: 'facade',
+      title: 'Thêm điểm đến, thêm niềm vui',
+      description: 'Lưu nơi yêu thích, khám phá thêm điều thú vị.',
+    ),
+  ];
 
   int _currentPage = 0;
   Timer? _autoSlideTimer;
@@ -36,7 +52,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
         return;
       }
 
-      final nextPage = (_currentPage + 1) % _images.length;
+      final nextPage = (_currentPage + 1) % _slides.length;
 
       _pageController.animateToPage(
         nextPage,
@@ -90,22 +106,23 @@ class _OnboardingPageState extends State<OnboardingPage> {
             height: MediaQuery.sizeOf(context).height < 700 ? 270 : 350,
             child: PageView.builder(
               controller: _pageController,
-              itemCount: _images.length,
+              itemCount: _slides.length,
               onPageChanged: (index) => setState(() => _currentPage = index),
-              itemBuilder: (_, index) => SkyArt(_images[index], height: 350),
+              itemBuilder: (_, index) =>
+                  SkyArt(_slides[index].art, height: 350),
             ),
           ),
           const SizedBox(height: 12),
           _buildPageIndicator(),
-          const SizedBox(height: 28),
-          const SkyWordmark(size: 34),
           const SizedBox(height: 20),
-          const SkyHeading(
-            'WayFlo xin chào!',
-            'Khám phá bản đồ 3D và tìm đường trong nhà.',
+          const SkyWordmark(size: 30),
+          const SizedBox(height: 12),
+          SkyHeading(
+            _slides[_currentPage].title,
+            _slides[_currentPage].description,
             center: true,
           ),
-          const SizedBox(height: 32),
+          const SizedBox(height: 20),
         ],
       ),
     );
@@ -114,7 +131,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
   Widget _buildPageIndicator() {
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
-      children: List.generate(_images.length, (index) {
+      children: List.generate(_slides.length, (index) {
         final isSelected = index == _currentPage;
 
         return AnimatedContainer(

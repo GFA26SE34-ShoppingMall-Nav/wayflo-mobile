@@ -125,10 +125,10 @@ class _Sheet extends StatelessWidget {
     return Container(
       decoration: const BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         boxShadow: [
           BoxShadow(
-            color: Color(0x26142540),
+            color: Color(0x0F142540),
             blurRadius: 16,
             offset: Offset(0, -3),
           ),
@@ -138,9 +138,9 @@ class _Sheet extends StatelessWidget {
         key: const ValueKey('poi-details-scroll'),
         controller: scroll,
         padding: EdgeInsets.fromLTRB(
-          16,
+          20,
           8,
-          16,
+          20,
           12 + MediaQuery.paddingOf(context).bottom,
         ),
         children: [
@@ -173,7 +173,7 @@ class _Sheet extends StatelessWidget {
                       style: const TextStyle(
                         color: NavColors.ink,
                         fontSize: 17,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                     Text(
@@ -222,7 +222,7 @@ class _Sheet extends StatelessWidget {
                   onPressed: onDirections,
                   style: FilledButton.styleFrom(
                     backgroundColor: NavColors.blue,
-                    minimumSize: const Size.fromHeight(46),
+                    minimumSize: const Size.fromHeight(48),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),
                     ),
@@ -239,7 +239,7 @@ class _Sheet extends StatelessWidget {
                 OutlinedButton(
                   onPressed: () => onOpenMaps!(mapsUrl!),
                   style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(0, 46),
+                    minimumSize: const Size(0, 48),
                     foregroundColor: NavColors.blue,
                     side: const BorderSide(color: NavColors.line),
                     shape: RoundedRectangleBorder(

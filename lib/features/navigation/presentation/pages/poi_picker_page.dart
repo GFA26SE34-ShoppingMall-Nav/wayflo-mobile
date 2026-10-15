@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:wayflo_mobile/core/widgets/discovery_ui.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_map_models.dart';
 import 'package:wayflo_mobile/features/navigation/presentation/controllers/route_controller.dart';
 import 'package:wayflo_mobile/features/navigation/data/models/route_models.dart';
@@ -61,120 +62,127 @@ class _PoiPickerPageState extends State<PoiPickerPage> {
   @override
   Widget build(BuildContext context) {
     final shown = _shown;
-    return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.transparent,
-        foregroundColor: NavColors.ink,
-        elevation: 0.5,
-        title: const Text(
-          'Chọn nơi bạn đang đứng',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+    return DiscoveryTheme(
+      child: Scaffold(
+        backgroundColor: WfColors.backgroundPage,
+        appBar: AppBar(
+          backgroundColor: Colors.white,
+          surfaceTintColor: Colors.transparent,
+          foregroundColor: NavColors.ink,
+          elevation: 0.5,
+          title: const Text(
+            'Chọn nơi bạn đang đứng',
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+          ),
         ),
-      ),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-            child: TextField(
-              controller: _search,
-              onChanged: (value) => setState(() => _query = value),
-              decoration: InputDecoration(
-                hintText: 'Tìm cửa hàng, tiện ích',
-                prefixIcon: const Icon(
-                  Icons.search_rounded,
-                  color: NavColors.blue,
-                ),
-                suffixIcon: _query.isEmpty
-                    ? null
-                    : IconButton(
-                        tooltip: 'Xóa',
-                        icon: const Icon(Icons.clear_rounded, size: 18),
-                        onPressed: () {
-                          _search.clear();
-                          setState(() => _query = '');
-                        },
-                      ),
-                filled: true,
-                fillColor: const Color(0xFFF3F6FA),
-                contentPadding: const EdgeInsets.symmetric(vertical: 10),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide.none,
+        body: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+              child: TextField(
+                controller: _search,
+                onChanged: (value) => setState(() => _query = value),
+                decoration: InputDecoration(
+                  hintText: 'Tìm cửa hàng, tiện ích',
+                  prefixIcon: const Icon(
+                    Icons.search_rounded,
+                    color: NavColors.blue,
+                  ),
+                  suffixIcon: _query.isEmpty
+                      ? null
+                      : IconButton(
+                          tooltip: 'Xóa',
+                          icon: const Icon(Icons.clear_rounded, size: 18),
+                          onPressed: () {
+                            _search.clear();
+                            setState(() => _query = '');
+                          },
+                        ),
+                  filled: true,
+                  fillColor: const Color(0xFFF3F6FA),
+                  contentPadding: const EdgeInsets.symmetric(vertical: 10),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide.none,
+                  ),
                 ),
               ),
             ),
-          ),
-          SizedBox(
-            height: 40,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              children: [
-                _FloorChip(
-                  label: 'Tất cả',
-                  selected: _floorId == null,
-                  onTap: () => setState(() => _floorId = null),
-                ),
-                for (final floor in widget.floors)
+            SizedBox(
+              height: 52,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                children: [
                   _FloorChip(
-                    label: floor.title,
-                    selected: _floorId == floor.floorId,
-                    onTap: () => setState(() => _floorId = floor.floorId),
+                    label: 'Tất cả',
+                    selected: _floorId == null,
+                    onTap: () => setState(() => _floorId = null),
                   ),
-              ],
+                  for (final floor in widget.floors)
+                    _FloorChip(
+                      label: floor.title,
+                      selected: _floorId == floor.floorId,
+                      onTap: () => setState(() => _floorId = floor.floorId),
+                    ),
+                ],
+              ),
             ),
-          ),
-          const Divider(height: 1, color: NavColors.line),
-          Expanded(
-            child: shown.isEmpty
-                ? Center(
-                    child: Text(
-                      _query.isEmpty
-                          ? 'Chưa có địa điểm nào.'
-                          : 'Không tìm thấy địa điểm phù hợp.',
-                      style: const TextStyle(color: NavColors.muted),
-                    ),
-                  )
-                : ListView.separated(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    itemCount: shown.length,
-                    separatorBuilder: (context, index) => const Divider(
-                      height: 1,
-                      indent: 72,
-                      color: NavColors.line,
-                    ),
-                    itemBuilder: (context, index) {
-                      final space = shown[index];
-                      return ListTile(
-                        leading: const NavBadge(Icons.storefront_rounded),
-                        title: Text(
-                          space.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: NavColors.ink,
-                            fontWeight: FontWeight.w700,
+            const Divider(height: 1, color: NavColors.line),
+            Expanded(
+              child: shown.isEmpty
+                  ? Center(
+                      child: Text(
+                        _query.isEmpty
+                            ? 'Chưa có địa điểm nào.'
+                            : 'Không tìm thấy địa điểm phù hợp.',
+                        style: const TextStyle(color: NavColors.muted),
+                      ),
+                    )
+                  : ListView.separated(
+                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+                      itemCount: shown.length,
+                      separatorBuilder: (context, index) =>
+                          const SizedBox(height: 8),
+                      itemBuilder: (context, index) {
+                        final space = shown[index];
+                        return ListTile(
+                          tileColor: Colors.white,
+                          minTileHeight: 76,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(20),
+                            side: const BorderSide(
+                              color: WfColors.borderDefault,
+                            ),
                           ),
-                        ),
-                        subtitle: Text(
-                          _floorTitle(space.floorId),
-                          style: const TextStyle(
+                          leading: const NavBadge(Icons.storefront_rounded),
+                          title: Text(
+                            space.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: NavColors.ink,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          subtitle: Text(
+                            _floorTitle(space.floorId),
+                            style: const TextStyle(
+                              color: NavColors.muted,
+                              fontSize: 12,
+                            ),
+                          ),
+                          trailing: const Icon(
+                            Icons.chevron_right_rounded,
                             color: NavColors.muted,
-                            fontSize: 12,
                           ),
-                        ),
-                        trailing: const Icon(
-                          Icons.chevron_right_rounded,
-                          color: NavColors.muted,
-                        ),
-                        onTap: () => _pick(space),
-                      );
-                    },
-                  ),
-          ),
-        ],
+                          onTap: () => _pick(space),
+                        );
+                      },
+                    ),
+            ),
+          ],
+        ),
       ),
     );
   }

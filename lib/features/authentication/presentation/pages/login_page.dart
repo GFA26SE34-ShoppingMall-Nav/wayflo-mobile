@@ -1,4 +1,5 @@
 import 'package:wayflo_mobile/core/widgets/sky_glass.dart';
+import 'package:wayflo_mobile/features/authentication/presentation/widgets/auth_page_layout.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/core/constants/asset_constants.dart';
@@ -197,9 +198,7 @@ class _LoginPageState extends State<LoginPage> {
         media.size.height - media.padding.vertical - media.viewInsets.bottom;
     // Retain the original photo above the sheet. Only decorative height yields
     // on short screens; content can still scroll for keyboard/large text/errors.
-    final heroHeight = media.viewInsets.bottom > 0
-        ? 32.0
-        : (availableHeight - 640).clamp(32.0, 168.0);
+    final heroHeight = AuthPageLayout.heroHeight(media);
     final sheetHeight = (availableHeight - 56 - heroHeight).clamp(
       0.0,
       double.infinity,

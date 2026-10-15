@@ -15,10 +15,12 @@ class AppBottomNavigation extends StatelessWidget {
     required this.items,
     required this.selectedIndex,
     required this.onSelected,
+    this.highlightBackground = true,
   });
   final List<AppNavItem> items;
   final int selectedIndex;
   final ValueChanged<int> onSelected;
+  final bool highlightBackground;
 
   @override
   Widget build(BuildContext context) => Material(
@@ -57,7 +59,7 @@ class AppBottomNavigation extends StatelessWidget {
                               vertical: 4,
                             ),
                             decoration: BoxDecoration(
-                              color: selected
+                              color: selected && highlightBackground
                                   ? AppColors.surfaceSoft
                                   : Colors.transparent,
                               borderRadius: BorderRadius.circular(12),

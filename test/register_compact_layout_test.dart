@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wayflo_mobile/features/authentication/presentation/pages/register_page.dart';
+import 'package:wayflo_mobile/features/authentication/presentation/pages/login_page.dart';
+import 'package:wayflo_mobile/core/widgets/sky_glass.dart';
 
 void main() {
   setUpAll(() async {
@@ -17,7 +19,7 @@ void main() {
     await font.load();
   });
   for (final size in const [Size(390, 844), Size(393, 852), Size(412, 915)]) {
-    testWidgets('Register allows only slight scrolling at $size', (
+    testWidgets('Register matches sign-in photo and field spacing at $size', (
       tester,
     ) async {
       tester.view.devicePixelRatio = 1;
@@ -41,7 +43,11 @@ void main() {
       final scroll = tester.state<ScrollableState>(
         find.byType(Scrollable).first,
       );
-      expect(scroll.position.maxScrollExtent, lessThanOrEqualTo(160));
+      // A longer form may scroll; it must not reduce its photo or text to fit.
+      expect(scroll.position.maxScrollExtent, greaterThan(0));
+      final registerArt = tester.widget<SkyArt>(find.byType(SkyArt));
+      final registerTitle = tester.widget<Text>(find.text('Tạo tài khoản'));
+      expect(registerTitle.style, WfType.pageTitle);
       final fields = find.byType(TextFormField);
       final labels = ['Họ và tên', 'Email', 'Mật khẩu', 'Nhập lại mật khẩu'];
       for (var i = 0; i < labels.length; i++) {
@@ -76,6 +82,23 @@ void main() {
       expect(
         tester.getSize(find.byType(ElevatedButton)).height,
         greaterThanOrEqualTo(48),
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(fontFamily: 'RegisterLayoutTest'),
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(padding: const EdgeInsets.only(top: 24, bottom: 16)),
+            child: child!,
+          ),
+          home: const LoginPage(),
+        ),
+      );
+      await tester.pump();
+      expect(
+        tester.widget<SkyArt>(find.byType(SkyArt)).height,
+        registerArt.height,
       );
     });
   }

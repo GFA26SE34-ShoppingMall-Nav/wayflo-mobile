@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:wayflo_mobile/core/widgets/discovery_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/app/theme/app_colors.dart';
@@ -83,10 +84,10 @@ class Building3DPage extends StatefulWidget {
 }
 
 class _Building3DPageState extends State<Building3DPage> {
-  static const _blue = AppColors.primary;
-  static const _ink = AppColors.textPrimary;
-  static const _muted = AppColors.textSecondary;
-  static const _bgLight = AppColors.background;
+  static const _blue = WfColors.actionPrimary;
+  static const _ink = WfColors.textHeading;
+  static const _muted = WfColors.textSecondary;
+  static const _bgLight = WfColors.backgroundViewer;
 
   final TextEditingController _searchController = TextEditingController();
   late final Building3DController _controller;
@@ -487,26 +488,28 @@ class _Building3DPageState extends State<Building3DPage> {
             widget.onBack?.call();
           }
         },
-        child: Scaffold(
-          backgroundColor: _bgLight,
-          appBar: _buildAppBar(context),
-          body: SafeArea(
-            top: false,
-            child: Stack(
-              children: [
-                LayoutBuilder(
-                  builder: (context, constraints) {
-                    _availableHeight = constraints.maxHeight;
-                    return Column(
-                      children: [
-                        Expanded(child: _buildCanvas(context)),
-                        _buildBottom(),
-                      ],
-                    );
-                  },
-                ),
-                ?_buildPoiSheet(),
-              ],
+        child: DiscoveryTheme(
+          child: Scaffold(
+            backgroundColor: _bgLight,
+            appBar: _buildAppBar(context),
+            body: SafeArea(
+              top: false,
+              child: Stack(
+                children: [
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      _availableHeight = constraints.maxHeight;
+                      return Column(
+                        children: [
+                          Expanded(child: _buildCanvas(context)),
+                          _buildBottom(),
+                        ],
+                      );
+                    },
+                  ),
+                  ?_buildPoiSheet(),
+                ],
+              ),
             ),
           ),
         ),
@@ -846,7 +849,7 @@ class _Building3DPageState extends State<Building3DPage> {
             shadowColor: const Color(0x1F142540),
             child: IconButton(
               tooltip: 'Đặt lại góc nhìn 3D',
-              constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
               padding: EdgeInsets.zero,
               onPressed: _controller.resetCamera,
               icon: const Icon(
@@ -1237,8 +1240,8 @@ class _FloorButton extends StatelessWidget {
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
           margin: const EdgeInsets.symmetric(vertical: 1),
-          width: 36,
-          height: 28,
+          width: 48,
+          height: 44,
           decoration: BoxDecoration(
             color: selected ? AppColors.primary : Colors.transparent,
             borderRadius: BorderRadius.circular(10),
@@ -1274,7 +1277,7 @@ class _PoiTile extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
 
-  static const _blue = AppColors.primary;
+  static const _blue = WfColors.actionPrimary;
 
   @override
   Widget build(BuildContext context) {
@@ -1283,10 +1286,11 @@ class _PoiTile extends StatelessWidget {
       borderRadius: BorderRadius.circular(12),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.all(8),
+        padding: const EdgeInsets.all(10),
+        constraints: const BoxConstraints(minHeight: 72),
         decoration: BoxDecoration(
-          color: selected ? AppColors.surfaceSoft : AppColors.background,
-          borderRadius: BorderRadius.circular(12),
+          color: selected ? WfColors.backgroundSubtle : Colors.white,
+          borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: selected ? _blue : AppColors.border,
             width: selected ? 1.5 : 1.0,
@@ -1295,8 +1299,8 @@ class _PoiTile extends StatelessWidget {
         child: Row(
           children: [
             Container(
-              width: 32,
-              height: 32,
+              width: 40,
+              height: 40,
               decoration: BoxDecoration(
                 color: selected ? _blue : AppColors.surfaceSoft,
                 borderRadius: BorderRadius.circular(8),
@@ -1318,8 +1322,8 @@ class _PoiTile extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       color: AppColors.textPrimary,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                   const SizedBox(height: 1),
@@ -1328,7 +1332,7 @@ class _PoiTile extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontSize: 10,
+                      fontSize: 12,
                       color: AppColors.textSecondary,
                     ),
                   ),
