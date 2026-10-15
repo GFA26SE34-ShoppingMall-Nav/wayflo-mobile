@@ -18,6 +18,22 @@ class DeviceLocationService {
         permission == LocationPermission.whileInUse;
   }
 
+  Future<DeviceLocation?> lastKnownLocation() async {
+    if (!await hasLocationPermission()) return null;
+    try {
+      final position = await Geolocator.getLastKnownPosition();
+      if (position != null) {
+        return DeviceLocation(
+          latitude: position.latitude,
+          longitude: position.longitude,
+        );
+      }
+    } on Object {
+      return readLastLocation();
+    }
+    return readLastLocation();
+  }
+
   Future<void> _cacheLocation(DeviceLocation location) async {
     // A cache write failure must not discard a successful device fix.
     try {

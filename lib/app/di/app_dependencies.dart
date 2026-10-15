@@ -85,6 +85,7 @@ abstract final class AppDependencies {
   static FavoritesSource favorites = ApiFavoritesSource(dioClient.dio);
   static RecommendationSource recommendations = ApiRecommendationSource(
     dioClient.dio,
+    locate: locationService.lastKnownLocation,
   );
 
   static final RecommendationAttribution recommendationAttribution =
