@@ -35,7 +35,7 @@ void main() {
     final sheet = tester.widget<DraggableScrollableSheet>(
       find.byType(DraggableScrollableSheet),
     );
-    expect(sheet.initialChildSize, 1);
+    expect(sheet.initialChildSize, .78);
     expect(tester.takeException(), isNull);
   });
 
@@ -92,7 +92,17 @@ void main() {
           const Offset(0, -380),
         );
         await tester.pumpAndSettle();
-        expect(find.text('Thông tin tòa nhà'), findsOneWidget);
+        await tester.scrollUntilVisible(
+          find.text('Thông tin liên hệ'),
+          160,
+          scrollable: find
+              .descendant(
+                of: find.byKey(const ValueKey('building-details-scroll')),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        );
+        expect(find.text('Thông tin liên hệ'), findsOneWidget);
         expect(tester.takeException(), isNull);
         // Pinned handle remains available after scrolling through the details.
         await tester.tap(
@@ -168,6 +178,9 @@ void main() {
     await tester.tap(find.byTooltip('Lưu tòa nhà'));
     await tester.pumpAndSettle();
     expect(find.byTooltip('Lưu tòa nhà'), findsOneWidget);
-    expect(find.text('Không thể lưu tòa nhà. Vui lòng thử lại.'), findsOneWidget);
+    expect(
+      find.text('Không thể lưu tòa nhà. Vui lòng thử lại.'),
+      findsOneWidget,
+    );
   });
 }

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/app/theme/app_colors.dart';
+import 'package:wayflo_mobile/core/widgets/discovery_ui.dart';
+import 'package:wayflo_mobile/core/widgets/app_design_widgets.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
 import 'package:wayflo_mobile/features/visitor/data/visitor_event_source.dart';
 export 'package:wayflo_mobile/features/visitor/data/visitor_event.dart';
@@ -64,52 +66,75 @@ void showVisitorEventDetails(BuildContext context, VisitorEvent event) {
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
     ),
-    builder: (context) => SafeArea(
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.sizeOf(context).height * .8,
-        ),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+    builder: (context) => DiscoveryTheme(
+      child: SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(context).height * .8,
+          ),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              _EventIcon(icon: event.icon),
-              const SizedBox(height: 16),
-              Text(
-                event.title,
-                style: const TextStyle(
-                  fontSize: 23,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.textPrimary,
+              Flexible(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      AppImageThumbnail(
+                        url: event.bannerUrl,
+                        width: double.infinity,
+                        height: 160,
+                        radius: 20,
+                        icon: event.icon,
+                      ),
+                      const SizedBox(height: 12),
+                      DiscoveryNotice(
+                        event.id == null
+                            ? 'Sự kiện mẫu · Lịch minh họa'
+                            : 'Thông tin từ tòa nhà',
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        event.title,
+                        style: const TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.w700,
+                          color: WfColors.textHeading,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        event.building,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(event.location),
+                      const SizedBox(height: 8),
+                      Text(
+                        event.schedule,
+                        style: const TextStyle(color: AppColors.primary),
+                      ),
+                      const Divider(height: 32),
+                      Text(
+                        event.description,
+                        style: const TextStyle(
+                          height: 1.6,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-              const SizedBox(height: 16),
-              Text(
-                event.building,
-                style: const TextStyle(fontWeight: FontWeight.w700),
-              ),
-              const SizedBox(height: 8),
-              Text(event.location),
-              const SizedBox(height: 8),
-              Text(
-                event.schedule,
-                style: const TextStyle(color: AppColors.primary),
-              ),
-              const Divider(height: 32),
-              Text(
-                event.description,
-                style: const TextStyle(
-                  height: 1.6,
-                  color: AppColors.textSecondary,
-                ),
-              ),
-              const SizedBox(height: 24),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: const Text('Đóng'),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: () => Navigator.pop(context),
+                    child: const Text('Đóng'),
+                  ),
                 ),
               ),
             ],
@@ -122,6 +147,7 @@ void showVisitorEventDetails(BuildContext context, VisitorEvent event) {
 
 class _VisitorEventsPageState extends State<VisitorEventsPage> {
   int _filter = 0;
+  String _query = '';
   bool _loading = false;
   String? _error;
   List<VisitorEvent>? _loadedEvents;
@@ -143,8 +169,7 @@ class _VisitorEventsPageState extends State<VisitorEventsPage> {
     });
     try {
       final src =
-          widget.source ??
-          ApiVisitorEventSource(AppDependencies.dioClient.dio);
+          widget.source ?? ApiVisitorEventSource(AppDependencies.dioClient.dio);
       final list = <VisitorEvent>[];
       for (final b in widget.buildings) {
         final res = await src.live(b);
@@ -197,171 +222,173 @@ class _VisitorEventsPageState extends State<VisitorEventsPage> {
                 style: const TextStyle(color: AppColors.textSecondary),
               ),
               const SizedBox(height: 16),
-              ElevatedButton(
-                onPressed: _load,
-                child: const Text('Thử lại'),
-              ),
+              ElevatedButton(onPressed: _load, child: const Text('Thử lại')),
             ],
           ),
         ),
       );
     }
 
-    final rawList = _isLive ? (_loadedEvents ?? const <VisitorEvent>[]) : widget.events;
+    final rawList = _isLive
+        ? (_loadedEvents ?? const <VisitorEvent>[])
+        : widget.events;
     final events = rawList
         .where(
           (event) =>
               _filter == 0 ||
               (_filter == 1 ? event.isOngoing : !event.isOngoing),
         )
+        .where(
+          (event) => normalizeEventQuery(
+            '${event.title} ${event.building} ${event.location}',
+          ).contains(normalizeEventQuery(_query)),
+        )
         .toList();
 
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        title: const Text('Sự kiện'),
-        backgroundColor: AppColors.surface,
-        surfaceTintColor: Colors.transparent,
-      ),
-      body: VisitorPage(
-        title: 'Có gì thú vị hôm nay?',
-        subtitle: 'Khám phá các hoạt động tại tòa nhà',
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-          children: [
-            if (!_isLive) ...[
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: AppColors.primary.withValues(alpha: .07),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: const Text(
-                  'Bản xem trước · Dữ liệu sự kiện mẫu, chưa kết nối API.',
-                  style: TextStyle(
-                    color: AppColors.primary,
-                    fontSize: 12,
-                    height: 1.4,
+    return DiscoveryTheme(
+      child: Scaffold(
+        backgroundColor: WfColors.backgroundPage,
+        appBar: AppBar(
+          title: const Text('Sự kiện'),
+          backgroundColor: AppColors.surface,
+          surfaceTintColor: Colors.transparent,
+        ),
+        body: DiscoveryBackdrop(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+            children: [
+              TextField(
+                onChanged: (value) => setState(() => _query = value),
+                style: WfType.bodySmall,
+                decoration: const InputDecoration(
+                  hintText: 'Tìm sự kiện, chủ đề, tòa nhà…',
+                  prefixIcon: Icon(
+                    Icons.search_rounded,
+                    color: WfColors.actionPrimary,
                   ),
                 ),
+              ),
+              const SizedBox(height: 12),
+              if (!_isLive) ...[
+                const DiscoveryNotice(
+                  'Bản xem trước · Dữ liệu sự kiện mẫu, chưa kết nối API.',
+                ),
+                const SizedBox(height: 16),
+              ],
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  for (final (index, label) in [
+                    'Tất cả',
+                    'Đang diễn ra',
+                    'Sắp diễn ra',
+                  ].indexed)
+                    ChoiceChip(
+                      label: Text(label),
+                      selected: _filter == index,
+                      onSelected: (_) => setState(() => _filter = index),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 20),
+              const DiscoveryBanner(
+                title: 'Có gì thú vị hôm nay?',
+                subtitle: 'Khám phá hoạt động và trải nghiệm tại tòa nhà.',
+                icon: Icons.event_note_outlined,
               ),
               const SizedBox(height: 16),
-            ],
-            Wrap(
-              spacing: 8,
-              runSpacing: 6,
-              children: [
-                for (final (index, label) in [
-                  'Tất cả',
-                  'Đang diễn ra',
-                  'Sắp diễn ra',
-                ].indexed)
-                  ChoiceChip(
-                    label: Text(label),
-                    selected: _filter == index,
-                    onSelected: (_) => setState(() => _filter = index),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 20),
-            Text(
-              '${events.length} sự kiện',
-              style: const TextStyle(
-                color: AppColors.textSecondary,
-                fontWeight: FontWeight.w600,
+              Text(
+                '${events.length} sự kiện',
+                style: const TextStyle(
+                  color: AppColors.textSecondary,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
-            ),
-            const SizedBox(height: 12),
-            if (events.isEmpty)
-              const VisitorStateCard(
-                icon: Icons.event_outlined,
-                title: 'Chưa có sự kiện',
-                message: 'Hãy chọn bộ lọc khác để khám phá thêm.',
-              ),
-            for (final event in events)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: Material(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(20),
-                  clipBehavior: Clip.antiAlias,
-                  child: InkWell(
-                    onTap: () => showVisitorEventDetails(context, event),
-                    child: Padding(
-                      padding: const EdgeInsets.all(18),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              _EventIcon(icon: event.icon),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Text(
-                                  event.isOngoing
-                                      ? 'Đang diễn ra'
-                                      : 'Sắp diễn ra',
-                                  style: const TextStyle(
-                                    color: AppColors.primary,
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 12,
+              const SizedBox(height: 12),
+              if (events.isEmpty)
+                const VisitorStateCard(
+                  icon: Icons.event_outlined,
+                  title: 'Chưa có sự kiện',
+                  message: 'Hãy chọn bộ lọc khác để khám phá thêm.',
+                ),
+              for (final event in events)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Material(
+                    color: AppColors.surface,
+                    borderRadius: BorderRadius.circular(20),
+                    clipBehavior: Clip.antiAlias,
+                    child: InkWell(
+                      onTap: () => showVisitorEventDetails(context, event),
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            AppImageThumbnail(
+                              url: event.bannerUrl,
+                              width: 80,
+                              height: 96,
+                              icon: event.icon,
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: Text(
+                                          event.isOngoing
+                                              ? 'Đang diễn ra'
+                                              : 'Sắp diễn ra',
+                                          style: const TextStyle(
+                                            color: AppColors.primary,
+                                            fontWeight: FontWeight.w700,
+                                            fontSize: 12,
+                                          ),
+                                        ),
+                                      ),
+                                      const Icon(
+                                        Icons.chevron_right_rounded,
+                                        color: AppColors.textSecondary,
+                                      ),
+                                    ],
                                   ),
-                                ),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    event.title,
+                                    style: const TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w600,
+                                      color: WfColors.textHeading,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Text(event.building, style: WfType.caption),
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    event.schedule,
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      color: AppColors.primary,
+                                    ),
+                                  ),
+                                ],
                               ),
-                              const Icon(
-                                Icons.chevron_right_rounded,
-                                color: AppColors.textSecondary,
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 14),
-                          Text(
-                            event.title,
-                            style: const TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w800,
-                              color: AppColors.textPrimary,
                             ),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            event.building,
-                            style: const TextStyle(
-                              color: AppColors.textSecondary,
-                              height: 1.4,
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          Text(
-                            event.schedule,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: AppColors.primary,
-                            ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
-}
-
-class _EventIcon extends StatelessWidget {
-  const _EventIcon({required this.icon});
-  final IconData icon;
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(12),
-    decoration: BoxDecoration(
-      color: AppColors.primary.withValues(alpha: .08),
-      borderRadius: BorderRadius.circular(14),
-    ),
-    child: Icon(icon, color: AppColors.primary, size: 26),
-  );
 }

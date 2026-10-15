@@ -77,6 +77,11 @@ Future<void> _open(WidgetTester tester, Widget app) async {
 
 /// Opens the details of a POI from the list under the map.
 Future<void> _openPoi(WidgetTester tester, String name) async {
+  await tester.scrollUntilVisible(
+    find.text(name),
+    80,
+    scrollable: find.byType(Scrollable).last,
+  );
   await tester.tap(find.text(name));
   await tester.pumpAndSettle();
 }

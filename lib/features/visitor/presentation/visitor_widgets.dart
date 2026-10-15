@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/theme/app_colors.dart';
 import 'package:wayflo_mobile/app/theme/app_ui.dart';
 import 'package:wayflo_mobile/core/widgets/app_primary_button.dart';
+import 'package:wayflo_mobile/core/widgets/discovery_ui.dart';
+import 'package:wayflo_mobile/core/widgets/app_design_widgets.dart';
 
 class VisitorPage extends StatelessWidget {
   const VisitorPage({
@@ -15,48 +17,49 @@ class VisitorPage extends StatelessWidget {
   final Widget child;
   final Widget? action;
   @override
-  Widget build(BuildContext context) => ColoredBox(
-    color: AppColors.background,
-    child: SafeArea(
-      bottom: false,
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: const TextStyle(
-                          fontSize: 26,
-                          height: 1.25,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.textPrimary,
+  Widget build(BuildContext context) => DiscoveryTheme(
+    child: DiscoveryBackdrop(
+      child: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          style: const TextStyle(
+                            fontSize: 26,
+                            height: 1.25,
+                            fontWeight: FontWeight.w700,
+                            color: WfColors.textHeading,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        subtitle,
-                        style: const TextStyle(
-                          fontSize: 13,
-                          height: 1.5,
-                          color: AppColors.textSecondary,
+                        const SizedBox(height: 4),
+                        Text(
+                          subtitle,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            height: 1.5,
+                            color: WfColors.textSecondary,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-                ?action,
-              ],
+                  ?action,
+                ],
+              ),
             ),
-          ),
-          Expanded(child: child),
-        ],
+            Expanded(child: child),
+          ],
+        ),
       ),
     ),
   );
@@ -123,34 +126,36 @@ class VisitorPlaceTile extends StatelessWidget {
     required this.subtitle,
     required this.onTap,
     this.icon = Icons.storefront_outlined,
+    this.imageUrl,
+    this.badge,
   });
   final String title, subtitle;
   final VoidCallback onTap;
   final IconData icon;
+  final String? imageUrl;
+  final String? badge;
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 10),
     child: Material(
       color: AppColors.surface,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppUi.cardRadius),
-        side: AppUi.cardBorder,
+        borderRadius: BorderRadius.circular(20),
+        side: const BorderSide(color: WfColors.borderDefault),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(AppUi.cardRadius),
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(12),
           child: Row(
             children: [
-              Container(
-                padding: const EdgeInsets.all(11),
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceSoft,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Icon(icon, color: AppColors.primary, size: 23),
+              AppImageThumbnail(
+                url: imageUrl,
+                width: MediaQuery.sizeOf(context).width < 350 ? 88 : 120,
+                height: badge == null ? 104 : 130,
+                icon: icon,
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -162,9 +167,9 @@ class VisitorPlaceTile extends StatelessWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 15,
-                        color: AppColors.textPrimary,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 17,
+                        color: WfColors.textHeading,
                       ),
                     ),
                     const SizedBox(height: 5),
@@ -173,18 +178,27 @@ class VisitorPlaceTile extends StatelessWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        fontSize: 12,
+                        fontSize: 14,
                         height: 1.4,
-                        color: AppColors.textSecondary,
+                        color: WfColors.textSecondary,
                       ),
                     ),
+                    if (badge != null) ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        badge!,
+                        style: WfType.caption.copyWith(
+                          color: WfColors.actionPrimary,
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
               const SizedBox(width: 8),
               const Icon(
                 Icons.chevron_right_rounded,
-                color: AppColors.textMuted,
+                color: WfColors.actionPrimary,
                 size: 20,
               ),
             ],

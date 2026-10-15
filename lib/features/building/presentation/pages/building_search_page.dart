@@ -5,6 +5,8 @@ import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/app/theme/app_colors.dart';
 import 'package:wayflo_mobile/core/errors/app_exception.dart';
 import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
+import 'package:wayflo_mobile/core/widgets/discovery_ui.dart';
+import 'package:wayflo_mobile/core/widgets/reference_ui.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
 import 'package:wayflo_mobile/features/personalization/data/models/poi_category_model.dart';
 import 'package:wayflo_mobile/features/recommendation/data/recommendation_models.dart';
@@ -64,6 +66,7 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
 
   /// The keyword search shown, with the id that reports what is picked from it.
   SearchResult? _result;
+  final _resultsScroll = ScrollController();
   List<VisitorPoi> _pois = [];
   int _poiTotal = 0;
   bool _categoryHasMore = false;
@@ -91,6 +94,7 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
     _debounce?.cancel();
     _cancel?.cancel();
     _text.dispose();
+    _resultsScroll.dispose();
     super.dispose();
   }
 
@@ -132,6 +136,7 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
   }
 
   void _changed() {
+    if (_resultsScroll.hasClients) _resultsScroll.jumpTo(0);
     _generation++;
     _debounce?.cancel();
     _cancel?.cancel();
@@ -157,6 +162,7 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
   }) async {
     _debounce?.cancel();
     if (!_canSearch) return;
+    if (!next && _resultsScroll.hasClients) _resultsScroll.jumpTo(0);
     final generation = ++_generation;
     _cancel?.cancel();
     final cancel = _cancel = CancelToken();
@@ -336,216 +342,217 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
                 ).contains(query),
               )
               .toList();
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(8, 4, 16, 8),
-              child: Row(
-                children: [
-                  IconButton(
-                    onPressed: () => Navigator.of(context).maybePop(),
-                    icon: const Icon(Icons.arrow_back_rounded),
-                  ),
-                  const SizedBox(width: 4),
-                  const Expanded(
-                    child: Text(
-                      'Tìm địa điểm',
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w800,
+    return DiscoveryTheme(
+      child: Scaffold(
+        backgroundColor: WfColors.backgroundPage,
+        body: DiscoveryBackdrop(
+          child: SafeArea(
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 8, 20, 12),
+                  child: Row(
+                    children: [
+                      IconButton(
+                        onPressed: () => Navigator.of(context).maybePop(),
+                        icon: const Icon(Icons.arrow_back_rounded),
                       ),
-                    ),
+                      const SizedBox(width: 4),
+                      const Expanded(
+                        child: Text(
+                          'Tìm địa điểm',
+                          style: TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: TextField(
-                controller: _text,
-                onChanged: (_) => _changed(),
-                textInputAction: TextInputAction.search,
-                onSubmitted: (_) => _search(trigger: SearchTrigger.submit),
-                decoration: InputDecoration(
-                  hintText: 'Tòa nhà, POI, sự kiện…',
-                  prefixIcon: const Icon(
-                    Icons.search_rounded,
-                    color: AppColors.primary,
-                  ),
-                  suffixIcon: _text.text.isEmpty
-                      ? null
-                      : IconButton(
-                          tooltip: 'Xóa tìm kiếm',
-                          icon: const Icon(Icons.close_rounded),
-                          onPressed: () {
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: ReferenceSearchField(
+                    controller: _text,
+                    hint: 'Tòa nhà, POI, sự kiện…',
+                    onChanged: (_) => _changed(),
+                    onSubmitted: (_) => _search(trigger: SearchTrigger.submit),
+                    onClear: _text.text.isEmpty
+                        ? null
+                        : () {
                             _text.clear();
                             _changed();
                           },
-                        ),
-                  filled: true,
-                  fillColor: Colors.white,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    borderSide: BorderSide.none,
+                    onMic: () => AppTopNotification.showInfo(
+                      context,
+                      'Tìm kiếm bằng giọng nói sắp có.',
+                    ),
+                    onQr: () => AppTopNotification.showInfo(
+                      context,
+                      'Quét mã QR sắp có.',
+                    ),
                   ),
                 ),
-              ),
-            ),
-            const SizedBox(height: 8),
-            SizedBox(
-              height: 44,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                children: [
-                  _chip('Tất cả', null),
-                  for (final category in _categories)
-                    _chip(category.name, category),
-                  if (_categoriesFailed)
-                    TextButton.icon(
-                      onPressed: _loadCategories,
-                      icon: const Icon(Icons.refresh, size: 16),
-                      label: const Text('Danh mục'),
-                    ),
-                ],
-              ),
-            ),
-            if (_loading) const LinearProgressIndicator(minHeight: 2),
-            Expanded(
-              child: ListView(
-                keyboardDismissBehavior:
-                    ScrollViewKeyboardDismissBehavior.onDrag,
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-                children: [
-                  if (_showRecent && _recent.isNotEmpty)
-                    RecentSearchesList(
-                      items: _recent,
-                      onPick: _searchRecent,
-                      onRemove: _removeRecent,
-                      onClear: _clearRecent,
-                    )
-                  else if (_showRecent)
-                    const VisitorStateCard(
-                      icon: Icons.travel_explore_rounded,
-                      title: 'Tìm một nơi bạn muốn đến',
-                      message:
-                          'Nhập tên tòa nhà, cửa hàng, tiện ích hoặc sự kiện.',
-                    ),
-                  if (_showRecent)
-                    RecommendationBlock(
-                      surface: RecommendationSurface.searchEmpty,
-                      source: widget.recommendationSource,
-                      layout: RecommendationLayout.list,
-                      padding: const EdgeInsets.only(top: 12),
-                      onQuery: _searchQuery,
-                    ),
-                  if (buildings.isNotEmpty) ...[
-                    _section(
-                      'Tòa nhà',
-                      _result?.section(SearchResultType.building)?.total ??
-                          buildings.length,
-                    ),
-                    for (final building in buildings) _buildingTile(building),
-                    const SizedBox(height: 16),
-                  ],
-                  if (categories.isNotEmpty) ...[
-                    _section('Danh mục', categories.length),
-                    for (final category in categories)
-                      VisitorPlaceTile(
-                        title: category.name,
-                        subtitle: 'Xem các địa điểm trong danh mục',
-                        icon: Icons.category_outlined,
-                        onTap: () => _openCategory(category),
-                      ),
-                    const SizedBox(height: 16),
-                  ],
-                  if (_pois.isNotEmpty) ...[
-                    _section(
-                      'Cửa hàng & tiện ích',
-                      _inCategory ? _pois.length : _poiTotal,
-                    ),
-                    for (final poi in _pois)
-                      VisitorPlaceTile(
-                        title: poi.name,
-                        subtitle: poi.locationLabel,
-                        onTap: () {
-                          FocusScope.of(context).unfocus();
-                          _report(SearchResultType.poi, poi.id);
-                          Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => VisitorPoiDetailPage(poi: poi),
+                const SizedBox(height: 16),
+                SizedBox(
+                  height: 52,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    children: [
+                      _chip('Tất cả', null),
+                      for (final category in _categories)
+                        _chip(category.name, category),
+                      if (_categoriesFailed)
+                        TextButton.icon(
+                          onPressed: _loadCategories,
+                          icon: const Icon(Icons.refresh, size: 16),
+                          label: const Text('Danh mục'),
+                        ),
+                    ],
+                  ),
+                ),
+                if (_loading) const LinearProgressIndicator(minHeight: 2),
+                Expanded(
+                  child: ListView(
+                    controller: _resultsScroll,
+                    cacheExtent: 600,
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.onDrag,
+                    padding: const EdgeInsets.fromLTRB(18, 24, 18, 28),
+                    children: [
+                      if (_showRecent)
+                        RecommendationBlock(
+                          surface: RecommendationSurface.searchEmpty,
+                          source: widget.recommendationSource,
+                          layout: RecommendationLayout.list,
+                          padding: const EdgeInsets.only(bottom: 20),
+                          onQuery: _searchQuery,
+                        ),
+                      if (_showRecent && _recent.isNotEmpty)
+                        RecentSearchesList(
+                          items: _recent,
+                          onPick: _searchRecent,
+                          onRemove: _removeRecent,
+                          onClear: _clearRecent,
+                        )
+                      else if (_showRecent)
+                        const VisitorStateCard(
+                          icon: Icons.travel_explore_rounded,
+                          title: 'Tìm một nơi bạn muốn đến',
+                          message:
+                              'Nhập tên tòa nhà, cửa hàng, tiện ích hoặc sự kiện.',
+                        ),
+                      if (buildings.isNotEmpty) ...[
+                        _section(
+                          'Tòa nhà',
+                          _result?.section(SearchResultType.building)?.total ??
+                              buildings.length,
+                        ),
+                        for (final building in buildings)
+                          _buildingTile(building),
+                        const SizedBox(height: 16),
+                      ],
+                      if (categories.isNotEmpty) ...[
+                        _section('Danh mục', categories.length),
+                        for (final category in categories)
+                          VisitorPlaceTile(
+                            title: category.name,
+                            subtitle: 'Xem các địa điểm trong danh mục',
+                            icon: Icons.category_outlined,
+                            onTap: () => _openCategory(category),
+                          ),
+                        const SizedBox(height: 16),
+                      ],
+                      if (_pois.isNotEmpty) ...[
+                        _section(
+                          'Cửa hàng & tiện ích',
+                          _inCategory ? _pois.length : _poiTotal,
+                        ),
+                        for (final poi in _pois)
+                          VisitorPlaceTile(
+                            title: poi.name,
+                            subtitle: poi.locationLabel,
+                            onTap: () {
+                              FocusScope.of(context).unfocus();
+                              _report(SearchResultType.poi, poi.id);
+                              Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) =>
+                                      VisitorPoiDetailPage(poi: poi),
+                                ),
+                              );
+                            },
+                          ),
+                      ],
+                      if (events.isNotEmpty) ...[
+                        const SizedBox(height: 16),
+                        _section('Sự kiện', events.length),
+                        const Padding(
+                          padding: EdgeInsets.only(bottom: 8),
+                          child: Text(
+                            'Dữ liệu mẫu · Chưa kết nối API sự kiện',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: AppColors.textSecondary,
                             ),
-                          );
-                        },
-                      ),
-                  ],
-                  if (events.isNotEmpty) ...[
-                    const SizedBox(height: 16),
-                    _section('Sự kiện', events.length),
-                    const Padding(
-                      padding: EdgeInsets.only(bottom: 8),
-                      child: Text(
-                        'Dữ liệu mẫu · Chưa kết nối API sự kiện',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: AppColors.textSecondary,
+                          ),
                         ),
-                      ),
-                    ),
-                    for (final event in events)
-                      VisitorPlaceTile(
-                        title: event.title,
-                        subtitle: '${event.building} · ${event.schedule}',
-                        icon: Icons.event_outlined,
-                        onTap: () {
-                          FocusScope.of(context).unfocus();
-                          showVisitorEventDetails(context, event);
-                        },
-                      ),
-                  ],
-                  if (_error != null)
-                    VisitorStateCard(
-                      icon: Icons.wifi_off_rounded,
-                      title: 'Chưa tải được kết quả tìm kiếm',
-                      message: _error!,
-                      action: 'Thử lại',
-                      onAction: () => _search(next: _pois.isNotEmpty),
-                    ),
-                  if (_hasMore && !_loading && _error == null)
-                    TextButton(
-                      onPressed: () => _search(next: true),
-                      child: const Text('Xem thêm địa điểm'),
-                    ),
-                  if (!_loading &&
-                      _canSearch &&
-                      buildings.isEmpty &&
-                      categories.isEmpty &&
-                      events.isEmpty &&
-                      _pois.isEmpty &&
-                      _error == null)
-                    const VisitorStateCard(
-                      icon: Icons.search_off_rounded,
-                      title: 'Chưa tìm thấy địa điểm',
-                      message: 'Thử từ khóa khác hoặc chọn Tất cả.',
-                    ),
-                  if (_text.text.trim().length == 1 && !_inCategory)
-                    const Padding(
-                      padding: EdgeInsets.only(top: 12),
-                      child: Text(
-                        'Nhập thêm ký tự để tìm cửa hàng và tiện ích.',
-                        style: TextStyle(
-                          color: AppColors.textSecondary,
-                          fontSize: 12,
+                        for (final event in events)
+                          VisitorPlaceTile(
+                            title: event.title,
+                            subtitle: '${event.building} · ${event.schedule}',
+                            icon: Icons.event_outlined,
+                            onTap: () {
+                              FocusScope.of(context).unfocus();
+                              showVisitorEventDetails(context, event);
+                            },
+                          ),
+                      ],
+                      if (_error != null)
+                        VisitorStateCard(
+                          icon: Icons.wifi_off_rounded,
+                          title: 'Chưa tải được kết quả tìm kiếm',
+                          message: _error!,
+                          action: 'Thử lại',
+                          onAction: () => _search(next: _pois.isNotEmpty),
                         ),
-                      ),
-                    ),
-                ],
-              ),
+                      if (_hasMore && !_loading && _error == null)
+                        FilledButton.icon(
+                          onPressed: () => _search(next: true),
+                          icon: const Icon(Icons.arrow_forward_rounded),
+                          iconAlignment: IconAlignment.end,
+                          label: const Text('Xem thêm địa điểm'),
+                        ),
+                      if (!_loading &&
+                          _canSearch &&
+                          buildings.isEmpty &&
+                          categories.isEmpty &&
+                          events.isEmpty &&
+                          _pois.isEmpty &&
+                          _error == null)
+                        const VisitorStateCard(
+                          icon: Icons.search_off_rounded,
+                          title: 'Chưa tìm thấy địa điểm',
+                          message: 'Thử từ khóa khác hoặc chọn Tất cả.',
+                        ),
+                      if (_text.text.trim().length == 1 && !_inCategory)
+                        const Padding(
+                          padding: EdgeInsets.only(top: 12),
+                          child: Text(
+                            'Nhập thêm ký tự để tìm cửa hàng và tiện ích.',
+                            style: TextStyle(
+                              color: AppColors.textSecondary,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -554,6 +561,16 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
   Widget _chip(String label, PoiCategoryModel? category) => Padding(
     padding: const EdgeInsets.only(right: 8),
     child: ChoiceChip(
+      showCheckmark: false,
+      avatar: category == null
+          ? null
+          : Icon(
+              _categoryIcon(category.name),
+              size: 20,
+              color: _category?.categoryId == category.categoryId
+                  ? Colors.white
+                  : WfColors.textSecondary,
+            ),
       label: Text(label),
       selected: _category?.categoryId == category?.categoryId,
       onSelected: (_) {
@@ -563,6 +580,25 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
     ),
   );
 
+  IconData _categoryIcon(String name) {
+    final value = _normalize(name);
+    if (value.contains('phe') || value.contains('coffee')) {
+      return Icons.local_cafe_outlined;
+    }
+    if (value.contains('an') ||
+        value.contains('food') ||
+        value.contains('restaurant')) {
+      return Icons.restaurant_outlined;
+    }
+    if (value.contains('sinh') || value.contains('toilet')) {
+      return Icons.wc_outlined;
+    }
+    if (value.contains('giai tri') || value.contains('cinema')) {
+      return Icons.movie_outlined;
+    }
+    return Icons.shopping_bag_outlined;
+  }
+
   Widget _section(String title, int count) => Padding(
     padding: const EdgeInsets.only(bottom: 10),
     child: Row(
@@ -570,7 +606,7 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
         Expanded(
           child: Text(
             title,
-            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
+            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 21),
           ),
         ),
         Text(
@@ -594,6 +630,7 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
       title: building.name,
       subtitle: subtitle,
       icon: Icons.apartment_rounded,
+      imageUrl: building.images.firstOrNull ?? building.logoUrl,
       onTap: () {
         FocusScope.of(context).unfocus();
         _report(SearchResultType.building, building.id);

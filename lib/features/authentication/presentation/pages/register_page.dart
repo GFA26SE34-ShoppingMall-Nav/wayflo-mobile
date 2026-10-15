@@ -8,6 +8,7 @@ import 'package:wayflo_mobile/core/utils/result.dart';
 import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
 import 'package:wayflo_mobile/features/authentication/presentation/pages/login_page.dart';
 import 'package:wayflo_mobile/features/authentication/presentation/pages/register_otp_page.dart';
+import 'package:wayflo_mobile/features/authentication/presentation/widgets/auth_page_layout.dart';
 import 'package:wayflo_mobile/features/home/presentation/pages/home_page.dart';
 import 'package:wayflo_mobile/features/personalization/presentation/pages/experience_setup_intro_page.dart';
 
@@ -259,10 +260,7 @@ class _RegisterPageState extends State<RegisterPage> {
   @override
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
-    final availableHeight = media.size.height - media.padding.vertical;
-    final heroHeight = media.viewInsets.bottom > 0
-        ? 32.0
-        : (availableHeight - 756).clamp(32.0, 64.0);
+    final heroHeight = AuthPageLayout.heroHeight(media);
     return SkyPage(
       padding: EdgeInsets.zero,
       child: Column(
@@ -285,18 +283,11 @@ class _RegisterPageState extends State<RegisterPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'Tạo tài khoản',
-                    style: WfType.pageTitle.copyWith(fontSize: 24),
-                  ),
+                  const Text('Tạo tài khoản', style: WfType.pageTitle),
                   const SizedBox(height: 4),
                   const Text(
                     'Khám phá và lưu địa điểm yêu thích với WayFlo.',
-                    style: TextStyle(
-                      fontSize: 13,
-                      height: 1.35,
-                      color: WfColors.textSecondary,
-                    ),
+                    style: WfType.bodySmall,
                   ),
                   const SizedBox(height: 12),
                   _buildLabel('Họ và tên'),
@@ -462,8 +453,7 @@ class _RegisterPageState extends State<RegisterPage> {
     );
   }
 
-  Widget _buildLabel(String text) =>
-      Text(text, style: WfType.label.copyWith(fontSize: 13, height: 1.3));
+  Widget _buildLabel(String text) => Text(text, style: WfType.label);
 
   Widget _buildTextField({
     required TextEditingController controller,
@@ -482,7 +472,7 @@ class _RegisterPageState extends State<RegisterPage> {
       onTapOutside: (event) {
         FocusManager.instance.primaryFocus?.unfocus();
       },
-      style: const TextStyle(color: WfColors.textHeading, fontSize: 14),
+      style: const TextStyle(color: WfColors.textHeading, fontSize: 15),
       decoration: _inputDecoration(hintText: hintText, prefixIcon: prefixIcon),
     );
   }
@@ -530,7 +520,7 @@ class _RegisterPageState extends State<RegisterPage> {
         },
         style: const TextStyle(
           color: WfColors.textHeading,
-          fontSize: 14,
+          fontSize: 15,
           letterSpacing: 0,
         ),
         decoration: _inputDecoration(
@@ -563,7 +553,7 @@ class _RegisterPageState extends State<RegisterPage> {
       constraints: const BoxConstraints(minHeight: 52),
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       hintStyle: WfType.bodySmall.copyWith(
-        fontSize: 14,
+        fontSize: 15,
         color: WfColors.textPlaceholder,
       ),
     );

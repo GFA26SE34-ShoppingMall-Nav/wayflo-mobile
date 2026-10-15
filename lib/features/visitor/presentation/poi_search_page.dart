@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
-import 'package:wayflo_mobile/app/theme/app_colors.dart';
 import 'package:wayflo_mobile/core/errors/app_exception.dart';
+import 'package:wayflo_mobile/core/widgets/discovery_ui.dart';
+import 'package:wayflo_mobile/core/widgets/reference_ui.dart';
+import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
 import '../data/visitor_poi_source.dart';
 import 'visitor_poi_detail_page.dart';
 import 'visitor_widgets.dart';
@@ -111,10 +113,31 @@ class _PoiSearchPageState extends State<PoiSearchPage> {
 
   @override
   Widget build(BuildContext context) => widget.showHeader
-      ? VisitorPage(
-          title: 'Tìm địa điểm',
-          subtitle: 'Cửa hàng và tiện ích trong các tòa nhà',
-          child: _buildContent(context),
+      ? DiscoveryTheme(
+          child: Scaffold(
+            backgroundColor: WfColors.backgroundPage,
+            appBar: AppBar(
+              toolbarHeight: 76,
+              title: const Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Tìm địa điểm',
+                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+                  ),
+                  SizedBox(height: 4),
+                  Text(
+                    'Cửa hàng và tiện ích',
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: WfColors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            body: DiscoveryBackdrop(child: _buildContent(context)),
+          ),
         )
       : _buildContent(context);
 
@@ -122,34 +145,51 @@ class _PoiSearchPageState extends State<PoiSearchPage> {
     children: [
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20),
-        child: TextField(
+        child: ReferenceSearchField(
           controller: _text,
+          hint: widget.categoryName == null
+              ? 'Tên cửa hàng, tiện ích…'
+              : 'Tìm trong ${widget.categoryName}',
           onChanged: _changed,
-          textInputAction: TextInputAction.search,
           onSubmitted: (_) => _search(),
-          decoration: InputDecoration(
-            hintText: widget.categoryName == null
-                ? 'Tên cửa hàng, tiện ích…'
-                : 'Tìm trong ${widget.categoryName}',
-            prefixIcon: const Icon(
-              Icons.search_rounded,
-              color: AppColors.primary,
-            ),
-            suffixIcon: _text.text.isEmpty
-                ? null
-                : IconButton(
-                    tooltip: 'Xóa tìm kiếm',
-                    onPressed: () {
-                      _text.clear();
-                      _changed('');
-                    },
-                    icon: const Icon(Icons.close_rounded),
-                  ),
-            fillColor: Colors.white,
+          onClear: _text.text.isEmpty
+              ? null
+              : () {
+                  _text.clear();
+                  _changed('');
+                },
+          onMic: () => AppTopNotification.showInfo(
+            context,
+            'Tìm kiếm bằng giọng nói sắp có.',
           ),
+          onQr: () =>
+              AppTopNotification.showInfo(context, 'Quét mã QR sắp có.'),
         ),
       ),
-      const SizedBox(height: 12),
+      const SizedBox(height: 16),
+      SizedBox(
+        height: 48,
+        child: ListView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          children: [
+            for (final entry in const [
+              ('Cà phê', Icons.local_cafe_outlined),
+              ('Nhà hàng', Icons.restaurant_outlined),
+              ('Siêu thị', Icons.shopping_cart_outlined),
+              ('Nhà vệ sinh', Icons.wc_outlined),
+            ])
+              ReferenceChip(
+                label: entry.$1,
+                icon: entry.$2,
+                selected: _text.text.toLowerCase() == entry.$1.toLowerCase(),
+                solid: true,
+                onTap: () => _suggest(entry.$1),
+              ),
+          ],
+        ),
+      ),
+      const SizedBox(height: 18),
       if (_loading) const LinearProgressIndicator(minHeight: 2),
       Expanded(
         child: ListView(
@@ -193,7 +233,8 @@ class _PoiSearchPageState extends State<PoiSearchPage> {
                     '${_items.length} địa điểm${_more ? ' · Còn kết quả' : ''}',
                     style: const TextStyle(
                       fontWeight: FontWeight.w700,
-                      color: AppColors.textSecondary,
+                      fontSize: 23,
+                      color: WfColors.textHeading,
                     ),
                   ),
                 ),
@@ -225,9 +266,11 @@ class _PoiSearchPageState extends State<PoiSearchPage> {
                   message: 'Thử tên ngắn hơn hoặc một từ khóa khác.',
                 ),
               if (_more && !_loading && _error == null)
-                TextButton(
+                FilledButton.icon(
                   onPressed: () => _search(next: true),
-                  child: const Text('Xem thêm địa điểm'),
+                  icon: const Icon(Icons.arrow_forward_rounded),
+                  iconAlignment: IconAlignment.end,
+                  label: const Text('Xem thêm địa điểm'),
                 ),
             ],
           ],

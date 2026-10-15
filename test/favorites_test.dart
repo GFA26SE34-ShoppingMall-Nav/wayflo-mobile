@@ -112,10 +112,9 @@ void main() {
       await source.setPoi('p 1', false);
 
       expect(requests.map((r) => r.method), ['PUT', 'DELETE']);
-      expect(
-        requests.map((r) => r.path).toSet(),
-        {'/api/v1/accounts/me/favorites/pois/p%201'},
-      );
+      expect(requests.map((r) => r.path).toSet(), {
+        '/api/v1/accounts/me/favorites/pois/p%201',
+      });
     });
 
     test('saves and removes a building on its own path', () async {
@@ -123,13 +122,10 @@ void main() {
       await source.setBuilding('b1', true);
       await source.setBuilding('b1', false);
 
-      expect(
-        requests.map((r) => '${r.method} ${r.path}'),
-        [
-          'PUT /api/v1/accounts/me/favorites/buildings/b1',
-          'DELETE /api/v1/accounts/me/favorites/buildings/b1',
-        ],
-      );
+      expect(requests.map((r) => '${r.method} ${r.path}'), [
+        'PUT /api/v1/accounts/me/favorites/buildings/b1',
+        'DELETE /api/v1/accounts/me/favorites/buildings/b1',
+      ]);
     });
 
     test('reads the list', () async {
@@ -173,25 +169,31 @@ void main() {
       expect(ids.poiIds, {'p1'});
     });
 
-    test('a failure is an AppException the visitor can be told about', () async {
-      reply = (_) => (
-        404,
-        {
-          'success': false,
-          'error': {'code': 'RESOURCE_NOT_FOUND', 'message': 'POI not found'},
-        },
-      );
+    test(
+      'a failure is an AppException the visitor can be told about',
+      () async {
+        reply = (_) => (
+          404,
+          {
+            'success': false,
+            'error': {'code': 'RESOURCE_NOT_FOUND', 'message': 'POI not found'},
+          },
+        );
 
-      await expectLater(
-        ApiFavoritesSource(dio).setPoi('gone', true),
-        throwsA(isA<AppException>()),
-      );
-    });
+        await expectLater(
+          ApiFavoritesSource(dio).setPoi('gone', true),
+          throwsA(isA<AppException>()),
+        );
+      },
+    );
   });
 
   group('SavedPlacesPage', () {
-    Future<void> open(WidgetTester tester, FavoritesSource favorites,
-        {List<BuildingModel> opened = const []}) async {
+    Future<void> open(
+      WidgetTester tester,
+      FavoritesSource favorites, {
+      List<BuildingModel> opened = const [],
+    }) async {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
@@ -246,7 +248,10 @@ void main() {
     testWidgets('tells the visitor when the list cannot be loaded', (
       tester,
     ) async {
-      await open(tester, FakeFavoritesSource()..failure = StateError('offline'));
+      await open(
+        tester,
+        FakeFavoritesSource()..failure = StateError('offline'),
+      );
 
       expect(find.text('Chưa tải được danh sách'), findsOneWidget);
       expect(find.text('Thử lại'), findsOneWidget);
@@ -272,10 +277,14 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      await tester.ensureVisible(find.text('Lưu địa điểm'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Lưu địa điểm'));
       await tester.pumpAndSettle();
       expect((await favorites.ids()).poiIds, {'pho'});
 
+      await tester.ensureVisible(find.text('Bỏ lưu địa điểm'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Bỏ lưu địa điểm'));
       await tester.pumpAndSettle();
       expect((await favorites.ids()).poiIds, isEmpty);

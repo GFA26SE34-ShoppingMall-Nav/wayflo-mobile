@@ -14,6 +14,7 @@ import 'package:wayflo_mobile/core/location/goong_directions_service.dart';
 import 'package:wayflo_mobile/core/location/location_request_result.dart';
 import 'package:wayflo_mobile/core/location/route_tracking.dart';
 import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
+import 'package:wayflo_mobile/core/widgets/discovery_ui.dart';
 import 'package:wayflo_mobile/core/widgets/app_bottom_navigation.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/saved_places_page.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_discovery_pages.dart';
@@ -22,8 +23,8 @@ import 'package:wayflo_mobile/features/building/data/models/building_model.dart'
 import 'package:wayflo_mobile/features/building/presentation/pages/building_search_page.dart';
 import 'package:wayflo_mobile/features/building/presentation/widgets/building_details_sheet.dart';
 import 'package:wayflo_mobile/features/profile/presentation/pages/profile_page.dart';
-import 'package:wayflo_mobile/features/recommendation/data/recommendation_models.dart';
-import 'package:wayflo_mobile/features/recommendation/presentation/recommendation_block.dart';
+import 'package:wayflo_mobile/features/home/presentation/home_map_palette.dart';
+import 'package:wayflo_mobile/features/home/presentation/home_map_layers.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -33,7 +34,7 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
-  static const _primary = AppColors.primary;
+  static const _primary = WfColors.actionPrimary;
   static const _initialPosition = CameraPosition(
     target: LatLng(10.7769, 106.7009),
     zoom: 15.2,
@@ -130,6 +131,12 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   }
 
   @override
+  void reassemble() {
+    super.reassemble();
+    if (_mapStyleReady) unawaited(_styleHomeMap());
+  }
+
+  @override
   void dispose() {
     _routeGeneration++;
     WidgetsBinding.instance.removeObserver(this);
@@ -208,6 +215,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     if (_mapLoadFailed && mounted) {
       setState(() => _mapLoadFailed = false);
     }
+    unawaited(_styleHomeMap());
     unawaited(_renderBuildingMarkers());
     final pending = _pendingLocationCenter;
     if (pending != null) unawaited(_centerMapOn(pending));
@@ -224,6 +232,24 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         }),
       );
     }
+  }
+
+  Future<void> _styleHomeMap() async {
+    final controller = _mapController;
+    if (controller == null) return;
+    await applyHomeMapPalette(
+      getLayerIds: controller.getLayerIds,
+      getProperties: controller.getLayerProperties,
+      setPaint: (id, paint) async {
+        await controller.setLayerProperties(id, paint);
+      },
+    );
+    await hideHomeBasePoiLayers(
+      getLayerIds: controller.getLayerIds,
+      setVisibility: (id, visible) async {
+        await controller.setLayerVisibility(id, visible);
+      },
+    );
   }
 
   void _retryMap() {
@@ -445,8 +471,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       await controller.clearSymbols();
       _buildingsBySymbolId.clear();
 
+      final located = _buildings.where((b) => b.hasCoordinates).toList();
       final coordinateCounts = <String, int>{};
-      for (final building in _buildings) {
+      for (final building in located) {
         final key = _coordinateKey(building);
         coordinateCounts.update(key, (count) => count + 1, ifAbsent: () => 1);
       }
@@ -454,7 +481,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       final coordinateIndexes = <String, int>{};
       final options = <SymbolOptions>[];
       final data = <Map<String, dynamic>>[];
-      for (final building in _buildings) {
+      for (final building in located) {
         final key = _coordinateKey(building);
         final duplicateCount = coordinateCounts[key]!;
         final duplicateIndex = coordinateIndexes[key] ?? 0;
@@ -468,7 +495,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             geometry: LatLng(building.latitude!, building.longitude!),
             iconImage: 'wayflo-building-pin',
             iconAnchor: 'bottom',
-            iconSize: 2,
+            iconSize: 1,
             iconOffset: Offset(horizontalOffset, 0),
           ),
         );
@@ -477,7 +504,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
       final symbols = await controller.addSymbols(options, data);
       for (var index = 0; index < symbols.length; index++) {
-        _buildingsBySymbolId[symbols[index].id] = _buildings[index];
+        _buildingsBySymbolId[symbols[index].id] = located[index];
       }
 
       if (_locationTarget == null) await _fitBuildingsInView();
@@ -531,10 +558,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   Future<void> _fitBuildingsInView() async {
     final controller = _mapController;
-    if (controller == null || _buildings.isEmpty) return;
+    final located = _buildings.where((b) => b.hasCoordinates).toList();
+    if (controller == null || located.isEmpty) return;
 
-    if (_buildings.length == 1) {
-      final building = _buildings.single;
+    if (located.length == 1) {
+      final building = located.single;
       await controller.animateCamera(
         CameraUpdate.newLatLngZoom(
           LatLng(building.latitude!, building.longitude!),
@@ -544,10 +572,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       return;
     }
 
-    final latitudes = _buildings.map((building) => building.latitude!).toList();
-    final longitudes = _buildings
-        .map((building) => building.longitude!)
-        .toList();
+    final latitudes = located.map((building) => building.latitude!).toList();
+    final longitudes = located.map((building) => building.longitude!).toList();
     await controller.animateCamera(
       CameraUpdate.newLatLngBounds(
         LatLngBounds(
@@ -557,7 +583,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         left: 28,
         top: 142,
         right: 28,
-        bottom: 118 + MediaQuery.paddingOf(context).bottom,
+        bottom: 280 + MediaQuery.paddingOf(context).bottom,
       ),
     );
   }
@@ -576,62 +602,65 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           setState(() => _selectedBuilding = null);
         }
       },
-      child: Scaffold(
-        backgroundColor: AppColors.background,
-        body: Stack(
-          children: [
-            Positioned.fill(
-              child: Offstage(
-                offstage: _selectedNavigationIndex != 0,
-                child: TickerMode(
-                  enabled: _selectedNavigationIndex == 0,
-                  child: Stack(
-                    children: [
-                      Positioned.fill(child: _buildMap()),
-                      if (_mapLoadFailed)
-                        Positioned.fill(child: _buildMapError()),
-                      _buildTopContent(),
-                      _buildMapControls(),
-                      if (_activeRouteInfo == null && _selectedBuilding == null)
-                        _buildRecommendations(),
-                      if (_activeRouteInfo != null)
-                        _buildActiveRouteCard()
-                      else if (_selectedBuilding != null)
-                        BuildingDetailsSheet(
-                          key: ValueKey(
-                            '${_selectedBuilding!.id}:$_buildingExpanded',
-                          ),
-                          building: _selectedBuilding!,
-                          initiallyExpanded: _buildingExpanded,
-                          distanceMeters: _calculateDistanceTo(
-                            _selectedBuilding!,
-                          ),
-                          onClose: () =>
-                              setState(() => _selectedBuilding = null),
-                          onStartDirections: () =>
-                              _startDirectionsTo(_selectedBuilding!),
-                          isRouting: _isCalculatingRoute,
-                          bottomInset:
-                              72 + MediaQuery.paddingOf(context).bottom,
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            for (final entry in _tabPages.entries)
+      child: DiscoveryTheme(
+        child: Scaffold(
+          backgroundColor: WfColors.backgroundPage,
+          body: Stack(
+            children: [
               Positioned.fill(
-                bottom: keyboardOpen ? 0 : navigationHeight,
                 child: Offstage(
-                  offstage: _selectedNavigationIndex != entry.key,
+                  offstage: _selectedNavigationIndex != 0,
                   child: TickerMode(
-                    enabled: _selectedNavigationIndex == entry.key,
-                    child: entry.value,
+                    enabled: _selectedNavigationIndex == 0,
+                    child: Stack(
+                      children: [
+                        Positioned.fill(child: _buildMap()),
+                        if (_mapLoadFailed)
+                          Positioned.fill(child: _buildMapError()),
+                        _buildTopContent(),
+                        _buildMapControls(),
+                        if (_activeRouteInfo == null &&
+                            _selectedBuilding == null)
+                          _buildRecommendations(),
+                        if (_activeRouteInfo != null)
+                          _buildActiveRouteCard()
+                        else if (_selectedBuilding != null)
+                          BuildingDetailsSheet(
+                            key: ValueKey(
+                              '${_selectedBuilding!.id}:$_buildingExpanded',
+                            ),
+                            building: _selectedBuilding!,
+                            initiallyExpanded: _buildingExpanded,
+                            distanceMeters: _calculateDistanceTo(
+                              _selectedBuilding!,
+                            ),
+                            onClose: () =>
+                                setState(() => _selectedBuilding = null),
+                            onStartDirections: () =>
+                                _startDirectionsTo(_selectedBuilding!),
+                            isRouting: _isCalculatingRoute,
+                            bottomInset:
+                                72 + MediaQuery.paddingOf(context).bottom,
+                          ),
+                      ],
+                    ),
                   ),
                 ),
               ),
-            if (!keyboardOpen) _buildBottomNavigation(),
-          ],
+              for (final entry in _tabPages.entries)
+                Positioned.fill(
+                  bottom: keyboardOpen ? 0 : navigationHeight,
+                  child: Offstage(
+                    offstage: _selectedNavigationIndex != entry.key,
+                    child: TickerMode(
+                      enabled: _selectedNavigationIndex == entry.key,
+                      child: entry.value,
+                    ),
+                  ),
+                ),
+              if (!keyboardOpen) _buildBottomNavigation(),
+            ],
+          ),
         ),
       ),
     );
@@ -742,7 +771,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         child: Column(
           children: [
             Container(
-              height: 52,
+              constraints: const BoxConstraints(minHeight: 52),
               margin: const EdgeInsets.fromLTRB(16, 10, 16, 0),
               padding: const EdgeInsets.symmetric(horizontal: 14),
               decoration: BoxDecoration(
@@ -777,6 +806,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                           fontWeight: FontWeight.w600,
                         ),
                         border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        filled: false,
                         isDense: true,
                         contentPadding: EdgeInsets.zero,
                       ),
@@ -787,7 +819,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                     visualDensity: VisualDensity.compact,
                     icon: const Icon(
                       Icons.mic_none_rounded,
-                      color: AppColors.textSecondary,
+                      color: WfColors.actionPrimary,
                       size: 21,
                     ),
                   ),
@@ -797,7 +829,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                     visualDensity: VisualDensity.compact,
                     icon: const Icon(
                       Icons.qr_code_scanner_rounded,
-                      color: AppColors.textPrimary,
+                      color: WfColors.actionPrimary,
                       size: 21,
                     ),
                   ),
@@ -806,7 +838,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             ),
             const SizedBox(height: 9),
             SizedBox(
-              height: 38,
+              height: 48,
               child: ListView(
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -815,17 +847,17 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                     icon: Icons.apartment_rounded,
                     label: 'Tòa nhà 3D',
                     selected: true,
-                    onTap: () => _showComingSoon('Bản đồ tòa nhà 3D'),
+                    onTap: _fitBuildingsInView,
                   ),
                   _HomeChip(
-                    icon: Icons.explore_outlined,
+                    icon: Icons.near_me_outlined,
                     label: 'Gần tôi',
                     onTap: _moveToCurrentArea,
                   ),
                   _HomeChip(
-                    icon: Icons.bolt_rounded,
+                    icon: Icons.event_outlined,
                     label: 'Sự kiện',
-                    iconColor: Color(0xFFFFA000),
+                    iconColor: WfColors.actionPrimary,
                     onTap: () => Navigator.of(context).push<void>(
                       MaterialPageRoute(
                         builder: (_) => const VisitorEventsPage(),
@@ -842,26 +874,37 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   }
 
   Widget _buildRecommendations() {
-    return Positioned(
-      left: 16,
-      right: 76,
-      bottom: 84 + MediaQuery.paddingOf(context).bottom,
-      child: RecommendationBlock(
-        surface: RecommendationSurface.home,
-        kinds: const {
-          RecommendationSectionKind.forYou,
-          RecommendationSectionKind.popular,
-        },
-        maxSections: 1,
-        limit: 5,
-      ),
+    if (_buildings.isEmpty || _previewDismissed) return const SizedBox.shrink();
+    final sorted = List<BuildingModel>.of(_buildings)
+      ..sort(
+        (a, b) => (_calculateDistanceTo(a) ?? double.infinity).compareTo(
+          _calculateDistanceTo(b) ?? double.infinity,
+        ),
+      );
+    final building = sorted.first;
+    return BuildingDetailsSheet(
+      key: ValueKey('home-preview:${building.id}'),
+      building: building,
+      distanceMeters: _calculateDistanceTo(building),
+      bottomInset: 72 + MediaQuery.paddingOf(context).bottom,
+      onClose: () => setState(() => _previewDismissed = true),
+      onStartDirections: () => _startDirectionsTo(building),
+      isRouting: _isCalculatingRoute,
     );
   }
+
+  bool _previewDismissed = false;
 
   Widget _buildMapControls() {
     return Positioned(
       right: 16,
-      bottom: 92 + MediaQuery.paddingOf(context).bottom,
+      bottom:
+          (_activeRouteInfo == null &&
+                  (_selectedBuilding != null ||
+                      (_buildings.isNotEmpty && !_previewDismissed))
+              ? 270
+              : 92) +
+          MediaQuery.paddingOf(context).bottom,
       child: Column(
         children: [
           if (_buildings.length > 1) ...[
@@ -1187,13 +1230,13 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   Widget _buildBottomNavigation() {
     const items = [
-      AppNavItem(Icons.map_outlined, 'Bản đồ', activeIcon: Icons.map_rounded),
+      AppNavItem(Icons.home_outlined, 'Bản đồ', activeIcon: Icons.home_rounded),
       AppNavItem(
-        Icons.auto_awesome_outlined,
+        Icons.chat_bubble_outline_rounded,
         'Trợ lý',
-        activeIcon: Icons.auto_awesome_rounded,
+        activeIcon: Icons.chat_bubble_rounded,
       ),
-      AppNavItem(Icons.confirmation_number_outlined, 'Ưu đãi'),
+      AppNavItem(Icons.sell_outlined, 'Ưu đãi', activeIcon: Icons.sell_rounded),
       AppNavItem(
         Icons.favorite_border_rounded,
         'Đã lưu',
@@ -1211,6 +1254,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       right: 0,
       bottom: 0,
       child: AppBottomNavigation(
+        highlightBackground: false,
         items: items,
         selectedIndex: _selectedNavigationIndex,
         onSelected: _selectTab,
@@ -1256,14 +1300,16 @@ Future<Uint8List> _createBuildingMarkerImage() async {
     ..close();
 
   canvas.drawShadow(pin, const ui.Color(0x55122555), 4, true);
-  canvas.drawPath(pin, ui.Paint()..color = const ui.Color(0xFF155BDF));
-  canvas.drawCircle(
-    const ui.Offset(32, 30),
-    19,
-    ui.Paint()..color = const ui.Color(0xFFFFFFFF),
+  canvas.drawPath(pin, ui.Paint()..color = WfColors.actionPrimary);
+  canvas.drawPath(
+    pin,
+    ui.Paint()
+      ..color = Colors.white
+      ..style = ui.PaintingStyle.stroke
+      ..strokeWidth = 2,
   );
 
-  final buildingPaint = ui.Paint()..color = const ui.Color(0xFF155BDF);
+  final buildingPaint = ui.Paint()..color = Colors.white;
   canvas.drawRRect(
     ui.RRect.fromRectAndRadius(
       const ui.Rect.fromLTWH(22, 18, 20, 25),
@@ -1271,7 +1317,7 @@ Future<Uint8List> _createBuildingMarkerImage() async {
     ),
     buildingPaint,
   );
-  final windowPaint = ui.Paint()..color = const ui.Color(0xFFFFFFFF);
+  final windowPaint = ui.Paint()..color = WfColors.actionPrimary;
   for (final x in [26.0, 33.0]) {
     for (final y in [23.0, 30.0, 37.0]) {
       canvas.drawRect(ui.Rect.fromLTWH(x, y, 3, 3), windowPaint);
@@ -1327,14 +1373,14 @@ class _HomeChip extends StatelessWidget {
       padding: const EdgeInsets.only(right: 8),
       child: Material(
         color: selected ? AppColors.surfaceSoft : Colors.white,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(14),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(14),
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 12),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(14),
               border: Border.all(
                 color: selected ? const Color(0xFFBFD3FF) : AppColors.border,
               ),
@@ -1384,15 +1430,15 @@ class _RoundMapButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: Colors.white,
-      shape: const CircleBorder(),
-      elevation: 4,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      elevation: 2,
       shadowColor: const Color(0x33102A56),
       child: InkWell(
         onTap: isLoading ? null : onTap,
-        customBorder: const CircleBorder(),
+        borderRadius: BorderRadius.circular(14),
         child: SizedBox(
-          width: 44,
-          height: 44,
+          width: 48,
+          height: 48,
           child: isLoading
               ? const Center(
                   child: SizedBox(

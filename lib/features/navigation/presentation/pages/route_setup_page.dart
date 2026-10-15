@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
+import 'package:wayflo_mobile/core/widgets/discovery_ui.dart';
 import 'package:wayflo_mobile/features/navigation/data/models/route_models.dart';
 import 'package:wayflo_mobile/features/navigation/presentation/controllers/route_controller.dart';
 import 'package:wayflo_mobile/features/navigation/presentation/start_point_source.dart';
@@ -41,117 +42,131 @@ class RouteSetupPage extends StatelessWidget {
       builder: (context, _) {
         final loading = controller.status == RouteStatus.loading;
         final start = controller.start;
-        return Scaffold(
-          backgroundColor: Colors.white,
-          appBar: AppBar(
-            backgroundColor: Colors.white,
-            surfaceTintColor: Colors.transparent,
-            foregroundColor: NavColors.ink,
-            elevation: 0.5,
-            title: const Text(
-              'Chỉ đường',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
-            ),
-          ),
-          body: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-            children: [
-              _PlaceCard(
-                icon: Icons.flag_rounded,
-                color: NavColors.red,
-                caption: 'Điểm đến',
-                title: controller.destination.name,
-                subtitle: controller.destination.floorTitle,
+        return DiscoveryTheme(
+          child: Scaffold(
+            backgroundColor: WfColors.backgroundPage,
+            appBar: AppBar(
+              backgroundColor: Colors.white,
+              surfaceTintColor: Colors.transparent,
+              foregroundColor: NavColors.ink,
+              elevation: 0.5,
+              title: const Text(
+                'Chỉ đường',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
               ),
-              const SizedBox(height: 20),
-              const _Caption('Điểm bắt đầu'),
-              if (start != null)
-                _PlaceCard(
-                  icon: Icons.my_location_rounded,
-                  color: NavColors.green,
-                  caption: 'Bạn đang ở',
-                  title: start.title,
-                  subtitle: start.subtitle,
-                  trailing: TextButton(
-                    onPressed: loading ? null : () => controller.setStart(null),
-                    child: const Text('Đổi'),
-                  ),
-                )
-              else
-                for (final source in sources)
-                  _SourceTile(
-                    source: source,
-                    onTap: () => _choose(context, source),
-                  ),
-              const SizedBox(height: 20),
-              const _Caption('Cách đi'),
-              for (final mode in RouteMode.values)
-                _ModeTile(
-                  mode: mode,
-                  selected: mode == controller.mode,
-                  onTap: loading ? null : () => controller.setMode(mode),
+            ),
+            body: ListView(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+              children: [
+                const Text('Thiết lập lộ trình', style: WfType.sectionTitle),
+                const SizedBox(height: 4),
+                const Text(
+                  'Chọn điểm đi, điểm đến và cách di chuyển',
+                  style: WfType.bodySmall,
                 ),
-            ],
-          ),
-          bottomNavigationBar: SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (controller.status == RouteStatus.error)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Icon(
-                            Icons.error_outline_rounded,
-                            size: 18,
-                            color: NavColors.red,
-                          ),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: Text(
-                              controller.errorMessage ?? 'Không thể tìm đường.',
-                              style: const TextStyle(
-                                color: NavColors.red,
-                                fontSize: 13,
+                const SizedBox(height: 16),
+                _PlaceCard(
+                  icon: Icons.flag_rounded,
+                  color: NavColors.red,
+                  caption: 'Điểm đến',
+                  title: controller.destination.name,
+                  subtitle: controller.destination.floorTitle,
+                ),
+                const SizedBox(height: 20),
+                const _Caption('Điểm bắt đầu'),
+                if (start != null)
+                  _PlaceCard(
+                    icon: Icons.my_location_rounded,
+                    color: NavColors.green,
+                    caption: 'Bạn đang ở',
+                    title: start.title,
+                    subtitle: start.subtitle,
+                    trailing: TextButton(
+                      onPressed: loading
+                          ? null
+                          : () => controller.setStart(null),
+                      child: const Text('Đổi'),
+                    ),
+                  )
+                else
+                  for (final source in sources)
+                    _SourceTile(
+                      source: source,
+                      onTap: () => _choose(context, source),
+                    ),
+                const SizedBox(height: 20),
+                const _Caption('Cách đi'),
+                for (final mode in RouteMode.values)
+                  _ModeTile(
+                    mode: mode,
+                    selected: mode == controller.mode,
+                    onTap: loading ? null : () => controller.setMode(mode),
+                  ),
+              ],
+            ),
+            bottomNavigationBar: SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (controller.status == RouteStatus.error)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Icon(
+                              Icons.error_outline_rounded,
+                              size: 18,
+                              color: NavColors.red,
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                controller.errorMessage ??
+                                    'Không thể tìm đường.',
+                                style: const TextStyle(
+                                  color: NavColors.red,
+                                  fontSize: 13,
+                                ),
                               ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                  FilledButton(
-                    onPressed: controller.canSearch
-                        ? () => _search(context)
-                        : null,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: NavColors.blue,
-                      minimumSize: const Size.fromHeight(48),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
+                    FilledButton(
+                      onPressed: controller.canSearch
+                          ? () => _search(context)
+                          : null,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: NavColors.blue,
+                        minimumSize: const Size.fromHeight(48),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
                       ),
-                    ),
-                    child: loading
-                        ? const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
+                      child: loading
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : Text(
+                              controller.status == RouteStatus.error
+                                  ? 'Thử lại'
+                                  : 'Xem lộ trình',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w800,
+                              ),
                             ),
-                          )
-                        : Text(
-                            controller.status == RouteStatus.error
-                                ? 'Thử lại'
-                                : 'Xem lộ trình',
-                            style: const TextStyle(fontWeight: FontWeight.w800),
-                          ),
-                  ),
-                ],
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -366,6 +381,16 @@ class _ModeTile extends StatelessWidget {
                 size: 20,
               ),
               const SizedBox(width: 10),
+              Icon(
+                switch (mode) {
+                  RouteMode.fastest => Icons.timer_outlined,
+                  RouteMode.accessible => Icons.accessible_rounded,
+                  RouteMode.fewestTransfers => Icons.elevator_outlined,
+                },
+                color: NavColors.blue,
+                size: 24,
+              ),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

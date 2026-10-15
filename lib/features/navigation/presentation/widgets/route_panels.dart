@@ -405,7 +405,7 @@ class RouteGuidancePanel extends StatelessWidget {
                 OutlinedButton(
                   onPressed: controller.previous,
                   style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(0, 46),
+                    minimumSize: const Size(0, 48),
                     foregroundColor: NavColors.blue,
                     side: const BorderSide(color: NavColors.line),
                     shape: RoundedRectangleBorder(
@@ -421,7 +421,7 @@ class RouteGuidancePanel extends StatelessWidget {
                   onPressed: controller.next,
                   style: FilledButton.styleFrom(
                     backgroundColor: NavColors.blue,
-                    minimumSize: const Size.fromHeight(46),
+                    minimumSize: const Size.fromHeight(48),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),
                     ),
@@ -470,7 +470,7 @@ class RouteArrivalPanel extends StatelessWidget {
                 children: [
                   const NavBadge(
                     Icons.check_circle_rounded,
-                    color: NavColors.green,
+                    color: NavColors.blue,
                     size: 56,
                   ),
                   const SizedBox(height: 10),
@@ -482,7 +482,7 @@ class RouteArrivalPanel extends StatelessWidget {
                     style: const TextStyle(
                       color: NavColors.ink,
                       fontSize: 18,
-                      fontWeight: FontWeight.w900,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                   if (endsBeside)

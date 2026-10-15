@@ -209,8 +209,17 @@ void main() {
       await tester.tap(find.text('Tất cả'));
       await tester.pumpAndSettle();
       expect(find.text('Phở Mall'), findsOneWidget);
-      expect(find.text('Quán ngon'), findsOneWidget);
       expect(find.text('Tòa nhà'), findsOneWidget);
+      // Result cards now include a thumbnail. A short landscape viewport can
+      // scroll to the POI section instead of requiring both groups onscreen.
+      if (find.text('Quán ngon').evaluate().isEmpty) {
+        await tester.scrollUntilVisible(
+          find.text('Quán ngon'),
+          80,
+          scrollable: find.byType(Scrollable).last,
+        );
+      }
+      expect(find.text('Quán ngon'), findsOneWidget);
       expect(find.text('Cửa hàng & tiện ích'), findsOneWidget);
       expect(find.byType(TextField), findsOneWidget);
       await tester.tap(find.byTooltip('Xóa tìm kiếm'));

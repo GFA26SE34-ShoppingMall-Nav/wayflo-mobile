@@ -146,8 +146,8 @@ class ReferenceSearchField extends StatelessWidget {
                 size: 19,
                 color: ReferenceStyle.muted,
               ),
-            )
-          else ...[
+            ),
+          ...[
             if (onMic != null)
               IconButton(
                 tooltip: 'Tìm kiếm bằng giọng nói',

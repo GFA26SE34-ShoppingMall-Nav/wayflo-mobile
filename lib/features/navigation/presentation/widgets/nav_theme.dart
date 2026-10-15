@@ -1,19 +1,19 @@
 import 'package:flutter/material.dart';
-import 'package:wayflo_mobile/app/theme/app_colors.dart';
+import 'package:wayflo_mobile/core/widgets/discovery_ui.dart';
 import 'package:wayflo_mobile/app/theme/app_ui.dart';
 import 'package:wayflo_mobile/features/navigation/data/models/route_models.dart';
 
 /// Colours of the way-finding screens: the same as the 3D page they sit on.
 abstract final class NavColors {
-  static const blue = AppColors.primary;
-  static const ink = AppColors.textPrimary;
-  static const muted = AppColors.textSecondary;
-  static const line = AppColors.border;
-  static const tint = AppColors.surfaceSoft;
-  static const surface = AppColors.background;
-  static const green = AppColors.success;
-  static const red = AppColors.error;
-  static const amber = AppColors.warning;
+  static const blue = WfColors.actionPrimary;
+  static const ink = WfColors.textHeading;
+  static const muted = WfColors.textSecondary;
+  static const line = WfColors.borderDefault;
+  static const tint = WfColors.backgroundSubtle;
+  static const surface = WfColors.backgroundPage;
+  static const green = WfColors.statusSuccess;
+  static const red = WfColors.statusDanger;
+  static const amber = WfColors.statusWarning;
 }
 
 /// The sheet every bottom panel of the 3D page is drawn on.
@@ -25,43 +25,45 @@ class NavPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      constraints: BoxConstraints(maxHeight: maxHeight),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(AppUi.sheetRadius),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Color(0x26142540),
-            blurRadius: 16,
-            offset: Offset(0, -3),
+    return DiscoveryTheme(
+      child: Container(
+        width: double.infinity,
+        constraints: BoxConstraints(maxHeight: maxHeight),
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(AppUi.sheetRadius),
           ),
-        ],
-      ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 36,
-                  height: 4,
-                  margin: const EdgeInsets.only(bottom: 10),
-                  decoration: BoxDecoration(
-                    color: NavColors.line,
-                    borderRadius: BorderRadius.circular(2),
+          boxShadow: [
+            BoxShadow(
+              color: Color(0x0F142540),
+              blurRadius: 16,
+              offset: Offset(0, -3),
+            ),
+          ],
+        ),
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 36,
+                    height: 4,
+                    margin: const EdgeInsets.only(bottom: 10),
+                    decoration: BoxDecoration(
+                      color: NavColors.line,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
                   ),
                 ),
-              ),
-              Flexible(child: child),
-            ],
+                Flexible(child: child),
+              ],
+            ),
           ),
         ),
       ),
