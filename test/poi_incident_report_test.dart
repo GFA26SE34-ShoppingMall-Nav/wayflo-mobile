@@ -79,22 +79,20 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
-  testWidgets('Report validates and never claims it was sent, draft retained', (
+  testWidgets('Report is disabled when the backend API is unavailable', (
     tester,
   ) async {
     await tester.pumpWidget(app());
-    await tapVisible(tester, find.text('Gửi báo cáo mẫu'));
-    expect(find.text('Vui lòng chọn loại sự cố.'), findsOneWidget);
-    expect(find.text('Vui lòng mô tả sự cố bạn gặp.'), findsOneWidget);
-    await tapVisible(tester, find.text('Lối đi bị cản / khó tiếp cận'));
-    await tester.enterText(
-      find.byType(TextFormField),
-      'Có vật cản tại cửa vào.',
+    await tester.scrollUntilVisible(
+      find.text('Chưa thể gửi báo cáo'),
+      120,
+      scrollable: find.byType(Scrollable).first,
     );
-    await tapVisible(tester, find.text('Gửi báo cáo mẫu'));
-    expect(find.text('Đã tiếp nhận báo cáo mẫu'), findsOneWidget);
-    expect(find.textContaining('chưa được gửi đến nhân viên'), findsOneWidget);
-    expect(find.text('Có vật cản tại cửa vào.'), findsOneWidget);
+    final button = tester.widget<AppPrimaryButton>(
+      find.widgetWithText(AppPrimaryButton, 'Chưa thể gửi báo cáo'),
+    );
+    expect(button.onPressed, isNull);
+    expect(find.textContaining('API báo sự cố'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -119,12 +117,12 @@ void main() {
     await tapVisible(tester, find.text('Cửa hàng đóng cửa'));
     await tester.enterText(find.byType(TextFormField), 'Cửa bị khóa');
     await tapVisible(tester, find.text('Thư viện'));
-    await tapVisible(tester, find.text('Gửi báo cáo mẫu'));
+    await tapVisible(tester, find.text('Gửi báo cáo'));
     expect(find.textContaining('Nội dung và ảnh vẫn được giữ'), findsOneWidget);
     expect(find.text('Cửa bị khóa'), findsOneWidget);
     expect(find.text('Hình ảnh (1/3)'), findsOneWidget);
     await tapVisible(tester, find.text('Thử gửi lại'));
-    expect(find.text('Đã tiếp nhận báo cáo mẫu'), findsOneWidget);
+    expect(find.text('Đã gửi báo cáo'), findsOneWidget);
     expect(calls, 2);
   });
 

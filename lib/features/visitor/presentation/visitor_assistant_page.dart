@@ -12,7 +12,8 @@ class VisitorChatMessage {
 typedef VisitorChatSender =
     Future<String> Function(List<VisitorChatMessage> history);
 
-/// Demo responses only. Replace the sender when a chat API is available.
+/// A sender can be injected by tests or a future real chat adapter. Production
+/// intentionally stays unavailable until the backend exposes a chat API.
 class VisitorAssistantPage extends StatefulWidget {
   const VisitorAssistantPage({super.key, this.sender});
   final VisitorChatSender? sender;
@@ -54,28 +55,6 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
     });
   }
 
-  Future<String> _demoReply(List<VisitorChatMessage> history) async {
-    await Future<void>.delayed(const Duration(milliseconds: 700));
-    final query = history.last.text.toLowerCase();
-    if (query.contains('ăn') ||
-        query.contains('ẩm thực') ||
-        query.contains('cà phê')) {
-      return 'Mình có thể giúp bạn lên ý tưởng ăn uống ☕\n\nBạn đi một mình hay cùng bạn bè? Bạn thích một bữa nhanh, một quán yên tĩnh hay một nơi để trò chuyện?\n\nĐây là hội thoại mẫu; mình chưa có dữ liệu cửa hàng thực tế.';
-    }
-    if (query.contains('gia đình') || query.contains('trẻ')) {
-      return 'Với một buổi đi chơi gia đình, bạn có thể dành thời gian cho ăn uống, vui chơi và nghỉ ngơi giữa các hoạt động.\n\nNhà mình có trẻ nhỏ không, và bạn dự định ghé thăm khoảng bao lâu?';
-    }
-    if (query.contains('đường') ||
-        query.contains('tầng') ||
-        query.contains('vệ sinh')) {
-      return 'Để hướng dẫn đúng, mình cần biết tòa nhà và điểm đến của bạn.\n\nBản demo hiện chưa xác định được vị trí hoặc đường đi thật. Bạn có thể nói thêm nhu cầu để mình tiếp tục hội thoại mẫu nhé.';
-    }
-    if (query.contains('chào') || query.contains('hello')) {
-      return 'Chào bạn! Rất vui được trò chuyện cùng bạn 😊 Bạn đang muốn ăn uống, mua sắm hay lên ý tưởng cho một buổi đi chơi?';
-    }
-    return 'Mình hiểu rồi 😊 Bạn nói thêm một chút về nhu cầu của mình nhé: bạn muốn làm gì, đi cùng ai và có khoảng bao nhiêu thời gian?\n\nMình đang ở chế độ demo, nên các phản hồi là dữ liệu mẫu, chưa phải câu trả lời từ AI thật.';
-  }
-
   Future<void> _send({String? suggestion, bool retry = false}) async {
     if (_sending) return;
     final text = (suggestion ?? _text.text).trim();
@@ -89,9 +68,9 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
     });
     _scrollDown();
     try {
-      final reply = await (widget.sender ?? _demoReply)(
-        List.unmodifiable(_messages),
-      );
+      final sender = widget.sender;
+      if (sender == null) throw StateError('chat API unavailable');
+      final reply = await sender(List.unmodifiable(_messages));
       if (!mounted || generation != _generation) return;
       if (reply.trim().isEmpty) throw StateError('empty response');
       setState(() {
@@ -150,7 +129,9 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
                         ),
                         const SizedBox(height: 3),
                         Text(
-                          'Bản demo · Phản hồi mẫu',
+                          widget.sender == null
+                              ? 'Chưa kết nối dịch vụ trò chuyện'
+                              : 'Trợ lý trực tuyến',
                           style: TextStyle(
                             fontSize: 12,
                             color: AppColors.textSecondary,
@@ -182,15 +163,16 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
                         spacing: 8,
                         runSpacing: 8,
                         children: [
-                          for (final label in [
-                            'Gợi ý một buổi đi chơi',
-                            'Đi cùng gia đình',
-                            'Mình muốn ăn uống',
-                          ])
-                            ActionChip(
-                              label: Text(label),
-                              onPressed: () => _send(suggestion: label),
-                            ),
+                          if (widget.sender != null)
+                            for (final label in [
+                              'Gợi ý một buổi đi chơi',
+                              'Đi cùng gia đình',
+                              'Mình muốn ăn uống',
+                            ])
+                              ActionChip(
+                                label: Text(label),
+                                onPressed: () => _send(suggestion: label),
+                              ),
                         ],
                       ),
                     ),
@@ -247,9 +229,12 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
                           maxLines: 3,
                           maxLength: 2000,
                           textInputAction: TextInputAction.send,
+                          enabled: widget.sender != null,
                           onSubmitted: (_) => _send(),
-                          decoration: const InputDecoration(
-                            hintText: 'Nhắn cho WayFlo…',
+                          decoration: InputDecoration(
+                            hintText: widget.sender == null
+                                ? 'Dịch vụ trò chuyện chưa khả dụng'
+                                : 'Nhắn cho WayFlo…',
                             border: InputBorder.none,
                             enabledBorder: InputBorder.none,
                             focusedBorder: InputBorder.none,
@@ -268,7 +253,9 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
                             borderRadius: BorderRadius.circular(14),
                           ),
                         ),
-                        onPressed: _sending ? null : () => _send(),
+                        onPressed: _sending || widget.sender == null
+                            ? null
+                            : () => _send(),
                         icon: const Icon(Icons.arrow_upward_rounded),
                       ),
                     ],

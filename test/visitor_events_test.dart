@@ -6,8 +6,10 @@ void main() {
   testWidgets('Events filter and show details with an honest demo label', (
     tester,
   ) async {
-    await tester.pumpWidget(const MaterialApp(home: VisitorEventsPage()));
-    expect(find.textContaining('Dữ liệu sự kiện mẫu'), findsOneWidget);
+    await tester.pumpWidget(
+      const MaterialApp(home: VisitorEventsPage(events: visitorDemoEvents)),
+    );
+    expect(find.textContaining('Chưa có nguồn dữ liệu'), findsOneWidget);
     expect(find.text('3 sự kiện'), findsOneWidget);
     await tester.tap(find.widgetWithText(ChoiceChip, 'Đang diễn ra'));
     await tester.pumpAndSettle();
@@ -36,7 +38,7 @@ void main() {
             ).copyWith(textScaler: const TextScaler.linear(1.3)),
             child: child!,
           ),
-          home: const VisitorEventsPage(),
+          home: const VisitorEventsPage(events: visitorDemoEvents),
         ),
       );
       await tester.pumpAndSettle();

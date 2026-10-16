@@ -37,7 +37,7 @@ class PoiIncidentReportPage extends StatefulWidget {
   final String? buildingId, buildingName, floorName;
   final IncidentPhotoPicker? photoPicker;
 
-  /// Test seam for simulated submission; this page does not call a backend.
+  /// Test seam for an injected sender. Production has no incident API yet.
   final IncidentReportSender? demoSender;
   @override
   State<PoiIncidentReportPage> createState() => _PoiIncidentReportPageState();
@@ -50,7 +50,7 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
   final _picker = ImagePicker();
   String? _type, _photoError;
   bool _picking = false, _allowLeave = false, _confirmingLeave = false;
-  bool _sending = false, _sent = false, _simulateFailure = false;
+  bool _sending = false, _sent = false;
   String? _sendError;
   bool get _dirty =>
       _type != null || _description.text.isNotEmpty || _photos.isNotEmpty;
@@ -192,7 +192,7 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
     );
   }
 
-  Future<void> _submitDemo() async {
+  Future<void> _submit() async {
     if (_sending || _picking || _sent) return;
     FocusScope.of(context).unfocus();
     if (!(_form.currentState?.validate() ?? false)) return;
@@ -208,18 +208,15 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
       _sendError = null;
     });
     try {
-      if (widget.demoSender != null) {
-        await widget.demoSender!(draft);
-      } else {
-        await Future<void>.delayed(const Duration(milliseconds: 700));
-        if (_simulateFailure) throw StateError('Demo failure');
-      }
+      final sender = widget.demoSender;
+      if (sender == null) throw StateError('incident API unavailable');
+      await sender(draft);
       if (mounted) setState(() => _sent = true);
     } catch (_) {
       if (mounted) {
         setState(
           () => _sendError =
-              'Chưa gửi được báo cáo mẫu. Nội dung và ảnh vẫn được giữ, bạn có thể thử lại.',
+              'Chưa gửi được báo cáo. Nội dung và ảnh vẫn được giữ, bạn có thể thử lại.',
         );
       }
     } finally {
@@ -280,7 +277,7 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
                               SizedBox(width: 10),
                               Expanded(
                                 child: Text(
-                                  'Bản demo · Chưa gửi báo cáo hoặc tải ảnh lên máy chủ.',
+                                  'API báo sự cố và tải ảnh chưa khả dụng. Bạn có thể nhập nội dung để chuẩn bị, nhưng ứng dụng sẽ không gửi hoặc báo thành công giả.',
                                   style: TextStyle(
                                     color: AppColors.primary,
                                     fontSize: 12,
@@ -614,20 +611,6 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
                           ],
                         ),
                         const SizedBox(height: 24),
-                        SwitchListTile.adaptive(
-                          contentPadding: EdgeInsets.zero,
-                          title: const Text(
-                            'Mô phỏng gửi thất bại',
-                            style: TextStyle(fontSize: 13),
-                          ),
-                          subtitle: const Text(
-                            'Chỉ dùng để xem luồng lỗi trong bản demo.',
-                            style: TextStyle(fontSize: 11),
-                          ),
-                          value: _simulateFailure,
-                          onChanged: (value) =>
-                              setState(() => _simulateFailure = value),
-                        ),
                         if (_sendError != null) ...[
                           _card(
                             Text(
@@ -653,9 +636,14 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
                               ? 'Đang gửi…'
                               : _sendError != null
                               ? 'Thử gửi lại'
-                              : 'Gửi báo cáo mẫu',
+                              : widget.demoSender == null
+                              ? 'Chưa thể gửi báo cáo'
+                              : 'Gửi báo cáo',
                           icon: Icons.flag_outlined,
-                          onPressed: _picking || _sending ? null : _submitDemo,
+                          onPressed:
+                              _picking || _sending || widget.demoSender == null
+                              ? null
+                              : _submit,
                         ),
                         const SizedBox(height: 12),
                         const Text(
@@ -691,7 +679,7 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
             ),
             const SizedBox(height: 20),
             const Text(
-              'Đã tiếp nhận báo cáo mẫu',
+              'Đã gửi báo cáo',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 22,
@@ -701,7 +689,7 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
             ),
             const SizedBox(height: 12),
             const Text(
-              'Đây là xác nhận mô phỏng. Báo cáo và hình ảnh chưa được gửi đến nhân viên hoặc máy chủ.',
+              'Báo cáo và hình ảnh đã được dịch vụ tiếp nhận.',
               textAlign: TextAlign.center,
               style: TextStyle(color: AppColors.textSecondary, height: 1.5),
             ),

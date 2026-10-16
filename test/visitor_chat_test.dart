@@ -26,7 +26,7 @@ void main() {
     expect(sent!.last.text, 'Chào bạn');
     expect(find.text('Phản hồi kiểm thử'), findsOneWidget);
     expect(find.text('Tìm địa điểm'), findsNothing);
-    expect(find.text('Bản demo · Phản hồi mẫu'), findsOneWidget);
+    expect(find.text('Trợ lý trực tuyến'), findsOneWidget);
   });
 
   testWidgets(
@@ -65,16 +65,15 @@ void main() {
     },
   );
 
-  testWidgets(
-    'Default demo replies to the conversation rather than navigating',
-    (tester) async {
-      await tester.pumpWidget(
-        const MaterialApp(home: Scaffold(body: VisitorAssistantPage())),
-      );
-      await tester.tap(find.text('Đi cùng gia đình'));
-      await tester.pumpAndSettle();
-      expect(find.textContaining('Nhà mình có trẻ nhỏ không'), findsOneWidget);
-      expect(find.byType(TextField), findsOneWidget);
-    },
-  );
+  testWidgets('Default assistant is disabled until a real sender exists', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(home: Scaffold(body: VisitorAssistantPage())),
+    );
+    expect(find.text('Chưa kết nối dịch vụ trò chuyện'), findsOneWidget);
+    expect(find.text('Dịch vụ trò chuyện chưa khả dụng'), findsOneWidget);
+    final field = tester.widget<TextField>(find.byType(TextField));
+    expect(field.enabled, isFalse);
+  });
 }
