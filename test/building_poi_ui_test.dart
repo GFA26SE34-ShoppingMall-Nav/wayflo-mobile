@@ -177,7 +177,11 @@ void main() {
       await t.pumpAndSettle();
       expect(source.lastKeyword, 'Cửa hàng');
       expect(source.lastPage, 0);
-      await tapVisible(t, find.text('Tầng 1').first);
+      await tapVisible(t, find.byTooltip('Lọc theo tầng'));
+      await tapVisible(
+        t,
+        find.widgetWithText(CheckedPopupMenuItem<String>, 'Tầng 1'),
+      );
       expect(source.lastFloor, 'f');
       expect(source.lastPage, 0);
       await tapVisible(t, find.byTooltip('Xóa tìm kiếm'));
