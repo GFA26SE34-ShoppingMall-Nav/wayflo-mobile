@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:wayflo_mobile/features/navigation/data/models/route_models.dart';
 import 'package:wayflo_mobile/core/widgets/sky_mobile_page.dart';
 import 'package:wayflo_mobile/core/widgets/discovery_ui.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
@@ -27,7 +28,7 @@ class _EditPreferencesPageState extends State<EditPreferencesPage> {
   final Set<String> _visitPurposeCodes = {};
   final Set<String> _preferredCategoryIds = {};
 
-  String _routeModeCode = 'ELEVATOR';
+  String _routeModeCode = 'FASTEST';
   bool _personalizationEnabled = true;
 
   bool _isLoading = true;
@@ -59,7 +60,7 @@ class _EditPreferencesPageState extends State<EditPreferencesPage> {
   }
 
   void _applyPreferences(UserPreferences preferences) {
-    _routeModeCode = preferences.routeMode.toUpperCase();
+    _routeModeCode = RouteMode.fromPreference(preferences.routeMode).code;
     _personalizationEnabled = preferences.personalizationEnabled;
     _occupationCode = preferences.occupation.trim().isEmpty
         ? null

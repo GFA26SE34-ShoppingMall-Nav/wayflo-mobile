@@ -3,7 +3,7 @@ import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/app/theme/app_colors.dart';
 import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
 import 'package:wayflo_mobile/core/widgets/discovery_ui.dart';
-import 'package:wayflo_mobile/core/widgets/app_design_widgets.dart';
+import 'package:wayflo_mobile/features/building/presentation/widgets/poi_gallery.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
 import 'package:wayflo_mobile/features/building/presentation/pages/building_3d_page.dart';
 import 'package:wayflo_mobile/features/favorites/data/favorites_source.dart';
@@ -127,9 +127,15 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
             SliverToBoxAdapter(
               child: Stack(
                 children: [
-                  AppImageThumbnail(
-                    url: widget.imageUrl,
-                    width: double.infinity,
+                  PoiGallery(
+                    images: widget.imageUrl == null
+                        ? poi.metadata.images
+                        : [
+                            widget.imageUrl!,
+                            ...poi.metadata.images.where(
+                              (url) => url != widget.imageUrl,
+                            ),
+                          ],
                     height: 300,
                     radius: 0,
                   ),
@@ -173,6 +179,7 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
               sliver: SliverList.list(
                 children: [
                   Text(poi.name, style: WfType.pageTitle),
+                  PoiMetadataLabel(metadata: poi.metadata),
                   const SizedBox(height: 8),
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,

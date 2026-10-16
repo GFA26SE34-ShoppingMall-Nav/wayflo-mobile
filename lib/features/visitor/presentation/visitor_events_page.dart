@@ -5,6 +5,9 @@ import 'package:wayflo_mobile/core/widgets/discovery_ui.dart';
 import 'package:wayflo_mobile/core/widgets/app_design_widgets.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
 import 'package:wayflo_mobile/features/visitor/data/visitor_event_source.dart';
+import 'package:wayflo_mobile/features/building/data/datasources/building_poi_source.dart';
+import 'package:wayflo_mobile/features/visitor/data/visitor_poi_source.dart';
+import 'visitor_poi_detail_page.dart';
 export 'package:wayflo_mobile/features/visitor/data/visitor_event.dart';
 import 'visitor_widgets.dart';
 
@@ -47,11 +50,15 @@ class VisitorEventsPage extends StatefulWidget {
     this.events = visitorDemoEvents,
     this.buildings = const [],
     this.source,
+    this.live = false,
+    this.buildingLoader,
   });
 
   final List<VisitorEvent> events;
   final List<BuildingModel> buildings;
   final VisitorEventSource? source;
+  final bool live;
+  final Future<List<BuildingModel>> Function()? buildingLoader;
 
   @override
   State<VisitorEventsPage> createState() => _VisitorEventsPageState();
@@ -123,6 +130,19 @@ void showVisitorEventDetails(BuildContext context, VisitorEvent event) {
                           color: AppColors.textSecondary,
                         ),
                       ),
+                      if (event.buildingId?.isNotEmpty == true &&
+                          event.poiId?.isNotEmpty == true) ...[
+                        const SizedBox(height: 16),
+                        OutlinedButton.icon(
+                          icon: const Icon(Icons.place_outlined),
+                          label: const Text('Xem địa điểm tổ chức'),
+                          onPressed: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => VisitorEventPoiPage(event: event),
+                            ),
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -145,14 +165,71 @@ void showVisitorEventDetails(BuildContext context, VisitorEvent event) {
   );
 }
 
+/// Feed POI references do not contain a map space or gallery. Read the allowed
+/// scoped POI endpoint instead of guessing coordinates or calling admin events.
+class VisitorEventPoiPage extends StatefulWidget {
+  const VisitorEventPoiPage({super.key, required this.event, this.source});
+  final VisitorEvent event;
+  final BuildingPoiSource? source;
+  @override
+  State<VisitorEventPoiPage> createState() => _VisitorEventPoiPageState();
+}
+
+class _VisitorEventPoiPageState extends State<VisitorEventPoiPage> {
+  late Future<BuildingPoi> _poi = _read();
+  Future<BuildingPoi> _read() =>
+      (widget.source ??
+              ApiBuildingPoiSource.visitor(AppDependencies.dioClient.dio))
+          .detail(widget.event.buildingId!, widget.event.poiId!);
+  @override
+  Widget build(BuildContext context) => FutureBuilder<BuildingPoi>(
+    future: _poi,
+    builder: (_, snapshot) {
+      final poi = snapshot.data;
+      if (poi != null) {
+        return VisitorPoiDetailPage(
+          poi: VisitorPoi(
+            id: poi.id,
+            name: poi.name,
+            description: poi.description,
+            buildingId: widget.event.buildingId,
+            buildingName: widget.event.building,
+            floorId: poi.floorId,
+            spaceId: poi.spaceId,
+            placed: poi.placed,
+            metadata: poi.metadata,
+          ),
+        );
+      }
+      return Scaffold(
+        appBar: AppBar(title: const Text('Địa điểm tổ chức')),
+        body: Center(
+          child: snapshot.hasError
+              ? VisitorStateCard(
+                  icon: Icons.storefront_outlined,
+                  title: 'Chưa tải được địa điểm',
+                  message:
+                      'Địa điểm có thể đã thay đổi hoặc không còn được hiển thị.',
+                  action: 'Thử lại',
+                  onAction: () => setState(() => _poi = _read()),
+                )
+              : const CircularProgressIndicator(),
+        ),
+      );
+    },
+  );
+}
+
 class _VisitorEventsPageState extends State<VisitorEventsPage> {
   int _filter = 0;
   String _query = '';
   bool _loading = false;
   String? _error;
   List<VisitorEvent>? _loadedEvents;
+  String? _warning;
 
-  bool get _isLive => widget.source != null || widget.buildings.isNotEmpty;
+  bool get _isLive =>
+      widget.live || widget.source != null || widget.buildings.isNotEmpty;
 
   @override
   void initState() {
@@ -163,21 +240,31 @@ class _VisitorEventsPageState extends State<VisitorEventsPage> {
   }
 
   Future<void> _load() async {
+    if (_loading) return;
     setState(() {
       _loading = true;
       _error = null;
+      _warning = null;
     });
     try {
       final src =
           widget.source ?? ApiVisitorEventSource(AppDependencies.dioClient.dio);
-      final list = <VisitorEvent>[];
-      for (final b in widget.buildings) {
-        final res = await src.live(b);
-        list.addAll(res);
+      final buildings = widget.buildings.isNotEmpty
+          ? widget.buildings
+          : await (widget.buildingLoader ??
+                AppDependencies.buildingRemoteDataSource.getBuildings)();
+      final feed = await loadVisitorEventFeed(src, buildings);
+      if (buildings.isNotEmpty &&
+          feed.failedBuildings.length ==
+              buildings.map((b) => b.id).toSet().length) {
+        throw StateError('No building feed could be loaded');
       }
       if (mounted) {
         setState(() {
-          _loadedEvents = list;
+          _loadedEvents = feed.events;
+          _warning = feed.failedBuildings.isEmpty
+              ? null
+              : 'Chưa tải được sự kiện tại ${feed.failedBuildings.map((b) => b.name).join(', ')}.';
           _loading = false;
         });
       }
@@ -269,6 +356,14 @@ class _VisitorEventsPageState extends State<VisitorEventsPage> {
                 ),
               ),
               const SizedBox(height: 12),
+              if (_isLive) ...[
+                TextButton.icon(
+                  onPressed: _load,
+                  icon: const Icon(Icons.refresh),
+                  label: const Text('Tải lại sự kiện'),
+                ),
+                if (_warning != null) DiscoveryNotice(_warning!),
+              ],
               if (!_isLive) ...[
                 const DiscoveryNotice(
                   'Bản xem trước · Dữ liệu sự kiện mẫu, chưa kết nối API.',

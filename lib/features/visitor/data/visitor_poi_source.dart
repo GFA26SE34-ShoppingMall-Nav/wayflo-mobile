@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:wayflo_mobile/core/errors/api_error_response_mapper.dart';
 import 'package:wayflo_mobile/core/errors/app_exception.dart';
 import 'package:wayflo_mobile/core/network/api_response_decoder.dart';
+import 'package:wayflo_mobile/features/building/data/models/poi_metadata.dart';
 
 class VisitorPoi {
   const VisitorPoi({
@@ -14,10 +15,12 @@ class VisitorPoi {
     this.floorName,
     this.spaceId,
     this.placed = false,
+    this.metadata = const PoiMetadata(),
   });
   final String id, name, description;
   final String? buildingId, buildingName, floorId, floorName, spaceId;
   final bool placed;
+  final PoiMetadata metadata;
   factory VisitorPoi.fromJson(Map<String, dynamic> json) => VisitorPoi(
     id: json['poiId']?.toString() ?? '',
     name: json['poiName']?.toString() ?? '',
@@ -28,6 +31,7 @@ class VisitorPoi {
     floorName: json['floorName']?.toString(),
     spaceId: json['spaceId']?.toString(),
     placed: json['placed'] == true,
+    metadata: PoiMetadata.fromJson(json),
   );
   Map<String, dynamic> toJson() => {
     'poiId': id,
@@ -39,6 +43,7 @@ class VisitorPoi {
     'floorName': floorName,
     'spaceId': spaceId,
     'placed': placed,
+    ...metadata.toJson(),
   };
   String get locationLabel {
     final labels = [

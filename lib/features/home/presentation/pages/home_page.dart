@@ -61,6 +61,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   bool _mapLoadFailed = false;
   bool _locationPermissionGranted = false;
   bool _isLocating = false;
+  HomeMapTheme _mapTheme = HomeMapTheme.standard;
   bool _mapStyleReady = false;
   bool _markerImageAdded = false;
   bool _isRenderingMarkers = false;
@@ -238,6 +239,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     final controller = _mapController;
     if (controller == null) return;
     await applyHomeMapPalette(
+      theme: _mapTheme,
       getLayerIds: controller.getLayerIds,
       getProperties: controller.getLayerProperties,
       setPaint: (id, paint) async {
@@ -303,22 +305,15 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   }
 
   Future<void> _moveToCurrentArea() async {
-    if (_isLocating) return;
-    if (_activeRouteInfo != null) {
+    // Native tracking and an already known point react immediately. A new GPS
+    // request must not replace the button with a blocking spinner.
+    final known = _locationPermissionGranted ? _locationTarget : null;
+    if (known != null) unawaited(_centerMapOn(known));
+    if (_locationPermissionGranted) {
       setState(() => _followLocation = true);
     }
+    if (_isLocating) return;
     setState(() => _isLocating = true);
-
-    // Recenter immediately on the device's last known point while requesting
-    // a fresh GPS fix in the background. The fresh fix below replaces it.
-    final lastKnownTarget = _locationTarget;
-    final liveTimestamp = _liveLocationTimestamp;
-    if (lastKnownTarget != null &&
-        liveTimestamp != null &&
-        DateTime.now().difference(liveTimestamp) <=
-            const Duration(seconds: 30)) {
-      unawaited(_centerMapOn(lastKnownTarget));
-    }
 
     try {
       await _refreshLocationPermission();
@@ -349,6 +344,13 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           );
           await AppDependencies.locationService.openAppSettings();
         case LocationRequestStatus.unavailable:
+          if (known != null) {
+            AppTopNotification.showInfo(
+              context,
+              'Đang dùng vị trí gần nhất. GPS sẽ cập nhật khi có tín hiệu mới.',
+            );
+            break;
+          }
           final timestamp = _liveLocationTimestamp;
           if (timestamp != null &&
               _locationTarget != null &&
@@ -361,6 +363,13 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             context,
             'Chưa thể lấy vị trí hiện tại. Vui lòng thử lại.',
           );
+      }
+    } catch (_) {
+      if (mounted) {
+        AppTopNotification.showError(
+          context,
+          'Chưa cập nhật được GPS. Kiểm tra quyền và dịch vụ vị trí.',
+        );
       }
     } finally {
       if (mounted) setState(() => _isLocating = false);
@@ -381,6 +390,45 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       });
     }
     if (centerMap) await _centerMapOn(target);
+  }
+
+  Future<void> _chooseMapTheme() async {
+    final selected = await showModalBottomSheet<HomeMapTheme>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Padding(
+              padding: EdgeInsets.all(16),
+              child: Text(
+                'Kiểu bản đồ',
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+              ),
+            ),
+            for (final theme in HomeMapTheme.values)
+              ListTile(
+                leading: Icon(switch (theme) {
+                  HomeMapTheme.standard => Icons.map_outlined,
+                  HomeMapTheme.colorful => Icons.palette_outlined,
+                  HomeMapTheme.minimal => Icons.layers_clear_outlined,
+                }),
+                title: Text(theme.label),
+                trailing: theme == _mapTheme
+                    ? const Icon(Icons.check, color: WfColors.actionPrimary)
+                    : null,
+                onTap: () => Navigator.pop(sheetContext, theme),
+              ),
+            const SizedBox(height: 12),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || selected == null || selected == _mapTheme) return;
+    setState(() => _mapTheme = selected);
+    // Paint-only changes keep camera, building pins and the active route intact.
+    if (_mapStyleReady) await _styleHomeMap();
   }
 
   Future<void> _centerMapOn(LatLng target) async {
@@ -495,7 +543,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             geometry: LatLng(building.latitude!, building.longitude!),
             iconImage: 'wayflo-building-pin',
             iconAnchor: 'bottom',
-            iconSize: 1,
+            iconSize: 2.2,
             iconOffset: Offset(horizontalOffset, 0),
           ),
         );
@@ -860,7 +908,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                     iconColor: WfColors.actionPrimary,
                     onTap: () => Navigator.of(context).push<void>(
                       MaterialPageRoute(
-                        builder: (_) => const VisitorEventsPage(),
+                        builder: (_) => VisitorEventsPage(
+                          buildings: _buildings,
+                          live: true,
+                        ),
                       ),
                     ),
                   ),
@@ -915,15 +966,12 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             ),
             const SizedBox(height: 10),
           ],
-          _RoundMapButton(
-            icon: Icons.layers_rounded,
-            onTap: () => _showComingSoon('Lớp bản đồ'),
-          ),
+          _RoundMapButton(icon: Icons.layers_rounded, onTap: _chooseMapTheme),
           const SizedBox(height: 10),
           _RoundMapButton(
             icon: Icons.my_location_rounded,
             iconColor: _primary,
-            isLoading: _isLocating,
+            isLoading: false,
             onTap: _moveToCurrentArea,
           ),
         ],

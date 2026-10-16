@@ -6,8 +6,6 @@ import 'package:wayflo_mobile/core/errors/app_exception.dart';
 import 'package:wayflo_mobile/core/utils/result.dart';
 import 'package:wayflo_mobile/core/widgets/app_primary_button.dart';
 import 'package:wayflo_mobile/features/authentication/presentation/pages/login_page.dart';
-import 'package:wayflo_mobile/features/profile/domain/models/user_account.dart';
-import 'staff_home_page.dart';
 
 typedef StaffPasswordChanger =
     Future<void> Function({
@@ -21,12 +19,10 @@ class StaffPasswordChangePage extends StatefulWidget {
   const StaffPasswordChangePage({
     super.key,
     this.changePassword,
-    this.readProfile,
-    this.onComplete,
+    this.clearSession,
   });
   final StaffPasswordChanger? changePassword;
-  final Future<UserAccount> Function()? readProfile;
-  final VoidCallback? onComplete;
+  final Future<void> Function()? clearSession;
   @override
   State<StaffPasswordChangePage> createState() =>
       _StaffPasswordChangePageState();
@@ -70,30 +66,28 @@ class _StaffPasswordChangePageState extends State<StaffPasswordChangePage> {
         _new.clear();
         _confirm.clear();
       }
-      // Retry the profile GET only if password changed but confirmation failed.
-      final account =
-          await (widget.readProfile ??
-              AppDependencies.profileRemoteDataSource.getProfile)();
-      if (account.role != 'BUILDING_STAFF' || account.mustChangePassword) {
-        throw const ServerException(
-          'Chưa xác nhận được trạng thái tài khoản. Vui lòng thử lại.',
-        );
-      }
+      // BE revokes refresh tokens and returns no replacement session. The old
+      // access token still carries mustChangePassword, so never reuse it here.
+      // If local deletion fails, retry deletion only, not the password POST.
+      await (widget.clearSession ?? AppDependencies.tokenStorage.clear)();
       if (!mounted) return;
-      if (widget.onComplete != null) {
-        widget.onComplete!();
-      } else {
-        Navigator.of(context).pushAndRemoveUntil(
-          MaterialPageRoute<void>(builder: (_) => const StaffHomePage()),
-          (_) => false,
-        );
-      }
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute<void>(
+          builder: (_) => const LoginPage(
+            notice:
+                'Mật khẩu đã đổi. Vui lòng đăng nhập lại bằng mật khẩu mới.',
+          ),
+        ),
+        (_) => false,
+      );
     } on AppException catch (error) {
       if (mounted) setState(() => _error = error.message);
     } catch (_) {
       if (mounted) {
         setState(
-          () => _error = 'Chưa thể hoàn tất. Kiểm tra kết nối rồi thử lại.',
+          () => _error = _changed
+              ? 'Mật khẩu đã đổi nhưng chưa xóa được phiên cũ. Vui lòng thử lại.'
+              : 'Chưa thể hoàn tất. Kiểm tra kết nối rồi thử lại.',
         );
       }
     } finally {
@@ -198,7 +192,7 @@ class _StaffPasswordChangePageState extends State<StaffPasswordChangePage> {
                   const SizedBox(height: 10),
                   Text(
                     _changed
-                        ? 'Mật khẩu đã đổi. Đang xác nhận tài khoản để mở không gian nhân viên.'
+                        ? 'Mật khẩu đã đổi. Cần kết thúc phiên cũ và đăng nhập lại bằng mật khẩu mới.'
                         : 'Đổi mật khẩu tạm được cấp trước khi sử dụng không gian nhân viên. Mật khẩu mới có ít nhất 8 ký tự.',
                     style: const TextStyle(
                       color: AppColors.textSecondary,
@@ -246,7 +240,7 @@ class _StaffPasswordChangePageState extends State<StaffPasswordChangePage> {
                     ),
                   AppPrimaryButton(
                     text: _changed
-                        ? 'Thử xác nhận lại'
+                        ? 'Thử kết thúc phiên lại'
                         : 'Đổi mật khẩu và tiếp tục',
                     onPressed: _busy ? null : _submit,
                     icon: Icons.check_rounded,

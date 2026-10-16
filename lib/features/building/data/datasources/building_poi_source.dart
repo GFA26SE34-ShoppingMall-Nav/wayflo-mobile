@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:wayflo_mobile/core/network/api_response_decoder.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_map_models.dart';
+import 'package:wayflo_mobile/features/building/data/models/poi_metadata.dart';
 
 class BuildingPoi {
   const BuildingPoi({
@@ -15,10 +16,12 @@ class BuildingPoi {
     this.placed = false,
     this.googleMapsUrl = '',
     this.openingHours = const {},
+    this.metadata = const PoiMetadata(),
   });
   final String id, name, floorId, spaceName, description, status, googleMapsUrl;
   final String? spaceId, categoryId;
   final bool placed;
+  final PoiMetadata metadata;
   final Map<String, List<List<String>>> openingHours;
   factory BuildingPoi.fromJson(Map<String, dynamic> j) {
     final detail = PoiDetail.fromJson(j);
@@ -39,6 +42,7 @@ class BuildingPoi {
       placed: j['placed'] == true,
       googleMapsUrl: j['googleMapsUrl']?.toString() ?? '',
       openingHours: detail.openingHours,
+      metadata: PoiMetadata.fromJson(j),
     );
   }
   String get statusLabel => switch (status) {
@@ -177,12 +181,10 @@ class ApiBuildingPoiSource implements BuildingPoiSource {
       query: {
         'page': page,
         'size': 20,
-        if (!_visitor) ...{
-          if (keyword.trim().isNotEmpty) 'keyword': keyword.trim(),
-          'floorId': ?floorId,
-          'categoryId': ?categoryId,
-          'displayStatus': ?status,
-        },
+        if (keyword.trim().isNotEmpty) 'keyword': keyword.trim(),
+        'floorId': ?floorId,
+        'categoryId': ?categoryId,
+        if (!_visitor) 'displayStatus': ?status,
       },
     );
     if (data is! Map || data['content'] is! List) {
@@ -249,7 +251,6 @@ class ApiBuildingPoiSource implements BuildingPoiSource {
 
   @override
   Future<BuildingPoi> detail(String buildingId, String poiId) async {
-    _requireStaff();
     return _readPoi(
       await _request(_path(buildingId, '/${Uri.encodeComponent(poiId)}')),
       poiId,

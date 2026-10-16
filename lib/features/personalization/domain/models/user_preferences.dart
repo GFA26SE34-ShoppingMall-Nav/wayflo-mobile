@@ -17,7 +17,7 @@ class UserPreferences {
 
   factory UserPreferences.defaultPreferences() {
     return const UserPreferences(
-      routeMode: 'ELEVATOR',
+      routeMode: 'FASTEST',
       preferredCategories: [],
       preferredCategoryNames: [],
       personalizationEnabled: false,

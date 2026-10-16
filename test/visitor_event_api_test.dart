@@ -5,6 +5,8 @@ import 'package:wayflo_mobile/core/errors/app_exception.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
 import 'package:wayflo_mobile/features/visitor/data/visitor_event_source.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_events_page.dart';
+import 'package:wayflo_mobile/features/visitor/presentation/visitor_poi_detail_page.dart';
+import 'package:wayflo_mobile/features/building/data/datasources/building_poi_source.dart';
 
 const building = BuildingModel(
   id: 'b',
@@ -33,7 +35,148 @@ class FakeEvents implements VisitorEventSource {
   }
 }
 
+class PerBuildingEvents implements VisitorEventSource {
+  final calls = <String>[];
+  final Set<String> failed = {};
+  @override
+  Future<List<VisitorEvent>> live(BuildingModel b) async {
+    calls.add(b.id);
+    if (failed.contains(b.id)) throw const NetworkException();
+    return [
+      VisitorEvent(
+        id: 'e',
+        buildingId: b.id,
+        title: 'Live ${b.id}',
+        building: b.name,
+        location: 'Sảnh',
+        schedule: 'Lịch thật',
+        description: 'Nội dung',
+        isOngoing: b.id == 'b',
+        icon: Icons.event_outlined,
+      ),
+    ];
+  }
+}
+
 void main() {
+  testWidgets(
+    'Event destination uses visitor scoped POI GET and retains correct building',
+    (tester) async {
+      final paths = <String>[];
+      final dio = Dio()
+        ..interceptors.add(
+          InterceptorsWrapper(
+            onRequest: (r, h) {
+              paths.add(r.path);
+              h.resolve(
+                Response(
+                  requestOptions: r,
+                  data: {
+                    'success': true,
+                    'data': {
+                      'poiId': 'p',
+                      'poiName': 'Shop thật',
+                      'floorId': 'f',
+                      'spaceId': 's',
+                      'placed': true,
+                      'images': ['https://example.com/shop.jpg'],
+                    },
+                  },
+                ),
+              );
+            },
+          ),
+        );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: VisitorEventPoiPage(
+            event: const VisitorEvent(
+              id: 'e',
+              buildingId: 'b',
+              poiId: 'p',
+              title: 'Event',
+              building: 'Tòa nhà thật',
+              location: 'Shop',
+              schedule: '',
+              description: '',
+              isOngoing: true,
+              icon: Icons.event,
+            ),
+            source: ApiBuildingPoiSource.visitor(dio),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(paths, ['/api/v1/buildings/b/pois/p']);
+      final detail = tester.widget<VisitorPoiDetailPage>(
+        find.byType(VisitorPoiDetailPage),
+      );
+      expect(detail.poi.buildingId, 'b');
+      expect(detail.poi.spaceId, 's');
+      expect(detail.poi.metadata.images, ['https://example.com/shop.jpg']);
+    },
+  );
+  test(
+    'Multi-building feed deduplicates buildings, preserves partial success and sorts phase',
+    () async {
+      final source = PerBuildingEvents()..failed.add('bad');
+      BuildingModel b(String id) => BuildingModel(
+        id: id,
+        name: id,
+        address: '',
+        latitude: null,
+        longitude: null,
+      );
+      final feed = await loadVisitorEventFeed(source, [
+        b('upcoming'),
+        building,
+        building,
+        b('bad'),
+      ]);
+      expect(source.calls, ['upcoming', 'b', 'bad']);
+      expect(feed.events.map((e) => e.title), ['Live b', 'Live upcoming']);
+      expect(feed.failedBuildings.single.id, 'bad');
+    },
+  );
+  testWidgets(
+    'Live entry loads building context when Home has none; no demo fallback',
+    (tester) async {
+      final source = PerBuildingEvents();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: VisitorEventsPage(
+            live: true,
+            source: source,
+            buildingLoader: () async => [building],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(source.calls, ['b']);
+      expect(find.text('Live b'), findsOneWidget);
+      expect(find.text('Cuối tuần âm nhạc'), findsNothing);
+      await tester.enterText(find.byType(TextField), 'không có');
+      await tester.pumpAndSettle();
+      expect(find.text('Chưa có sự kiện'), findsOneWidget);
+    },
+  );
+  testWidgets('Empty live buildings show empty state, not sample events', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: VisitorEventsPage(
+          live: true,
+          source: PerBuildingEvents(),
+          buildingLoader: () async => [],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Chưa có sự kiện'), findsOneWidget);
+    expect(find.text('Cuối tuần âm nhạc'), findsNothing);
+    expect(find.textContaining('Dữ liệu sự kiện mẫu'), findsNothing);
+  });
   test('event filtering ignores Vietnamese accents', () {
     expect(normalizeEventQuery('Âm nhạc ở Đồng Khởi'), 'am nhac o dong khoi');
   });
@@ -58,6 +201,9 @@ void main() {
                       'title': 'Workshop',
                       'description': 'Details',
                       'phase': 'UPCOMING',
+                      'eventScope': 'POI',
+                      'eventType': 'SALE',
+                      'bannerUrl': 'https://example.com/event.jpg',
                       'startTime': '2026-10-15T12:00:00Z',
                       'endTime': '2026-10-15T14:00:00Z',
                       'poi': {
@@ -74,11 +220,22 @@ void main() {
           },
         ),
       );
-      final events = await ApiVisitorEventSource(dio).live(building);
+      final events = await ApiVisitorEventSource(
+        dio,
+      ).live(building, scope: 'POI', poiId: 'p', type: 'SALE');
       expect(asked!.path, '/api/v1/buildings/b/events/live');
       expect(events, hasLength(1));
       expect(events.single.buildingId, 'b');
       expect(events.single.poiId, 'p');
+      expect(asked!.queryParameters, {
+        'scope': 'POI',
+        'poiId': 'p',
+        'type': 'SALE',
+      });
+      expect(events.single.scope, 'POI');
+      expect(events.single.type, 'SALE');
+      expect(events.single.bannerUrl, 'https://example.com/event.jpg');
+      expect(events.single.startTime, isNotNull);
       expect(events.single.location, 'Store · L2');
       expect(events.single.schedule, contains('15/10/2026'));
     },

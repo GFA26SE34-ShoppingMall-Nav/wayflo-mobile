@@ -65,6 +65,23 @@ class DeviceLocationService {
     }
 
     try {
+      // Recenter is not route acquisition. A recent OS fix can be used now;
+      // the map's native location engine continues updating in the background.
+      if (forMapCentering && !forRouting) {
+        try {
+          final last = await Geolocator.getLastKnownPosition();
+          if (last != null && usableMapFix(last)) {
+            return LocationRequestResult.success(
+              DeviceLocation(
+                latitude: last.latitude,
+                longitude: last.longitude,
+              ),
+            );
+          }
+        } on Object {
+          /* No OS cache: fall through to a bounded live request. */
+        }
+      }
       final requestedAt = DateTime.now();
       final position = forRouting
           ? await freshRoutingPosition(
@@ -79,7 +96,7 @@ class DeviceLocationService {
           : await Geolocator.getCurrentPosition(
               locationSettings: LocationSettings(
                 accuracy: LocationAccuracy.high,
-                timeLimit: const Duration(seconds: 15),
+                timeLimit: Duration(seconds: forMapCentering ? 5 : 15),
               ),
             );
       final location = DeviceLocation(
@@ -105,6 +122,20 @@ class DeviceLocationService {
     } on Object {
       return const LocationRequestResult.unavailable();
     }
+  }
+
+  /// Ignore cached fixes and wait for a new, sufficiently accurate GPS update.
+  static bool usableMapFix(Position fix) {
+    final age = DateTime.now().difference(fix.timestamp);
+    return !age.isNegative &&
+        age <= const Duration(minutes: 2) &&
+        fix.accuracy.isFinite &&
+        fix.accuracy > 0 &&
+        fix.accuracy <= 200 &&
+        fix.latitude.isFinite &&
+        fix.latitude.abs() <= 90 &&
+        fix.longitude.isFinite &&
+        fix.longitude.abs() <= 180;
   }
 
   /// Ignore cached fixes and wait for a new, sufficiently accurate GPS update.

@@ -31,9 +31,15 @@ class VisitorEvent {
     this.buildingId,
     this.poiId,
     this.bannerUrl,
+    this.scope,
+    this.type,
+    this.startTime,
+    this.endTime,
   });
   final String title, building, location, schedule, description;
   final String? id, buildingId, poiId, bannerUrl;
+  final String? scope, type;
+  final DateTime? startTime, endTime;
   final bool isOngoing;
   final IconData icon;
 }

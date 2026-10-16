@@ -1,7 +1,12 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wayflo_mobile/core/errors/app_exception.dart';
+import 'package:wayflo_mobile/core/storage/token_storage.dart';
+import 'package:wayflo_mobile/features/authentication/presentation/pages/login_page.dart';
 import 'package:wayflo_mobile/features/authentication/data/datasources/auth_remote_data_source.dart';
 import 'package:wayflo_mobile/features/authentication/data/models/auth_session_model.dart';
 import 'package:wayflo_mobile/features/profile/data/models/user_account_model.dart';
@@ -23,6 +28,7 @@ Future<void> fill(WidgetTester tester) async {
   await tester.enterText(find.byType(TextFormField).at(1), 'NewPass@123');
   await tester.enterText(find.byType(TextFormField).at(2), 'NewPass@123');
   await tester.ensureVisible(find.text('Đổi mật khẩu và tiếp tục'));
+  await tester.pumpAndSettle();
 }
 
 void main() {
@@ -168,7 +174,6 @@ void main() {
                         }) async {
                           calls++;
                         },
-                    readProfile: () async => staff,
                   ),
                 ),
               ),
@@ -204,8 +209,9 @@ void main() {
                 calls++;
                 if (calls == 1) throw const NetworkException();
               },
-          readProfile: () async => staff,
-          onComplete: () => completed++,
+          clearSession: () async {
+            completed++;
+          },
         ),
       ),
     );
@@ -226,39 +232,132 @@ void main() {
     expect(completed, 1);
   });
 
-  testWidgets('profile failure after password update retries GET only', (
-    tester,
-  ) async {
-    var posts = 0, gets = 0, completed = 0;
-    await tester.pumpWidget(
-      MaterialApp(
-        home: StaffPasswordChangePage(
-          changePassword:
-              ({
-                required oldPassword,
-                required newPassword,
-                required confirmPassword,
-              }) async {
-                posts++;
-              },
-          readProfile: () async {
-            gets++;
-            if (gets == 1) throw const NetworkException();
-            return staff;
-          },
-          onComplete: () => completed++,
+  testWidgets(
+    'session cleanup failure retries deletion only, never password POST',
+    (tester) async {
+      var posts = 0, deletions = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: StaffPasswordChangePage(
+            changePassword:
+                ({
+                  required oldPassword,
+                  required newPassword,
+                  required confirmPassword,
+                }) async {
+                  posts++;
+                },
+            clearSession: () async {
+              deletions++;
+              if (deletions == 1) throw StateError('storage unavailable');
+            },
+          ),
         ),
-      ),
-    );
-    await fill(tester);
-    await tester.tap(find.text('Đổi mật khẩu và tiếp tục'));
-    await tester.pumpAndSettle();
-    expect(find.byType(TextFormField), findsNothing);
-    expect(completed, 0);
-    await tester.tap(find.text('Thử xác nhận lại'));
-    await tester.pumpAndSettle();
-    expect(posts, 1);
-    expect(gets, 2);
-    expect(completed, 1);
-  });
+      );
+      await fill(tester);
+      await tester.tap(find.text('Đổi mật khẩu và tiếp tục'));
+      await tester.pumpAndSettle();
+      expect(find.byType(TextFormField), findsNothing);
+      expect(find.byType(LoginPage), findsNothing);
+      await tester.tap(find.text('Thử kết thúc phiên lại'));
+      await tester.pumpAndSettle();
+      expect(posts, 1);
+      expect(deletions, 2);
+      expect(find.byType(LoginPage), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'successful change deletes both tokens and replaces stack with login',
+    (tester) async {
+      FlutterSecureStorage.setMockInitialValues({
+        'access_token': 'old-access',
+        'refresh_token': 'old-refresh',
+      });
+      final storage = TokenStorage(const FlutterSecureStorage());
+      var posts = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => StaffPasswordChangePage(
+                    changePassword:
+                        ({
+                          required oldPassword,
+                          required newPassword,
+                          required confirmPassword,
+                        }) async {
+                          posts++;
+                        },
+                    clearSession: storage.clear,
+                  ),
+                ),
+              ),
+              child: const Text('Old workspace'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Old workspace'));
+      await tester.pumpAndSettle();
+      await fill(tester);
+      await tester.tap(find.text('Đổi mật khẩu và tiếp tục'));
+      await tester.pumpAndSettle();
+      expect(posts, 1);
+      expect(await storage.readAccessToken(), isNull);
+      expect(await storage.readRefreshToken(), isNull);
+      expect(find.byType(LoginPage), findsOneWidget);
+      expect(
+        find.text('Mật khẩu đã đổi. Vui lòng đăng nhập lại bằng mật khẩu mới.'),
+        findsOneWidget,
+      );
+      expect(find.byType(StaffHomePage), findsNothing);
+      expect(find.byType(StaffPasswordChangePage), findsNothing);
+      expect(
+        Navigator.of(tester.element(find.byType(LoginPage))).canPop(),
+        isFalse,
+      );
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Old workspace'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'double submission sends one POST and clears only after success',
+    (tester) async {
+      final pending = Completer<void>();
+      var posts = 0, deletions = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: StaffPasswordChangePage(
+            changePassword:
+                ({
+                  required oldPassword,
+                  required newPassword,
+                  required confirmPassword,
+                }) {
+                  posts++;
+                  return pending.future;
+                },
+            clearSession: () async {
+              deletions++;
+            },
+          ),
+        ),
+      );
+      await fill(tester);
+      await tester.tap(find.text('Đổi mật khẩu và tiếp tục'));
+      await tester.tap(find.text('Đổi mật khẩu và tiếp tục'));
+      await tester.pump();
+      expect(posts, 1);
+      expect(deletions, 0);
+      pending.complete();
+      await tester.pumpAndSettle();
+      expect(deletions, 1);
+      expect(find.byType(LoginPage), findsOneWidget);
+    },
+  );
 }

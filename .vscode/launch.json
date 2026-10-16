@@ -2,22 +2,24 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "wayflo_mobile (Local Host)",
-      "request": "launch",
-      "type": "dart",
-      "program": "lib/main.dart",
-      "args": [
-        "--dart-define-from-file=env/dev.json"
-      ]
+      "name": "WayFlo - Android USB (adb reverse required)",
+      "request": "launch", "type": "dart", "program": "lib/main.dart",
+      "args": ["--dart-define-from-file=env/android-usb.json"]
     },
     {
-      "name": "wayflo_mobile (WiFi LAN - 192.168.1.196)",
-      "request": "launch",
-      "type": "dart",
-      "program": "lib/main.dart",
-      "args": [
-        "--dart-define-from-file=env/android-wifi.json"
-      ]
+      "name": "WayFlo - Android Emulator",
+      "request": "launch", "type": "dart", "program": "lib/main.dart",
+      "args": ["--dart-define-from-file=env/android-emulator.json"]
+    },
+    {
+      "name": "WayFlo - Android Wi-Fi LAN",
+      "request": "launch", "type": "dart", "program": "lib/main.dart",
+      "args": ["--dart-define-from-file=env/android-wifi.json"]
+    },
+    {
+      "name": "WayFlo - Production HTTPS",
+      "request": "launch", "type": "dart", "program": "lib/main.dart", "flutterMode": "release",
+      "args": ["--dart-define-from-file=env/production.json"]
     }
   ]
 }
