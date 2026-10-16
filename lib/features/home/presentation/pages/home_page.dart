@@ -409,14 +409,26 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             ),
             for (final theme in HomeMapTheme.values)
               ListTile(
-                leading: Icon(switch (theme) {
-                  HomeMapTheme.standard => Icons.map_outlined,
-                  HomeMapTheme.colorful => Icons.palette_outlined,
-                  HomeMapTheme.minimal => Icons.layers_clear_outlined,
-                }),
-                title: Text(theme.label),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 24),
+                selected: theme == _mapTheme,
+                selectedColor: WfColors.actionPrimary,
+                selectedTileColor: const Color(0xFFEFF5FF),
+                title: Text(
+                  theme.label,
+                  style: TextStyle(
+                    fontWeight: theme == _mapTheme
+                        ? FontWeight.w700
+                        : FontWeight.w400,
+                  ),
+                ),
                 trailing: theme == _mapTheme
-                    ? const Icon(Icons.check, color: WfColors.actionPrimary)
+                    ? const Text(
+                        'Đang chọn',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: WfColors.actionPrimary,
+                        ),
+                      )
                     : null,
                 onTap: () => Navigator.pop(sheetContext, theme),
               ),

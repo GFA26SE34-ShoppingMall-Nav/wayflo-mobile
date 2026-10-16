@@ -16,12 +16,14 @@ void main() {
     }
   });
 
-  testWidgets('Default offers open demo detail without redemption', (
+  testWidgets('Offer fixture is opt-in and opens without redemption', (
     tester,
   ) async {
     await tester.pumpWidget(
       MaterialApp(
-        home: Scaffold(body: VisitorOffersPage(onExplore: () {})),
+        home: Scaffold(
+          body: VisitorOffersPage(onExplore: () {}, offers: visitorDemoOffers),
+        ),
       ),
     );
     await tester.scrollUntilVisible(
@@ -54,9 +56,14 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        expect(find.textContaining('chưa thay đổi bản đồ'), findsOneWidget);
-        await tester.tap(find.byType(Switch).first);
-        await tester.pumpAndSettle();
+        expect(
+          find.textContaining(
+            notifications ? 'API hộp thư' : 'chưa được kết nối',
+          ),
+          findsOneWidget,
+        );
+        final control = tester.widget<Switch>(find.byType(Switch).first);
+        expect(control.onChanged, isNull);
         expect(tester.takeException(), isNull);
       },
     );

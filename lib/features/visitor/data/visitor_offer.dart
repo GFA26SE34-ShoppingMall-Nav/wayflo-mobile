@@ -1,5 +1,5 @@
-/// Display data for an offer. A remote adapter can supply this once available.
-/// Demo entries are explicitly marked and never redeemable.
+/// Display data for an offer. Runtime pages stay empty until a backend adapter
+/// exists. The fixture below is retained only for tests and visual previews.
 class VisitorOffer {
   const VisitorOffer({
     required this.id,

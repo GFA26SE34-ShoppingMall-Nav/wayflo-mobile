@@ -11,6 +11,8 @@ import 'visitor_poi_detail_page.dart';
 export 'package:wayflo_mobile/features/visitor/data/visitor_event.dart';
 import 'visitor_widgets.dart';
 
+/// Fixture data kept for widget tests and design previews only.
+/// Production call sites must opt in explicitly; the runtime default is empty.
 const visitorDemoEvents = [
   VisitorEvent(
     title: 'Cuối tuần âm nhạc',
@@ -47,7 +49,7 @@ const visitorDemoEvents = [
 class VisitorEventsPage extends StatefulWidget {
   const VisitorEventsPage({
     super.key,
-    this.events = visitorDemoEvents,
+    this.events = const [],
     this.buildings = const [],
     this.source,
     this.live = false,
@@ -98,7 +100,7 @@ void showVisitorEventDetails(BuildContext context, VisitorEvent event) {
                       const SizedBox(height: 12),
                       DiscoveryNotice(
                         event.id == null
-                            ? 'Sự kiện mẫu · Lịch minh họa'
+                            ? 'Dữ liệu xem trước'
                             : 'Thông tin từ tòa nhà',
                       ),
                       const SizedBox(height: 16),
@@ -365,9 +367,7 @@ class _VisitorEventsPageState extends State<VisitorEventsPage> {
                 if (_warning != null) DiscoveryNotice(_warning!),
               ],
               if (!_isLive) ...[
-                const DiscoveryNotice(
-                  'Bản xem trước · Dữ liệu sự kiện mẫu, chưa kết nối API.',
-                ),
+                const DiscoveryNotice('Chưa có nguồn dữ liệu sự kiện.'),
                 const SizedBox(height: 16),
               ],
               Wrap(

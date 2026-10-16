@@ -10,7 +10,7 @@ class VisitorOffersPage extends StatelessWidget {
   const VisitorOffersPage({
     super.key,
     required this.onExplore,
-    this.offers = visitorDemoOffers,
+    this.offers = const [],
   });
   final VoidCallback onExplore;
   final List<VisitorOffer> offers;
@@ -27,12 +27,10 @@ class VisitorOffersPage extends StatelessWidget {
           icon: Icons.redeem_outlined,
         ),
         const SizedBox(height: 20),
-        if (offers.any((offer) => offer.isDemo)) ...[
-          const DiscoveryNotice(
-            'Dữ liệu mẫu · Chương trình và thương hiệu minh họa, không thể đổi ưu đãi.',
-          ),
-          const SizedBox(height: 16),
-        ],
+        const DiscoveryNotice(
+          'Hệ thống hiện chưa cung cấp API ưu đãi. WayFlo sẽ chỉ hiển thị chương trình do cửa hàng công bố khi dịch vụ này sẵn sàng.',
+        ),
+        const SizedBox(height: 16),
         if (offers.isNotEmpty)
           for (final offer in offers)
             Column(
@@ -53,7 +51,7 @@ class VisitorOffersPage extends StatelessWidget {
                   title: offer.title,
                   subtitle: '${offer.merchantName} · ${offer.buildingName}',
                   icon: Icons.confirmation_number_outlined,
-                  badge: offer.isDemo ? 'DEMO · Không thể đổi ưu đãi' : null,
+                  badge: offer.isDemo ? 'DỮ LIỆU XEM TRƯỚC' : null,
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
                       builder: (_) => OfferDetailPage(offer: offer),
