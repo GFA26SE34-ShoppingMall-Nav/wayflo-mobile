@@ -32,8 +32,22 @@ Map<String, dynamic> homeBaseMapPaint(
           ? '#FAFAFA'
           : vivid
           ? '#FFF8E7'
-          : '#F8FBFF',
+          : '#F7F8FA',
     };
+  }
+  if (theme == HomeMapTheme.standard && type == 'line') {
+    if (RegExp(r'^road(?:[-_]|$)').hasMatch(name)) {
+      return {
+        'line-color': name.contains('case') || name.contains('track')
+            ? '#DDE1E6'
+            : name.contains('motorway') || name.contains('trunk')
+            ? '#F0E6CC'
+            : '#FFFFFF',
+      };
+    }
+    if (RegExp(r'^boundary(?:[-_]|$)').hasMatch(name)) {
+      return {'line-color': '#B9C4CF', 'line-opacity': .55};
+    }
   }
   if (type != 'fill') return const {};
   if (RegExp(r'^water(?:[-_]|$)').hasMatch(name)) {
@@ -42,25 +56,26 @@ Map<String, dynamic> homeBaseMapPaint(
           ? '#D7DEE5'
           : vivid
           ? '#60C9F2'
-          : '#A9D6FF',
+          : '#D8E9F2',
     };
   }
-  if (RegExp(r'^(landcover|landuse)(?:[-_]|$)').hasMatch(name)) {
+  if (RegExp(r'^(landcover|landuse|landuser)(?:[-_]|$)').hasMatch(name)) {
     return {
       'fill-color':
           name.contains('park') ||
               name.contains('wood') ||
+              name.contains('forest') ||
               name.contains('grass')
           ? (minimal
                 ? '#E3E8E3'
                 : vivid
                 ? '#8DD8A0'
-                : '#CBEFD8')
+                : '#DFE9DE')
           : (minimal
                 ? '#F1F1F1'
                 : vivid
                 ? '#FFF0CF'
-                : '#EEF4FC'),
+                : '#F2F3F3'),
     };
   }
   if (name == 'building' || name.startsWith('building-')) {
@@ -69,7 +84,7 @@ Map<String, dynamic> homeBaseMapPaint(
           ? '#E0E0E0'
           : vivid
           ? '#E4BFA5'
-          : '#DAE6F5',
+          : '#E6E8EB',
     };
   }
   return const {};
@@ -84,7 +99,7 @@ Future<void> applyHomeMapPalette({
   try {
     for (final id in (await getLayerIds()).whereType<String>()) {
       if (!RegExp(
-        r'^(background$|water(?:[-_]|$)|landcover(?:[-_]|$)|landuse(?:[-_]|$)|building(?:[-_]|$))',
+        r'^(background$|water(?:[-_]|$)|landcover(?:[-_]|$)|landuse(?:[-_]|$)|landuser(?:[-_]|$)|building(?:[-_]|$)|road(?:[-_]|$)|boundary(?:[-_]|$))',
         caseSensitive: false,
       ).hasMatch(id)) {
         continue;

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'discovery_ui.dart';
+import 'package:wayflo_mobile/app/theme/sky_visuals.dart';
 
 /// Shared chrome only: data, permissions and page actions remain with callers.
 class SkyMobilePage extends StatelessWidget {
@@ -26,13 +27,7 @@ class SkyMobilePage extends StatelessWidget {
           : AppBar(
               toolbarHeight: 64,
               centerTitle: false,
-              title: Text(
-                title,
-                style: const TextStyle(
-                  fontSize: 21,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
+              title: Text(title, style: WfType.appBar),
               actions: [?action, const SizedBox(width: 12)],
             ),
       body: DiscoveryBackdrop(
@@ -95,18 +90,7 @@ class SkyCard extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     width: double.infinity,
     padding: padding,
-    decoration: BoxDecoration(
-      color: color,
-      borderRadius: BorderRadius.circular(20),
-      border: Border.all(color: WfColors.borderDefault),
-      boxShadow: const [
-        BoxShadow(
-          color: Color(0x06101B3B),
-          blurRadius: 16,
-          offset: Offset(0, 5),
-        ),
-      ],
-    ),
+    decoration: SkyVisuals.surface(color: color == Colors.white ? null : color),
     child: child,
   );
 }
@@ -205,8 +189,6 @@ class SkyMenuRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 14),
       child: Row(
         children: [
-          DiscoveryIcon(icon: icon),
-          const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -223,7 +205,7 @@ class SkyMenuRow extends StatelessWidget {
                 Text(
                   subtitle,
                   style: const TextStyle(
-                    fontSize: 12,
+                    fontSize: 14,
                     height: 1.5,
                     color: WfColors.textSecondary,
                   ),

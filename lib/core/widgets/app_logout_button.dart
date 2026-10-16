@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/theme/app_colors.dart';
-import 'app_primary_button.dart';
+import 'package:wayflo_mobile/app/theme/sky_visuals.dart';
 
 /// Shared Visitor/Staff account action; the caller owns session handling.
 class AppLogoutButton extends StatelessWidget {
@@ -13,11 +13,23 @@ class AppLogoutButton extends StatelessWidget {
   final bool loading;
 
   @override
-  Widget build(BuildContext context) => AppPrimaryButton(
-    text: loading ? 'Đang đăng xuất…' : 'Đăng xuất',
-    icon: Icons.logout_rounded,
-    backgroundColor: AppColors.error,
-    onPressed: loading ? null : onPressed,
+  Widget build(BuildContext context) => SizedBox(
+    width: double.infinity,
+    child: OutlinedButton(
+      style:
+          SkyVisuals.actionStyle(
+            danger: true,
+            fontFamily: Theme.of(context).textTheme.bodyMedium?.fontFamily,
+          ).merge(
+            OutlinedButton.styleFrom(
+              foregroundColor: AppColors.error,
+              side: BorderSide(color: AppColors.error.withValues(alpha: .25)),
+              minimumSize: const Size(48, 48),
+            ),
+          ),
+      onPressed: loading ? null : onPressed,
+      child: Text(loading ? 'Đang đăng xuất…' : 'Đăng xuất'),
+    ),
   );
 }
 

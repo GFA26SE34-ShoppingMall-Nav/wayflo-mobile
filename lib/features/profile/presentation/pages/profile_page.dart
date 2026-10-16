@@ -234,7 +234,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 SkyMenuRow(
                   icon: Icons.auto_awesome_outlined,
                   title: 'AI hiểu gì về bạn',
-                  subtitle: 'Xem bản minh họa hồ sơ cá nhân hóa',
+                  subtitle: 'Xem các sở thích bạn đã cung cấp',
                   onTap: _openPersonalizationSummary,
                 ),
               ],
@@ -248,14 +248,14 @@ class _ProfilePageState extends State<ProfilePage> {
                 SkyMenuRow(
                   icon: Icons.map_outlined,
                   title: 'Cài đặt bản đồ & Điều hướng 3D',
-                  subtitle: 'Xem trước tùy chọn bản đồ trên thiết bị',
+                  subtitle: 'Thông tin về tùy chọn hiển thị và điều hướng',
                   onTap: () => _openPreviewSettings(),
                 ),
                 const Divider(height: 1),
                 SkyMenuRow(
                   icon: Icons.notifications_outlined,
                   title: 'Thông báo & Khuyến mãi toà nhà',
-                  subtitle: 'Xem trước thông báo và nội dung mẫu',
+                  subtitle: 'Thông tin về khả năng nhận thông báo',
                   onTap: () => _openPreviewSettings(notifications: true),
                 ),
               ],

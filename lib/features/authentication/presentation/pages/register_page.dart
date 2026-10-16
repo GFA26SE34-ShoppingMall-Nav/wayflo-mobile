@@ -6,6 +6,7 @@ import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/core/constants/asset_constants.dart';
 import 'package:wayflo_mobile/core/utils/result.dart';
 import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
+import 'package:wayflo_mobile/core/widgets/app_feedback.dart';
 import 'package:wayflo_mobile/features/authentication/presentation/pages/login_page.dart';
 import 'package:wayflo_mobile/features/authentication/presentation/pages/register_otp_page.dart';
 import 'package:wayflo_mobile/features/authentication/presentation/widgets/auth_page_layout.dart';
@@ -35,6 +36,7 @@ class _RegisterPageState extends State<RegisterPage> {
   bool _agreedToTerms = false;
   bool _isRegistering = false;
   bool _isGoogleLoading = false;
+  String? _requestError;
 
   late final TapGestureRecognizer _termsRecognizer;
   late final TapGestureRecognizer _privacyRecognizer;
@@ -155,7 +157,10 @@ class _RegisterPageState extends State<RegisterPage> {
       return;
     }
 
-    setState(() => _isRegistering = true);
+    setState(() {
+      _isRegistering = true;
+      _requestError = null;
+    });
 
     final result = await AppDependencies.registerVisitor(
       fullName: fullName,
@@ -175,7 +180,7 @@ class _RegisterPageState extends State<RegisterPage> {
           ),
         );
       case ResultFailure(:final failure):
-        AppTopNotification.showError(context, failure.message);
+        setState(() => _requestError = failure.message);
     }
   }
 
@@ -183,7 +188,10 @@ class _RegisterPageState extends State<RegisterPage> {
     if (_isRegistering || _isGoogleLoading) return;
 
     FocusManager.instance.primaryFocus?.unfocus();
-    setState(() => _isGoogleLoading = true);
+    setState(() {
+      _isGoogleLoading = true;
+      _requestError = null;
+    });
 
     final result = await AppDependencies.googleLogin();
 
@@ -234,7 +242,7 @@ class _RegisterPageState extends State<RegisterPage> {
         if (failure.message.contains('đã hủy')) {
           AppTopNotification.showInfo(context, failure.message);
         } else {
-          AppTopNotification.showError(context, failure.message);
+          setState(() => _requestError = failure.message);
         }
     }
   }
@@ -284,6 +292,10 @@ class _RegisterPageState extends State<RegisterPage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text('Tạo tài khoản', style: WfType.pageTitle),
+                  if (_requestError != null) ...[
+                    const SizedBox(height: 12),
+                    AppInlineNotice(_requestError!, error: true),
+                  ],
                   const SizedBox(height: 4),
                   const Text(
                     'Khám phá và lưu địa điểm yêu thích với WayFlo.',

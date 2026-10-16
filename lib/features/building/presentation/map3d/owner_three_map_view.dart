@@ -42,7 +42,7 @@ class _OwnerThreeMapViewState extends State<OwnerThreeMapView> {
         (defaultTargetPlatform == TargetPlatform.android ||
             defaultTargetPlatform == TargetPlatform.iOS)) {
       _web = WebViewController()
-        ..setBackgroundColor(const Color(0xFFF4F6F9))
+        ..setBackgroundColor(const Color(0xFFEDF5FE))
         ..setJavaScriptMode(JavaScriptMode.unrestricted)
         ..addJavaScriptChannel('WayFloNative', onMessageReceived: _message)
         ..setNavigationDelegate(

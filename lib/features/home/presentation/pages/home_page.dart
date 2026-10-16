@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:wayflo_mobile/app/theme/sky_visuals.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/app/theme/app_colors.dart';
@@ -61,7 +62,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   bool _mapLoadFailed = false;
   bool _locationPermissionGranted = false;
   bool _isLocating = false;
-  HomeMapTheme _mapTheme = HomeMapTheme.standard;
   bool _mapStyleReady = false;
   bool _markerImageAdded = false;
   bool _isRenderingMarkers = false;
@@ -239,7 +239,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     final controller = _mapController;
     if (controller == null) return;
     await applyHomeMapPalette(
-      theme: _mapTheme,
       getLayerIds: controller.getLayerIds,
       getProperties: controller.getLayerProperties,
       setPaint: (id, paint) async {
@@ -390,57 +389,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       });
     }
     if (centerMap) await _centerMapOn(target);
-  }
-
-  Future<void> _chooseMapTheme() async {
-    final selected = await showModalBottomSheet<HomeMapTheme>(
-      context: context,
-      showDragHandle: true,
-      builder: (sheetContext) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Padding(
-              padding: EdgeInsets.all(16),
-              child: Text(
-                'Kiểu bản đồ',
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
-              ),
-            ),
-            for (final theme in HomeMapTheme.values)
-              ListTile(
-                contentPadding: const EdgeInsets.symmetric(horizontal: 24),
-                selected: theme == _mapTheme,
-                selectedColor: WfColors.actionPrimary,
-                selectedTileColor: const Color(0xFFEFF5FF),
-                title: Text(
-                  theme.label,
-                  style: TextStyle(
-                    fontWeight: theme == _mapTheme
-                        ? FontWeight.w700
-                        : FontWeight.w400,
-                  ),
-                ),
-                trailing: theme == _mapTheme
-                    ? const Text(
-                        'Đang chọn',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: WfColors.actionPrimary,
-                        ),
-                      )
-                    : null,
-                onTap: () => Navigator.pop(sheetContext, theme),
-              ),
-            const SizedBox(height: 12),
-          ],
-        ),
-      ),
-    );
-    if (!mounted || selected == null || selected == _mapTheme) return;
-    setState(() => _mapTheme = selected);
-    // Paint-only changes keep camera, building pins and the active route intact.
-    if (_mapStyleReady) await _styleHomeMap();
   }
 
   Future<void> _centerMapOn(LatLng target) async {
@@ -760,6 +708,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       tiltGesturesEnabled: false,
       attributionButtonMargins: Point(8, 120),
       attributionButtonPosition: AttributionButtonPosition.bottomLeft,
+      // Keep the native info glyph hidden on the visitor map.
+      attributionButtonColor: Colors.transparent,
       logoViewMargins: const Point(8, 90),
     );
   }
@@ -834,17 +784,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               constraints: const BoxConstraints(minHeight: 52),
               margin: const EdgeInsets.fromLTRB(16, 10, 16, 0),
               padding: const EdgeInsets.symmetric(horizontal: 14),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x1A102A56),
-                    blurRadius: 18,
-                    offset: Offset(0, 6),
-                  ),
-                ],
-              ),
+              decoration: SkyVisuals.surface(radius: 20, floating: true),
               child: Row(
                 children: [
                   const Icon(Icons.search_rounded, color: _primary, size: 23),
@@ -970,16 +910,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           MediaQuery.paddingOf(context).bottom,
       child: Column(
         children: [
-          if (_buildings.length > 1) ...[
-            _RoundMapButton(
-              icon: Icons.public_rounded,
-              iconColor: _primary,
-              onTap: _fitBuildingsInView,
-            ),
-            const SizedBox(height: 10),
-          ],
-          _RoundMapButton(icon: Icons.layers_rounded, onTap: _chooseMapTheme),
-          const SizedBox(height: 10),
           _RoundMapButton(
             icon: Icons.my_location_rounded,
             iconColor: _primary,
@@ -1314,7 +1244,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       right: 0,
       bottom: 0,
       child: AppBottomNavigation(
-        highlightBackground: false,
+        highlightBackground: true,
         items: items,
         selectedIndex: _selectedNavigationIndex,
         onSelected: _selectTab,

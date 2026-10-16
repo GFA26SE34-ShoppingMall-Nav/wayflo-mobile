@@ -1,25 +1,26 @@
 import 'package:flutter/material.dart';
+import 'wayflo_design_tokens.dart';
 
 abstract final class AppColors {
-  static const primary = Color(0xFF075BDE);
-  static const primaryStrong = Color(0xFF2D6BEA);
-  static const primaryDisabled = Color(0xFFB8C8E9);
+  static const primary = WfColors.actionPrimary;
+  static const primaryStrong = WfColors.actionPressed;
+  static const primaryDisabled = WfColors.actionDisabled;
 
-  static const background = Color(0xFFF7F8FE);
+  static const background = WfColors.backgroundPage;
   static const surface = Colors.white;
-  static const surfaceSoft = Color(0xFFEDF2FC);
-  static const selected = Color(0xFFE8EFFD);
+  static const surfaceSoft = WfColors.backgroundSubtle;
+  static const selected = WfColors.backgroundSelected;
 
-  static const textPrimary = Color(0xFF07172E);
-  static const textSecondary = Color(0xFF626B7F);
-  static const textMuted = Color(0xFF697386);
-  static const hint = Color(0xFF9AA3B5);
+  static const textPrimary = WfColors.textHeading;
+  static const textSecondary = WfColors.textSecondary;
+  static const textMuted = WfColors.textMuted;
+  static const hint = WfColors.textPlaceholder;
 
-  static const border = Color(0xFFDCE3EF);
-  static const divider = Color(0xFFD9E0EC);
+  static const border = WfColors.borderDefault;
+  static const divider = WfColors.borderSubtle;
 
-  static const success = Color(0xFF16A34A);
-  static const warning = Color(0xFFEA580C);
-  static const error = Color(0xFFE53935);
+  static const success = WfColors.statusSuccess;
+  static const warning = WfColors.statusWarning;
+  static const error = WfColors.statusDanger;
   static const google = Color(0xFF4285F4);
 }

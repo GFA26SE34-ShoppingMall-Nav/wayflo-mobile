@@ -208,9 +208,7 @@ class _EditPreferencesPageState extends State<EditPreferencesPage> {
                       foregroundColor: Colors.white,
                       disabledBackgroundColor: const Color(0xFFB8CDF6),
                       elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(15),
-                      ),
+                      shape: const StadiumBorder(),
                     ),
                     child: _isSaving
                         ? const SizedBox(
@@ -227,11 +225,14 @@ class _EditPreferencesPageState extends State<EditPreferencesPage> {
                             children: [
                               Icon(Icons.check_rounded, size: 20),
                               SizedBox(width: 8),
-                              Text(
-                                'Lưu thay đổi',
-                                style: TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w800,
+                              Flexible(
+                                child: Text(
+                                  'Lưu thay đổi',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w800,
+                                  ),
                                 ),
                               ),
                             ],

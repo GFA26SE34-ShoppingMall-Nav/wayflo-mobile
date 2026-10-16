@@ -5,6 +5,7 @@ import 'package:wayflo_mobile/core/errors/app_exception.dart';
 import 'package:wayflo_mobile/core/network/api_response_decoder.dart';
 import 'package:wayflo_mobile/features/building/data/datasources/floor_structure_cache.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_map_models.dart';
+import 'building_poi_source.dart';
 
 /// The published indoor map of a building (visitor endpoints under /buildings/{id}/map).
 class BuildingMapRemoteDataSource {
@@ -16,6 +17,38 @@ class BuildingMapRemoteDataSource {
 
   /// Structures already read in this run.
   final _structures = <String, FloorStructure>{};
+
+  /// Same sorted category palette as FE develop/category-colors.ts.
+  /// Optional presentation metadata; geometry and navigation do not depend on it.
+  Future<Map<String, String>> getPoiColors(String buildingId) async {
+    if (_dio.options.baseUrl.isEmpty) return const {};
+    const palette = [
+      '#fdba8c',
+      '#93b8f8',
+      '#9bd8a9',
+      '#f6a5b8',
+      '#8fd3e4',
+      '#f5d97a',
+      '#c9a8f2',
+      '#8fd6c8',
+    ];
+    final source = ApiBuildingPoiSource.visitor(_dio);
+    final categories = await source.categories();
+    final ids = categories.map((c) => c.id).toSet().toList()..sort();
+    final colors = {
+      for (var i = 0; i < ids.length; i++) ids[i]: palette[i % palette.length],
+    };
+    final result = <String, String>{};
+    for (var page = 0; page < 100; page++) {
+      final batch = await source.list(buildingId, page: page);
+      for (final poi in batch.items) {
+        final color = colors[poi.categoryId];
+        if (color != null) result[poi.id] = color;
+      }
+      if (!batch.hasMore || batch.items.isEmpty) break;
+    }
+    return result;
+  }
 
   String _path(String buildingId, [String rest = '']) =>
       '${ApiConstants.buildings}/${Uri.encodeComponent(buildingId)}/map$rest';

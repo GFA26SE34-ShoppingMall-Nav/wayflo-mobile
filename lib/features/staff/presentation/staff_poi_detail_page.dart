@@ -79,7 +79,13 @@ class _StaffPoiDetailPageState extends State<StaffPoiDetailPage> {
         : ListView(
             padding: const EdgeInsets.all(20),
             children: [
-              PoiGallery(images: _poi!.metadata.images, height: 180),
+              PoiGallery(
+                images: _poi!.metadata.images,
+                height: ((MediaQuery.sizeOf(context).width - 40) * .625).clamp(
+                  160,
+                  280,
+                ),
+              ),
               const SizedBox(height: 16),
               StaffCard(
                 child: Column(

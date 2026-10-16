@@ -194,7 +194,11 @@ class _StaffShiftDetailPageState extends State<StaffShiftDetailPage> {
                   _shift.statusLabel,
                   color: _shift.canComplete
                       ? AppColors.success
-                      : AppColors.primary,
+                      : _shift.status == 'SCHEDULED'
+                      ? AppColors.warning
+                      : _shift.status == 'NO_SHOW'
+                      ? AppColors.error
+                      : AppColors.textSecondary,
                 ),
                 const SizedBox(height: 16),
                 Text(
@@ -232,6 +236,7 @@ class _StaffShiftDetailPageState extends State<StaffShiftDetailPage> {
           const StaffSection('Bàn giao'),
           VisitorPlaceTile(
             title: 'Bàn giao từ ca trước',
+            showThumbnail: false,
             subtitle: 'Xem nội dung và phản hồi',
             icon: Icons.move_to_inbox_outlined,
             onTap: () {
@@ -240,6 +245,7 @@ class _StaffShiftDetailPageState extends State<StaffShiftDetailPage> {
           ),
           VisitorPlaceTile(
             title: 'Bàn giao gửi cho ca sau',
+            showThumbnail: false,
             subtitle: 'Theo dõi trạng thái phản hồi',
             icon: Icons.outbox_outlined,
             onTap: () {
@@ -407,7 +413,14 @@ class _StaffHandoverPageState extends State<StaffHandoverPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        StaffBadge(h.statusLabel),
+                        StaffBadge(
+                          h.statusLabel,
+                          color: h.status == 'PENDING'
+                              ? AppColors.warning
+                              : h.status == 'REJECTED'
+                              ? AppColors.error
+                              : AppColors.textSecondary,
+                        ),
                         const SizedBox(height: 16),
                         Text(
                           widget.buildingName,

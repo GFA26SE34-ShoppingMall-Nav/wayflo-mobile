@@ -92,32 +92,35 @@ List<double> floorBases(List<MapFloor> floors) {
 }
 
 /// Fill colour of a room by its category (the web editor's light palette).
-String roomColor(MapSpace space) {
+String roomColor(MapSpace space, {Map<String, String> poiColors = const {}}) {
+  if (space.poiId != null && poiColors[space.poiId] != null) {
+    return poiColors[space.poiId]!;
+  }
   switch (space.category ?? space.spaceType) {
     case 'corridor':
     case 'lobby':
-      return '#A8DCC0';
+      return '#f6f2e9';
     case 'restroom':
-      return '#CDBFEE';
+      return '#c4b5fd';
     case 'elevator':
     case 'lift_shaft':
     case 'stair':
     case 'escalator':
-      return '#EEBCCB';
+      return '#f7cdd6';
     case 'room':
     case 'shop':
     case 'storage':
     case 'office':
     case 'kitchen':
-      return '#A9C8EC';
+      return space.poiId == null ? '#dbe1ea' : '#93b8f8';
     default:
-      return '#CFD3DB';
+      return '#c4cbd6';
   }
 }
 
-const selectedColor = '#2B6ED8';
-const wallColor = '#8D97A8';
-const columnColor = '#A2ABB9';
+const selectedColor = '#1f5fd0';
+const wallColor = '#f1f4f8';
+const columnColor = '#aab3c2';
 
 /// Layers of the feature collection, by `properties.kind`.
 abstract final class IndoorKind {
@@ -131,6 +134,7 @@ Map<String, dynamic> buildIndoorGeoJson({
   required List<FloorLayer> layers,
   required GeoAnchor anchor,
   String? selectedSpaceId,
+  Map<String, String> poiColors = const {},
 }) {
   final features = <Map<String, dynamic>>[];
   for (final layer in layers) {
@@ -147,7 +151,9 @@ Map<String, dynamic> buildIndoorGeoJson({
             kind: IndoorKind.room,
             base: layer.baseM,
             height: layer.baseM + (selected ? _slabM * 5 : _slabM),
-            color: selected ? selectedColor : roomColor(space),
+            color: selected
+                ? selectedColor
+                : roomColor(space, poiColors: poiColors),
             properties: {
               'spaceId': space.spaceId,
               'floorId': floor.floorId,

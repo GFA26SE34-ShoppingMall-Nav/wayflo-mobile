@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'app_feedback.dart';
+import 'package:wayflo_mobile/app/theme/sky_visuals.dart';
 import 'package:wayflo_mobile/core/widgets/sky_glass.dart';
 export 'package:wayflo_mobile/app/theme/wayflo_design_tokens.dart';
 
@@ -11,9 +13,6 @@ class DiscoveryTheme extends StatelessWidget {
   Widget build(BuildContext context) {
     final base = SkyGlass.theme(context);
     final fontFamily = base.textTheme.bodyMedium?.fontFamily;
-    final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(14),
-    );
     return Theme(
       data: base.copyWith(
         colorScheme: base.colorScheme.copyWith(
@@ -32,24 +31,12 @@ class DiscoveryTheme extends StatelessWidget {
           centerTitle: false,
         ),
         filledButtonTheme: FilledButtonThemeData(
-          style: FilledButton.styleFrom(
-            backgroundColor: WfColors.actionPrimary,
-            foregroundColor: Colors.white,
-            minimumSize: const Size(48, 48),
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            textStyle: WfType.button.copyWith(fontFamily: fontFamily),
-            shape: shape,
-          ),
+          style: SkyVisuals.actionStyle(fontFamily: fontFamily),
         ),
         outlinedButtonTheme: OutlinedButtonThemeData(
-          style: OutlinedButton.styleFrom(
-            foregroundColor: WfColors.actionPrimary,
-            backgroundColor: Colors.white,
-            side: const BorderSide(color: WfColors.borderDefault),
-            minimumSize: const Size(48, 48),
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            textStyle: WfType.button.copyWith(fontFamily: fontFamily),
-            shape: shape,
+          style: SkyVisuals.actionStyle(
+            secondary: true,
+            fontFamily: fontFamily,
           ),
         ),
         chipTheme: base.chipTheme.copyWith(
@@ -67,6 +54,7 @@ class DiscoveryTheme extends StatelessWidget {
             borderRadius: BorderRadius.circular(12),
           ),
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+          showCheckmark: false,
         ),
         inputDecorationTheme: base.inputDecorationTheme.copyWith(
           hintStyle: WfType.bodySmall.copyWith(color: WfColors.textPlaceholder),
@@ -85,20 +73,7 @@ class DiscoveryBackdrop extends StatelessWidget {
   const DiscoveryBackdrop({super.key, required this.child});
   final Widget child;
   @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: const BoxDecoration(
-      gradient: LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [
-          WfColors.backgroundSubtle,
-          WfColors.backgroundPage,
-          Colors.white,
-        ],
-      ),
-    ),
-    child: child,
-  );
+  Widget build(BuildContext context) => SkyBackdrop(child: child);
 }
 
 class DiscoveryBanner extends StatelessWidget {
@@ -131,8 +106,6 @@ class DiscoveryBanner extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(width: 12),
-        DiscoveryIcon(icon: icon, size: 56),
       ],
     ),
   );
@@ -159,34 +132,5 @@ class DiscoveryNotice extends StatelessWidget {
   final String text;
   final bool danger;
   @override
-  Widget build(BuildContext context) => Container(
-    width: double.infinity,
-    padding: const EdgeInsets.all(12),
-    decoration: BoxDecoration(
-      color: danger
-          ? WfColors.statusDangerBackground
-          : WfColors.backgroundSubtle,
-      borderRadius: BorderRadius.circular(14),
-      border: Border.all(color: WfColors.borderDefault),
-    ),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(
-          danger ? Icons.block_outlined : Icons.info_outline,
-          size: 20,
-          color: danger ? WfColors.statusDanger : WfColors.actionPrimary,
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(
-            text,
-            style: WfType.caption.copyWith(
-              color: danger ? WfColors.statusDanger : WfColors.textSecondary,
-            ),
-          ),
-        ),
-      ],
-    ),
-  );
+  Widget build(BuildContext context) => AppInlineNotice(text, error: danger);
 }

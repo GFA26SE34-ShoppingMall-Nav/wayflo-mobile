@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/theme/app_colors.dart';
 import 'app_ui.dart';
+import 'sky_visuals.dart';
 
 abstract final class AppTheme {
   static ThemeData get light {
@@ -14,6 +15,7 @@ abstract final class AppTheme {
 
     return ThemeData(
       useMaterial3: true,
+      fontFamily: 'Geist',
       colorScheme: colorScheme,
       scaffoldBackgroundColor: AppColors.background,
       dividerColor: AppColors.divider,
@@ -22,7 +24,7 @@ abstract final class AppTheme {
         headlineMedium: TextStyle(
           fontSize: 26,
           height: 1.25,
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w700,
           color: AppColors.textPrimary,
         ),
         titleLarge: TextStyle(
@@ -38,7 +40,7 @@ abstract final class AppTheme {
           color: AppColors.textPrimary,
         ),
         bodyLarge: TextStyle(
-          fontSize: 15,
+          fontSize: 16,
           height: 1.5,
           color: AppColors.textPrimary,
         ),
@@ -60,7 +62,7 @@ abstract final class AppTheme {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
-        centerTitle: true,
+        centerTitle: false,
         titleTextStyle: TextStyle(
           fontSize: 18,
           fontWeight: FontWeight.w700,
@@ -86,26 +88,17 @@ abstract final class AppTheme {
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(
-          minimumSize: const Size(48, 48),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppUi.controlRadius),
-          ),
-        ),
+        style: SkyVisuals.actionStyle(fontFamily: 'Geist'),
+      ),
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: SkyVisuals.actionStyle(fontFamily: 'Geist'),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
-        style: OutlinedButton.styleFrom(
-          minimumSize: const Size(48, 48),
-          foregroundColor: AppColors.primary,
-          side: const BorderSide(color: AppColors.border),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppUi.controlRadius),
-          ),
-        ),
+        style: SkyVisuals.actionStyle(secondary: true, fontFamily: 'Geist'),
       ),
       chipTheme: ChipThemeData(
         backgroundColor: AppColors.surface,
-        selectedColor: AppColors.surfaceSoft,
+        selectedColor: AppColors.primary,
         side: const BorderSide(color: AppColors.border),
         showCheckmark: false,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -113,6 +106,11 @@ abstract final class AppTheme {
           fontSize: 12,
           fontWeight: FontWeight.w600,
           color: AppColors.textPrimary,
+        ),
+        secondaryLabelStyle: const TextStyle(
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+          color: Colors.white,
         ),
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
       ),
@@ -128,8 +126,10 @@ abstract final class AppTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: AppColors.surfaceSoft,
+        fillColor: AppColors.surface,
         hintStyle: const TextStyle(color: AppColors.textMuted, fontSize: 14),
+        errorMaxLines: 3,
+        errorStyle: const TextStyle(fontSize: 12, height: 1.45),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 16,
           vertical: 16,

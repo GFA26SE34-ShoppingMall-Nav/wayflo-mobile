@@ -205,7 +205,7 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
                 color: Colors.white,
                 elevation: 4,
                 borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(28),
+                  top: Radius.circular(WfRadius.sheet),
                 ),
                 clipBehavior: Clip.antiAlias,
                 child: ListenableBuilder(
@@ -545,7 +545,10 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
     return ClipRRect(
       borderRadius: BorderRadius.circular(18),
       child: SizedBox(
-        height: 200,
+        height: ((MediaQuery.sizeOf(context).width - 40) * .625).clamp(
+          160,
+          280,
+        ),
         child: Stack(
           fit: StackFit.expand,
           children: [

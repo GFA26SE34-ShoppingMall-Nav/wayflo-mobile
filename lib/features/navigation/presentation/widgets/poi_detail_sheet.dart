@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:wayflo_mobile/app/theme/sky_visuals.dart';
+import 'package:wayflo_mobile/core/widgets/app_sheet_handle.dart';
+import 'package:wayflo_mobile/app/theme/wayflo_design_tokens.dart';
 import 'package:wayflo_mobile/core/errors/route_notice.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_map_models.dart';
 import 'package:wayflo_mobile/features/navigation/presentation/widgets/nav_theme.dart';
@@ -125,14 +128,10 @@ class _Sheet extends StatelessWidget {
     return Container(
       decoration: const BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-        boxShadow: [
-          BoxShadow(
-            color: Color(0x0F142540),
-            blurRadius: 16,
-            offset: Offset(0, -3),
-          ),
-        ],
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(WfRadius.sheet),
+        ),
+        boxShadow: SkyVisuals.floatingShadow,
       ),
       child: ListView(
         key: const ValueKey('poi-details-scroll'),
@@ -144,24 +143,10 @@ class _Sheet extends StatelessWidget {
           12 + MediaQuery.paddingOf(context).bottom,
         ),
         children: [
-          SizedBox(
-            height: 28,
-            child: Center(
-              child: Container(
-                width: 36,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: NavColors.line,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
-          ),
+          const AppSheetHandle(),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const NavBadge(Icons.storefront_outlined, size: 72),
-              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:wayflo_mobile/app/theme/sky_visuals.dart';
 import 'package:wayflo_mobile/core/widgets/discovery_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
@@ -822,17 +823,7 @@ class _Building3DPageState extends State<Building3DPage> {
       child: Container(
         padding: const EdgeInsets.all(2),
         constraints: const BoxConstraints(maxHeight: 360),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x1F142540),
-              blurRadius: 10,
-              offset: Offset(0, 3),
-            ),
-          ],
-        ),
+        decoration: SkyVisuals.surface(radius: 20, floating: true),
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -1056,13 +1047,7 @@ class _Building3DPageState extends State<Building3DPage> {
         decoration: const BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-          boxShadow: [
-            BoxShadow(
-              color: Color(0x1F142540),
-              blurRadius: 14,
-              offset: Offset(0, -3),
-            ),
-          ],
+          boxShadow: SkyVisuals.floatingShadow,
         ),
         child: Column(
           children: [
@@ -1292,7 +1277,8 @@ class _FloorButton extends StatelessWidget {
           width: 48,
           height: 44,
           decoration: BoxDecoration(
-            color: selected ? AppColors.primary : Colors.transparent,
+            color: selected ? null : Colors.transparent,
+            gradient: selected ? SkyVisuals.primaryGradient : null,
             borderRadius: BorderRadius.circular(10),
           ),
           child: Center(
