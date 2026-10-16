@@ -248,10 +248,7 @@ class _StaffHomePageState extends State<StaffHomePage> {
   @override
   Widget build(BuildContext context) {
     if (_account?.mustChangePassword == true) {
-      return StaffPasswordChangePage(
-        readProfile: _source.account,
-        onComplete: _load,
-      );
+      return const StaffPasswordChangePage();
     }
     final building = _building;
     if (_tab == 1 && building != null) {

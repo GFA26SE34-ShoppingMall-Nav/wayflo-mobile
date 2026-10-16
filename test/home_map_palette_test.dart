@@ -2,6 +2,45 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:wayflo_mobile/features/home/presentation/home_map_palette.dart';
 
 void main() {
+  test(
+    'All map choices change actual colors and preserve route/label layers',
+    () {
+      expect(
+        HomeMapTheme.values
+            .map(
+              (t) => homeBaseMapPaint('water', 'fill', theme: t)['fill-color'],
+            )
+            .toSet(),
+        hasLength(3),
+      );
+      for (final theme in HomeMapTheme.values) {
+        expect(homeBaseMapPaint('wayflo-route', 'line', theme: theme), isEmpty);
+        expect(homeBaseMapPaint('road-label', 'symbol', theme: theme), isEmpty);
+      }
+    },
+  );
+  test(
+    'Selected palette is applied and can be reset to standard without reloading style',
+    () async {
+      final water = <Object?>[];
+      for (final theme in [
+        HomeMapTheme.colorful,
+        HomeMapTheme.minimal,
+        HomeMapTheme.standard,
+      ]) {
+        await applyHomeMapPalette(
+          theme: theme,
+          getLayerIds: () async => ['water', 'wayflo-route'],
+          getProperties: (_) async => {'type': 'fill'},
+          setPaint: (id, p) async {
+            expect(id, 'water');
+            water.add(p.paint['fill-color']);
+          },
+        );
+      }
+      expect(water, ['#60C9F2', '#D7DEE5', '#A9D6FF']);
+    },
+  );
   test('Fresh blue water and green parks preserve navigation and labels', () {
     expect(homeBaseMapPaint('background', 'background'), {
       'background-color': '#F8FBFF',

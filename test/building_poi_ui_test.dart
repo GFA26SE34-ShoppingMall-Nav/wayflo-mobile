@@ -27,6 +27,7 @@ class FakePois extends BuildingPoiSource {
   bool failList = false, failSave = false;
   int lists = 0, details = 0, writes = 0, statuses = 0;
   String? lastKeyword, lastFloor;
+  int? lastPage;
   Map<String, dynamic>? changes;
   BuildingPoi current = poi;
   @override
@@ -39,6 +40,7 @@ class FakePois extends BuildingPoiSource {
     String? status,
   }) async {
     lists++;
+    lastPage = page;
     lastKeyword = keyword;
     lastFloor = floorId;
     if (failList) throw const PoiApiException('Lỗi tải POI');
@@ -154,6 +156,36 @@ Future<void> tapVisible(WidgetTester t, Finder f) async {
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
+  testWidgets(
+    'Visitor server search and floor reset pagination; clearing search reloads',
+    (t) async {
+      final source = FakePois();
+      await t.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          home: BuildingPoiListPage(
+            building: fixtures.testBuilding,
+            source: source,
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      await tapVisible(t, find.text('Xem thêm địa điểm'));
+      expect(source.lastPage, 1);
+      await t.enterText(find.byType(TextField), 'Cửa hàng');
+      await t.pump(const Duration(milliseconds: 350));
+      await t.pumpAndSettle();
+      expect(source.lastKeyword, 'Cửa hàng');
+      expect(source.lastPage, 0);
+      await tapVisible(t, find.text('Tầng 1').first);
+      expect(source.lastFloor, 'f');
+      expect(source.lastPage, 0);
+      await tapVisible(t, find.byTooltip('Xóa tìm kiếm'));
+      await t.pump(const Duration(milliseconds: 350));
+      await t.pumpAndSettle();
+      expect(source.lastKeyword, '');
+    },
+  );
   testWidgets('Old POI search response cannot replace current filter results', (
     t,
   ) async {

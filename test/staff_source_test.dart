@@ -12,6 +12,49 @@ Map<String, dynamic> shift(String id, String staff) => {
   'status': 'SCHEDULED',
 };
 void main() {
+  for (final code in ['PASSWORD_CHANGE_REQUIRED', 'FORBIDDEN']) {
+    test(
+      '403 $code has a distinct actionable message and is not retried',
+      () async {
+        var calls = 0;
+        final dio = Dio()
+          ..interceptors.add(
+            InterceptorsWrapper(
+              onRequest: (r, h) {
+                calls++;
+                h.reject(
+                  DioException(
+                    requestOptions: r,
+                    type: DioExceptionType.badResponse,
+                    response: Response(
+                      requestOptions: r,
+                      statusCode: 403,
+                      data: {
+                        'success': false,
+                        'error': {'code': code},
+                      },
+                    ),
+                  ),
+                );
+              },
+            ),
+          );
+        await expectLater(
+          ApiStaffSource(dio).start('a'),
+          throwsA(
+            isA<StaffApiException>().having(
+              (e) => e.message,
+              'message',
+              code == 'PASSWORD_CHANGE_REQUIRED'
+                  ? contains('đăng nhập lại bằng mật khẩu mới')
+                  : contains('chưa có quyền'),
+            ),
+          ),
+        );
+        expect(calls, 1);
+      },
+    );
+  }
   test('Mine uses staff filter and rejects unrelated rows', () async {
     final dio = Dio()
       ..interceptors.add(

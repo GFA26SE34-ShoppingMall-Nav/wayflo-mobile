@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:wayflo_mobile/core/widgets/reference_ui.dart';
+import 'package:wayflo_mobile/features/building/presentation/widgets/poi_gallery.dart';
 import 'package:wayflo_mobile/app/theme/app_colors.dart';
 import 'package:wayflo_mobile/features/building/data/datasources/building_poi_source.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
@@ -79,7 +79,7 @@ class _StaffPoiDetailPageState extends State<StaffPoiDetailPage> {
         : ListView(
             padding: const EdgeInsets.all(20),
             children: [
-              const ReferenceMedia(width: double.infinity, height: 180),
+              PoiGallery(images: _poi!.metadata.images, height: 180),
               const SizedBox(height: 16),
               StaffCard(
                 child: Column(
@@ -98,6 +98,7 @@ class _StaffPoiDetailPageState extends State<StaffPoiDetailPage> {
                     ),
                     const SizedBox(height: 8),
                     Text(widget.building.name),
+                    PoiMetadataLabel(metadata: _poi!.metadata),
                     const SizedBox(height: 8),
                     Text(
                       _label(

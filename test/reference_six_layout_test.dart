@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
+import 'package:wayflo_mobile/features/building/data/datasources/building_poi_source.dart';
 import 'package:wayflo_mobile/features/building/presentation/pages/building_search_page.dart';
 import 'package:wayflo_mobile/features/building/presentation/pages/building_poi_list_page.dart';
 import 'package:wayflo_mobile/features/building/presentation/widgets/building_details_sheet.dart';
@@ -40,6 +41,30 @@ const poi = VisitorPoi(
   placed: true,
   description: 'Thông tin địa điểm từ tòa nhà.',
 );
+
+class FilterAwarePois extends FakePois {
+  @override
+  Future<BuildingPoiPage> list(
+    String buildingId, {
+    int page = 0,
+    String keyword = '',
+    String? floorId,
+    String? categoryId,
+    String? status,
+  }) async {
+    final result = await super.list(
+      buildingId,
+      page: page,
+      keyword: keyword,
+      floorId: floorId,
+      categoryId: categoryId,
+      status: status,
+    );
+    return keyword == 'không khớp'
+        ? const BuildingPoiPage([], false, 0)
+        : result;
+  }
+}
 
 FakeRecommendationSource recommendations() => FakeRecommendationSource(
   const Recommendations(
@@ -169,9 +194,9 @@ void main() {
   }
 
   testWidgets(
-    'visitor filters loaded items without changing API query contract',
+    'visitor search uses server filtering and clearing reloads page zero',
     (tester) async {
-      final source = FakePois();
+      final source = FilterAwarePois();
       await tester.pumpWidget(
         MaterialApp(
           home: BuildingPoiListPage(building: building, source: source),
@@ -180,11 +205,13 @@ void main() {
       await tester.pumpAndSettle();
       final calls = source.lists;
       await tester.enterText(find.byType(TextField), 'không khớp');
+      await tester.pump(const Duration(milliseconds: 350));
       await tester.pumpAndSettle();
-      expect(source.lists, calls);
-      expect(source.lastKeyword, '');
+      expect(source.lists, calls + 1);
+      expect(source.lastKeyword, 'không khớp');
       expect(find.text('Chưa có địa điểm phù hợp'), findsOneWidget);
       await tester.tap(find.byTooltip('Xóa tìm kiếm'));
+      await tester.pump(const Duration(milliseconds: 350));
       await tester.pumpAndSettle();
       expect(find.text('Cửa hàng A'), findsOneWidget);
       expect(tester.takeException(), isNull);

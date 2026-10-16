@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:wayflo_mobile/features/navigation/data/models/route_models.dart';
 import 'package:wayflo_mobile/core/constants/api_constants.dart';
 import 'package:wayflo_mobile/core/errors/api_error_response_mapper.dart';
 import 'package:wayflo_mobile/core/errors/app_exception.dart';
@@ -187,7 +188,7 @@ class PersonalizationRemoteDataSource {
       final response = await _dio.put<Object?>(
         ApiConstants.preferences,
         data: {
-          'routeMode': routeMode,
+          'routeMode': RouteMode.fromPreference(routeMode).code,
           'preferredCategories': preferredCategories,
           'personalizationEnabled': personalizationEnabled,
           'description': {

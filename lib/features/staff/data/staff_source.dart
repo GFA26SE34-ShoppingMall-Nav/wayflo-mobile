@@ -134,6 +134,13 @@ class ApiStaffSource implements StaffSource {
       return body!['data'];
     } on DioException catch (e) {
       if (e.response?.statusCode == 403) {
+        final body = ApiResponseDecoder.tryDecodeMap(e.response?.data);
+        final error = body?['error'];
+        if (error is Map && error['code'] == 'PASSWORD_CHANGE_REQUIRED') {
+          throw const StaffApiException(
+            'Phiên đăng nhập vẫn yêu cầu đổi mật khẩu. Nếu đã đổi, hãy đăng xuất và đăng nhập lại bằng mật khẩu mới.',
+          );
+        }
         throw const StaffApiException(
           'Tài khoản chưa có quyền cho thao tác này. Liên hệ quản lý.',
         );

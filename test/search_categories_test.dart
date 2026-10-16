@@ -7,16 +7,43 @@ import 'package:wayflo_mobile/features/building/data/models/building_model.dart'
 import 'package:wayflo_mobile/features/personalization/data/models/poi_category_model.dart';
 import 'package:wayflo_mobile/features/search/data/search_models.dart';
 import 'package:wayflo_mobile/features/visitor/data/visitor_poi_source.dart';
+import 'package:wayflo_mobile/features/visitor/data/visitor_event_source.dart';
 import 'support/fake_search_source.dart';
+
+class SearchEvents implements VisitorEventSource {
+  @override
+  Future<List<VisitorEvent>> live(BuildingModel building) async => [
+    VisitorEvent(
+      id: 'real-event',
+      buildingId: building.id,
+      title: 'Âm nhạc từ BE',
+      building: building.name,
+      location: 'Sân khấu tại sảnh trung tâm',
+      schedule: 'Lịch từ BE',
+      description: 'Chi tiết từ API',
+      isOngoing: true,
+      icon: Icons.event_outlined,
+    ),
+  ];
+}
 
 void main() {
   testWidgets(
-    'Unified search finds demo events without accents and opens details',
+    'Unified search finds live events without accents and opens feed details',
     (tester) async {
       await tester.pumpWidget(
         MaterialApp(
           home: BuildingSearchPage(
-            initialBuildings: const [],
+            initialBuildings: const [
+              BuildingModel(
+                id: 'b',
+                name: 'Tòa nhà',
+                address: '',
+                latitude: null,
+                longitude: null,
+              ),
+            ],
+            eventSource: SearchEvents(),
             isLoading: false,
             hasLoadError: false,
             distanceForBuilding: (_) => null,
@@ -30,16 +57,17 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
       await tester.pumpAndSettle();
       expect(find.text('Sự kiện'), findsOneWidget);
-      expect(find.text('Cuối tuần âm nhạc'), findsOneWidget);
+      expect(find.text('Âm nhạc từ BE'), findsOneWidget);
+      expect(find.text('Cuối tuần âm nhạc'), findsNothing);
       expect(find.text('Chưa tìm thấy địa điểm'), findsNothing);
-      await tester.tap(find.text('Cuối tuần âm nhạc'));
+      await tester.tap(find.text('Âm nhạc từ BE'));
       await tester.pumpAndSettle();
       expect(find.text('Sân khấu tại sảnh trung tâm'), findsOneWidget);
       await tester.tap(find.text('Đóng'));
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Xóa tìm kiếm'));
       await tester.pumpAndSettle();
-      expect(find.text('Cuối tuần âm nhạc'), findsNothing);
+      expect(find.text('Âm nhạc từ BE'), findsNothing);
       expect(tester.takeException(), isNull);
     },
   );

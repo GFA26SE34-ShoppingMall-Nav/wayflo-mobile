@@ -10,6 +10,12 @@ class _DevicePlatform extends GeolocatorPlatform {
   LocationPermission permission = LocationPermission.whileInUse;
   bool enabled = true;
   LocationSettings? settings;
+  Position? last;
+
+  @override
+  Future<Position?> getLastKnownPosition({
+    bool forceLocationManager = false,
+  }) async => last;
 
   @override
   Future<bool> isLocationServiceEnabled() async => enabled;
@@ -71,7 +77,7 @@ void main() {
       expect(result.status, LocationRequestStatus.success);
       expect(result.location!.latitude, 10.8);
       expect(platform.settings!.accuracy, LocationAccuracy.high);
-      expect(platform.settings!.timeLimit, const Duration(seconds: 15));
+      expect(platform.settings!.timeLimit, const Duration(seconds: 5));
     },
   );
 
@@ -90,4 +96,66 @@ void main() {
     expect(result.status, LocationRequestStatus.serviceDisabled);
     expect(platform.settings, isNull);
   });
+
+  test(
+    'Map recenter returns recent OS fix without waiting for a live GPS request',
+    () async {
+      platform.last = await platform.getCurrentPosition();
+      platform.settings = null;
+      final result = await service.getCurrentLocation(
+        requestPermission: false,
+        forMapCentering: true,
+      );
+      expect(result.status, LocationRequestStatus.success);
+      expect(result.location!.latitude, 10.8);
+      expect(platform.settings, isNull);
+    },
+  );
+
+  test('Map cache validation rejects old or inaccurate coordinates', () {
+    Position fix(
+      DateTime time, {
+      double accuracy = 20,
+      double latitude = 10.8,
+    }) => Position(
+      latitude: latitude,
+      longitude: 106.7,
+      timestamp: time,
+      accuracy: accuracy,
+      altitude: 0,
+      altitudeAccuracy: 0,
+      heading: 0,
+      headingAccuracy: 0,
+      speed: 0,
+      speedAccuracy: 0,
+    );
+    expect(DeviceLocationService.usableMapFix(fix(DateTime.now())), isTrue);
+    expect(
+      DeviceLocationService.usableMapFix(
+        fix(DateTime.now().subtract(const Duration(minutes: 3))),
+      ),
+      isFalse,
+    );
+    expect(
+      DeviceLocationService.usableMapFix(fix(DateTime.now(), accuracy: 1000)),
+      isFalse,
+    );
+    expect(
+      DeviceLocationService.usableMapFix(fix(DateTime.now(), latitude: 100)),
+      isFalse,
+    );
+  });
+
+  test(
+    'Denied permission never reads a cached position or requests a live fix',
+    () async {
+      platform.permission = LocationPermission.deniedForever;
+      final result = await service.getCurrentLocation(
+        requestPermission: false,
+        forMapCentering: true,
+      );
+      expect(result.status, LocationRequestStatus.permissionDeniedForever);
+      expect(platform.settings, isNull);
+    },
+  );
 }

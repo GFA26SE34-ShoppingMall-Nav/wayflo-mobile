@@ -241,6 +241,7 @@ class _PoiSearchPageState extends State<PoiSearchPage> {
               for (final poi in _items)
                 VisitorPlaceTile(
                   title: poi.name,
+                  imageUrl: poi.metadata.images.firstOrNull,
                   subtitle: poi.locationLabel,
                   onTap: () {
                     FocusScope.of(context).unfocus();

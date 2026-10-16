@@ -15,10 +15,16 @@ class ApiVisitorEventSource implements VisitorEventSource {
   const ApiVisitorEventSource(this.dio);
   final Dio dio;
   @override
-  Future<List<VisitorEvent>> live(BuildingModel building) async {
+  Future<List<VisitorEvent>> live(
+    BuildingModel building, {
+    String? scope,
+    String? poiId,
+    String? type,
+  }) async {
     try {
       final response = await dio.get<Object?>(
         '/api/v1/buildings/${Uri.encodeComponent(building.id)}/events/live',
+        queryParameters: {'scope': ?scope, 'poiId': ?poiId, 'type': ?type},
       );
       final body = ApiResponseDecoder.tryDecodeMap(response.data);
       if (body?['success'] != true || body?['data'] is! List) {
@@ -26,6 +32,9 @@ class ApiVisitorEventSource implements VisitorEventSource {
       }
       final result = <VisitorEvent>[];
       for (final item in (body!['data'] as List).whereType<Map>()) {
+        if (item['eventId'] == null || item['eventId'].toString().isEmpty) {
+          continue;
+        }
         if (item['phase'] != 'ONGOING' && item['phase'] != 'UPCOMING') continue;
         final poi = item['poi'];
         final start = DateTime.tryParse(
@@ -51,6 +60,10 @@ class ApiVisitorEventSource implements VisitorEventSource {
             poiId: poi is Map ? poi['poiId']?.toString() : null,
             description: item['description']?.toString() ?? '',
             bannerUrl: item['bannerUrl']?.toString(),
+            scope: item['eventScope']?.toString(),
+            type: item['eventType']?.toString(),
+            startTime: start,
+            endTime: end,
             schedule: start == null || end == null
                 ? 'Lịch đang cập nhật'
                 : '${date(start)} – ${date(end)}',
@@ -68,4 +81,44 @@ class ApiVisitorEventSource implements VisitorEventSource {
       );
     }
   }
+}
+
+class VisitorEventFeed {
+  const VisitorEventFeed(this.events, this.failedBuildings);
+  final List<VisitorEvent> events;
+  final List<BuildingModel> failedBuildings;
+}
+
+/// Bounded reads, no demo fallback; keep successful buildings if one fails.
+Future<VisitorEventFeed> loadVisitorEventFeed(
+  VisitorEventSource source,
+  List<BuildingModel> buildings,
+) async {
+  final unique = {
+    for (final b in buildings)
+      if (b.id.isNotEmpty) b.id: b,
+  }.values.toList();
+  final events = <VisitorEvent>[];
+  final failed = <BuildingModel>[];
+  for (var offset = 0; offset < unique.length; offset += 4) {
+    await Future.wait(
+      unique.skip(offset).take(4).map((building) async {
+        try {
+          events.addAll(await source.live(building));
+        } catch (_) {
+          failed.add(building);
+        }
+      }),
+    );
+  }
+  final result =
+      {
+        for (final e in events) '${e.buildingId}:${e.id ?? e.title}': e,
+      }.values.toList()..sort((a, b) {
+        if (a.isOngoing != b.isOngoing) return a.isOngoing ? -1 : 1;
+        return (a.startTime ?? DateTime(9999)).compareTo(
+          b.startTime ?? DateTime(9999),
+        );
+      });
+  return VisitorEventFeed(result, failed);
 }

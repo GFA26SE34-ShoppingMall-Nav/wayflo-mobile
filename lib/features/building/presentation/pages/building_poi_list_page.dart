@@ -118,9 +118,9 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
       final result = await _source.list(
         widget.building.id,
         page: page,
-        keyword: widget.staff ? _text.text : '',
-        floorId: widget.staff ? _floor : null,
-        categoryId: widget.staff ? _category : null,
+        keyword: _text.text,
+        floorId: _floor,
+        categoryId: _category,
         status: _status,
       );
       if (!mounted || generation != _generation) return;
@@ -152,7 +152,6 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
 
   void _search() {
     setState(() {});
-    if (!widget.staff) return;
     _generation++;
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 300), () => _load());
@@ -198,6 +197,7 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
               floorName: floor,
               spaceId: poi.spaceId,
               placed: poi.placed,
+              metadata: poi.metadata,
             ),
           ),
         ),
@@ -349,7 +349,10 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
                 onChanged: (_) => _search(),
                 onClear: _text.text.isEmpty
                     ? null
-                    : () => setState(() => _text.clear()),
+                    : () {
+                        _text.clear();
+                        _search();
+                      },
               ),
               const SizedBox(height: 18),
               _visitorFilters(
@@ -366,17 +369,6 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
                 (value) => setState(() => _category = value),
               ),
               const SizedBox(height: 24),
-              if (_hasVisitorFilters && _hasMore)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: Text(
-                    'Lọc trong ${_items.length} địa điểm đã tải. Xem thêm để mở rộng kết quả.',
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: WfColors.textSecondary,
-                    ),
-                  ),
-                ),
             ],
             if (widget.staff) ...[
               TextField(
@@ -453,7 +445,7 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
               )
             else ...[
               Text(
-                '${!widget.staff && _hasVisitorFilters ? _visibleItems.length : _total} địa điểm',
+                '$_total địa điểm',
                 style: const TextStyle(
                   fontSize: 23,
                   fontWeight: FontWeight.w700,
@@ -477,6 +469,7 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
               for (final poi in _visibleItems)
                 VisitorPlaceTile(
                   title: poi.name,
+                  imageUrl: poi.metadata.images.firstOrNull,
                   subtitle:
                       '${poiLocation(poi, _floors)}${widget.staff ? '\n${poi.statusLabel} · ${poi.placed ? 'Đã gắn bản đồ' : 'Chưa gắn bản đồ'}' : ''}',
                   onTap: () => _open(poi),
@@ -494,22 +487,7 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
     ),
   );
 
-  bool get _hasVisitorFilters =>
-      _text.text.trim().isNotEmpty || _floor != null || _category != null;
-
-  List<BuildingPoi> get _visibleItems => widget.staff
-      ? _items
-      : _items
-            .where(
-              (p) =>
-                  (_floor == null || p.floorId == _floor) &&
-                  (_category == null || p.categoryId == _category) &&
-                  (_text.text.trim().isEmpty ||
-                      p.name.toLowerCase().contains(
-                        _text.text.trim().toLowerCase(),
-                      )),
-            )
-            .toList();
+  List<BuildingPoi> get _visibleItems => _items;
 
   Widget _visitorFilters(
     String label,
@@ -534,14 +512,22 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
                 label: 'Tất cả',
                 selected: selected == null,
                 solid: true,
-                onTap: () => changed(null),
+                onTap: () {
+                  _debounce?.cancel();
+                  changed(null);
+                  _load();
+                },
               ),
               for (final item in options)
                 ReferenceChip(
                   label: item.name,
                   selected: selected == item.id,
                   solid: true,
-                  onTap: () => changed(item.id),
+                  onTap: () {
+                    _debounce?.cancel();
+                    changed(item.id);
+                    _load();
+                  },
                 ),
             ],
           ),

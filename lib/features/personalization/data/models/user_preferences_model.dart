@@ -1,4 +1,5 @@
 import 'package:wayflo_mobile/features/personalization/domain/models/user_preferences.dart';
+import 'package:wayflo_mobile/features/navigation/data/models/route_models.dart';
 
 class UserPreferencesModel extends UserPreferences {
   const UserPreferencesModel({
@@ -48,7 +49,7 @@ class UserPreferencesModel extends UserPreferences {
     }
 
     return UserPreferencesModel(
-      routeMode: json['routeMode'] as String? ?? 'ELEVATOR',
+      routeMode: RouteMode.fromPreference(json['routeMode']?.toString()).code,
       preferredCategories: cats,
       preferredCategoryNames: catNames,
       personalizationEnabled: json['personalizationEnabled'] as bool? ?? false,
@@ -59,7 +60,7 @@ class UserPreferencesModel extends UserPreferences {
 
   Map<String, dynamic> toJson() {
     return {
-      'routeMode': routeMode,
+      'routeMode': RouteMode.fromPreference(routeMode).code,
       'preferredCategories': preferredCategories,
       'personalizationEnabled': personalizationEnabled,
       'description': {'occupation': occupation, 'visitPurpose': visitPurpose},

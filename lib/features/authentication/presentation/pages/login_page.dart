@@ -13,7 +13,9 @@ import 'package:wayflo_mobile/features/staff/presentation/staff_home_page.dart';
 import 'package:wayflo_mobile/features/personalization/presentation/pages/experience_setup_intro_page.dart';
 
 class LoginPage extends StatefulWidget {
-  const LoginPage({super.key});
+  const LoginPage({super.key, this.notice});
+
+  final String? notice;
 
   @override
   State<LoginPage> createState() => _LoginPageState();
@@ -242,6 +244,10 @@ class _LoginPageState extends State<LoginPage> {
                       style: WfType.bodySmall,
                     ),
                     const SizedBox(height: 12),
+                    if (widget.notice != null) ...[
+                      Text(widget.notice!, style: WfType.bodySmall),
+                      const SizedBox(height: 12),
+                    ],
                     _buildLabel('Email'),
                     _buildEmailField(),
                     const SizedBox(height: 8),

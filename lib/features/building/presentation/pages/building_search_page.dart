@@ -20,6 +20,7 @@ import 'package:wayflo_mobile/features/visitor/presentation/poi_search_page.dart
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_poi_detail_page.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_widgets.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_events_page.dart';
+import 'package:wayflo_mobile/features/visitor/data/visitor_event_source.dart';
 
 /// The home screen search. A keyword searches buildings, POIs and categories in
 /// one call to `GET /api/v1/search`, which logs a visitor's searches itself; a
@@ -35,6 +36,7 @@ class BuildingSearchPage extends StatefulWidget {
     this.poiLoader,
     this.searchSource,
     this.recommendationSource,
+    this.eventSource,
   });
   final List<BuildingModel> initialBuildings;
   final bool isLoading, hasLoadError;
@@ -45,6 +47,7 @@ class BuildingSearchPage extends StatefulWidget {
   final PoiSearchLoader? poiLoader;
   final SearchSource? searchSource;
   final RecommendationSource? recommendationSource;
+  final VisitorEventSource? eventSource;
   @override
   State<BuildingSearchPage> createState() => _BuildingSearchPageState();
 }
@@ -73,6 +76,9 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
   bool _categoryHasMore = false;
   bool _loading = false;
   String? _error;
+  List<VisitorEvent> _events = [];
+  bool _eventsFailed = false;
+  bool _eventsLoading = false;
 
   bool get _inCategory => _category != null;
   bool get _canSearch => _inCategory || _text.text.trim().length >= 2;
@@ -87,6 +93,7 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
     if (_buildings.isEmpty && widget.isLoading) unawaited(_loadBuildings());
     unawaited(_loadCategories());
     unawaited(_loadRecent());
+    unawaited(_loadEvents());
   }
 
   @override
@@ -106,6 +113,31 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
       if (mounted) setState(() => _buildings = items);
     } catch (_) {
       // only used to open a picked building with its position
+    }
+  }
+
+  Future<void> _loadEvents() async {
+    if (_eventsLoading) return;
+    _eventsLoading = true;
+    try {
+      final buildings = _buildings.isNotEmpty
+          ? List<BuildingModel>.of(_buildings)
+          : await AppDependencies.buildingRemoteDataSource.getBuildings();
+      final feed = await loadVisitorEventFeed(
+        widget.eventSource ??
+            ApiVisitorEventSource(AppDependencies.dioClient.dio),
+        buildings,
+      );
+      if (mounted) {
+        setState(() {
+          _events = feed.events;
+          _eventsFailed = feed.failedBuildings.isNotEmpty;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _eventsFailed = true);
+    } finally {
+      _eventsLoading = false;
     }
   }
 
@@ -137,6 +169,9 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
   }
 
   Future<void> _refresh() async {
+    // The event feed is independent: a slow building must not block keyword
+    // search, recommendations, or the pull-to-refresh completion.
+    unawaited(_loadEvents());
     await Future.wait([_loadCategories(), _loadRecent()]);
     if (!mounted) return;
     if (_canSearch) {
@@ -343,10 +378,11 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
         ? <SearchItem>[]
         : _result?.items(SearchResultType.category) ?? const <SearchItem>[];
     final query = _normalize(_text.text);
-    // events have no API yet: the demo ones are matched here
+    // Events are filtered from the published feed, never sent as an unsupported
+    // EVENT type to unified search.
     final events = query.length < 2 || _inCategory
         ? <VisitorEvent>[]
-        : visitorDemoEvents
+        : _events
               .where(
                 (event) => _normalize(
                   '${event.title} ${event.building} ${event.location}',
@@ -490,6 +526,7 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
                           for (final poi in _pois)
                             VisitorPlaceTile(
                               title: poi.name,
+                              imageUrl: poi.metadata.images.firstOrNull,
                               subtitle: poi.locationLabel,
                               onTap: () {
                                 FocusScope.of(context).unfocus();
@@ -506,26 +543,26 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
                         if (events.isNotEmpty) ...[
                           const SizedBox(height: 16),
                           _section('Sự kiện', events.length),
-                          const Padding(
-                            padding: EdgeInsets.only(bottom: 8),
-                            child: Text(
-                              'Dữ liệu mẫu · Chưa kết nối API sự kiện',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: AppColors.textSecondary,
-                              ),
-                            ),
-                          ),
                           for (final event in events)
                             VisitorPlaceTile(
                               title: event.title,
                               subtitle: '${event.building} · ${event.schedule}',
                               icon: Icons.event_outlined,
+                              imageUrl: event.bannerUrl,
                               onTap: () {
                                 FocusScope.of(context).unfocus();
                                 showVisitorEventDetails(context, event);
                               },
                             ),
+                        ],
+                        if (_eventsFailed) ...[
+                          const Text(
+                            'Chưa tải đủ sự kiện từ tòa nhà. Kết quả địa điểm vẫn được tìm riêng.',
+                          ),
+                          TextButton(
+                            onPressed: _loadEvents,
+                            child: const Text('Tải lại sự kiện'),
+                          ),
                         ],
                         if (_error != null)
                           VisitorStateCard(
