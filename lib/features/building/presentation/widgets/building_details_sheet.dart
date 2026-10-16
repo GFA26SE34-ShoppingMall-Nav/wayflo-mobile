@@ -15,6 +15,93 @@ import 'package:wayflo_mobile/features/recommendation/data/recommendation_models
 import 'package:wayflo_mobile/features/recommendation/data/recommendation_source.dart';
 import 'package:wayflo_mobile/features/recommendation/presentation/recommendation_block.dart';
 
+/// Standalone details route; the map remains mounted underneath it.
+class BuildingDetailsPage extends StatelessWidget {
+  const BuildingDetailsPage({
+    super.key,
+    required this.building,
+    this.distanceMeters,
+    this.onStartDirections,
+    this.favorites,
+    this.recommendationSource,
+  });
+  final BuildingModel building;
+  final double? distanceMeters;
+  final VoidCallback? onStartDirections;
+  final FavoritesSource? favorites;
+  final RecommendationSource? recommendationSource;
+
+  @override
+  Widget build(BuildContext context) => DiscoveryTheme(
+    child: Scaffold(
+      backgroundColor: Colors.white,
+      appBar: AppBar(
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        title: const Text('Chi tiết tòa nhà', style: TextStyle(fontSize: 16)),
+      ),
+      body: SafeArea(
+        top: false,
+        child: BuildingDetailsSheet(
+          building: building,
+          distanceMeters: distanceMeters,
+          onStartDirections: onStartDirections,
+          favorites: favorites,
+          recommendationSource: recommendationSource,
+          fullPage: true,
+          onClose: () => Navigator.of(context).pop(),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Uses normal scrolling for a page and draggable scrolling for map previews.
+class _DetailsViewport extends StatefulWidget {
+  const _DetailsViewport({
+    required this.fullPage,
+    required this.controller,
+    required this.initialChildSize,
+    required this.minChildSize,
+    required this.maxChildSize,
+    required this.snap,
+    required this.snapSizes,
+    required this.shouldCloseOnMinExtent,
+    required this.builder,
+  });
+  final bool fullPage, snap, shouldCloseOnMinExtent;
+  final double initialChildSize, minChildSize, maxChildSize;
+  final List<double> snapSizes;
+  final DraggableScrollableController controller;
+  final ScrollableWidgetBuilder builder;
+  @override
+  State<_DetailsViewport> createState() => _DetailsViewportState();
+}
+
+class _DetailsViewportState extends State<_DetailsViewport> {
+  final _scroll = ScrollController();
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.fullPage
+      ? widget.builder(context, _scroll)
+      : DraggableScrollableSheet(
+          controller: widget.controller,
+          initialChildSize: widget.initialChildSize,
+          minChildSize: widget.minChildSize,
+          maxChildSize: widget.maxChildSize,
+          snap: widget.snap,
+          snapSizes: widget.snapSizes,
+          shouldCloseOnMinExtent: widget.shouldCloseOnMinExtent,
+          builder: widget.builder,
+        );
+}
+
 /// A persistent map sheet: drag its content to expand, then scroll the details.
 class BuildingDetailsSheet extends StatefulWidget {
   const BuildingDetailsSheet({
@@ -28,9 +115,11 @@ class BuildingDetailsSheet extends StatefulWidget {
     this.initiallyExpanded = false,
     this.favorites,
     this.recommendationSource,
+    this.fullPage = false,
   });
 
   final BuildingModel building;
+  final bool fullPage;
   final VoidCallback onClose;
   final double? distanceMeters;
   final VoidCallback? onStartDirections;
@@ -175,6 +264,7 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.fullPage) return _fullPage(context);
     final building = widget.building;
     return LayoutBuilder(
       builder: (context, box) {
@@ -192,7 +282,8 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
             }
             return false;
           },
-          child: DraggableScrollableSheet(
+          child: _DetailsViewport(
+            fullPage: widget.fullPage,
             controller: _controller,
             initialChildSize: widget.initiallyExpanded ? .78 : resting,
             minChildSize: 0,
@@ -211,31 +302,34 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
                 child: ListenableBuilder(
                   listenable: _controller,
                   builder: (context, _) {
-                    final expanded = _controller.isAttached
-                        ? _controller.size > resting + .06
-                        : widget.initiallyExpanded;
+                    final expanded =
+                        widget.fullPage ||
+                        (_controller.isAttached
+                            ? _controller.size > resting + .06
+                            : widget.initiallyExpanded);
                     return CustomScrollView(
                       key: const ValueKey('building-details-scroll'),
                       controller: scroll,
                       slivers: [
-                        SliverPersistentHeader(
-                          pinned: true,
-                          delegate: _SheetHandle(
-                            onExpand: () async {
-                              await scroll.animateTo(
-                                0,
-                                duration: const Duration(milliseconds: 120),
-                                curve: Curves.easeOut,
-                              );
-                              if (!mounted || !_controller.isAttached) return;
-                              await _controller.animateTo(
-                                expanded ? resting : .78,
-                                duration: const Duration(milliseconds: 280),
-                                curve: Curves.easeOutCubic,
-                              );
-                            },
+                        if (!widget.fullPage)
+                          SliverPersistentHeader(
+                            pinned: true,
+                            delegate: _SheetHandle(
+                              onExpand: () async {
+                                await scroll.animateTo(
+                                  0,
+                                  duration: const Duration(milliseconds: 120),
+                                  curve: Curves.easeOut,
+                                );
+                                if (!mounted || !_controller.isAttached) return;
+                                await _controller.animateTo(
+                                  expanded ? resting : .78,
+                                  duration: const Duration(milliseconds: 280),
+                                  curve: Curves.easeOutCubic,
+                                );
+                              },
+                            ),
                           ),
-                        ),
                         if (!expanded)
                           SliverPadding(
                             padding: EdgeInsets.fromLTRB(
@@ -457,6 +551,253 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
       },
     );
   }
+
+  Widget _fullPage(BuildContext context) {
+    final building = widget.building;
+    final description = building.description?.trim();
+    final hotline = building.hotline?.trim();
+    return Column(
+      children: [
+        Expanded(
+          child: ListView(
+            key: const ValueKey('building-details-scroll'),
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+            children: [
+              _photos(),
+              const SizedBox(height: 24),
+              Text(
+                building.name,
+                style: const TextStyle(
+                  fontSize: 26,
+                  height: 1.18,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -.6,
+                  color: Color(0xFF152235),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                building.address.isEmpty
+                    ? 'Chưa cập nhật địa chỉ'
+                    : building.address,
+                style: const TextStyle(
+                  fontSize: 14,
+                  height: 1.55,
+                  color: Color(0xFF657183),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Wrap(
+                spacing: 16,
+                runSpacing: 8,
+                children: [
+                  _pageMeta(Icons.schedule_outlined, _hours),
+                  if (_distance != null)
+                    _pageMeta(Icons.near_me_outlined, _distance!),
+                ],
+              ),
+              const SizedBox(height: 20),
+              Row(
+                children: [
+                  Expanded(
+                    child: _pageAction(
+                      Icons.near_me_outlined,
+                      'Chỉ đường',
+                      widget.onStartDirections ??
+                          (_directions == null
+                              ? null
+                              : () => _open(_directions!)),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _pageAction(
+                      _saved
+                          ? Icons.favorite_rounded
+                          : Icons.favorite_border_rounded,
+                      _saved ? 'Đã lưu' : 'Lưu địa điểm',
+                      _savedReady && !_saving ? _toggleSaved : null,
+                    ),
+                  ),
+                ],
+              ),
+              if (description != null && description.isNotEmpty) ...[
+                const SizedBox(height: 30),
+                _pageHeading('Về tòa nhà'),
+                const SizedBox(height: 10),
+                Text(
+                  description,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    height: 1.7,
+                    color: Color(0xFF526174),
+                  ),
+                ),
+              ],
+              const SizedBox(height: 30),
+              _pageHeading('Khám phá bên trong'),
+              const SizedBox(height: 12),
+              Material(
+                color: const Color(0xFFF3F5F7),
+                borderRadius: BorderRadius.circular(16),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: _openShops,
+                  child: const Padding(
+                    padding: EdgeInsets.all(18),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.storefront_outlined,
+                          color: Color(0xFF526174),
+                        ),
+                        SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Cửa hàng & tiện ích',
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w600,
+                                  color: Color(0xFF152235),
+                                ),
+                              ),
+                              SizedBox(height: 4),
+                              Text(
+                                'Xem danh sách địa điểm',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: Color(0xFF657183),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Icon(
+                          Icons.chevron_right_rounded,
+                          color: Color(0xFF657183),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              if ((hotline != null && hotline.isNotEmpty) ||
+                  _website != null) ...[
+                const SizedBox(height: 30),
+                _pageHeading('Liên hệ'),
+                const SizedBox(height: 8),
+                if (hotline != null && hotline.isNotEmpty)
+                  _pageContact(
+                    Icons.call_outlined,
+                    hotline,
+                    () => _open(Uri(scheme: 'tel', path: hotline)),
+                  ),
+                if (_website != null)
+                  _pageContact(
+                    Icons.language_outlined,
+                    _website!.host,
+                    () => _open(_website!),
+                  ),
+              ],
+              RecommendationBlock(
+                key: ValueKey('reco:${building.id}'),
+                surface: RecommendationSurface.building,
+                buildingId: building.id,
+                building: building,
+                source: widget.recommendationSource,
+                layout: RecommendationLayout.list,
+              ),
+            ],
+          ),
+        ),
+        Container(
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            border: Border(top: BorderSide(color: Color(0xFFEEF0F3))),
+          ),
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+          child: SizedBox(
+            width: double.infinity,
+            height: 52,
+            child: FilledButton(
+              onPressed: _openMap,
+              style: FilledButton.styleFrom(
+                backgroundColor: _blue,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+              child: const Text(
+                'Xem bản đồ 3D',
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _pageHeading(String text) => Text(
+    text,
+    style: const TextStyle(
+      fontSize: 18,
+      fontWeight: FontWeight.w600,
+      color: Color(0xFF152235),
+      letterSpacing: -.2,
+    ),
+  );
+
+  Widget _pageMeta(IconData icon, String text) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Icon(icon, size: 16, color: const Color(0xFF657183)),
+      const SizedBox(width: 6),
+      Flexible(
+        child: Text(
+          text,
+          style: const TextStyle(fontSize: 13, color: Color(0xFF526174)),
+        ),
+      ),
+    ],
+  );
+
+  Widget _pageAction(IconData icon, String label, VoidCallback? onTap) =>
+      OutlinedButton.icon(
+        onPressed: onTap,
+        icon: Icon(icon, size: 18),
+        label: Text(label),
+        style: OutlinedButton.styleFrom(
+          foregroundColor: const Color(0xFF263A50),
+          minimumSize: const Size(0, 48),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+          textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+          side: BorderSide.none,
+          // Match the pill-shaped gradient supplied by DiscoveryTheme so the
+          // white Material does not protrude at the corners.
+          shape: const StadiumBorder(),
+        ),
+      );
+
+  Widget _pageContact(IconData icon, String label, VoidCallback onTap) =>
+      ListTile(
+        contentPadding: EdgeInsets.zero,
+        leading: Icon(icon, size: 20, color: const Color(0xFF657183)),
+        title: Text(
+          label,
+          style: const TextStyle(fontSize: 14, color: Color(0xFF263A50)),
+        ),
+        trailing: const Icon(
+          Icons.north_east_rounded,
+          size: 16,
+          color: Color(0xFF657183),
+        ),
+        onTap: onTap,
+      );
 
   Widget _detailAction(IconData icon, String label, VoidCallback? onTap) =>
       OutlinedButton(

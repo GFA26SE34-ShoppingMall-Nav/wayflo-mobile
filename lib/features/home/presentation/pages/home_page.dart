@@ -534,10 +534,30 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   void _onBuildingSymbolTapped(Symbol symbol) {
     final building = _buildingsBySymbolId[symbol.id];
     if (building == null || !mounted) return;
-    setState(() {
-      _selectedBuilding = building;
-      _buildingExpanded = false;
-    });
+    unawaited(_openBuildingDetails(building));
+  }
+
+  bool _buildingDetailsOpen = false;
+
+  Future<void> _openBuildingDetails(BuildingModel building) async {
+    if (_buildingDetailsOpen) return;
+    _buildingDetailsOpen = true;
+    try {
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute(
+          builder: (detailContext) => BuildingDetailsPage(
+            building: building,
+            distanceMeters: _calculateDistanceTo(building),
+            onStartDirections: () {
+              Navigator.of(detailContext).pop();
+              if (mounted) unawaited(_startDirectionsTo(building));
+            },
+          ),
+        ),
+      );
+    } finally {
+      _buildingDetailsOpen = false;
+    }
   }
 
   void _selectTab(int index) {
@@ -627,9 +647,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                           Positioned.fill(child: _buildMapError()),
                         _buildTopContent(),
                         _buildMapControls(),
-                        if (_activeRouteInfo == null &&
-                            _selectedBuilding == null)
-                          _buildRecommendations(),
                         if (_activeRouteInfo != null)
                           _buildActiveRouteCard()
                         else if (_selectedBuilding != null)
@@ -876,37 +893,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     );
   }
 
-  Widget _buildRecommendations() {
-    if (_buildings.isEmpty || _previewDismissed) return const SizedBox.shrink();
-    final sorted = List<BuildingModel>.of(_buildings)
-      ..sort(
-        (a, b) => (_calculateDistanceTo(a) ?? double.infinity).compareTo(
-          _calculateDistanceTo(b) ?? double.infinity,
-        ),
-      );
-    final building = sorted.first;
-    return BuildingDetailsSheet(
-      key: ValueKey('home-preview:${building.id}'),
-      building: building,
-      distanceMeters: _calculateDistanceTo(building),
-      bottomInset: 72 + MediaQuery.paddingOf(context).bottom,
-      onClose: () => setState(() => _previewDismissed = true),
-      onStartDirections: () => _startDirectionsTo(building),
-      isRouting: _isCalculatingRoute,
-    );
-  }
-
-  bool _previewDismissed = false;
-
   Widget _buildMapControls() {
     return Positioned(
       right: 16,
       bottom:
-          (_activeRouteInfo == null &&
-                  (_selectedBuilding != null ||
-                      (_buildings.isNotEmpty && !_previewDismissed))
-              ? 270
-              : 92) +
+          (_activeRouteInfo == null && _selectedBuilding != null ? 270 : 92) +
           MediaQuery.paddingOf(context).bottom,
       child: Column(
         children: [

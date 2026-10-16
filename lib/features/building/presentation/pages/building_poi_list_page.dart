@@ -283,92 +283,152 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
   @override
   Widget build(BuildContext context) => DiscoveryTheme(
     child: Scaffold(
-      backgroundColor: WfColors.backgroundPage,
+      backgroundColor: widget.staff ? WfColors.backgroundPage : Colors.white,
       appBar: AppBar(
+        backgroundColor: widget.staff ? null : Colors.white,
+        surfaceTintColor: Colors.transparent,
         title: Text(
           widget.staff ? 'Quản lý POI' : 'Cửa hàng & tiện ích',
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
         ),
       ),
-      body: DiscoveryBackdrop(
+      body: _backdrop(
         child: RefreshIndicator(
           onRefresh: () => _load(),
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.all(20),
             children: [
-              ReferenceSurface(
-                color: const Color(0xFFE7F3FF),
-                radius: 16,
-                child: Row(
-                  children: [
-                    ReferenceMedia(
-                      url:
-                          widget.building.images.firstOrNull ??
-                          widget.building.logoUrl,
-                      icon: Icons.apartment_outlined,
-                      width: 118,
-                      height: 100,
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.only(right: 12),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              widget.building.name,
-                              style: const TextStyle(
-                                fontSize: 17,
-                                fontWeight: FontWeight.w700,
+              if (widget.staff)
+                ReferenceSurface(
+                  color: const Color(0xFFE7F3FF),
+                  radius: 16,
+                  child: Row(
+                    children: [
+                      ReferenceMedia(
+                        url:
+                            widget.building.images.firstOrNull ??
+                            widget.building.logoUrl,
+                        icon: Icons.apartment_outlined,
+                        width: 118,
+                        height: 100,
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.only(right: 12),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                widget.building.name,
+                                style: const TextStyle(
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              widget.building.address,
-                              maxLines: 3,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 13,
-                                color: WfColors.textSecondary,
+                              const SizedBox(height: 8),
+                              Text(
+                                widget.building.address,
+                                maxLines: 3,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  color: WfColors.textSecondary,
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
+                      ),
+                    ],
+                  ),
+                ),
+              if (!widget.staff) ...[
+                Text(
+                  widget.building.name,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                    color: Color(0xFF657183),
+                  ),
+                ),
+                const SizedBox(height: 18),
+              ],
+              if (widget.staff) const SizedBox(height: 16),
+              if (!widget.staff) ...[
+                TextField(
+                  controller: _text,
+                  onChanged: (_) => _search(),
+                  decoration: InputDecoration(
+                    hintText: 'Tìm cửa hàng, dịch vụ…',
+                    hintStyle: const TextStyle(
+                      fontSize: 14,
+                      color: Color(0xFF7B8592),
+                    ),
+                    prefixIcon: const Icon(
+                      Icons.search,
+                      size: 21,
+                      color: Color(0xFF657183),
+                    ),
+                    suffixIcon: _text.text.isEmpty
+                        ? null
+                        : IconButton(
+                            tooltip: 'Xóa tìm kiếm',
+                            icon: const Icon(Icons.close, size: 18),
+                            onPressed: () {
+                              _text.clear();
+                              _search();
+                            },
+                          ),
+                    filled: true,
+                    fillColor: const Color(0xFFF3F5F7),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide.none,
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide.none,
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: const BorderSide(color: AppColors.primary),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _filter(
+                        'Tầng',
+                        _floor,
+                        _floors,
+                        (v) => setState(() => _floor = v),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _filter(
+                        'Danh mục',
+                        _category,
+                        _categories,
+                        (v) => setState(() => _category = v),
                       ),
                     ),
                   ],
                 ),
-              ),
-              const SizedBox(height: 16),
-              if (!widget.staff) ...[
-                ReferenceSearchField(
-                  controller: _text,
-                  hint: 'Tìm cửa hàng, món ăn, dịch vụ…',
-                  onChanged: (_) => _search(),
-                  onClear: _text.text.isEmpty
-                      ? null
-                      : () {
-                          _text.clear();
-                          _search();
-                        },
-                ),
-                const SizedBox(height: 18),
-                _visitorFilters(
-                  'Tầng',
-                  _floor,
-                  _floors,
-                  (value) => setState(() => _floor = value),
-                ),
-                const SizedBox(height: 10),
-                _visitorFilters(
-                  'Danh mục',
-                  _category,
-                  _categories,
-                  (value) => setState(() => _category = value),
-                ),
+                if (_floor != null || _category != null)
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton(
+                      onPressed: _resetFilters,
+                      child: const Text('Xóa bộ lọc'),
+                    ),
+                  ),
                 const SizedBox(height: 24),
               ],
               if (widget.staff) ...[
@@ -450,8 +510,8 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
                 Text(
                   '$_total địa điểm',
                   style: const TextStyle(
-                    fontSize: 23,
-                    fontWeight: FontWeight.w700,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -470,13 +530,16 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
                         'Thử thay đổi bộ lọc hoặc quay lại sau khi tòa nhà cập nhật POI.',
                   ),
                 for (final poi in _visibleItems)
-                  VisitorPlaceTile(
-                    title: poi.name,
-                    imageUrl: poi.metadata.images.firstOrNull,
-                    subtitle:
-                        '${poiLocation(poi, _floors)}${widget.staff ? '\n${poi.statusLabel} · ${poi.placed ? 'Đã gắn bản đồ' : 'Chưa gắn bản đồ'}' : ''}',
-                    onTap: () => _open(poi),
-                  ),
+                  if (!widget.staff)
+                    _visitorTile(poi)
+                  else
+                    VisitorPlaceTile(
+                      title: poi.name,
+                      imageUrl: poi.metadata.images.firstOrNull,
+                      subtitle:
+                          '${poiLocation(poi, _floors)}${widget.staff ? '\n${poi.statusLabel} · ${poi.placed ? 'Đã gắn bản đồ' : 'Chưa gắn bản đồ'}' : ''}',
+                      onTap: () => _open(poi),
+                    ),
                 if (_hasMore)
                   AppPrimaryButton(
                     text: _moreLoading ? 'Đang tải…' : 'Xem thêm địa điểm',
@@ -493,50 +556,85 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
 
   List<BuildingPoi> get _visibleItems => _items;
 
-  Widget _visitorFilters(
-    String label,
-    String? selected,
-    List<PoiOption> options,
-    ValueChanged<String?> changed,
-  ) => Row(
-    children: [
-      SizedBox(
-        width: label == 'Tầng' ? 44 : 68,
-        child: Text(
-          label,
-          style: const TextStyle(fontSize: 12, color: WfColors.textSecondary),
-        ),
-      ),
-      Expanded(
-        child: SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
+  Widget _backdrop({required Widget child}) => widget.staff
+      ? DiscoveryBackdrop(child: child)
+      : ColoredBox(color: Colors.white, child: child);
+
+  Widget _visitorTile(BuildingPoi poi) {
+    final category = _categories
+        .where((c) => c.id == poi.categoryId)
+        .firstOrNull
+        ?.name;
+    return Material(
+      color: Colors.white,
+      child: InkWell(
+        onTap: () => _open(poi),
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 14),
           child: Row(
             children: [
-              ReferenceChip(
-                label: 'Tất cả',
-                selected: selected == null,
-                solid: true,
-                onTap: () {
-                  _debounce?.cancel();
-                  changed(null);
-                  _load();
-                },
-              ),
-              for (final item in options)
-                ReferenceChip(
-                  label: item.name,
-                  selected: selected == item.id,
-                  solid: true,
-                  onTap: () {
-                    _debounce?.cancel();
-                    changed(item.id);
-                    _load();
-                  },
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: ReferenceMedia(
+                  url: poi.metadata.images.firstOrNull,
+                  icon: Icons.storefront_outlined,
+                  width: 84,
+                  height: 84,
                 ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      poi.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        height: 1.35,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF152235),
+                      ),
+                    ),
+                    if (category != null) ...[
+                      const SizedBox(height: 5),
+                      Text(
+                        category,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: Color(0xFF657183),
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 4),
+                    Text(
+                      poiLocation(poi, _floors),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        height: 1.4,
+                        color: Color(0xFF7B8592),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              const Icon(
+                Icons.chevron_right_rounded,
+                size: 20,
+                color: Color(0xFF929BA7),
+              ),
             ],
           ),
         ),
       ),
-    ],
-  );
+    );
+  }
 }
