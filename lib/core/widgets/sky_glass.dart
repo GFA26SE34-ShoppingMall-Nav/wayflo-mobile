@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:wayflo_mobile/app/theme/sky_visuals.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_design_tokens.dart';
 export 'package:wayflo_mobile/app/theme/wayflo_design_tokens.dart';
 
@@ -13,6 +14,22 @@ abstract final class SkyGlass {
     );
     return base.copyWith(
       scaffoldBackgroundColor: WfColors.backgroundPage,
+      filledButtonTheme: FilledButtonThemeData(
+        style: SkyVisuals.actionStyle(
+          fontFamily: base.textTheme.bodyMedium?.fontFamily,
+        ),
+      ),
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: SkyVisuals.actionStyle(
+          fontFamily: base.textTheme.bodyMedium?.fontFamily,
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: SkyVisuals.actionStyle(
+          secondary: true,
+          fontFamily: base.textTheme.bodyMedium?.fontFamily,
+        ),
+      ),
       colorScheme: ColorScheme.fromSeed(
         seedColor: WfColors.actionPrimary,
         brightness: Brightness.light,
@@ -119,19 +136,7 @@ class SkyPage extends StatelessWidget {
       ),
       child: Scaffold(
         backgroundColor: WfColors.backgroundPage,
-        body: DecoratedBox(
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [
-                WfColors.backgroundSubtle,
-                WfColors.backgroundPage,
-                Colors.white,
-              ],
-              stops: [0, .42, 1],
-            ),
-          ),
+        body: SkyBackdrop(
           child: SafeArea(
             child: Column(
               children: [
@@ -292,12 +297,7 @@ class SkyCard extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     width: double.infinity,
     padding: padding,
-    decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(WfRadius.card),
-      border: Border.all(color: WfColors.borderDefault),
-      boxShadow: WfShadows.card,
-    ),
+    decoration: SkyVisuals.surface(),
     child: child,
   );
 }
@@ -341,54 +341,66 @@ class SkyButton extends StatelessWidget {
               Flexible(child: Text(text, textAlign: TextAlign.center)),
             ],
           );
-    final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(WfRadius.control),
-    );
     return SizedBox(
       width: double.infinity,
       child: outlined
           ? OutlinedButton(
               onPressed: loading ? null : onPressed,
-              style: OutlinedButton.styleFrom(
-                foregroundColor: WfColors.textLink,
-                backgroundColor: Colors.white,
-                minimumSize: Size(48, compact ? 48 : 52),
-                padding: EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: compact ? 10 : 14,
-                ),
-                side: const BorderSide(color: WfColors.borderControl),
-                shape: shape,
-                textStyle: WfType.cardTitle.copyWith(
-                  fontSize: compact ? 14 : 16,
-                  fontFamily: Theme.of(
-                    context,
-                  ).textTheme.bodyMedium?.fontFamily,
-                ),
-              ),
+              style:
+                  SkyVisuals.actionStyle(
+                    secondary: true,
+                    fontFamily: Theme.of(
+                      context,
+                    ).textTheme.bodyMedium?.fontFamily,
+                  ).merge(
+                    OutlinedButton.styleFrom(
+                      foregroundColor: WfColors.textLink,
+                      backgroundColor: Colors.white,
+                      minimumSize: Size(48, compact ? 48 : 52),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: compact ? 10 : 14,
+                      ),
+                      side: const BorderSide(color: WfColors.borderControl),
+                      shape: const StadiumBorder(),
+                      textStyle: WfType.cardTitle.copyWith(
+                        fontSize: compact ? 14 : 16,
+                        fontFamily: Theme.of(
+                          context,
+                        ).textTheme.bodyMedium?.fontFamily,
+                      ),
+                    ),
+                  ),
               child: content,
             )
           : ElevatedButton(
               onPressed: loading ? null : onPressed,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: WfColors.actionPrimary,
-                foregroundColor: Colors.white,
-                disabledBackgroundColor: WfColors.actionDisabled,
-                disabledForegroundColor: WfColors.actionDisabledForeground,
-                minimumSize: Size(48, compact ? 48 : 52),
-                padding: EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: compact ? 10 : 14,
-                ),
-                elevation: 0,
-                shape: shape,
-                textStyle: WfType.cardTitle.copyWith(
-                  fontSize: compact ? 14 : 16,
-                  fontFamily: Theme.of(
-                    context,
-                  ).textTheme.bodyMedium?.fontFamily,
-                ),
-              ),
+              style:
+                  SkyVisuals.actionStyle(
+                    fontFamily: Theme.of(
+                      context,
+                    ).textTheme.bodyMedium?.fontFamily,
+                  ).merge(
+                    ElevatedButton.styleFrom(
+                      backgroundColor: WfColors.actionPrimary,
+                      foregroundColor: Colors.white,
+                      disabledBackgroundColor: WfColors.actionDisabled,
+                      disabledForegroundColor:
+                          WfColors.actionDisabledForeground,
+                      minimumSize: Size(48, compact ? 48 : 52),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: compact ? 10 : 14,
+                      ),
+                      shape: const StadiumBorder(),
+                      textStyle: WfType.cardTitle.copyWith(
+                        fontSize: compact ? 14 : 16,
+                        fontFamily: Theme.of(
+                          context,
+                        ).textTheme.bodyMedium?.fontFamily,
+                      ),
+                    ),
+                  ),
               child: content,
             ),
     );

@@ -135,10 +135,7 @@ class _StaffPasswordChangePageState extends State<StaffPasswordChangePage> {
       validator: validator,
       decoration: InputDecoration(
         labelText: label,
-        filled: true,
-        fillColor: Colors.white,
         prefixIcon: const Icon(Icons.lock_outline_rounded),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
         suffixIcon: IconButton(
           tooltip: _visiblePasswords.contains(controller)
               ? 'Ẩn mật khẩu'
@@ -175,20 +172,7 @@ class _StaffPasswordChangePageState extends State<StaffPasswordChangePage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const SizedBox(height: 24),
-                  const Icon(
-                    Icons.shield_outlined,
-                    size: 48,
-                    color: AppColors.primary,
-                  ),
-                  const SizedBox(height: 20),
-                  const Text(
-                    'Đổi mật khẩu',
-                    style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
+                  const Text('Đổi mật khẩu', style: WfType.pageTitle),
                   const SizedBox(height: 10),
                   Text(
                     _changed

@@ -73,7 +73,7 @@ void showVisitorEventDetails(BuildContext context, VisitorEvent event) {
     showDragHandle: true,
     backgroundColor: AppColors.surface,
     shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      borderRadius: BorderRadius.vertical(top: Radius.circular(WfRadius.sheet)),
     ),
     builder: (context) => DiscoveryTheme(
       child: SafeArea(
@@ -86,14 +86,15 @@ void showVisitorEventDetails(BuildContext context, VisitorEvent event) {
             children: [
               Flexible(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       AppImageThumbnail(
                         url: event.bannerUrl,
                         width: double.infinity,
-                        height: 160,
+                        height: ((MediaQuery.sizeOf(context).width - 40) * .625)
+                            .clamp(160, 280),
                         radius: 20,
                         icon: event.icon,
                       ),
@@ -104,14 +105,7 @@ void showVisitorEventDetails(BuildContext context, VisitorEvent event) {
                             : 'Thông tin từ tòa nhà',
                       ),
                       const SizedBox(height: 16),
-                      Text(
-                        event.title,
-                        style: const TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.w700,
-                          color: WfColors.textHeading,
-                        ),
-                      ),
+                      Text(event.title, style: WfType.pageTitle),
                       const SizedBox(height: 16),
                       Text(
                         event.building,
@@ -413,6 +407,8 @@ class _VisitorEventsPageState extends State<VisitorEventsPage> {
                   child: Material(
                     color: AppColors.surface,
                     borderRadius: BorderRadius.circular(20),
+                    elevation: 3,
+                    shadowColor: const Color(0x201F4782),
                     clipBehavior: Clip.antiAlias,
                     child: InkWell(
                       onTap: () => showVisitorEventDetails(context, event),

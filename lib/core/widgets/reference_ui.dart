@@ -1,16 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:wayflo_mobile/app/theme/wayflo_design_tokens.dart';
+import 'package:wayflo_mobile/app/theme/sky_visuals.dart';
 
 /// Visual implementation of the four approved reference screens, independent
 /// of the previous widget layouts. Controllers and API callbacks stay outside.
 abstract final class ReferenceStyle {
-  static const blue = Color(0xFF2463F6);
-  static const ink = Color(0xFF0D1735);
-  static const muted = Color(0xFF617295);
-  static const line = Color(0xFFE2EBFB);
-  static const soft = Color(0xFFF0F6FF);
-  static const shadow = [
-    BoxShadow(color: Color(0x091F4782), blurRadius: 16, offset: Offset(0, 5)),
-  ];
+  static const blue = WfColors.actionPrimary;
+  static const ink = WfColors.textHeading;
+  static const muted = WfColors.textSecondary;
+  static const line = WfColors.borderDefault;
+  static const soft = WfColors.backgroundSubtle;
+  static const shadow = SkyVisuals.cardShadow;
 }
 
 class ReferenceSurface extends StatelessWidget {
@@ -19,25 +19,29 @@ class ReferenceSurface extends StatelessWidget {
     required this.child,
     this.onTap,
     this.color = Colors.white,
-    this.radius = 12,
+    this.radius = WfRadius.card,
+    this.featured = false,
   });
   final Widget child;
   final VoidCallback? onTap;
   final Color color;
   final double radius;
+  final bool featured;
   @override
-  Widget build(BuildContext context) => Container(
-    decoration: BoxDecoration(
-      color: color,
-      borderRadius: BorderRadius.circular(radius),
-      border: Border.all(color: ReferenceStyle.line),
-      boxShadow: ReferenceStyle.shadow,
-    ),
-    child: Material(
-      color: Colors.transparent,
-      borderRadius: BorderRadius.circular(radius),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(onTap: onTap, child: child),
+  Widget build(BuildContext context) => SkyPress(
+    enabled: onTap != null,
+    child: Container(
+      decoration: SkyVisuals.surface(
+        radius: radius,
+        color: featured || color == Colors.white ? null : color,
+        featured: featured,
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(radius),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(onTap: onTap, child: child),
+      ),
     ),
   );
 }
@@ -56,7 +60,7 @@ class ReferenceIconButton extends StatelessWidget {
   final bool loading;
   @override
   Widget build(BuildContext context) => SizedBox.square(
-    dimension: 44,
+    dimension: WfSize.touchTarget,
     child: IconButton.outlined(
       tooltip: label,
       onPressed: loading ? null : onPressed,

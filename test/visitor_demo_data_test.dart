@@ -62,8 +62,8 @@ void main() {
           ),
           findsOneWidget,
         );
-        final control = tester.widget<Switch>(find.byType(Switch).first);
-        expect(control.onChanged, isNull);
+        expect(find.byType(Switch), findsNothing);
+        expect(find.text('Chưa hỗ trợ'), findsWidgets);
         expect(tester.takeException(), isNull);
       },
     );

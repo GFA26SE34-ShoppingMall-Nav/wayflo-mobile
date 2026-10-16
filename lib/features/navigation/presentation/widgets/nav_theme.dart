@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:wayflo_mobile/app/theme/sky_visuals.dart';
+import 'package:wayflo_mobile/core/widgets/app_sheet_handle.dart';
 import 'package:wayflo_mobile/core/widgets/discovery_ui.dart';
 import 'package:wayflo_mobile/app/theme/app_ui.dart';
 import 'package:wayflo_mobile/features/navigation/data/models/route_models.dart';
@@ -28,19 +30,17 @@ class NavPanel extends StatelessWidget {
     return DiscoveryTheme(
       child: Container(
         width: double.infinity,
-        constraints: BoxConstraints(maxHeight: maxHeight),
+        constraints: BoxConstraints(
+          maxHeight:
+              (maxHeight * MediaQuery.textScalerOf(context).scale(14) / 14)
+                  .clamp(0.0, MediaQuery.sizeOf(context).height * .85),
+        ),
         decoration: const BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.vertical(
             top: Radius.circular(AppUi.sheetRadius),
           ),
-          boxShadow: [
-            BoxShadow(
-              color: Color(0x0F142540),
-              blurRadius: 16,
-              offset: Offset(0, -3),
-            ),
-          ],
+          boxShadow: SkyVisuals.floatingShadow,
         ),
         child: SafeArea(
           top: false,
@@ -50,17 +50,7 @@ class NavPanel extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Center(
-                  child: Container(
-                    width: 36,
-                    height: 4,
-                    margin: const EdgeInsets.only(bottom: 10),
-                    decoration: BoxDecoration(
-                      color: NavColors.line,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                ),
+                AppSheetHandle(height: maxHeight <= 140 ? 14 : 28),
                 Flexible(child: child),
               ],
             ),

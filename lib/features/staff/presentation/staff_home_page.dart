@@ -650,6 +650,7 @@ class _StaffHomePageState extends State<StaffHomePage> {
     for (final s in _shifts.where((s) => s.canComplete))
       VisitorPlaceTile(
         title: 'Bàn giao ${s.title.toLowerCase()}',
+        showThumbnail: false,
         subtitle: shiftSchedule(s),
         icon: Icons.edit_note_rounded,
         onTap: () => _create(s),
@@ -711,7 +712,7 @@ class _StaffHomePageState extends State<StaffHomePage> {
           SkyMenuRow(
             icon: Icons.notifications_outlined,
             title: 'Thông báo',
-            subtitle: 'Bản xem trước · Chưa bật thông báo thật',
+            subtitle: 'Thông tin về khả năng nhận thông báo',
             onTap: () => Navigator.push<void>(
               context,
               MaterialPageRoute(

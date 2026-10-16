@@ -102,6 +102,9 @@ function App() {
   }, []);
   const modelKey = JSON.stringify(data?.models ?? []);
   const models = useMemo(() => modelsOf(JSON.parse(modelKey)), [modelKey]);
+  const spaceColors = useMemo(() => Object.fromEntries(models.flatMap((model) => model.spaces
+    .filter((space: any) => /^#[0-9a-f]{6}$/i.test(space.poiColor ?? ''))
+    .map((space: any) => [space.spaceId, space.poiColor]))), [models]);
   const routeKey = JSON.stringify(data?.routes ?? []);
   const routes = useMemo(() => {
     return nativeRoutes(data?.selectedFloorId, JSON.parse(routeKey), data?.routeLegs);
@@ -113,6 +116,7 @@ function App() {
   return <SafeScene>
     <BuildingView3D models={models} selectedFloorId={data.selectedFloorId} hidden={hidden}
       selectedSpaceId={data.selectedSpaceId} onlySelected={data.onlySelected}
+      spaceColors={spaceColors}
       dragMode={data.dragMode ?? 'rotate'}
       spread={spread} rides={data.rides ?? []}
       viewMode={data.viewMode ?? '3d'}

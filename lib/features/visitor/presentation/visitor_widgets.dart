@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:wayflo_mobile/app/theme/sky_visuals.dart';
 import 'package:wayflo_mobile/app/theme/app_colors.dart';
 import 'package:wayflo_mobile/app/theme/app_ui.dart';
-import 'package:wayflo_mobile/core/widgets/app_primary_button.dart';
+import 'package:wayflo_mobile/core/widgets/app_feedback.dart';
 import 'package:wayflo_mobile/core/widgets/discovery_ui.dart';
 import 'package:wayflo_mobile/core/widgets/app_design_widgets.dart';
 
@@ -79,43 +80,11 @@ class VisitorStateCard extends StatelessWidget {
   final String? action;
   final VoidCallback? onAction;
   @override
-  Widget build(BuildContext context) => Container(
-    width: double.infinity,
-    padding: const EdgeInsets.all(24),
-    decoration: AppUi.cardDecoration(),
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          padding: const EdgeInsets.all(18),
-          decoration: const BoxDecoration(
-            color: AppColors.surfaceSoft,
-            shape: BoxShape.circle,
-          ),
-          child: Icon(icon, size: 32, color: AppColors.primary),
-        ),
-        const SizedBox(height: 20),
-        Text(
-          title,
-          textAlign: TextAlign.center,
-          style: const TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w800,
-            color: AppColors.textPrimary,
-          ),
-        ),
-        const SizedBox(height: 10),
-        Text(
-          message,
-          textAlign: TextAlign.center,
-          style: const TextStyle(height: 1.6, color: AppColors.textSecondary),
-        ),
-        if (action != null && onAction != null) ...[
-          const SizedBox(height: 18),
-          AppPrimaryButton(text: action!, onPressed: onAction, icon: null),
-        ],
-      ],
-    ),
+  Widget build(BuildContext context) => AppStatePanel(
+    title: title,
+    message: message,
+    action: action,
+    onAction: onAction,
   );
 }
 
@@ -128,15 +97,18 @@ class VisitorPlaceTile extends StatelessWidget {
     this.icon = Icons.storefront_outlined,
     this.imageUrl,
     this.badge,
+    this.showThumbnail = true,
   });
   final String title, subtitle;
   final VoidCallback onTap;
   final IconData icon;
   final String? imageUrl;
   final String? badge;
+  final bool showThumbnail;
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 10),
+  Widget build(BuildContext context) => Container(
+    margin: const EdgeInsets.only(bottom: 12),
+    decoration: SkyVisuals.surface(),
     child: Material(
       color: AppColors.surface,
       shape: RoundedRectangleBorder(
@@ -151,13 +123,15 @@ class VisitorPlaceTile extends StatelessWidget {
           padding: const EdgeInsets.all(12),
           child: Row(
             children: [
-              AppImageThumbnail(
-                url: imageUrl,
-                width: MediaQuery.sizeOf(context).width < 350 ? 88 : 120,
-                height: badge == null ? 104 : 130,
-                icon: icon,
-              ),
-              const SizedBox(width: 12),
+              if (showThumbnail) ...[
+                AppImageThumbnail(
+                  url: imageUrl,
+                  width: MediaQuery.sizeOf(context).width < 350 ? 88 : 120,
+                  height: badge == null ? 104 : 130,
+                  icon: icon,
+                ),
+                const SizedBox(width: 12),
+              ],
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

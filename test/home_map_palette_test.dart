@@ -38,37 +38,58 @@ void main() {
           },
         );
       }
-      expect(water, ['#60C9F2', '#D7DEE5', '#A9D6FF']);
+      expect(water, ['#60C9F2', '#D7DEE5', '#D8E9F2']);
     },
   );
-  test('Fresh blue water and green parks preserve navigation and labels', () {
-    expect(homeBaseMapPaint('background', 'background'), {
-      'background-color': '#F8FBFF',
-    });
-    expect(homeBaseMapPaint('water', 'fill'), {'fill-color': '#A9D6FF'});
-    expect(homeBaseMapPaint('landuse-park', 'fill'), {'fill-color': '#CBEFD8'});
-    expect(homeBaseMapPaint('landcover-grass', 'fill'), {
-      'fill-color': '#CBEFD8',
-    });
-    expect(homeBaseMapPaint('landuse-residential', 'fill'), {
-      'fill-color': '#EEF4FC',
-    });
-    expect(homeBaseMapPaint('building', 'fill'), {'fill-color': '#DAE6F5'});
-    for (final id in [
-      'road-label',
-      'wayflo-route',
-      'wayflo-building-pin',
-      'symbols',
-      'water-label',
-    ]) {
-      expect(homeBaseMapPaint(id, 'symbol'), isEmpty);
-    }
-    expect(homeBaseMapPaint('building-extrusion', 'fill-extrusion'), isEmpty);
-    expect(
-      const HomeMapPaint({'fill-color': '#fff'}).toJson(skipNulls: false),
-      {'fill-color': '#fff'},
-    );
-  });
+  test(
+    'Quiet Apple-inspired land, sea and sage parks preserve navigation and labels',
+    () {
+      expect(homeBaseMapPaint('background', 'background'), {
+        'background-color': '#F7F8FA',
+      });
+      expect(homeBaseMapPaint('water', 'fill'), {'fill-color': '#D8E9F2'});
+      expect(homeBaseMapPaint('water-shadow', 'fill'), {
+        'fill-color': '#D8E9F2',
+      });
+      expect(homeBaseMapPaint('landuse-park', 'fill'), {
+        'fill-color': '#DFE9DE',
+      });
+      expect(homeBaseMapPaint('landuser-park', 'fill'), {
+        'fill-color': '#DFE9DE',
+      });
+      expect(homeBaseMapPaint('landcover-grass', 'fill'), {
+        'fill-color': '#DFE9DE',
+      });
+      expect(homeBaseMapPaint('landuse-residential', 'fill'), {
+        'fill-color': '#F2F3F3',
+      });
+      expect(homeBaseMapPaint('building', 'fill'), {'fill-color': '#E6E8EB'});
+      expect(homeBaseMapPaint('road-street', 'line'), {
+        'line-color': '#FFFFFF',
+      });
+      expect(homeBaseMapPaint('road-street-case', 'line'), {
+        'line-color': '#DDE1E6',
+      });
+      expect(homeBaseMapPaint('boundary-country', 'line'), {
+        'line-color': '#B9C4CF',
+        'line-opacity': .55,
+      });
+      for (final id in [
+        'road-label',
+        'wayflo-route',
+        'wayflo-building-pin',
+        'symbols',
+        'water-label',
+      ]) {
+        expect(homeBaseMapPaint(id, 'symbol'), isEmpty);
+      }
+      expect(homeBaseMapPaint('building-extrusion', 'fill-extrusion'), isEmpty);
+      expect(
+        const HomeMapPaint({'fill-color': '#fff'}).toJson(skipNulls: false),
+        {'fill-color': '#fff'},
+      );
+    },
+  );
   test('Removed layers and style failures do not interrupt the map', () async {
     final paints = <String>[];
     await applyHomeMapPalette(

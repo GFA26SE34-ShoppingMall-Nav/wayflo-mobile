@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:wayflo_mobile/core/widgets/app_feedback.dart';
 import 'reference_staff_widgets.dart';
 import 'package:wayflo_mobile/core/widgets/sky_mobile_page.dart';
 import 'package:wayflo_mobile/core/widgets/discovery_ui.dart';
@@ -23,18 +24,7 @@ class StaffCard extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     width: double.infinity,
     padding: const EdgeInsets.all(16),
-    decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(20),
-      border: Border.all(color: WfColors.borderDefault),
-      boxShadow: const [
-        BoxShadow(
-          color: Color(0x06101B3B),
-          blurRadius: 16,
-          offset: Offset(0, 5),
-        ),
-      ],
-    ),
+    decoration: AppUi.cardDecoration(),
     child: child,
   );
 }
@@ -44,17 +34,7 @@ class StaffBadge extends StatelessWidget {
   final String label;
   final Color color;
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-    decoration: BoxDecoration(
-      color: color.withValues(alpha: .09),
-      borderRadius: BorderRadius.circular(10),
-    ),
-    child: Text(
-      label,
-      style: TextStyle(color: color, fontSize: 11, fontWeight: FontWeight.w700),
-    ),
-  );
+  Widget build(BuildContext context) => AppStatusBadge(label, color: color);
 }
 
 class StaffSection extends StatelessWidget {
@@ -66,16 +46,7 @@ class StaffSection extends StatelessWidget {
     padding: const EdgeInsets.only(top: 22, bottom: 12),
     child: Row(
       children: [
-        Expanded(
-          child: Text(
-            title,
-            style: const TextStyle(
-              fontSize: 21,
-              fontWeight: FontWeight.w800,
-              color: AppColors.textPrimary,
-            ),
-          ),
-        ),
+        Expanded(child: Text(title, style: WfType.sectionTitle)),
         ?trailing,
       ],
     ),
@@ -87,36 +58,7 @@ class StaffNotice extends StatelessWidget {
   final String message;
   final bool error;
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(14),
-    decoration: BoxDecoration(
-      color: error
-          ? AppColors.error.withValues(alpha: .06)
-          : AppColors.surfaceSoft,
-      borderRadius: BorderRadius.circular(AppUi.controlRadius),
-    ),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(
-          error ? Icons.error_outline : Icons.info_outline,
-          size: 18,
-          color: error ? AppColors.error : AppColors.primary,
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Text(
-            message,
-            style: TextStyle(
-              height: 1.5,
-              fontSize: 12,
-              color: error ? AppColors.error : AppColors.primary,
-            ),
-          ),
-        ),
-      ],
-    ),
-  );
+  Widget build(BuildContext context) => AppInlineNotice(message, error: error);
 }
 
 class StaffScaffold extends StatelessWidget {

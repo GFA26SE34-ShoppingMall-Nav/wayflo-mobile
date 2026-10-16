@@ -6,6 +6,7 @@ import 'package:wayflo_mobile/core/constants/asset_constants.dart';
 import 'package:wayflo_mobile/core/errors/failure.dart';
 import 'package:wayflo_mobile/core/utils/result.dart';
 import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
+import 'package:wayflo_mobile/core/widgets/app_feedback.dart';
 import 'package:wayflo_mobile/features/authentication/presentation/pages/forgot_password_page.dart';
 import 'package:wayflo_mobile/features/authentication/presentation/pages/register_page.dart';
 import 'package:wayflo_mobile/features/home/presentation/pages/home_page.dart';
@@ -32,6 +33,7 @@ class _LoginPageState extends State<LoginPage> {
   bool _isLoading = false;
   bool _isGoogleLoading = false;
   String? _passwordApiError;
+  String? _requestError;
 
   @override
   void dispose() {
@@ -56,7 +58,10 @@ class _LoginPageState extends State<LoginPage> {
 
     if (!_formKey.currentState!.validate()) return;
 
-    setState(() => _isLoading = true);
+    setState(() {
+      _isLoading = true;
+      _requestError = null;
+    });
 
     final result = await AppDependencies.login(
       email: email,
@@ -82,7 +87,7 @@ class _LoginPageState extends State<LoginPage> {
         });
 
         if (!isInvalidCredentials) {
-          AppTopNotification.showError(context, failure.message);
+          setState(() => _requestError = failure.message);
         }
     }
   }
@@ -91,7 +96,10 @@ class _LoginPageState extends State<LoginPage> {
     if (_isLoading || _isGoogleLoading) return;
 
     FocusManager.instance.primaryFocus?.unfocus();
-    setState(() => _isGoogleLoading = true);
+    setState(() {
+      _isGoogleLoading = true;
+      _requestError = null;
+    });
 
     final result = await AppDependencies.googleLogin();
 
@@ -109,7 +117,7 @@ class _LoginPageState extends State<LoginPage> {
         if (failure.message.contains('đã hủy')) {
           AppTopNotification.showInfo(context, failure.message);
         } else {
-          AppTopNotification.showError(context, failure.message);
+          setState(() => _requestError = failure.message);
         }
     }
   }
@@ -267,6 +275,10 @@ class _LoginPageState extends State<LoginPage> {
                     ),
                     _buildPasswordField(),
                     const SizedBox(height: 12),
+                    if (_requestError != null) ...[
+                      AppInlineNotice(_requestError!, error: true),
+                      const SizedBox(height: 12),
+                    ],
                     _buildLoginButton(),
                     const Padding(
                       padding: EdgeInsets.symmetric(vertical: 10),

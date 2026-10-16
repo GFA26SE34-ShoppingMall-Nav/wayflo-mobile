@@ -109,9 +109,7 @@ class _RouteOverviewPanelState extends State<RouteOverviewPanel> {
                       style: FilledButton.styleFrom(
                         backgroundColor: NavColors.blue,
                         minimumSize: const Size(0, 44),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
+                        shape: const StadiumBorder(),
                       ),
                       icon: const Icon(Icons.navigation_rounded, size: 18),
                       label: const Text('Bắt đầu'),
@@ -252,9 +250,7 @@ class _RouteOverviewDetails extends StatelessWidget {
                   minimumSize: const Size(0, 46),
                   foregroundColor: NavColors.blue,
                   side: const BorderSide(color: NavColors.line),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
+                  shape: const StadiumBorder(),
                 ),
                 child: const Text('Thay đổi'),
               ),
@@ -265,9 +261,7 @@ class _RouteOverviewDetails extends StatelessWidget {
                   style: FilledButton.styleFrom(
                     backgroundColor: NavColors.blue,
                     minimumSize: const Size.fromHeight(46),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
+                    shape: const StadiumBorder(),
                   ),
                   icon: const Icon(Icons.navigation_rounded, size: 20),
                   label: const Text(
@@ -408,9 +402,7 @@ class RouteGuidancePanel extends StatelessWidget {
                     minimumSize: const Size(0, 48),
                     foregroundColor: NavColors.blue,
                     side: const BorderSide(color: NavColors.line),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
+                    shape: const StadiumBorder(),
                   ),
                   child: const Text('Trước'),
                 ),
@@ -422,9 +414,7 @@ class RouteGuidancePanel extends StatelessWidget {
                   style: FilledButton.styleFrom(
                     backgroundColor: NavColors.blue,
                     minimumSize: const Size.fromHeight(48),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
+                    shape: const StadiumBorder(),
                   ),
                   child: Text(
                     last ? 'Đã đến nơi' : 'Tiếp',
@@ -515,9 +505,7 @@ class RouteArrivalPanel extends StatelessWidget {
                   minimumSize: const Size(0, 46),
                   foregroundColor: NavColors.blue,
                   side: const BorderSide(color: NavColors.line),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
+                  shape: const StadiumBorder(),
                 ),
                 child: const Text('Xem lại'),
               ),
@@ -528,9 +516,7 @@ class RouteArrivalPanel extends StatelessWidget {
                   style: FilledButton.styleFrom(
                     backgroundColor: NavColors.blue,
                     minimumSize: const Size.fromHeight(46),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
+                    shape: const StadiumBorder(),
                   ),
                   child: const Text(
                     'Xong',

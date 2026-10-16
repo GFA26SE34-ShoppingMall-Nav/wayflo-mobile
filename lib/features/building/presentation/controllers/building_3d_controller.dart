@@ -43,17 +43,15 @@ class Building3DController extends ChangeNotifier {
       if (b.phase != BlockPhase.inForce) continue;
       final floor = floors.where((f) => f.floorId == b.floorId).firstOrNull;
       if (floor == null) continue;
-      if (b.floorVersionId != null && b.floorVersionId != floor.floorVersionId) {
+      if (b.floorVersionId != null &&
+          b.floorVersionId != floor.floorVersionId) {
         continue;
       }
       Map<String, dynamic>? geometry;
       if (b.zone != null) {
         geometry = b.zone;
       } else if (b.line != null) {
-        geometry = {
-          'type': 'LineString',
-          'coordinates': b.line,
-        };
+        geometry = {'type': 'LineString', 'coordinates': b.line};
       } else if (b.x != null && b.y != null) {
         geometry = {
           'type': 'Point',
@@ -73,6 +71,21 @@ class Building3DController extends ChangeNotifier {
 
   final _spaces = <String, List<MapSpace>>{};
   final _structures = <String, FloorStructure>{};
+  Map<String, String> _poiColors = const {};
+
+  Future<void> _loadColors(int generation) async {
+    try {
+      final colors = await _dataSource
+          .getPoiColors(buildingId)
+          .timeout(const Duration(seconds: 4));
+      if (!_disposed && generation == _generation) {
+        _poiColors = colors;
+        _geoCache = null;
+      }
+    } catch (_) {
+      // A missing category API must not hide an otherwise valid published map.
+    }
+  }
 
   /// Bumped to fit the camera to the drawing again.
   int fitCount = 0;
@@ -173,7 +186,10 @@ class Building3DController extends ChangeNotifier {
       for (var i = 0; i < floors.length; i++) {
         _spaces[floors[i].floorId] = loaded[i];
       }
-      await _loadStructures(_shownFloors);
+      await Future.wait([
+        _loadStructures(_shownFloors),
+        _loadColors(generation),
+      ]);
       if (generation != _generation) return;
       status = Building3DStatus.ready;
       fitCount++;
@@ -286,6 +302,7 @@ class Building3DController extends ChangeNotifier {
                 'anchorY': s.anchorY,
                 'poiId': s.poiId,
                 'poiName': s.poiName,
+                'poiColor': _poiColors[s.poiId],
               },
           ],
         },
@@ -505,6 +522,7 @@ class Building3DController extends ChangeNotifier {
       layers: layers,
       anchor: anchor,
       selectedSpaceId: selectedSpaceId,
+      poiColors: _poiColors,
     );
   }
 }

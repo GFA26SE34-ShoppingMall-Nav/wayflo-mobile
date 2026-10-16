@@ -121,229 +121,234 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
     final top = MediaQuery.paddingOf(context).top;
     return DiscoveryTheme(
       child: Scaffold(
-        backgroundColor: Colors.white,
-        body: CustomScrollView(
-          slivers: [
-            SliverToBoxAdapter(
-              child: Stack(
-                children: [
-                  PoiGallery(
-                    images: widget.imageUrl == null
-                        ? poi.metadata.images
-                        : [
-                            widget.imageUrl!,
-                            ...poi.metadata.images.where(
-                              (url) => url != widget.imageUrl,
-                            ),
-                          ],
-                    height: 300,
-                    radius: 0,
-                  ),
-                  Positioned(
-                    top: top + 10,
-                    left: 16,
-                    child: Material(
-                      color: Colors.white,
-                      shape: const CircleBorder(),
-                      child: IconButton(
-                        tooltip: 'Quay lại',
-                        onPressed: () => Navigator.of(context).maybePop(),
-                        icon: const Icon(Icons.arrow_back_rounded),
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: -1,
-                    child: Container(
-                      height: 24,
-                      decoration: const BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.vertical(
-                          top: Radius.circular(28),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            SliverPadding(
-              padding: EdgeInsets.fromLTRB(
-                20,
-                4,
-                20,
-                28 + MediaQuery.paddingOf(context).bottom,
-              ),
-              sliver: SliverList.list(
-                children: [
-                  Text(poi.name, style: WfType.pageTitle),
-                  PoiMetadataLabel(metadata: poi.metadata),
-                  const SizedBox(height: 8),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Icon(
-                        Icons.location_on_outlined,
-                        size: 20,
-                        color: WfColors.textSecondary,
-                      ),
-                      const SizedBox(width: 7),
-                      Expanded(
-                        child: Text(
-                          poi.locationLabel,
-                          style: const TextStyle(
-                            fontSize: 14,
-                            height: 1.5,
-                            color: WfColors.textSecondary,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 24),
-                  const Text('Giới thiệu', style: WfType.sectionTitle),
-                  const SizedBox(height: 8),
-                  Text(
-                    poi.description.trim().isEmpty
-                        ? 'Địa điểm chưa cập nhật mô tả.'
-                        : poi.description,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      height: 1.65,
-                      color: WfColors.textSecondary,
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  FilledButton(
-                    onPressed: canOpen && !_opening ? _openMap : null,
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        if (_opening)
-                          const SizedBox.square(
-                            dimension: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        else
-                          const Icon(Icons.map_outlined),
-                        const SizedBox(width: 10),
-                        const Flexible(
-                          child: Text(
-                            'Xem trên bản đồ 3D',
-                            textAlign: TextAlign.center,
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        const Icon(Icons.arrow_forward_rounded),
-                      ],
-                    ),
-                  ),
-                  if (!canOpen)
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 10),
-                      child: Text(
-                        'Chưa đủ thông tin tòa nhà và vị trí trên bản đồ để mở địa điểm này.',
-                        style: TextStyle(
-                          fontSize: 12,
-                          height: 1.5,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                    ),
-                  const SizedBox(height: 10),
-                  OutlinedButton.icon(
-                    onPressed: _ready && !_saving ? _save : null,
-                    icon: Icon(
-                      _saved
-                          ? Icons.favorite_rounded
-                          : Icons.favorite_border_rounded,
-                    ),
-                    label: Text(_saved ? 'Bỏ lưu địa điểm' : 'Lưu địa điểm'),
-                  ),
-                  const SizedBox(height: 14),
-                  Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFEDF5FF),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: WfColors.borderDefault),
-                    ),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Icon(
-                          _saved
-                              ? Icons.cloud_done_outlined
-                              : Icons.cloud_outlined,
-                          color: WfColors.actionPrimary,
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                _saved
-                                    ? 'Đã lưu vào tài khoản của bạn'
-                                    : 'Lưu lại để dễ tìm lần sau',
-                                style: const TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              const SizedBox(height: 3),
-                              const Text(
-                                'Có thể xem lại trên mọi thiết bị.',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: WfColors.textSecondary,
-                                ),
+        backgroundColor: WfColors.backgroundPage,
+        body: DiscoveryBackdrop(
+          child: CustomScrollView(
+            slivers: [
+              SliverToBoxAdapter(
+                child: Stack(
+                  children: [
+                    PoiGallery(
+                      images: widget.imageUrl == null
+                          ? poi.metadata.images
+                          : [
+                              widget.imageUrl!,
+                              ...poi.metadata.images.where(
+                                (url) => url != widget.imageUrl,
                               ),
                             ],
-                          ),
-                        ),
-                        if (_saved)
-                          const Icon(
-                            Icons.check_circle_rounded,
-                            color: WfColors.actionPrimary,
-                            size: 20,
-                          ),
-                      ],
+                      height: (MediaQuery.sizeOf(context).width * .625).clamp(
+                        160,
+                        280,
+                      ),
+                      radius: 0,
                     ),
-                  ),
-                  const Divider(height: 32),
-                  const Text('Thông tin khác', style: WfType.sectionTitle),
-                  const SizedBox(height: 10),
-                  _information(
-                    Icons.schedule_outlined,
-                    'Giờ mở cửa',
-                    widget.hours ?? 'Chưa cập nhật',
-                  ),
-                  _information(
-                    Icons.category_outlined,
-                    'Danh mục',
-                    widget.categoryName ?? 'Chưa cập nhật',
-                  ),
-                  const SizedBox(height: 10),
-                  PoiIncidentReportButton(
-                    onPressed: () => Navigator.of(context).push<void>(
-                      MaterialPageRoute(
-                        builder: (_) => PoiIncidentReportPage(
-                          poiId: poi.id,
-                          poiName: poi.name,
-                          buildingId: poi.buildingId,
-                          buildingName: poi.buildingName,
-                          floorName: poi.floorName,
+                    Positioned(
+                      top: top + 10,
+                      left: 16,
+                      child: Material(
+                        color: Colors.white,
+                        shape: const CircleBorder(),
+                        child: IconButton(
+                          tooltip: 'Quay lại',
+                          onPressed: () => Navigator.of(context).maybePop(),
+                          icon: const Icon(Icons.arrow_back_rounded),
                         ),
                       ),
                     ),
-                  ),
-                ],
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: -1,
+                      child: Container(
+                        height: 24,
+                        decoration: const BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.vertical(
+                            top: Radius.circular(28),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(
+                  20,
+                  4,
+                  20,
+                  28 + MediaQuery.paddingOf(context).bottom,
+                ),
+                sliver: SliverList.list(
+                  children: [
+                    Text(poi.name, style: WfType.pageTitle),
+                    PoiMetadataLabel(metadata: poi.metadata),
+                    const SizedBox(height: 8),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Icon(
+                          Icons.location_on_outlined,
+                          size: 20,
+                          color: WfColors.textSecondary,
+                        ),
+                        const SizedBox(width: 7),
+                        Expanded(
+                          child: Text(
+                            poi.locationLabel,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              height: 1.5,
+                              color: WfColors.textSecondary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 24),
+                    const Text('Giới thiệu', style: WfType.sectionTitle),
+                    const SizedBox(height: 8),
+                    Text(
+                      poi.description.trim().isEmpty
+                          ? 'Địa điểm chưa cập nhật mô tả.'
+                          : poi.description,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        height: 1.65,
+                        color: WfColors.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    FilledButton(
+                      onPressed: canOpen && !_opening ? _openMap : null,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          if (_opening)
+                            const SizedBox.square(
+                              dimension: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          else
+                            const Icon(Icons.map_outlined),
+                          const SizedBox(width: 10),
+                          const Flexible(
+                            child: Text(
+                              'Xem trên bản đồ 3D',
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          const Icon(Icons.arrow_forward_rounded),
+                        ],
+                      ),
+                    ),
+                    if (!canOpen)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 10),
+                        child: Text(
+                          'Chưa đủ thông tin tòa nhà và vị trí trên bản đồ để mở địa điểm này.',
+                          style: TextStyle(
+                            fontSize: 12,
+                            height: 1.5,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                      ),
+                    const SizedBox(height: 10),
+                    OutlinedButton.icon(
+                      onPressed: _ready && !_saving ? _save : null,
+                      icon: Icon(
+                        _saved
+                            ? Icons.favorite_rounded
+                            : Icons.favorite_border_rounded,
+                      ),
+                      label: Text(_saved ? 'Bỏ lưu địa điểm' : 'Lưu địa điểm'),
+                    ),
+                    const SizedBox(height: 14),
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFEDF5FF),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: WfColors.borderDefault),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(
+                            _saved
+                                ? Icons.cloud_done_outlined
+                                : Icons.cloud_outlined,
+                            color: WfColors.actionPrimary,
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  _saved
+                                      ? 'Đã lưu vào tài khoản của bạn'
+                                      : 'Lưu lại để dễ tìm lần sau',
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                const SizedBox(height: 3),
+                                const Text(
+                                  'Có thể xem lại trên mọi thiết bị.',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: WfColors.textSecondary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          if (_saved)
+                            const Icon(
+                              Icons.check_circle_rounded,
+                              color: WfColors.actionPrimary,
+                              size: 20,
+                            ),
+                        ],
+                      ),
+                    ),
+                    const Divider(height: 32),
+                    const Text('Thông tin khác', style: WfType.sectionTitle),
+                    const SizedBox(height: 10),
+                    _information(
+                      Icons.schedule_outlined,
+                      'Giờ mở cửa',
+                      widget.hours ?? 'Chưa cập nhật',
+                    ),
+                    _information(
+                      Icons.category_outlined,
+                      'Danh mục',
+                      widget.categoryName ?? 'Chưa cập nhật',
+                    ),
+                    const SizedBox(height: 10),
+                    PoiIncidentReportButton(
+                      onPressed: () => Navigator.of(context).push<void>(
+                        MaterialPageRoute(
+                          builder: (_) => PoiIncidentReportPage(
+                            poiId: poi.id,
+                            poiName: poi.name,
+                            buildingId: poi.buildingId,
+                            buildingName: poi.buildingName,
+                            floorName: poi.floorName,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

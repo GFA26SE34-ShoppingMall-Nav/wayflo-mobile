@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/theme/app_colors.dart';
-import 'package:wayflo_mobile/app/theme/app_ui.dart';
+import 'package:wayflo_mobile/app/theme/sky_visuals.dart';
 
 class AppPrimaryButton extends StatelessWidget {
   const AppPrimaryButton({
     super.key,
     required this.text,
     required this.onPressed,
-    this.icon = Icons.arrow_forward_rounded,
-    this.height = 50,
+    this.icon,
+    this.height = 48,
     this.backgroundColor = AppColors.primary,
   });
 
@@ -25,17 +25,23 @@ class AppPrimaryButton extends StatelessWidget {
       constraints: BoxConstraints(minHeight: height),
       child: ElevatedButton(
         onPressed: onPressed,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: backgroundColor,
-          foregroundColor: Colors.white,
-          disabledBackgroundColor: AppColors.primaryDisabled,
-          disabledForegroundColor: AppColors.textMuted,
-          elevation: 0,
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppUi.controlRadius),
-          ),
-        ),
+        style:
+            SkyVisuals.actionStyle(
+              fontFamily: Theme.of(context).textTheme.bodyMedium?.fontFamily,
+              danger: backgroundColor == AppColors.error,
+            ).merge(
+              ElevatedButton.styleFrom(
+                backgroundColor: backgroundColor,
+                foregroundColor: Colors.white,
+                disabledBackgroundColor: AppColors.primaryDisabled,
+                disabledForegroundColor: AppColors.textMuted,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 14,
+                ),
+                shape: const StadiumBorder(),
+              ),
+            ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           mainAxisSize: MainAxisSize.min,
@@ -44,7 +50,10 @@ class AppPrimaryButton extends StatelessWidget {
               child: Text(
                 text,
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontWeight: FontWeight.w800),
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
             if (icon != null) ...[

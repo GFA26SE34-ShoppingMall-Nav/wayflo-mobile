@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:wayflo_mobile/app/theme/wayflo_design_tokens.dart';
+import 'package:wayflo_mobile/core/widgets/app_feedback.dart';
 import 'package:wayflo_mobile/core/widgets/reference_ui.dart';
 import '../data/staff_source.dart';
 
@@ -15,7 +17,7 @@ class ReferenceStaffBuilding extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ReferenceSurface(
     radius: 20,
-    color: ReferenceStyle.soft,
+    featured: true,
     onTap: onTap,
     child: Padding(
       padding: const EdgeInsets.all(12),
@@ -38,20 +40,20 @@ class ReferenceStaffBuilding extends StatelessWidget {
                     fontSize: 16,
                     height: 1.3,
                     fontWeight: FontWeight.w700,
-                    color: ReferenceStyle.ink,
+                    color: Colors.white,
                   ),
                 ),
                 const SizedBox(height: 6),
                 const Text(
                   'Tòa nhà đang phụ trách',
-                  style: TextStyle(fontSize: 12, color: ReferenceStyle.muted),
+                  style: TextStyle(fontSize: 12, color: Color(0xFFE1EEFF)),
                 ),
               ],
             ),
           ),
           const Icon(
             Icons.chevron_right_rounded,
-            color: ReferenceStyle.blue,
+            color: Colors.white,
             size: 20,
           ),
         ],
@@ -75,32 +77,13 @@ class ReferenceShiftCard extends StatelessWidget {
   String _date(DateTime value) => '${value.day}/${value.month}/${value.year}';
   @override
   Widget build(BuildContext context) {
-    final active = shift.canComplete || shift.status == 'COMPLETED';
-    final badge = Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-      decoration: BoxDecoration(
-        color: active ? const Color(0xFFE4F9EF) : const Color(0xFFFFF5E6),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            Icons.schedule_rounded,
-            size: 13,
-            color: active ? const Color(0xFF059669) : const Color(0xFFEA880E),
-          ),
-          const SizedBox(width: 4),
-          Text(
-            shift.statusLabel,
-            style: TextStyle(
-              fontSize: 12,
-              color: active ? const Color(0xFF059669) : const Color(0xFFB86A08),
-            ),
-          ),
-        ],
-      ),
-    );
+    final color = switch (shift.status) {
+      'IN_PROGRESS' => WfColors.statusSuccess,
+      'SCHEDULED' => WfColors.statusWarning,
+      'NO_SHOW' => WfColors.statusDanger,
+      _ => WfColors.textSecondary,
+    };
+    final badge = AppStatusBadge(shift.statusLabel, color: color);
     final narrow =
         MediaQuery.sizeOf(context).width < 350 ||
         MediaQuery.textScalerOf(context).scale(12) > 15;
@@ -110,28 +93,12 @@ class ReferenceShiftCard extends StatelessWidget {
         radius: 20,
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
-                  Container(
-                    width: 38,
-                    height: 38,
-                    decoration: BoxDecoration(
-                      color: ReferenceStyle.soft,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Icon(
-                      shift.start.hour < 12
-                          ? Icons.light_mode_outlined
-                          : Icons.nights_stay_outlined,
-                      size: 23,
-                      color: ReferenceStyle.blue,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -172,19 +139,6 @@ class ReferenceShiftCard extends StatelessWidget {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
-                      padding: const EdgeInsets.all(6),
-                      decoration: BoxDecoration(
-                        color: ReferenceStyle.soft,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: const Icon(
-                        Icons.notes_rounded,
-                        color: ReferenceStyle.blue,
-                        size: 18,
-                      ),
-                    ),
-                    const SizedBox(width: 10),
                     Expanded(
                       child: Padding(
                         padding: const EdgeInsets.only(top: 5),

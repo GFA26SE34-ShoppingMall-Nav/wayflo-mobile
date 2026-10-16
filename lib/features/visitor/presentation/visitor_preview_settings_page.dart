@@ -38,7 +38,7 @@ class VisitorPreviewSettingsPage extends StatelessWidget {
             (
               Icons.mic_none_rounded,
               'Hướng dẫn bằng giọng nói',
-              'Tùy chọn giao diện mẫu, chưa phát giọng nói chỉ đường.',
+              'Hướng dẫn bằng giọng nói chưa được hỗ trợ.',
             ),
             (
               Icons.storefront_outlined,
@@ -57,14 +57,6 @@ class VisitorPreviewSettingsPage extends StatelessWidget {
                 : 'Các tùy chọn bên dưới chưa được kết nối với cấu hình bản đồ hoặc hướng dẫn bằng giọng nói.',
           ),
           const SizedBox(height: 18),
-          if (!notifications) ...[
-            const DiscoveryBanner(
-              title: 'Bản xem trước',
-              subtitle: 'Tùy chỉnh trải nghiệm bản đồ và tiện ích.',
-              icon: Icons.layers_outlined,
-            ),
-            const SizedBox(height: 18),
-          ],
           SkyCard(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Column(
@@ -76,10 +68,8 @@ class VisitorPreviewSettingsPage extends StatelessWidget {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        DiscoveryIcon(icon: items[i].$1),
-                        const SizedBox(width: 12),
                         Expanded(
-                          child: SwitchListTile(
+                          child: ListTile(
                             contentPadding: EdgeInsets.zero,
                             dense: false,
                             title: Text(
@@ -94,16 +84,23 @@ class VisitorPreviewSettingsPage extends StatelessWidget {
                               child: Text(
                                 items[i].$3,
                                 style: const TextStyle(
-                                  fontSize: 12,
+                                  fontSize: 14,
                                   height: 1.5,
                                 ),
                               ),
                             ),
-                            value: false,
-                            onChanged: null,
+                            // No switch: there is no persisted setting yet.
                           ),
                         ),
                       ],
+                    ),
+                  ),
+                  Padding(
+                    key: ValueKey('capability-state-$i'),
+                    padding: const EdgeInsets.only(bottom: 14),
+                    child: const Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text('Chưa hỗ trợ', style: WfType.caption),
                     ),
                   ),
                 ],
