@@ -14,6 +14,7 @@ class DashEntryPage extends StatelessWidget {
     this.backgroundAlignment = Alignment.topCenter,
     this.centerContent = false,
     this.header,
+    this.plainBackground = false,
   });
   final Widget child;
   final Widget? footer;
@@ -26,6 +27,9 @@ class DashEntryPage extends StatelessWidget {
   /// Auth pages: fixed header and edge-to-edge form over the page artwork.
   final Widget? header;
 
+  /// Forms with dense text use the solid page color for clear reading.
+  final bool plainBackground;
+
   @override
   Widget build(BuildContext context) {
     final theme = DashVisitorTheme.themeData(Theme.of(context));
@@ -37,24 +41,25 @@ class DashEntryPage extends StatelessWidget {
           fit: StackFit.expand,
           children: [
             // Full viewport size stays stable when the keyboard opens.
-            Positioned(
-              left: 0,
-              top: 0,
-              right: 0,
-              height: MediaQuery.sizeOf(context).height,
-              child: ExcludeSemantics(
-                child: Opacity(
-                  opacity: backgroundOpacity,
-                  child: Image.asset(
-                    'assets/backgrounds/entry/$background',
-                    key: const ValueKey('entry-background-image'),
-                    fit: BoxFit.cover,
-                    alignment: backgroundAlignment,
-                    filterQuality: FilterQuality.medium,
+            if (!plainBackground)
+              Positioned(
+                left: 0,
+                top: 0,
+                right: 0,
+                height: MediaQuery.sizeOf(context).height,
+                child: ExcludeSemantics(
+                  child: Opacity(
+                    opacity: backgroundOpacity,
+                    child: Image.asset(
+                      'assets/backgrounds/entry/$background',
+                      key: const ValueKey('entry-background-image'),
+                      fit: BoxFit.cover,
+                      alignment: backgroundAlignment,
+                      filterQuality: FilterQuality.medium,
+                    ),
                   ),
                 ),
               ),
-            ),
             if (header != null)
               SafeArea(
                 child: Column(

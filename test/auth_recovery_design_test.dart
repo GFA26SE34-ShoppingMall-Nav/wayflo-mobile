@@ -40,7 +40,7 @@ void main() {
         const ResetPasswordPage(email: 'huy@example.com', otpCode: '123456'),
   }.entries) {
     testWidgets(
-      '${entry.key} uses the scoped token theme and local background',
+      '${entry.key} uses a plain background for readable instructions',
       (t) async {
         t.view.physicalSize = const Size(780, 1688);
         t.view.devicePixelRatio = 2;
@@ -55,15 +55,12 @@ void main() {
             ),
           ),
         );
-        await t.runAsync(() async {
-          final page = t.widget<DashEntryPage>(find.byType(DashEntryPage));
-          await precacheImage(
-            AssetImage('assets/backgrounds/entry/${page.background}'),
-            t.element(find.byType(DashEntryPage)),
-          );
-        });
         await t.pump(const Duration(milliseconds: 200));
         expect(find.byType(DashEntryPage), findsOneWidget);
+        expect(
+          t.widget<DashEntryPage>(find.byType(DashEntryPage)).plainBackground,
+          isTrue,
+        );
         expect(
           t.widget<DashEntryPage>(find.byType(DashEntryPage)).background,
           backgrounds[entry.key],
@@ -73,10 +70,8 @@ void main() {
           expect(t.getTopLeft(surface).dx, 0);
           expect(t.getSize(surface).width, 390);
           expect(
-            t
-                .getSize(find.byKey(const ValueKey('entry-background-image')))
-                .height,
-            844,
+            find.byKey(const ValueKey('entry-background-image')),
+            findsNothing,
           );
           expect(
             t
@@ -130,8 +125,8 @@ void main() {
       await t.pumpWidget(MaterialApp(theme: AppTheme.light, home: page));
       await t.pump();
       expect(find.text('Chưa nhận được mã?'), findsOneWidget);
-      expect(find.text('01:00'), findsOneWidget);
-      expect(find.text('·  Còn 3 lượt gửi lại'), findsOneWidget);
+      expect(find.text('Gửi lại sau 01:00'), findsOneWidget);
+      expect(find.text('Còn 3 lượt gửi lại'), findsOneWidget);
       await t.enterText(find.byType(TextField).first, '12345');
       await t.tap(find.text('Xác nhận'));
       await t.pump(const Duration(milliseconds: 150));
@@ -150,7 +145,7 @@ void main() {
         isTrue,
       );
       await t.pump(const Duration(seconds: 61));
-      expect(find.text('Gửi lại mã xác thực'), findsOneWidget);
+      expect(find.text('Gửi lại mã'), findsOneWidget);
       await t.pumpWidget(const SizedBox());
     });
   }

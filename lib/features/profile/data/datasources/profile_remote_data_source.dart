@@ -71,11 +71,11 @@ class ProfileRemoteDataSource {
       );
       final body = ApiResponseDecoder.tryDecodeMap(response.data);
 
-      if (body != null && body['success'] == false) {
+      if (body == null || body['success'] != true) {
         throw ServerException(_readErrorMessage(body));
       }
 
-      final data = body?['data'];
+      final data = body['data'];
       if (data is Map) {
         return UserAccountModel.fromJson(Map<String, dynamic>.from(data));
       }
@@ -100,9 +100,29 @@ class ProfileRemoteDataSource {
 
   Future<String?> uploadAvatar(String filePath) async {
     try {
-      final fileName = filePath.split(Platform.pathSeparator).last;
+      final fileSize = await File(filePath).length();
+      if (fileSize == 0 || fileSize > 5 * 1024 * 1024) {
+        throw const ServerException(
+          'Vui lòng chọn ảnh không rỗng và có dung lượng tối đa 5 MB.',
+        );
+      }
+      final fileName = filePath.split(RegExp(r'[/\\]')).last;
+      final extension = fileName.split('.').last.toLowerCase();
+      final mime = switch (extension) {
+        'jpg' || 'jpeg' => 'image/jpeg',
+        'png' => 'image/png',
+        'webp' => 'image/webp',
+        _ => null,
+      };
+      if (mime == null) {
+        throw const ServerException('Vui lòng chọn ảnh JPEG, PNG hoặc WebP.');
+      }
       final formData = FormData.fromMap({
-        'file': await MultipartFile.fromFile(filePath, filename: fileName),
+        'file': await MultipartFile.fromFile(
+          filePath,
+          filename: fileName,
+          contentType: DioMediaType.parse(mime),
+        ),
       });
 
       final response = await _dio.post<Object?>(
@@ -111,19 +131,25 @@ class ProfileRemoteDataSource {
       );
       final body = ApiResponseDecoder.tryDecodeMap(response.data);
 
-      if (body != null && body['success'] == false) {
+      if (body == null || body['success'] != true) {
         throw ServerException(_readErrorMessage(body));
       }
 
-      final data = body?['data'];
-      if (data is Map) {
-        return Map<String, dynamic>.from(data)['avatarUrl'] as String?;
-      } else if (data is String) {
-        return data;
+      final data = body['data'];
+      if (data is Map &&
+          data['avatarUrl'] is String &&
+          (data['avatarUrl'] as String).isNotEmpty) {
+        return data['avatarUrl'] as String;
       }
-
-      return null;
+      throw const ServerException(
+        'Máy chủ chưa trả về ảnh đại diện đã lưu. Vui lòng thử lại.',
+      );
     } on DioException catch (error) {
+      if ((error.response?.statusCode ?? 0) >= 500) {
+        throw const ServerException(
+          'Máy chủ chưa lưu được ảnh đại diện. Vui lòng thử lại sau.',
+        );
+      }
       if (error.type == DioExceptionType.connectionError ||
           error.type == DioExceptionType.connectionTimeout ||
           error.type == DioExceptionType.receiveTimeout ||
@@ -144,7 +170,7 @@ class ProfileRemoteDataSource {
       final response = await _dio.delete<Object?>(ApiConstants.accountAvatar);
       final body = ApiResponseDecoder.tryDecodeMap(response.data);
 
-      if (body != null && body['success'] == false) {
+      if (body == null || body['success'] != true) {
         throw ServerException(_readErrorMessage(body));
       }
     } on DioException catch (error) {

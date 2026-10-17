@@ -37,7 +37,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
     }
     // Always refresh from GET /api/v1/accounts/me. The passed account only
     // prevents an empty form while the latest server state is loading.
-    _fetchAccount(showLoading: widget.account == null);
+    _fetchAccount();
   }
 
   void _populateAccount(UserAccount acc) {
@@ -48,23 +48,39 @@ class _EditProfilePageState extends State<EditProfilePage> {
     _addressController.text = acc.address ?? '';
   }
 
-  Future<void> _fetchAccount({bool showLoading = true}) async {
+  Future<bool> _fetchAccount({
+    bool showLoading = true,
+    bool preserveEdits = false,
+  }) async {
     setState(() {
       _isLoading = showLoading;
       _loadError = null;
     });
     final res = await AppDependencies.getProfile();
-    if (!mounted) return;
+    if (!mounted) return false;
     setState(() => _isLoading = false);
 
     if (res case Success(:final data)) {
-      setState(() => _populateAccount(data));
+      final avatarUrl = data.avatarUrl;
+      if (preserveEdits && avatarUrl != null && avatarUrl.isNotEmpty) {
+        await NetworkImage(avatarUrl).evict();
+        if (!mounted) return false;
+      }
+      setState(() {
+        if (preserveEdits) {
+          _account = data;
+        } else {
+          _populateAccount(data);
+        }
+      });
+      return true;
     } else if (res case ResultFailure(:final failure)) {
       setState(() => _loadError = failure.message);
       if (_account != null) {
         AppTopNotification.showError(context, failure.message);
       }
     }
+    return false;
   }
 
   @override
@@ -103,6 +119,8 @@ class _EditProfilePageState extends State<EditProfilePage> {
   }
 
   Future<void> _pickAndUploadAvatar(ImageSource source) async {
+    if (_isSaving || _isUpdatingAvatar) return;
+    setState(() => _isUpdatingAvatar = true);
     try {
       final image = await ImagePicker().pickImage(
         source: source,
@@ -112,14 +130,18 @@ class _EditProfilePageState extends State<EditProfilePage> {
       );
       if (image == null || !mounted) return;
 
-      setState(() => _isUpdatingAvatar = true);
       final res = await AppDependencies.uploadAvatar(image.path);
       if (!mounted) return;
 
       if (res case Success()) {
-        await _fetchAccount(showLoading: false);
+        final refreshed = await _fetchAccount(
+          showLoading: false,
+          preserveEdits: true,
+        );
         if (!mounted) return;
-        AppTopNotification.showInfo(context, 'Đã cập nhật ảnh đại diện.');
+        if (refreshed) {
+          AppTopNotification.showInfo(context, 'Đã cập nhật ảnh đại diện.');
+        }
       } else if (res case ResultFailure(:final failure)) {
         AppTopNotification.showError(context, failure.message);
       }
@@ -136,6 +158,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
   }
 
   Future<void> _deleteAvatar() async {
+    if (_isSaving || _isUpdatingAvatar) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -162,9 +185,14 @@ class _EditProfilePageState extends State<EditProfilePage> {
     if (!mounted) return;
 
     if (res case Success()) {
-      await _fetchAccount(showLoading: false);
+      final refreshed = await _fetchAccount(
+        showLoading: false,
+        preserveEdits: true,
+      );
       if (!mounted) return;
-      AppTopNotification.showInfo(context, 'Đã xóa ảnh đại diện.');
+      if (refreshed) {
+        AppTopNotification.showInfo(context, 'Đã xóa ảnh đại diện.');
+      }
     } else if (res case ResultFailure(:final failure)) {
       AppTopNotification.showError(context, failure.message);
     }
@@ -172,7 +200,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
   }
 
   void _handleChangeAvatar() {
-    if (_isUpdatingAvatar) return;
+    if (_isSaving || _isUpdatingAvatar) return;
     showModalBottomSheet<void>(
       context: context,
       shape: const RoundedRectangleBorder(borderRadius: WfDashRadius.all),

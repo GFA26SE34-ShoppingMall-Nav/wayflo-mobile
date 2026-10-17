@@ -2,6 +2,8 @@
 
 ## Quy chuẩn chung
 
+- Rule bổ sung 17/10/2026: màn có nhiều chữ, hướng dẫn, quy tắc hoặc nhiều trường nhập phải dùng nền đơn sắc sáng hay nền trừu tượng rất nhẹ, không có cảnh/kiến trúc/vật thể sau vùng thông tin. Không xử lý bằng cách chỉ giảm opacity hoặc làm mờ ảnh cảnh. Ưu tiên tương phản rõ cho nội dung quan trọng; card chứa hướng dẫn dùng nền đặc. Áp dụng trước cho đăng ký, OTP đăng ký/khôi phục, quên mật khẩu và đặt lại mật khẩu qua `DashEntryPage(plainBackground: true)`.
+
 - Màu lấy từ `lib/app/theme/app_colors.dart`; không tạo thêm một sắc xanh riêng cho mỗi màn.
 - Token kích thước trong `app_ui.dart`: lề trang 20, control bo góc 14, thẻ 20, bottom sheet 28.
 - Typography và trạng thái input, chip, dialog, snackbar, button, loading do `AppTheme.light` quản lý.

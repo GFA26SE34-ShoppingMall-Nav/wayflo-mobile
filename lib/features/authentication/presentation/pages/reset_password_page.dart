@@ -35,9 +35,9 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
   bool _hideConfirmPassword = true;
   bool _isSaving = false;
 
-  String get _newPassword => _newPasswordController.text.trim();
+  String get _newPassword => _newPasswordController.text;
 
-  String get _confirmPassword => _confirmPasswordController.text.trim();
+  String get _confirmPassword => _confirmPasswordController.text;
 
   bool get _hasMinimumLength {
     return _newPassword.length >= 8;
@@ -90,8 +90,8 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
 
     FocusManager.instance.primaryFocus?.unfocus();
 
-    final newPassword = _newPasswordController.text.trim();
-    final confirmPassword = _confirmPasswordController.text.trim();
+    final newPassword = _newPasswordController.text;
+    final confirmPassword = _confirmPasswordController.text;
     _replaceControllerText(_newPasswordController, newPassword);
     _replaceControllerText(_confirmPasswordController, confirmPassword);
 
@@ -153,6 +153,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
   @override
   Widget build(BuildContext context) {
     return DashEntryPage(
+      plainBackground: true,
       background: 'ice-minimal-portrait.png',
       backgroundOpacity: .55,
       header: const DashAuthHeader(),
@@ -193,7 +194,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                       });
                     },
                     validator: (value) {
-                      final password = value?.trim() ?? '';
+                      final password = value ?? '';
 
                       if (password.isEmpty) {
                         return 'Vui lòng nhập mật khẩu mới';
@@ -242,7 +243,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                       });
                     },
                     validator: (value) {
-                      final confirmPassword = value?.trim() ?? '';
+                      final confirmPassword = value ?? '';
 
                       if (confirmPassword.isEmpty) {
                         return 'Vui lòng nhập lại mật khẩu';

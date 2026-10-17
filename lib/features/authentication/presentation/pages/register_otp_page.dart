@@ -287,6 +287,7 @@ class _RegisterOtpPageState extends State<RegisterOtpPage> {
   @override
   Widget build(BuildContext context) {
     return DashEntryPage(
+      plainBackground: true,
       background: 'atrium-light-landscape.png',
       backgroundOpacity: .5,
       backgroundAlignment: Alignment.centerRight,
@@ -327,7 +328,7 @@ class _RegisterOtpPageState extends State<RegisterOtpPage> {
             loading: _isResending,
             onResend: _resendOtp,
           ),
-          const SizedBox(height: 28),
+          const SizedBox(height: 16),
           DashEntryButton(
             'Xác nhận',
             loading: _isVerifying,

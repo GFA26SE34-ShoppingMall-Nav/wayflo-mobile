@@ -79,7 +79,6 @@ class _ProfileReadyPageState extends State<ProfileReadyPage> {
       ),
       child: Column(
         children: [
-          const DashSetupEmblem(Icons.check_rounded),
           const DashSetupHeading(
             'Hồ sơ của bạn\nđã sẵn sàng',
             'Cảm ơn bạn đã hoàn tất thiết lập. WayFlo sẽ mang đến những gợi ý phù hợp với sở thích của bạn.',

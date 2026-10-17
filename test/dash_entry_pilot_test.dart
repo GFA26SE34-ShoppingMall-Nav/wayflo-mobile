@@ -81,12 +81,25 @@ void main() {
           final surface = find.byKey(const ValueKey('auth-fullwidth-surface'));
           expect(t.getTopLeft(surface).dx, 0);
           expect(t.getSize(surface).width, 390);
-          expect(
-            t
-                .getSize(find.byKey(const ValueKey('entry-background-image')))
-                .height,
-            844,
-          );
+          if (entry.key == 'register') {
+            expect(
+              t
+                  .widget<DashEntryPage>(find.byType(DashEntryPage))
+                  .plainBackground,
+              isTrue,
+            );
+            expect(
+              find.byKey(const ValueKey('entry-background-image')),
+              findsNothing,
+            );
+          } else {
+            expect(
+              t
+                  .getSize(find.byKey(const ValueKey('entry-background-image')))
+                  .height,
+              844,
+            );
+          }
           expect(
             t
                 .widget<ColoredBox>(

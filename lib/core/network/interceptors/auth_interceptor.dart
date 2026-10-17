@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:wayflo_mobile/core/constants/api_constants.dart';
 import 'package:wayflo_mobile/core/storage/token_storage.dart';
+import 'package:wayflo_mobile/core/network/api_response_decoder.dart';
 
 /// Interceptor that:
 /// 1. Attaches `Authorization: Bearer <accessToken>` to every protected request.
@@ -14,6 +15,7 @@ class AuthInterceptor extends Interceptor {
 
   final TokenStorage _tokenStorage;
   final Dio _dio;
+  Future<String>? _refreshing;
 
   /// Paths that do NOT need an Authorization header and should NOT trigger the
   /// token-refresh logic on a 401 (they are part of the auth flow itself).
@@ -72,54 +74,91 @@ class AuthInterceptor extends Interceptor {
 
     debugPrint('[AuthInterceptor] 401 on $path — attempting token refresh…');
 
-    final refreshToken = await _tokenStorage.readRefreshToken();
-    if (refreshToken == null || refreshToken.isEmpty) {
-      await _tokenStorage.clear();
-      return handler.next(err);
-    }
-
     try {
-      final refreshResponse = await _dio.post<Object?>(
-        ApiConstants.refresh,
-        data: {'refreshToken': refreshToken},
-        options: Options(extra: {'_retried': true}),
-      );
-
-      final body = refreshResponse.data;
-      if (body is! Map) throw const FormatException('Bad refresh response');
-      final data = body['data'];
-      if (data is! Map) throw const FormatException('Missing data in refresh response');
-
-      final newAccess = data['accessToken']?.toString() ?? '';
-      final newRefresh = data['refreshToken']?.toString() ?? '';
-
-      if (newAccess.isEmpty || newRefresh.isEmpty) {
-        throw const FormatException('Empty tokens in refresh response');
+      // A sibling request may already have rotated the pair. Reuse that token
+      // instead of submitting the same refresh token again (BE revokes reuse).
+      final current = await _tokenStorage.readAccessToken();
+      final String newAccess;
+      if (current != null &&
+          current.isNotEmpty &&
+          err.requestOptions.headers['Authorization'] != 'Bearer $current') {
+        newAccess = current;
+      } else {
+        final pending = _refreshing ??= _refreshAccess();
+        try {
+          newAccess = await pending;
+        } finally {
+          if (identical(_refreshing, pending)) _refreshing = null;
+        }
       }
 
-      await _tokenStorage.saveTokens(
-        accessToken: newAccess,
-        refreshToken: newRefresh,
+      debugPrint(
+        '[AuthInterceptor] Token refreshed — retrying original request.',
       );
-
-      debugPrint('[AuthInterceptor] Token refreshed — retrying original request.');
 
       // Retry the original request with the new access token.
       final retryOptions = err.requestOptions
         ..headers['Authorization'] = 'Bearer $newAccess'
         ..extra['_retried'] = true;
 
+      // An upload's multipart stream was consumed by the first HTTP attempt.
+      // Recreate it before retrying after token refresh.
+      final requestData = retryOptions.data;
+      if (requestData is FormData) {
+        retryOptions.data = requestData.clone();
+      }
+
       final retryResponse = await _dio.fetch<Object?>(retryOptions);
       return handler.resolve(retryResponse);
     } on DioException catch (refreshErr) {
-      if (refreshErr.response?.statusCode == 401) {
-        debugPrint('[AuthInterceptor] Refresh returned 401 — session expired.');
-        await _tokenStorage.clear();
-      }
       return handler.next(refreshErr);
     } on Object catch (e) {
       debugPrint('[AuthInterceptor] Refresh error: $e');
       return handler.next(err);
+    }
+  }
+
+  Future<String> _refreshAccess() async {
+    final refreshToken = await _tokenStorage.readRefreshToken();
+    if (refreshToken == null || refreshToken.isEmpty) {
+      await _tokenStorage.clear();
+      throw const FormatException('No saved refresh token');
+    }
+    try {
+      final response = await _dio.post<Object?>(
+        ApiConstants.refresh,
+        data: {'refreshToken': refreshToken},
+        options: Options(extra: {'_retried': true}),
+      );
+      final body = ApiResponseDecoder.tryDecodeMap(response.data);
+      final data = ApiResponseDecoder.tryDecodeMap(body?['data']);
+      final access = data?['accessToken'];
+      final refresh = data?['refreshToken'];
+      if (body?['success'] != true ||
+          access is! String ||
+          access.isEmpty ||
+          refresh is! String ||
+          refresh.isEmpty) {
+        throw const FormatException('Incomplete refresh response');
+      }
+      // Do not restore a session if the user signed out while refreshing.
+      if (await _tokenStorage.readRefreshToken() != refreshToken) {
+        throw const FormatException('Session changed while refreshing');
+      }
+      await _tokenStorage.saveTokens(
+        accessToken: access,
+        refreshToken: refresh,
+      );
+      return access;
+    } on DioException catch (error) {
+      final body = ApiResponseDecoder.tryDecodeMap(error.response?.data);
+      final failure = body?['error'];
+      if ((error.response?.statusCode == 401 ||
+              (failure is Map && failure['code'] == 'ACCOUNT_NOT_ACTIVE')) &&
+          await _tokenStorage.readRefreshToken() == refreshToken) {
+        await _tokenStorage.clear();
+      }
+      rethrow;
     }
   }
 }
