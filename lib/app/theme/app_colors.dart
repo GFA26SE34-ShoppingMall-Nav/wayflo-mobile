@@ -1,26 +1,26 @@
 import 'package:flutter/material.dart';
-import 'wayflo_design_tokens.dart';
+import 'wayflo_dash_tokens.dart';
 
 abstract final class AppColors {
-  static const primary = WfColors.actionPrimary;
-  static const primaryStrong = WfColors.actionPressed;
-  static const primaryDisabled = WfColors.actionDisabled;
+  static const primary = WfDashColors.primary;
+  static const primaryStrong = WfDashColors.actionTo;
+  static const primaryDisabled = WfDashButtons.disabledBackground;
 
-  static const background = WfColors.backgroundPage;
+  static const background = WfDashColors.background;
   static const surface = Colors.white;
-  static const surfaceSoft = WfColors.backgroundSubtle;
-  static const selected = WfColors.backgroundSelected;
+  static const surfaceSoft = WfDashColors.tint50;
+  static const selected = WfDashColors.selectedBackground;
 
-  static const textPrimary = WfColors.textHeading;
-  static const textSecondary = WfColors.textSecondary;
-  static const textMuted = WfColors.textMuted;
-  static const hint = WfColors.textPlaceholder;
+  static const textPrimary = WfDashColors.text;
+  static const textSecondary = WfDashColors.textSecondary;
+  static const textMuted = WfDashColors.textSecondary;
+  static const hint = WfDashInput.placeholder;
 
-  static const border = WfColors.borderDefault;
-  static const divider = WfColors.borderSubtle;
+  static const border = WfDashColors.cardBorder;
+  static const divider = WfDashColors.cardBorder;
 
-  static const success = WfColors.statusSuccess;
-  static const warning = WfColors.statusWarning;
-  static const error = WfColors.statusDanger;
+  static const success = WfDashColors.success;
+  static const warning = WfDashSemantic.warningText;
+  static const error = WfDashColors.danger;
   static const google = Color(0xFF4285F4);
 }

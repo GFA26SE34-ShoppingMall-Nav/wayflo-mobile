@@ -1,9 +1,10 @@
+import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:flutter/material.dart';
 
 /// Shared auth layout. Registration scrolls rather than shrinking its photo
 /// or typography to squeeze a longer form into the sign-in viewport.
 abstract final class AuthPageLayout {
-  static const gutter = 20.0;
+  static const gutter = WfDashSpace.pageGutter;
   static const labelGap = 6.0;
   static const fieldGap = 8.0;
   static const groupGap = 12.0;

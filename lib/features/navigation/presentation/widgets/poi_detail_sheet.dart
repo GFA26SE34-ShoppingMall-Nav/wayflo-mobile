@@ -1,7 +1,8 @@
+import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
+import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
+import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
-import 'package:wayflo_mobile/app/theme/sky_visuals.dart';
 import 'package:wayflo_mobile/core/widgets/app_sheet_handle.dart';
-import 'package:wayflo_mobile/app/theme/wayflo_design_tokens.dart';
 import 'package:wayflo_mobile/core/errors/route_notice.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_map_models.dart';
 import 'package:wayflo_mobile/features/navigation/presentation/widgets/nav_theme.dart';
@@ -128,18 +129,16 @@ class _Sheet extends StatelessWidget {
     return Container(
       decoration: const BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(WfRadius.sheet),
-        ),
-        boxShadow: SkyVisuals.floatingShadow,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(8)),
+        boxShadow: WfDashShadows.card,
       ),
       child: ListView(
         key: const ValueKey('poi-details-scroll'),
         controller: scroll,
         padding: EdgeInsets.fromLTRB(
-          20,
+          16,
           8,
-          20,
+          16,
           12 + MediaQuery.paddingOf(context).bottom,
         ),
         children: [
@@ -155,10 +154,8 @@ class _Sheet extends StatelessWidget {
                       name,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: const WfDashTextStyle.pageTitle(
                         color: NavColors.ink,
-                        fontSize: 21,
-                        fontWeight: FontWeight.w700,
                       ),
                     ),
                     Text(
@@ -166,9 +163,8 @@ class _Sheet extends StatelessWidget {
                         if ((category ?? '').isNotEmpty) category!,
                         if (floorTitle.isNotEmpty) floorTitle,
                       ].join(' · '),
-                      style: const TextStyle(
+                      style: const WfDashTextStyle.caption(
                         color: NavColors.muted,
-                        fontSize: 12,
                       ),
                     ),
                   ],
@@ -187,9 +183,8 @@ class _Sheet extends StatelessWidget {
                 Expanded(
                   child: Text(
                     error!,
-                    style: const TextStyle(
+                    style: const WfDashTextStyle.caption(
                       color: NavColors.muted,
-                      fontSize: 12,
                     ),
                   ),
                 ),
@@ -209,13 +204,13 @@ class _Sheet extends StatelessWidget {
                     backgroundColor: NavColors.blue,
                     minimumSize: const Size.fromHeight(48),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: WfDashRadius.all,
                     ),
                   ),
                   icon: const Icon(Icons.directions_rounded, size: 20),
                   label: const Text(
                     'Chỉ đường',
-                    style: TextStyle(fontWeight: FontWeight.w800),
+                    style: WfDashTextStyle.button(),
                   ),
                 ),
               ),
@@ -228,7 +223,7 @@ class _Sheet extends StatelessWidget {
                     foregroundColor: NavColors.blue,
                     side: const BorderSide(color: NavColors.line),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: WfDashRadius.all,
                     ),
                   ),
                   child: const Text('Google Maps'),
@@ -242,20 +237,12 @@ class _Sheet extends StatelessWidget {
             const SizedBox(height: 14),
             const Text(
               'Giới thiệu',
-              style: TextStyle(
-                color: NavColors.ink,
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
-              ),
+              style: WfDashTextStyle.cardTitle(color: NavColors.ink),
             ),
             const SizedBox(height: 4),
             Text(
               description,
-              style: const TextStyle(
-                color: NavColors.ink,
-                fontSize: 14,
-                height: 1.5,
-              ),
+              style: const WfDashTextStyle.body(color: NavColors.ink),
             ),
           ],
           if (detail != null && detail.openingHours.isNotEmpty)
@@ -291,15 +278,11 @@ class _Closure extends StatelessWidget {
           const Icon(Icons.block_rounded, size: 16, color: NavColors.red),
           const Text(
             'Tạm đóng',
-            style: TextStyle(
-              color: NavColors.red,
-              fontSize: 13,
-              fontWeight: FontWeight.w800,
-            ),
+            style: WfDashTextStyle.button(color: NavColors.red),
           ),
           Text(
             '· ${RouteNotice.reasonText(notice.reasonCode)}$clock',
-            style: const TextStyle(color: NavColors.ink, fontSize: 13),
+            style: const WfDashTextStyle.body(color: NavColors.ink),
           ),
         ],
       ),
@@ -329,19 +312,15 @@ class _Hours extends StatelessWidget {
           if (open != null)
             Text(
               open ? 'Đang mở cửa' : 'Đã đóng cửa',
-              style: TextStyle(
-                color: color,
-                fontSize: 13,
-                fontWeight: FontWeight.w800,
-              ),
+              style: WfDashTextStyle.button(color: color),
             ),
           if (open != null && text.isNotEmpty)
-            const Text('·', style: TextStyle(color: NavColors.muted)),
-          if (text.isNotEmpty)
-            Text(
-              text,
-              style: const TextStyle(color: NavColors.ink, fontSize: 13),
+            const Text(
+              '·',
+              style: WfDashTextStyle.body(color: NavColors.muted),
             ),
+          if (text.isNotEmpty)
+            Text(text, style: const WfDashTextStyle.body(color: NavColors.ink)),
         ],
       ),
     );
@@ -365,16 +344,12 @@ class _Rating extends StatelessWidget {
           const Icon(Icons.star_rounded, size: 18, color: Color(0xFFF59E0B)),
           Text(
             detail.googleRating!.toStringAsFixed(1),
-            style: const TextStyle(
-              color: NavColors.ink,
-              fontSize: 14,
-              fontWeight: FontWeight.w800,
-            ),
+            style: const WfDashTextStyle.button(color: NavColors.ink),
           ),
           if (count != null)
             Text(
               '($count đánh giá trên Google)',
-              style: const TextStyle(color: NavColors.muted, fontSize: 12),
+              style: const WfDashTextStyle.caption(color: NavColors.muted),
             ),
         ],
       ),
@@ -407,11 +382,7 @@ class _WeekHours extends StatelessWidget {
       final text = periods.isEmpty
           ? 'Đóng cửa'
           : periods.map((p) => '${p[0]} – ${p[1]}').join(', ');
-      final style = TextStyle(
-        color: NavColors.ink,
-        fontSize: 13,
-        fontWeight: day == today ? FontWeight.w800 : FontWeight.w400,
-      );
+      final style = WfDashTextStyle.button(color: NavColors.ink);
       rows.add(
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 2),
@@ -432,11 +403,7 @@ class _WeekHours extends StatelessWidget {
         children: [
           const Text(
             'Giờ mở cửa',
-            style: TextStyle(
-              color: NavColors.muted,
-              fontSize: 12,
-              fontWeight: FontWeight.w800,
-            ),
+            style: WfDashTextStyle.caption(color: NavColors.muted),
           ),
           const SizedBox(height: 4),
           ...rows,

@@ -1,4 +1,5 @@
-import 'package:wayflo_mobile/core/widgets/sky_glass.dart';
+import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
+import 'package:wayflo_mobile/features/personalization/presentation/widgets/dash_setup_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/core/utils/result.dart';
@@ -51,12 +52,13 @@ class _ProfileReadyPageState extends State<ProfileReadyPage> {
 
   @override
   Widget build(BuildContext context) {
-    return SkyPage(
+    return DashSetupPage(
+      background: 'glass-loop-portrait.png',
       footer: Row(
         children: [
           Expanded(
             flex: 2,
-            child: SkyButton(
+            child: DashSetupButton(
               'Sửa lại',
               outlined: true,
               onPressed: _isSubmitting
@@ -67,7 +69,7 @@ class _ProfileReadyPageState extends State<ProfileReadyPage> {
           const SizedBox(width: 12),
           Expanded(
             flex: 3,
-            child: SkyButton(
+            child: DashSetupButton(
               'Bắt đầu khám phá',
               loading: _isSubmitting,
               onPressed: _handleStartExploring,
@@ -77,26 +79,26 @@ class _ProfileReadyPageState extends State<ProfileReadyPage> {
       ),
       child: Column(
         children: [
-          const SkyArt('ready', height: 240),
-          const SkyHeading(
+          const DashSetupEmblem(Icons.check_rounded),
+          const DashSetupHeading(
             'Hồ sơ của bạn\nđã sẵn sàng',
             'Cảm ơn bạn đã hoàn tất thiết lập. WayFlo sẽ mang đến những gợi ý phù hợp với sở thích của bạn.',
             center: true,
           ),
           const SizedBox(height: 24),
-          SkyCard(
+          DashVisitorCard(
             child: Column(
               children: [
-                SkyInfoRow(
+                DashSetupInfoRow(
                   icon: Icons.person_outline,
                   title: 'Nhóm người dùng',
                   description: widget.draft.occupationTitle ?? 'Chưa chọn',
                 ),
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 16),
-                  child: Divider(color: WfColors.borderDefault),
+                  child: Divider(color: WfDashColors.cardBorder),
                 ),
-                SkyInfoRow(
+                DashSetupInfoRow(
                   icon: Icons.flag_outlined,
                   title: 'Mục đích',
                   description: widget.draft.visitPurposeTitles.isEmpty
@@ -105,9 +107,9 @@ class _ProfileReadyPageState extends State<ProfileReadyPage> {
                 ),
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 16),
-                  child: Divider(color: WfColors.borderDefault),
+                  child: Divider(color: WfDashColors.cardBorder),
                 ),
-                SkyInfoRow(
+                DashSetupInfoRow(
                   icon: Icons.shopping_bag_outlined,
                   title: 'Danh mục',
                   description: widget.draft.preferredCategoryNames.isEmpty

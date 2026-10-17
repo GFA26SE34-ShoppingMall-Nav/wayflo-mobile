@@ -1,3 +1,5 @@
+import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
+import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
@@ -113,24 +115,22 @@ class _PoiSearchPageState extends State<PoiSearchPage> {
 
   @override
   Widget build(BuildContext context) => widget.showHeader
-      ? DiscoveryTheme(
-          child: Scaffold(
-            backgroundColor: WfColors.backgroundPage,
+      ? DashVisitorTheme(
+          background: 'ice-glass-landscape.png',
+          child: DashVisitorScaffold(
+            background: 'ice-glass-landscape.png',
+            backgroundColor: WfDashColors.background,
             appBar: AppBar(
               toolbarHeight: 76,
               title: const Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'Tìm địa điểm',
-                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
-                  ),
+                  Text('Tìm địa điểm', style: WfDashTextStyle.pageTitle()),
                   SizedBox(height: 4),
                   Text(
                     'Cửa hàng và tiện ích',
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: WfColors.textSecondary,
+                    style: WfDashTextStyle.body(
+                      color: WfDashColors.textSecondary,
                     ),
                   ),
                 ],
@@ -144,7 +144,7 @@ class _PoiSearchPageState extends State<PoiSearchPage> {
   Widget _buildContent(BuildContext context) => Column(
     children: [
       Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20),
+        padding: const EdgeInsets.symmetric(horizontal: 16),
         child: ReferenceSearchField(
           controller: _text,
           hint: widget.categoryName == null
@@ -171,7 +171,7 @@ class _PoiSearchPageState extends State<PoiSearchPage> {
         height: 48,
         child: ListView(
           scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 20),
+          padding: const EdgeInsets.symmetric(horizontal: 16),
           children: [
             for (final entry in const [
               ('Cà phê', Icons.local_cafe_outlined),
@@ -193,7 +193,7 @@ class _PoiSearchPageState extends State<PoiSearchPage> {
       if (_loading) const LinearProgressIndicator(minHeight: 2),
       Expanded(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           children: [
             if (!_canSearch) ...[
@@ -204,10 +204,7 @@ class _PoiSearchPageState extends State<PoiSearchPage> {
                     'Nhập ít nhất 2 ký tự để tìm địa điểm trên nhiều tòa nhà. Tìm tên tòa nhà tại ô tìm kiếm trên bản đồ.',
               ),
               const SizedBox(height: 20),
-              const Text(
-                'Gợi ý từ khóa',
-                style: TextStyle(fontWeight: FontWeight.w700),
-              ),
+              const Text('Gợi ý từ khóa', style: WfDashTextStyle.button()),
               const SizedBox(height: 10),
               Wrap(
                 spacing: 8,
@@ -231,10 +228,8 @@ class _PoiSearchPageState extends State<PoiSearchPage> {
                   padding: const EdgeInsets.only(bottom: 14),
                   child: Text(
                     '${_items.length} địa điểm${_more ? ' · Còn kết quả' : ''}',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 23,
-                      color: WfColors.textHeading,
+                    style: const WfDashTextStyle.pageTitle(
+                      color: WfDashColors.text,
                     ),
                   ),
                 ),

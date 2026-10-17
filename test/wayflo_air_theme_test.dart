@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wayflo_mobile/app/theme/app_colors.dart';
@@ -20,7 +21,7 @@ void main() {
       greaterThanOrEqualTo(4.5),
     );
     expect(
-      contrast(AppColors.textSecondary, AppColors.background),
+      contrast(AppColors.textSecondary, AppColors.surface),
       greaterThanOrEqualTo(4.5),
     );
     expect(
@@ -29,8 +30,19 @@ void main() {
     );
     expect(AppTheme.light.colorScheme.primary, AppColors.primary);
     expect(AppTheme.light.scaffoldBackgroundColor, AppColors.background);
-    expect(AppUi.cardRadius, 20);
-    expect(AppUi.sheetRadius, 28);
+    expect(AppUi.cardRadius, WfDashRadius.base);
+    expect(AppUi.sheetRadius, WfDashRadius.base);
+  });
+
+  test('User-specified muted text on canvas has documented 4.47 contrast', () {
+    expect(AppColors.textSecondary, WfDashColors.textSecondary);
+    expect(AppColors.background, WfDashColors.background);
+    expect(
+      contrast(AppColors.textSecondary, AppColors.background),
+      closeTo(4.467672114140812, .000001),
+    );
+    // This pairing is defined by the supplied rule, not an AA compliance claim.
+    // Do not silently change user colors just to satisfy an old theme assertion.
   });
 
   testWidgets('Shared button keeps readable disabled state and touch size', (
@@ -47,7 +59,7 @@ void main() {
     final button = tester.widget<ElevatedButton>(find.byType(ElevatedButton));
     expect(
       button.style!.foregroundColor!.resolve({WidgetState.disabled}),
-      AppColors.textMuted,
+      WfDashButtons.disabledText,
     );
     expect(
       tester.getSize(find.byType(ElevatedButton)).height,

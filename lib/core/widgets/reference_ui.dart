@@ -1,3 +1,5 @@
+import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
+import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_design_tokens.dart';
 import 'package:wayflo_mobile/app/theme/sky_visuals.dart';
@@ -5,12 +7,12 @@ import 'package:wayflo_mobile/app/theme/sky_visuals.dart';
 /// Visual implementation of the four approved reference screens, independent
 /// of the previous widget layouts. Controllers and API callbacks stay outside.
 abstract final class ReferenceStyle {
-  static const blue = WfColors.actionPrimary;
-  static const ink = WfColors.textHeading;
-  static const muted = WfColors.textSecondary;
-  static const line = WfColors.borderDefault;
-  static const soft = WfColors.backgroundSubtle;
-  static const shadow = SkyVisuals.cardShadow;
+  static const blue = WfDashColors.primary;
+  static const ink = WfDashColors.text;
+  static const muted = WfDashColors.textSecondary;
+  static const line = WfDashColors.cardBorder;
+  static const soft = WfDashColors.tint100;
+  static const shadow = WfDashShadows.card;
 }
 
 class ReferenceSurface extends StatelessWidget {
@@ -19,7 +21,7 @@ class ReferenceSurface extends StatelessWidget {
     required this.child,
     this.onTap,
     this.color = Colors.white,
-    this.radius = WfRadius.card,
+    this.radius = WfDashRadius.base,
     this.featured = false,
   });
   final Widget child;
@@ -31,14 +33,15 @@ class ReferenceSurface extends StatelessWidget {
   Widget build(BuildContext context) => SkyPress(
     enabled: onTap != null,
     child: Container(
-      decoration: SkyVisuals.surface(
-        radius: radius,
+      decoration: dashScopedSurface(
+        context,
+        radius: WfDashRadius.base,
         color: featured || color == Colors.white ? null : color,
         featured: featured,
       ),
       child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(radius),
+        borderRadius: BorderRadius.circular(WfDashRadius.base),
         clipBehavior: Clip.antiAlias,
         child: InkWell(onTap: onTap, child: child),
       ),
@@ -68,7 +71,9 @@ class ReferenceIconButton extends StatelessWidget {
         foregroundColor: ReferenceStyle.blue,
         backgroundColor: Colors.white,
         side: const BorderSide(color: ReferenceStyle.line),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(WfDashRadius.base),
+        ),
       ),
       icon: loading
           ? const SizedBox.square(
@@ -121,16 +126,10 @@ class ReferenceSearchField extends StatelessWidget {
               onChanged: onChanged,
               onSubmitted: onSubmitted,
               textInputAction: TextInputAction.search,
-              style: const TextStyle(
-                fontSize: 14,
-                height: 1.35,
-                color: ReferenceStyle.ink,
-              ),
+              style: const WfDashTextStyle.input(color: ReferenceStyle.ink),
               decoration: InputDecoration(
                 hintText: hint,
-                hintStyle: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w400,
+                hintStyle: const WfDashTextStyle.body(
                   color: ReferenceStyle.muted,
                 ),
                 contentPadding: const EdgeInsets.symmetric(vertical: 14),
@@ -201,9 +200,9 @@ class ReferenceChip extends StatelessWidget {
     child: Material(
       color: selected && solid ? ReferenceStyle.blue : Colors.white,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(11),
+        borderRadius: BorderRadius.circular(WfDashRadius.base),
         side: BorderSide(
-          color: selected ? const Color(0xFFC7D9FF) : ReferenceStyle.line,
+          color: selected ? WfDashColors.tint300 : ReferenceStyle.line,
         ),
       ),
       clipBehavior: Clip.antiAlias,
@@ -224,9 +223,7 @@ class ReferenceChip extends StatelessWidget {
               ],
               Text(
                 label,
-                style: Theme.of(context).textTheme.labelLarge!.copyWith(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
+                style: WfDashTypography.statusLabel.copyWith(
                   color: selected && solid
                       ? Colors.white
                       : selected
@@ -263,7 +260,7 @@ class ReferenceMedia extends StatelessWidget {
         children: [
           Icon(
             icon,
-            color: const Color(0xFF8CB5F4),
+            color: WfDashColors.tint300,
             size: 32,
             applyTextScaling: false,
           ),
@@ -272,13 +269,13 @@ class ReferenceMedia extends StatelessWidget {
             'Chưa có ảnh',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 9, color: ReferenceStyle.muted),
+            style: WfDashTextStyle.caption(color: ReferenceStyle.muted),
           ),
         ],
       ),
     );
     return ClipRRect(
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(WfDashRadius.base),
       child: SizedBox(
         width: width,
         height: height,
@@ -346,10 +343,7 @@ class ReferenceDestinationCard extends StatelessWidget {
                       title,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 15,
-                        height: 1.3,
-                        fontWeight: FontWeight.w700,
+                      style: const WfDashTextStyle.button(
                         color: ReferenceStyle.ink,
                       ),
                     ),
@@ -358,9 +352,7 @@ class ReferenceDestinationCard extends StatelessWidget {
                       subtitle,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        height: 1.4,
+                      style: const WfDashTextStyle.caption(
                         color: ReferenceStyle.muted,
                       ),
                     ),
@@ -373,16 +365,17 @@ class ReferenceDestinationCard extends StatelessWidget {
                         ),
                         decoration: BoxDecoration(
                           color: open!
-                              ? const Color(0xFFE2F8EF)
+                              ? WfDashColors.successBackground
                               : ReferenceStyle.soft,
-                          borderRadius: BorderRadius.circular(7),
+                          borderRadius: BorderRadius.circular(
+                            WfDashRadius.base,
+                          ),
                         ),
                         child: Text(
                           open! ? '●  Đang mở' : 'Đang đóng',
-                          style: TextStyle(
-                            fontSize: 11,
+                          style: WfDashTextStyle.caption(
                             color: open!
-                                ? const Color(0xFF059669)
+                                ? WfDashColors.success
                                 : ReferenceStyle.muted,
                           ),
                         ),
@@ -397,15 +390,15 @@ class ReferenceDestinationCard extends StatelessWidget {
                         ),
                         decoration: BoxDecoration(
                           color: ReferenceStyle.soft,
-                          borderRadius: BorderRadius.circular(7),
+                          borderRadius: BorderRadius.circular(
+                            WfDashRadius.base,
+                          ),
                         ),
                         child: Text(
                           reason!,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 10,
-                            height: 1.3,
+                          style: const WfDashTextStyle.caption(
                             color: ReferenceStyle.blue,
                           ),
                         ),
@@ -430,10 +423,10 @@ class ReferenceDestinationCard extends StatelessWidget {
                 child: OutlinedButton.icon(
                   onPressed: onTap,
                   icon: const Icon(Icons.near_me_outlined, size: 16),
-                  label: Text(action!, style: const TextStyle(fontSize: 11)),
+                  label: Text(action!, style: const WfDashTextStyle.button()),
                   style: OutlinedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(horizontal: 10),
-                    minimumSize: const Size(0, 40),
+                    minimumSize: const Size(44, 44),
                   ),
                 ),
               ),
@@ -463,7 +456,7 @@ class ReferencePage extends StatelessWidget {
       child: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 18),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -473,19 +466,14 @@ class ReferencePage extends StatelessWidget {
                     children: [
                       Text(
                         title,
-                        style: const TextStyle(
-                          fontSize: 26,
-                          height: 1.15,
-                          fontWeight: FontWeight.w700,
+                        style: const WfDashTextStyle.pageTitle(
                           color: ReferenceStyle.ink,
                         ),
                       ),
                       const SizedBox(height: 7),
                       Text(
                         subtitle,
-                        style: const TextStyle(
-                          fontSize: 14,
-                          height: 1.4,
+                        style: const WfDashTextStyle.body(
                           color: ReferenceStyle.muted,
                         ),
                       ),
@@ -515,12 +503,7 @@ class ReferenceSection extends StatelessWidget {
         Expanded(
           child: Text(
             title,
-            style: const TextStyle(
-              fontSize: 20,
-              height: 1.2,
-              fontWeight: FontWeight.w700,
-              color: ReferenceStyle.ink,
-            ),
+            style: const WfDashTextStyle.pageTitle(color: ReferenceStyle.ink),
           ),
         ),
         ?action,
@@ -569,10 +552,7 @@ class ReferenceBuildingCard extends StatelessWidget {
                   name,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    height: 1.25,
-                    fontWeight: FontWeight.w700,
+                  style: const WfDashTextStyle.cardTitle(
                     color: ReferenceStyle.ink,
                   ),
                 ),
@@ -590,8 +570,7 @@ class ReferenceBuildingCard extends StatelessWidget {
                         address,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 11,
+                        style: const WfDashTextStyle.caption(
                           color: ReferenceStyle.muted,
                         ),
                       ),
@@ -607,7 +586,7 @@ class ReferenceBuildingCard extends StatelessWidget {
                         style: FilledButton.styleFrom(
                           backgroundColor: ReferenceStyle.blue,
                           padding: const EdgeInsets.symmetric(horizontal: 8),
-                          minimumSize: const Size(0, 44),
+                          minimumSize: const Size(44, 44),
                         ),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
@@ -616,10 +595,7 @@ class ReferenceBuildingCard extends StatelessWidget {
                               child: Text(
                                 'Xem bản đồ 3D',
                                 textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
-                                ),
+                                style: WfDashTextStyle.button(),
                               ),
                             ),
                             if (!small) ...[

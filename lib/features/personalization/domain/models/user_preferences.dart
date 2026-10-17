@@ -6,6 +6,9 @@ class UserPreferences {
   final String occupation;
   final List<String> visitPurpose;
 
+  /// False only when the API explicitly reports that no preferences exist yet.
+  final bool isConfigured;
+
   const UserPreferences({
     required this.routeMode,
     required this.preferredCategories,
@@ -13,6 +16,7 @@ class UserPreferences {
     required this.personalizationEnabled,
     required this.occupation,
     required this.visitPurpose,
+    this.isConfigured = true,
   });
 
   factory UserPreferences.defaultPreferences() {

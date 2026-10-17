@@ -89,6 +89,11 @@ FakeRecommendationSource recommendations() => FakeRecommendationSource(
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
   setUpAll(() async {
+    final geist = FontLoader('Geist');
+    for (final weight in ['Regular', 'Medium', 'SemiBold', 'Bold']) {
+      geist.addFont(rootBundle.load('assets/fonts/Geist-$weight.ttf'));
+    }
+    await geist.load();
     for (final entry in {
       'Preview': 'C:/Windows/Fonts/arial.ttf',
       'MaterialIcons':
@@ -172,6 +177,18 @@ void main() {
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
           if (!large && const bool.fromEnvironment('REFERENCE_PREVIEWS')) {
+            await tester.runAsync(() async {
+              final context = tester.element(
+                find.byKey(const ValueKey('capture')),
+              );
+              for (final image in tester.widgetList<Image>(
+                find.byType(Image),
+              )) {
+                if (image.image is AssetImage)
+                  await precacheImage(image.image, context);
+              }
+            });
+            await tester.pumpAndSettle();
             final boundary = tester.renderObject<RenderRepaintBoundary>(
               find.byKey(const ValueKey('capture')),
             );
@@ -188,6 +205,8 @@ void main() {
               frame.dispose();
             });
           }
+          await tester.pumpWidget(const SizedBox());
+          await tester.pump(const Duration(seconds: 1));
         },
       );
     }

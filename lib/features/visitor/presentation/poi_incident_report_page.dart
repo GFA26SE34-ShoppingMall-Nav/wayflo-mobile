@@ -1,8 +1,8 @@
+import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
+import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
-import 'package:wayflo_mobile/core/widgets/discovery_ui.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:wayflo_mobile/app/theme/app_colors.dart';
 import 'package:wayflo_mobile/core/widgets/app_primary_button.dart';
 
 typedef IncidentPhotoPicker = Future<List<XFile>> Function(ImageSource source);
@@ -70,11 +70,9 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
         await showDialog<bool>(
               context: context,
               builder: (context) => AlertDialog(
-                backgroundColor: AppColors.surface,
+                backgroundColor: WfDashColors.cardBackground,
                 surfaceTintColor: Colors.transparent,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(20),
-                ),
+                shape: RoundedRectangleBorder(borderRadius: WfDashRadius.all),
                 title: const Text('Bỏ bản nháp?'),
                 content: const Text(
                   'Nội dung và ảnh chưa được lưu. Bạn có muốn rời trang không?',
@@ -164,9 +162,9 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
     showDialog<void>(
       context: context,
       builder: (context) => Dialog(
-        backgroundColor: AppColors.surface,
+        backgroundColor: WfDashColors.cardBackground,
         surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        shape: RoundedRectangleBorder(borderRadius: WfDashRadius.all),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -230,18 +228,20 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
     onPopInvokedWithResult: (didPop, _) {
       if (!didPop) _leave();
     },
-    child: DiscoveryTheme(
-      child: Scaffold(
-        backgroundColor: AppColors.background,
+    child: DashVisitorTheme(
+      background: 'ice-minimal-portrait.png',
+      child: DashVisitorScaffold(
+        background: 'ice-minimal-portrait.png',
+        backgroundColor: WfDashColors.background,
         appBar: AppBar(
-          backgroundColor: AppColors.background,
-          foregroundColor: AppColors.textPrimary,
+          backgroundColor: WfDashColors.background,
+          foregroundColor: WfDashColors.text,
           elevation: 0,
           scrolledUnderElevation: 0,
           centerTitle: false,
           title: const Text(
             'Báo cáo sự cố',
-            style: TextStyle(fontSize: 21, fontWeight: FontWeight.w700),
+            style: WfDashTextStyle.pageTitle(),
           ),
           leading: IconButton(
             onPressed: _leave,
@@ -256,32 +256,32 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
                   key: _form,
                   child: SingleChildScrollView(
                     key: const ValueKey('incident-report-scroll'),
-                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Container(
-                          padding: const EdgeInsets.all(14),
+                          padding: const EdgeInsets.all(
+                            WfDashSpace.cardPadding,
+                          ),
                           decoration: BoxDecoration(
-                            color: AppColors.surfaceSoft,
-                            borderRadius: BorderRadius.circular(12),
+                            color: WfDashColors.tint50,
+                            borderRadius: WfDashRadius.all,
                           ),
                           child: const Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Icon(
                                 Icons.info_outline_rounded,
-                                color: AppColors.primary,
+                                color: WfDashColors.primary,
                                 size: 18,
                               ),
                               SizedBox(width: 10),
                               Expanded(
                                 child: Text(
                                   'API báo sự cố và tải ảnh chưa khả dụng. Bạn có thể nhập nội dung để chuẩn bị, nhưng ứng dụng sẽ không gửi hoặc báo thành công giả.',
-                                  style: TextStyle(
-                                    color: AppColors.primary,
-                                    fontSize: 12,
-                                    height: 1.5,
+                                  style: WfDashTextStyle.caption(
+                                    color: WfDashColors.primary,
                                   ),
                                 ),
                               ),
@@ -294,14 +294,16 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Container(
-                                padding: const EdgeInsets.all(12),
+                                padding: const EdgeInsets.all(
+                                  WfDashSpace.cardPadding,
+                                ),
                                 decoration: BoxDecoration(
-                                  color: AppColors.surfaceSoft,
-                                  borderRadius: BorderRadius.circular(14),
+                                  color: WfDashColors.tint50,
+                                  borderRadius: WfDashRadius.all,
                                 ),
                                 child: const Icon(
                                   Icons.storefront_rounded,
-                                  color: AppColors.primary,
+                                  color: WfDashColors.primary,
                                   size: 24,
                                 ),
                               ),
@@ -312,19 +314,15 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
                                   children: [
                                     const Text(
                                       'ĐỊA ĐIỂM BÁO CÁO',
-                                      style: TextStyle(
-                                        fontSize: 10,
-                                        fontWeight: FontWeight.w700,
-                                        color: AppColors.textSecondary,
+                                      style: WfDashTextStyle.caption(
+                                        color: WfDashColors.textSecondary,
                                       ),
                                     ),
                                     const SizedBox(height: 5),
                                     Text(
                                       widget.poiName,
-                                      style: const TextStyle(
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.w800,
-                                        color: AppColors.textPrimary,
+                                      style: const WfDashTextStyle.cardTitle(
+                                        color: WfDashColors.text,
                                       ),
                                     ),
                                     const SizedBox(height: 5),
@@ -335,10 +333,8 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
                                             (text) => text.trim().isNotEmpty,
                                           )
                                           .join(' · '),
-                                      style: const TextStyle(
-                                        color: AppColors.textSecondary,
-                                        fontSize: 12,
-                                        height: 1.5,
+                                      style: const WfDashTextStyle.caption(
+                                        color: WfDashColors.textSecondary,
                                       ),
                                     ),
                                   ],
@@ -372,26 +368,21 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
                                         ChoiceChip(
                                           label: Text(type),
                                           selected: _type == type,
-                                          selectedColor: AppColors.primary,
-                                          backgroundColor:
-                                              AppColors.surfaceSoft,
+                                          selectedColor: WfDashColors.primary,
+                                          backgroundColor: WfDashColors.tint50,
                                           checkmarkColor: Colors.white,
-                                          labelStyle: TextStyle(
+                                          labelStyle: WfDashTextStyle.caption(
                                             color: _type == type
                                                 ? Colors.white
-                                                : AppColors.textSecondary,
-                                            fontWeight: FontWeight.w600,
-                                            fontSize: 12.5,
+                                                : WfDashColors.textSecondary,
                                           ),
                                           side: BorderSide(
                                             color: _type == type
-                                                ? AppColors.primary
-                                                : AppColors.border,
+                                                ? WfDashColors.primary
+                                                : WfDashColors.cardBorder,
                                           ),
                                           shape: RoundedRectangleBorder(
-                                            borderRadius: BorderRadius.circular(
-                                              22,
-                                            ),
+                                            borderRadius: WfDashRadius.all,
                                           ),
                                           padding: const EdgeInsets.symmetric(
                                             horizontal: 8,
@@ -409,9 +400,8 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
                                       padding: const EdgeInsets.only(top: 8),
                                       child: Text(
                                         field.errorText!,
-                                        style: const TextStyle(
-                                          color: AppColors.error,
-                                          fontSize: 12,
+                                        style: const WfDashTextStyle.caption(
+                                          color: WfDashColors.danger,
                                         ),
                                       ),
                                     ),
@@ -430,10 +420,8 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
                               minLines: 4,
                               maxLines: 7,
                               maxLength: 1000,
-                              style: const TextStyle(
-                                color: AppColors.textPrimary,
-                                fontSize: 14,
-                                height: 1.5,
+                              style: const WfDashTextStyle.body(
+                                color: WfDashColors.text,
                               ),
                               onChanged: (_) => setState(() {}),
                               validator: (value) => (value ?? '').trim().isEmpty
@@ -442,22 +430,23 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
                               decoration: InputDecoration(
                                 hintText:
                                     'Điều gì đang xảy ra tại địa điểm này?',
-                                hintStyle: const TextStyle(
-                                  color: AppColors.hint,
-                                  fontSize: 14,
+                                hintStyle: const WfDashTextStyle.body(
+                                  color: WfDashInput.placeholder,
                                 ),
                                 filled: true,
-                                fillColor: AppColors.background,
+                                fillColor: WfDashColors.background,
                                 contentPadding: const EdgeInsets.all(14),
-                                border: _inputBorder(AppColors.border),
-                                enabledBorder: _inputBorder(AppColors.border),
+                                border: _inputBorder(WfDashColors.cardBorder),
+                                enabledBorder: _inputBorder(
+                                  WfDashColors.cardBorder,
+                                ),
                                 focusedBorder: _inputBorder(
-                                  AppColors.primary,
+                                  WfDashColors.primary,
                                   width: 1.5,
                                 ),
-                                errorBorder: _inputBorder(AppColors.error),
+                                errorBorder: _inputBorder(WfDashColors.danger),
                                 focusedErrorBorder: _inputBorder(
-                                  AppColors.error,
+                                  WfDashColors.danger,
                                   width: 1.5,
                                 ),
                               ),
@@ -477,23 +466,24 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
                                   horizontal: 12,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: AppColors.background,
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(color: AppColors.border),
+                                  color: WfDashColors.background,
+                                  borderRadius: WfDashRadius.all,
+                                  border: Border.all(
+                                    color: WfDashColors.cardBorder,
+                                  ),
                                 ),
                                 child: const Column(
                                   children: [
                                     Icon(
                                       Icons.add_photo_alternate_outlined,
                                       size: 30,
-                                      color: AppColors.primary,
+                                      color: WfDashColors.primary,
                                     ),
                                     SizedBox(height: 8),
                                     Text(
                                       'Thêm ảnh minh họa sự cố',
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        color: AppColors.textSecondary,
+                                      style: WfDashTextStyle.caption(
+                                        color: WfDashColors.textSecondary,
                                       ),
                                     ),
                                   ],
@@ -511,9 +501,7 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
                                       children: [
                                         Positioned.fill(
                                           child: ClipRRect(
-                                            borderRadius: BorderRadius.circular(
-                                              12,
-                                            ),
+                                            borderRadius: WfDashRadius.all,
                                             child: InkWell(
                                               onTap: () => _preview(_photos[i]),
                                               child: Image.memory(
@@ -542,9 +530,9 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
                                             tooltip: 'Xóa ảnh ${i + 1}',
                                             style: IconButton.styleFrom(
                                               backgroundColor:
-                                                  AppColors.surface,
+                                                  WfDashColors.cardBackground,
                                               foregroundColor:
-                                                  AppColors.textPrimary,
+                                                  WfDashColors.text,
                                             ),
                                             onPressed: _picking
                                                 ? null
@@ -582,10 +570,8 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
                             const SizedBox(height: 10),
                             const Text(
                               'Tránh chụp thông tin cá nhân của người khác.',
-                              style: TextStyle(
-                                color: AppColors.textSecondary,
-                                fontSize: 11,
-                                height: 1.5,
+                              style: WfDashTextStyle.caption(
+                                color: WfDashColors.textSecondary,
                               ),
                             ),
                             if (_picking)
@@ -593,7 +579,7 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
                                 padding: EdgeInsets.only(top: 10),
                                 child: LinearProgressIndicator(
                                   minHeight: 2,
-                                  color: AppColors.primary,
+                                  color: WfDashColors.primary,
                                 ),
                               ),
                             if (_photoError != null)
@@ -601,10 +587,8 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
                                 padding: const EdgeInsets.only(top: 8),
                                 child: Text(
                                   _photoError!,
-                                  style: const TextStyle(
-                                    color: AppColors.error,
-                                    fontSize: 12,
-                                    height: 1.5,
+                                  style: const WfDashTextStyle.caption(
+                                    color: WfDashColors.danger,
                                   ),
                                 ),
                               ),
@@ -615,9 +599,8 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
                           _card(
                             Text(
                               _sendError!,
-                              style: const TextStyle(
-                                color: AppColors.error,
-                                height: 1.5,
+                              style: const WfDashTextStyle.body(
+                                color: WfDashColors.danger,
                               ),
                             ),
                           ),
@@ -628,7 +611,7 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
                             padding: EdgeInsets.only(bottom: 12),
                             child: LinearProgressIndicator(
                               minHeight: 2,
-                              color: AppColors.primary,
+                              color: WfDashColors.primary,
                             ),
                           ),
                         AppPrimaryButton(
@@ -649,10 +632,8 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
                         const Text(
                           'Bản nháp chỉ giữ khi trang còn mở, chưa lưu vào thiết bị.',
                           textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: AppColors.textSecondary,
-                            fontSize: 11,
-                            height: 1.5,
+                          style: WfDashTextStyle.caption(
+                            color: WfDashColors.textSecondary,
                           ),
                         ),
                         SizedBox(height: MediaQuery.paddingOf(context).bottom),
@@ -667,37 +648,30 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
 
   Widget _successView() => SafeArea(
     child: SingleChildScrollView(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(16),
       child: _card(
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const Icon(
               Icons.check_circle_rounded,
-              color: AppColors.primary,
+              color: WfDashColors.primary,
               size: 64,
             ),
             const SizedBox(height: 20),
             const Text(
               'Đã gửi báo cáo',
               textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.w800,
-                color: AppColors.textPrimary,
-              ),
+              style: WfDashTextStyle.pageTitle(color: WfDashColors.text),
             ),
             const SizedBox(height: 12),
             const Text(
               'Báo cáo và hình ảnh đã được dịch vụ tiếp nhận.',
               textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.textSecondary, height: 1.5),
+              style: WfDashTextStyle.body(color: WfDashColors.textSecondary),
             ),
             const SizedBox(height: 24),
-            Text(
-              widget.poiName,
-              style: const TextStyle(fontWeight: FontWeight.w800),
-            ),
+            Text(widget.poiName, style: const WfDashTextStyle.button()),
             const SizedBox(height: 6),
             Text(
               [
@@ -708,7 +682,7 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
             const Divider(height: 28),
             Text(_type!),
             const SizedBox(height: 8),
-            Text(_description.text.trim(), style: const TextStyle(height: 1.5)),
+            Text(_description.text.trim(), style: const WfDashTextStyle.body()),
             const SizedBox(height: 8),
             Text('${_photos.length} ảnh đính kèm'),
             const SizedBox(height: 24),
@@ -725,7 +699,7 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
 
   OutlineInputBorder _inputBorder(Color color, {double width = 1}) =>
       OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: WfDashRadius.all,
         borderSide: BorderSide(color: color, width: width),
       );
 
@@ -733,18 +707,13 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
       OutlinedButton.icon(
         onPressed: _picking || _photos.length >= 3 ? null : () => _pick(source),
         style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.primary,
+          foregroundColor: WfDashColors.primary,
           minimumSize: const Size(0, 44),
-          side: const BorderSide(color: AppColors.border),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
+          side: const BorderSide(color: WfDashColors.cardBorder),
+          shape: RoundedRectangleBorder(borderRadius: WfDashRadius.all),
         ),
         icon: Icon(icon, size: 19),
-        label: Text(
-          label,
-          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
-        ),
+        label: Text(label, style: const WfDashTextStyle.button()),
       );
 
   Widget _section(String title, String subtitle, List<Widget> children) =>
@@ -754,19 +723,13 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
           children: [
             Text(
               title,
-              style: const TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w800,
-                color: AppColors.textPrimary,
-              ),
+              style: const WfDashTextStyle.button(color: WfDashColors.text),
             ),
             const SizedBox(height: 4),
             Text(
               subtitle,
-              style: const TextStyle(
-                fontSize: 12,
-                height: 1.5,
-                color: AppColors.textSecondary,
+              style: const WfDashTextStyle.caption(
+                color: WfDashColors.textSecondary,
               ),
             ),
             const SizedBox(height: 14),
@@ -779,9 +742,9 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
     width: double.infinity,
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(18),
-      border: Border.all(color: AppColors.border),
+      color: WfDashColors.cardBackground,
+      borderRadius: WfDashRadius.all,
+      border: Border.all(color: WfDashColors.cardBorder),
     ),
     child: child,
   );
@@ -794,16 +757,13 @@ class PoiIncidentReportButton extends StatelessWidget {
   Widget build(BuildContext context) => OutlinedButton.icon(
     onPressed: onPressed,
     style: OutlinedButton.styleFrom(
-      foregroundColor: AppColors.primary,
-      backgroundColor: AppColors.surface,
+      foregroundColor: WfDashColors.primary,
+      backgroundColor: WfDashColors.cardBackground,
       minimumSize: const Size(double.infinity, 48),
-      side: const BorderSide(color: AppColors.border),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      side: const BorderSide(color: WfDashColors.cardBorder),
+      shape: RoundedRectangleBorder(borderRadius: WfDashRadius.all),
     ),
     icon: const Icon(Icons.report_problem_outlined, size: 19),
-    label: const Text(
-      'Báo cáo sự cố',
-      style: TextStyle(fontWeight: FontWeight.w700),
-    ),
+    label: const Text('Báo cáo sự cố', style: WfDashTextStyle.button()),
   );
 }

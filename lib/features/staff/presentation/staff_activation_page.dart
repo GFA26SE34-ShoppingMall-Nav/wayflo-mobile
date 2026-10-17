@@ -107,8 +107,9 @@ class _StaffActivationPageState extends State<StaffActivationPage> {
   @override
   Widget build(BuildContext context) => StaffScaffold(
     title: 'Kích hoạt tài khoản Staff',
+    background: 'mall-heart-portrait.png',
     child: SingleChildScrollView(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(16),
       child: Form(
         key: _form,
         child: Column(

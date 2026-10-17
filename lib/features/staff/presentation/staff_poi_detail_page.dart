@@ -1,6 +1,8 @@
+import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
+import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
+import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/features/building/presentation/widgets/poi_gallery.dart';
-import 'package:wayflo_mobile/app/theme/app_colors.dart';
 import 'package:wayflo_mobile/features/building/data/datasources/building_poi_source.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
 import 'package:wayflo_mobile/features/building/presentation/pages/building_3d_page.dart';
@@ -63,11 +65,12 @@ class _StaffPoiDetailPageState extends State<StaffPoiDetailPage> {
   @override
   Widget build(BuildContext context) => StaffScaffold(
     title: 'Thông tin POI',
+    background: 'atrium-corner-portrait.png',
     child: _loading
         ? const Center(child: CircularProgressIndicator(strokeWidth: 2))
         : _poi == null || (_error != null && _poi == null)
         ? Padding(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.all(16),
             child: VisitorStateCard(
               icon: Icons.storefront_outlined,
               title: 'Chưa tải được POI',
@@ -77,11 +80,12 @@ class _StaffPoiDetailPageState extends State<StaffPoiDetailPage> {
             ),
           )
         : ListView(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.all(16),
             children: [
               PoiGallery(
+                radius: 8,
                 images: _poi!.metadata.images,
-                height: ((MediaQuery.sizeOf(context).width - 40) * .625).clamp(
+                height: ((MediaQuery.sizeOf(context).width - 32) * .625).clamp(
                   160,
                   280,
                 ),
@@ -94,14 +98,11 @@ class _StaffPoiDetailPageState extends State<StaffPoiDetailPage> {
                     StaffBadge(
                       _poi!.statusLabel,
                       color: _poi!.status == 'VISIBLE'
-                          ? AppColors.success
-                          : AppColors.warning,
+                          ? WfDashColors.success
+                          : WfDashSemantic.warningText,
                     ),
                     const SizedBox(height: 16),
-                    Text(
-                      _poi!.name,
-                      style: Theme.of(context).textTheme.headlineMedium,
-                    ),
+                    Text(_poi!.name, style: WfDashType.pageTitle),
                     const SizedBox(height: 8),
                     Text(widget.building.name),
                     PoiMetadataLabel(metadata: _poi!.metadata),
@@ -112,7 +113,9 @@ class _StaffPoiDetailPageState extends State<StaffPoiDetailPage> {
                         _poi!.floorId,
                         'Tầng chưa có tên trong bản đồ xuất bản',
                       ),
-                      style: const TextStyle(color: AppColors.textSecondary),
+                      style: const WfDashTextStyle.body(
+                        color: WfDashColors.textSecondary,
+                      ),
                     ),
                     const SizedBox(height: 8),
                     Text(

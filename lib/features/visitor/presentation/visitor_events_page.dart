@@ -1,6 +1,7 @@
+import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
+import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
-import 'package:wayflo_mobile/app/theme/app_colors.dart';
 import 'package:wayflo_mobile/core/widgets/discovery_ui.dart';
 import 'package:wayflo_mobile/core/widgets/app_design_widgets.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
@@ -71,11 +72,12 @@ void showVisitorEventDetails(BuildContext context, VisitorEvent event) {
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
-    backgroundColor: AppColors.surface,
+    backgroundColor: WfDashColors.cardBackground,
     shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(WfRadius.sheet)),
+      borderRadius: BorderRadius.vertical(top: Radius.circular(8)),
     ),
-    builder: (context) => DiscoveryTheme(
+    builder: (context) => DashVisitorTheme(
+      background: 'soft-waves-portrait.png',
       child: SafeArea(
         child: ConstrainedBox(
           constraints: BoxConstraints(
@@ -86,7 +88,7 @@ void showVisitorEventDetails(BuildContext context, VisitorEvent event) {
             children: [
               Flexible(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -105,25 +107,26 @@ void showVisitorEventDetails(BuildContext context, VisitorEvent event) {
                             : 'Thông tin từ tòa nhà',
                       ),
                       const SizedBox(height: 16),
-                      Text(event.title, style: WfType.pageTitle),
+                      Text(event.title, style: WfDashType.pageTitle),
                       const SizedBox(height: 16),
                       Text(
                         event.building,
-                        style: const TextStyle(fontWeight: FontWeight.w700),
+                        style: const WfDashTextStyle.button(),
                       ),
                       const SizedBox(height: 8),
                       Text(event.location),
                       const SizedBox(height: 8),
                       Text(
                         event.schedule,
-                        style: const TextStyle(color: AppColors.primary),
+                        style: const WfDashTextStyle.body(
+                          color: WfDashColors.primary,
+                        ),
                       ),
                       const Divider(height: 32),
                       Text(
                         event.description,
-                        style: const TextStyle(
-                          height: 1.6,
-                          color: AppColors.textSecondary,
+                        style: const WfDashTextStyle.body(
+                          color: WfDashColors.textSecondary,
                         ),
                       ),
                       if (event.buildingId?.isNotEmpty == true &&
@@ -144,7 +147,7 @@ void showVisitorEventDetails(BuildContext context, VisitorEvent event) {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
                 child: SizedBox(
                   width: double.infinity,
                   child: FilledButton(
@@ -197,7 +200,8 @@ class _VisitorEventPoiPageState extends State<VisitorEventPoiPage> {
           ),
         );
       }
-      return Scaffold(
+      return DashVisitorScaffold(
+        background: 'soft-waves-portrait.png',
         appBar: AppBar(title: const Text('Địa điểm tổ chức')),
         body: Center(
           child: snapshot.hasError
@@ -277,11 +281,12 @@ class _VisitorEventsPageState extends State<VisitorEventsPage> {
   @override
   Widget build(BuildContext context) {
     if (_isLive && _loading) {
-      return Scaffold(
-        backgroundColor: AppColors.background,
+      return DashVisitorScaffold(
+        background: 'soft-waves-portrait.png',
+        backgroundColor: WfDashColors.background,
         appBar: AppBar(
           title: const Text('Sự kiện'),
-          backgroundColor: AppColors.surface,
+          backgroundColor: WfDashColors.cardBackground,
           surfaceTintColor: Colors.transparent,
         ),
         body: const Center(child: CircularProgressIndicator()),
@@ -289,11 +294,12 @@ class _VisitorEventsPageState extends State<VisitorEventsPage> {
     }
 
     if (_isLive && _error != null) {
-      return Scaffold(
-        backgroundColor: AppColors.background,
+      return DashVisitorScaffold(
+        background: 'soft-waves-portrait.png',
+        backgroundColor: WfDashColors.background,
         appBar: AppBar(
           title: const Text('Sự kiện'),
-          backgroundColor: AppColors.surface,
+          backgroundColor: WfDashColors.cardBackground,
           surfaceTintColor: Colors.transparent,
         ),
         body: Center(
@@ -302,7 +308,9 @@ class _VisitorEventsPageState extends State<VisitorEventsPage> {
             children: [
               Text(
                 _error!,
-                style: const TextStyle(color: AppColors.textSecondary),
+                style: const WfDashTextStyle.body(
+                  color: WfDashColors.textSecondary,
+                ),
               ),
               const SizedBox(height: 16),
               ElevatedButton(onPressed: _load, child: const Text('Thử lại')),
@@ -328,26 +336,28 @@ class _VisitorEventsPageState extends State<VisitorEventsPage> {
         )
         .toList();
 
-    return DiscoveryTheme(
-      child: Scaffold(
-        backgroundColor: WfColors.backgroundPage,
+    return DashVisitorTheme(
+      background: 'soft-waves-portrait.png',
+      child: DashVisitorScaffold(
+        background: 'soft-waves-portrait.png',
+        backgroundColor: WfDashColors.background,
         appBar: AppBar(
           title: const Text('Sự kiện'),
-          backgroundColor: AppColors.surface,
+          backgroundColor: WfDashColors.cardBackground,
           surfaceTintColor: Colors.transparent,
         ),
         body: DiscoveryBackdrop(
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
             children: [
               TextField(
                 onChanged: (value) => setState(() => _query = value),
-                style: WfType.bodySmall,
+                style: WfDashType.body,
                 decoration: const InputDecoration(
                   hintText: 'Tìm sự kiện, chủ đề, tòa nhà…',
                   prefixIcon: Icon(
                     Icons.search_rounded,
-                    color: WfColors.actionPrimary,
+                    color: WfDashColors.primary,
                   ),
                 ),
               ),
@@ -389,9 +399,8 @@ class _VisitorEventsPageState extends State<VisitorEventsPage> {
               const SizedBox(height: 16),
               Text(
                 '${events.length} sự kiện',
-                style: const TextStyle(
-                  color: AppColors.textSecondary,
-                  fontWeight: FontWeight.w600,
+                style: const WfDashTextStyle.button(
+                  color: WfDashColors.textSecondary,
                 ),
               ),
               const SizedBox(height: 12),
@@ -405,15 +414,15 @@ class _VisitorEventsPageState extends State<VisitorEventsPage> {
                 Padding(
                   padding: const EdgeInsets.only(bottom: 12),
                   child: Material(
-                    color: AppColors.surface,
-                    borderRadius: BorderRadius.circular(20),
+                    color: WfDashColors.cardBackground,
+                    borderRadius: WfDashRadius.all,
                     elevation: 3,
                     shadowColor: const Color(0x201F4782),
                     clipBehavior: Clip.antiAlias,
                     child: InkWell(
                       onTap: () => showVisitorEventDetails(context, event),
                       child: Padding(
-                        padding: const EdgeInsets.all(12),
+                        padding: const EdgeInsets.all(WfDashSpace.cardPadding),
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -435,36 +444,34 @@ class _VisitorEventsPageState extends State<VisitorEventsPage> {
                                           event.isOngoing
                                               ? 'Đang diễn ra'
                                               : 'Sắp diễn ra',
-                                          style: const TextStyle(
-                                            color: AppColors.primary,
-                                            fontWeight: FontWeight.w700,
-                                            fontSize: 12,
+                                          style: const WfDashTextStyle.caption(
+                                            color: WfDashColors.primary,
                                           ),
                                         ),
                                       ),
                                       const Icon(
                                         Icons.chevron_right_rounded,
-                                        color: AppColors.textSecondary,
+                                        color: WfDashColors.textSecondary,
                                       ),
                                     ],
                                   ),
                                   const SizedBox(height: 6),
                                   Text(
                                     event.title,
-                                    style: const TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w600,
-                                      color: WfColors.textHeading,
+                                    style: const WfDashTextStyle.cardTitle(
+                                      color: WfDashColors.text,
                                     ),
                                   ),
                                   const SizedBox(height: 8),
-                                  Text(event.building, style: WfType.caption),
+                                  Text(
+                                    event.building,
+                                    style: WfDashType.caption,
+                                  ),
                                   const SizedBox(height: 8),
                                   Text(
                                     event.schedule,
-                                    style: const TextStyle(
-                                      fontSize: 12,
-                                      color: AppColors.primary,
+                                    style: const WfDashTextStyle.caption(
+                                      color: WfDashColors.primary,
                                     ),
                                   ),
                                 ],

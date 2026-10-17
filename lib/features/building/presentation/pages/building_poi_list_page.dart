@@ -1,7 +1,8 @@
+import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
+import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
-import 'package:wayflo_mobile/app/theme/app_colors.dart';
 import 'package:wayflo_mobile/core/widgets/app_primary_button.dart';
 import 'package:wayflo_mobile/core/widgets/discovery_ui.dart';
 import 'package:wayflo_mobile/core/widgets/reference_ui.dart';
@@ -214,7 +215,7 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
     tooltip: 'Lọc theo ${label.toLowerCase()}',
     initialValue: selected ?? '',
     position: PopupMenuPosition.under,
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+    shape: RoundedRectangleBorder(borderRadius: WfDashRadius.all),
     itemBuilder: (_) => [
       CheckedPopupMenuItem<String>(
         value: '',
@@ -237,10 +238,14 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
       constraints: const BoxConstraints(minHeight: 44, maxWidth: 230),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: selected == null ? AppColors.surface : AppColors.surfaceSoft,
-        borderRadius: BorderRadius.circular(24),
+        color: selected == null
+            ? WfDashColors.cardBackground
+            : WfDashColors.tint50,
+        borderRadius: WfDashRadius.all,
         border: Border.all(
-          color: selected == null ? AppColors.border : AppColors.primary,
+          color: selected == null
+              ? WfDashColors.cardBorder
+              : WfDashColors.primary,
         ),
       ),
       child: Row(
@@ -251,12 +256,10 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
               options.where((o) => o.id == selected).firstOrNull?.name ?? label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
+              style: WfDashTextStyle.button(
                 color: selected == null
-                    ? AppColors.textSecondary
-                    : AppColors.primary,
-                fontWeight: FontWeight.w600,
-                fontSize: 13,
+                    ? WfDashColors.textSecondary
+                    : WfDashColors.primary,
               ),
             ),
           ),
@@ -264,7 +267,7 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
           const Icon(
             Icons.keyboard_arrow_down_rounded,
             size: 18,
-            color: AppColors.textSecondary,
+            color: WfDashColors.textSecondary,
           ),
         ],
       ),
@@ -281,9 +284,11 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
   }
 
   @override
-  Widget build(BuildContext context) => DiscoveryTheme(
-    child: Scaffold(
-      backgroundColor: widget.staff ? WfColors.backgroundPage : Colors.white,
+  Widget build(BuildContext context) => DashVisitorTheme(
+    background: 'mall-cloud-landscape.png',
+    child: DashVisitorScaffold(
+      background: 'mall-cloud-landscape.png',
+      backgroundColor: widget.staff ? WfDashColors.background : Colors.white,
       appBar: AppBar(
         backgroundColor: widget.staff ? null : Colors.white,
         surfaceTintColor: Colors.transparent,
@@ -291,7 +296,7 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
           widget.staff ? 'Quản lý POI' : 'Cửa hàng & tiện ích',
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+          style: const WfDashTextStyle.cardTitle(),
         ),
       ),
       body: _backdrop(
@@ -299,11 +304,11 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
           onRefresh: () => _load(),
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.all(16),
             children: [
               if (widget.staff)
                 ReferenceSurface(
-                  color: const Color(0xFFE7F3FF),
+                  color: WfDashColors.tint100,
                   radius: 16,
                   child: Row(
                     children: [
@@ -324,19 +329,15 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
                             children: [
                               Text(
                                 widget.building.name,
-                                style: const TextStyle(
-                                  fontSize: 17,
-                                  fontWeight: FontWeight.w700,
-                                ),
+                                style: const WfDashTextStyle.cardTitle(),
                               ),
                               const SizedBox(height: 8),
                               Text(
                                 widget.building.address,
                                 maxLines: 3,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 13,
-                                  color: WfColors.textSecondary,
+                                style: const WfDashTextStyle.body(
+                                  color: WfDashColors.textSecondary,
                                 ),
                               ),
                             ],
@@ -349,10 +350,8 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
               if (!widget.staff) ...[
                 Text(
                   widget.building.name,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
-                    color: Color(0xFF657183),
+                  style: const WfDashTextStyle.button(
+                    color: WfDashColors.textSecondary,
                   ),
                 ),
                 const SizedBox(height: 18),
@@ -364,14 +363,13 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
                   onChanged: (_) => _search(),
                   decoration: InputDecoration(
                     hintText: 'Tìm cửa hàng, dịch vụ…',
-                    hintStyle: const TextStyle(
-                      fontSize: 14,
-                      color: Color(0xFF7B8592),
+                    hintStyle: const WfDashTextStyle.body(
+                      color: WfDashColors.textSecondary,
                     ),
                     prefixIcon: const Icon(
                       Icons.search,
                       size: 21,
-                      color: Color(0xFF657183),
+                      color: WfDashColors.textSecondary,
                     ),
                     suffixIcon: _text.text.isEmpty
                         ? null
@@ -384,18 +382,18 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
                             },
                           ),
                     filled: true,
-                    fillColor: const Color(0xFFF3F5F7),
+                    fillColor: WfDashColors.tint50,
                     border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: WfDashRadius.all,
                       borderSide: BorderSide.none,
                     ),
                     enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: WfDashRadius.all,
                       borderSide: BorderSide.none,
                     ),
                     focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: AppColors.primary),
+                      borderRadius: WfDashRadius.all,
+                      borderSide: const BorderSide(color: WfDashColors.primary),
                     ),
                   ),
                 ),
@@ -501,19 +499,13 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
               ],
               if (_loading)
                 const Padding(
-                  padding: EdgeInsets.all(24),
+                  padding: EdgeInsets.all(16),
                   child: Center(
                     child: CircularProgressIndicator(strokeWidth: 2),
                   ),
                 )
               else ...[
-                Text(
-                  '$_total địa điểm',
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
+                Text('$_total địa điểm', style: const WfDashTextStyle.button()),
                 const SizedBox(height: 12),
                 if (_error != null) ...[
                   StaffNotice(_error!, error: true),
@@ -558,7 +550,7 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
 
   Widget _backdrop({required Widget child}) => widget.staff
       ? DiscoveryBackdrop(child: child)
-      : ColoredBox(color: Colors.white, child: child);
+      : ColoredBox(color: Colors.transparent, child: child);
 
   Widget _visitorTile(BuildingPoi poi) {
     final category = _categories
@@ -569,13 +561,13 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
       color: Colors.white,
       child: InkWell(
         onTap: () => _open(poi),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: WfDashRadius.all,
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 14),
           child: Row(
             children: [
               ClipRRect(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: WfDashRadius.all,
                 child: ReferenceMedia(
                   url: poi.metadata.images.firstOrNull,
                   icon: Icons.storefront_outlined,
@@ -592,11 +584,8 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
                       poi.name,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        height: 1.35,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFF152235),
+                      style: const WfDashTextStyle.cardTitle(
+                        color: WfDashColors.text,
                       ),
                     ),
                     if (category != null) ...[
@@ -605,9 +594,8 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
                         category,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 13,
-                          color: Color(0xFF657183),
+                        style: const WfDashTextStyle.body(
+                          color: WfDashColors.textSecondary,
                         ),
                       ),
                     ],
@@ -616,10 +604,8 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
                       poiLocation(poi, _floors),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        height: 1.4,
-                        color: Color(0xFF7B8592),
+                      style: const WfDashTextStyle.caption(
+                        color: WfDashColors.textSecondary,
                       ),
                     ),
                   ],
@@ -629,7 +615,7 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
               const Icon(
                 Icons.chevron_right_rounded,
                 size: 20,
-                color: Color(0xFF929BA7),
+                color: WfDashColors.textSecondary,
               ),
             ],
           ),

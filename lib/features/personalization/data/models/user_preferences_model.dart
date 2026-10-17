@@ -9,6 +9,7 @@ class UserPreferencesModel extends UserPreferences {
     required super.personalizationEnabled,
     required super.occupation,
     required super.visitPurpose,
+    super.isConfigured,
   });
 
   factory UserPreferencesModel.fromJson(Map<String, dynamic> json) {

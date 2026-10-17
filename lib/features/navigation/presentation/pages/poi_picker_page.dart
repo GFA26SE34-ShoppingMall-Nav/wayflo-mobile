@@ -1,5 +1,6 @@
+import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
+import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
-import 'package:wayflo_mobile/core/widgets/discovery_ui.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_map_models.dart';
 import 'package:wayflo_mobile/features/navigation/presentation/controllers/route_controller.dart';
 import 'package:wayflo_mobile/features/navigation/data/models/route_models.dart';
@@ -62,9 +63,11 @@ class _PoiPickerPageState extends State<PoiPickerPage> {
   @override
   Widget build(BuildContext context) {
     final shown = _shown;
-    return DiscoveryTheme(
-      child: Scaffold(
-        backgroundColor: WfColors.backgroundPage,
+    return DashVisitorTheme(
+      background: 'glass-loop-landscape.png',
+      child: DashVisitorScaffold(
+        background: 'glass-loop-landscape.png',
+        backgroundColor: WfDashColors.background,
         appBar: AppBar(
           backgroundColor: Colors.white,
           surfaceTintColor: Colors.transparent,
@@ -72,7 +75,7 @@ class _PoiPickerPageState extends State<PoiPickerPage> {
           elevation: 0.5,
           title: const Text(
             'Chọn nơi bạn đang đứng',
-            style: TextStyle(fontSize: 21, fontWeight: FontWeight.w700),
+            style: WfDashTextStyle.pageTitle(),
           ),
         ),
         body: Column(
@@ -102,7 +105,7 @@ class _PoiPickerPageState extends State<PoiPickerPage> {
                   fillColor: Colors.white,
                   contentPadding: const EdgeInsets.symmetric(vertical: 10),
                   border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: WfDashRadius.all,
                     borderSide: BorderSide.none,
                   ),
                 ),
@@ -136,11 +139,13 @@ class _PoiPickerPageState extends State<PoiPickerPage> {
                         _query.isEmpty
                             ? 'Chưa có địa điểm nào.'
                             : 'Không tìm thấy địa điểm phù hợp.',
-                        style: const TextStyle(color: NavColors.muted),
+                        style: const WfDashTextStyle.body(
+                          color: NavColors.muted,
+                        ),
                       ),
                     )
                   : ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
                       itemCount: shown.length,
                       separatorBuilder: (context, index) =>
                           const SizedBox(height: 8),
@@ -150,9 +155,9 @@ class _PoiPickerPageState extends State<PoiPickerPage> {
                           tileColor: Colors.white,
                           minTileHeight: 76,
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(20),
+                            borderRadius: WfDashRadius.all,
                             side: const BorderSide(
-                              color: WfColors.borderDefault,
+                              color: WfDashColors.cardBorder,
                             ),
                           ),
                           leading: const NavBadge(Icons.storefront_rounded),
@@ -160,16 +165,14 @@ class _PoiPickerPageState extends State<PoiPickerPage> {
                             space.title,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: const WfDashTextStyle.button(
                               color: NavColors.ink,
-                              fontWeight: FontWeight.w700,
                             ),
                           ),
                           subtitle: Text(
                             _floorTitle(space.floorId),
-                            style: const TextStyle(
+                            style: const WfDashTextStyle.caption(
                               color: NavColors.muted,
-                              fontSize: 12,
                             ),
                           ),
                           trailing: const Icon(
@@ -208,10 +211,8 @@ class _FloorChip extends StatelessWidget {
         selected: selected,
         onSelected: (_) => onTap(),
         selectedColor: NavColors.blue,
-        labelStyle: TextStyle(
+        labelStyle: WfDashTextStyle.caption(
           color: selected ? Colors.white : NavColors.ink,
-          fontSize: 12,
-          fontWeight: FontWeight.w700,
         ),
         showCheckmark: false,
         backgroundColor: NavColors.surface,

@@ -1,5 +1,5 @@
+import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
-import 'package:wayflo_mobile/core/widgets/sky_glass.dart';
 
 class SetupStepHeader extends StatelessWidget {
   const SetupStepHeader({
@@ -16,7 +16,7 @@ class SetupStepHeader extends StatelessWidget {
     label: 'Bước $step trên $total',
     child: Row(
       children: [
-        Text('Bước $step/$total', style: WfType.label),
+        Text('Bước $step/$total', style: WfDashType.button),
         const SizedBox(width: 16),
         for (var index = 1; index <= total; index++) ...[
           Expanded(
@@ -24,8 +24,8 @@ class SetupStepHeader extends StatelessWidget {
               height: 5,
               decoration: BoxDecoration(
                 color: index <= step
-                    ? WfColors.actionPrimary
-                    : WfColors.primitiveBlue100,
+                    ? WfDashColors.primary
+                    : WfDashColors.track,
                 borderRadius: BorderRadius.circular(8),
               ),
             ),

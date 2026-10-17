@@ -1,4 +1,5 @@
-import 'package:wayflo_mobile/core/widgets/sky_glass.dart';
+import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
+import 'package:wayflo_mobile/features/personalization/presentation/widgets/dash_setup_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
@@ -64,12 +65,13 @@ class _ExperienceSetupIntroPageState extends State<ExperienceSetupIntroPage> {
 
   @override
   Widget build(BuildContext context) {
-    return SkyPage(
+    return DashSetupPage(
+      background: 'mall-crystal-portrait.png',
       footer: Row(
         children: [
           Expanded(
             flex: 2,
-            child: SkyButton(
+            child: DashSetupButton(
               'Bỏ qua',
               outlined: true,
               loading: _skipping,
@@ -79,7 +81,7 @@ class _ExperienceSetupIntroPageState extends State<ExperienceSetupIntroPage> {
           const SizedBox(width: 12),
           Expanded(
             flex: 3,
-            child: SkyButton(
+            child: DashSetupButton(
               'Bắt đầu',
               onPressed: _skipping ? null : () => _start(context),
             ),
@@ -89,15 +91,15 @@ class _ExperienceSetupIntroPageState extends State<ExperienceSetupIntroPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const SkyArt('mall', height: 260),
+          const DashSetupEmblem(Icons.explore_outlined),
           const SizedBox(height: 12),
-          SkyHeading(
+          DashSetupHeading(
             'Chào $_displayName,\ncùng thiết lập nhé',
             'WayFlo sẽ gợi ý những địa điểm và trải nghiệm phù hợp với sở thích của bạn hơn.',
           ),
           const SizedBox(height: 24),
-          const SkyCard(
-            child: SkyInfoRow(
+          const DashVisitorCard(
+            child: DashSetupInfoRow(
               icon: Icons.auto_awesome_outlined,
               title: 'Gợi ý theo nhu cầu',
               description:
@@ -105,16 +107,16 @@ class _ExperienceSetupIntroPageState extends State<ExperienceSetupIntroPage> {
             ),
           ),
           const SizedBox(height: 12),
-          const SkyCard(
-            child: SkyInfoRow(
+          const DashVisitorCard(
+            child: DashSetupInfoRow(
               icon: Icons.near_me_outlined,
               title: 'Lộ trình phù hợp',
               description: 'Chọn địa điểm và xem đường đi trong tòa nhà.',
             ),
           ),
           const SizedBox(height: 12),
-          const SkyCard(
-            child: SkyInfoRow(
+          const DashVisitorCard(
+            child: DashSetupInfoRow(
               icon: Icons.person_outline,
               title: 'Trải nghiệm riêng của bạn',
               description:
@@ -124,7 +126,7 @@ class _ExperienceSetupIntroPageState extends State<ExperienceSetupIntroPage> {
           const SizedBox(height: 20),
           const Text(
             'Chỉ vài bước ngắn để thiết lập hồ sơ sở thích.',
-            style: WfType.bodySmall,
+            style: WfDashType.caption,
           ),
           const SizedBox(height: 20),
         ],

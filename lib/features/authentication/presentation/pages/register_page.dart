@@ -1,4 +1,5 @@
-import 'package:wayflo_mobile/core/widgets/sky_glass.dart';
+import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
+import 'package:wayflo_mobile/core/widgets/dash_entry.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -9,7 +10,6 @@ import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
 import 'package:wayflo_mobile/core/widgets/app_feedback.dart';
 import 'package:wayflo_mobile/features/authentication/presentation/pages/login_page.dart';
 import 'package:wayflo_mobile/features/authentication/presentation/pages/register_otp_page.dart';
-import 'package:wayflo_mobile/features/authentication/presentation/widgets/auth_page_layout.dart';
 import 'package:wayflo_mobile/features/home/presentation/pages/home_page.dart';
 import 'package:wayflo_mobile/features/personalization/presentation/pages/experience_setup_intro_page.dart';
 
@@ -266,206 +266,192 @@ class _RegisterPageState extends State<RegisterPage> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final media = MediaQuery.of(context);
-    final heroHeight = AuthPageLayout.heroHeight(media);
-    return SkyPage(
-      padding: EdgeInsets.zero,
+  Widget build(BuildContext context) => DashEntryPage(
+    background: 'ice-minimal-portrait.png',
+
+    header: Row(
+      children: [
+        dashEntryBack(context),
+        const SizedBox(width: 8),
+        const Expanded(child: DashEntryBrand()),
+      ],
+    ),
+    child: Form(
+      key: _formKey,
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          const Text('Tạo tài khoản', style: WfDashType.pageTitle),
+          if (_requestError != null) ...[
+            const SizedBox(height: 12),
+            AppInlineNotice(_requestError!, error: true),
+          ],
+          const SizedBox(height: 4),
+          const Text(
+            'Khám phá và lưu địa điểm yêu thích với WayFlo.',
+            style: WfDashType.caption,
+          ),
+          const SizedBox(height: 12),
+          _buildLabel('Họ và tên'),
+
+          const SizedBox(height: 6),
+
+          _buildTextField(
+            controller: _fullNameController,
+            hintText: 'Nhập họ và tên của bạn',
+            prefixIcon: Icons.person_outline_rounded,
+            keyboardType: TextInputType.name,
+            textInputAction: TextInputAction.next,
+            validator: (value) {
+              final name = value?.trim() ?? '';
+
+              if (name.isEmpty) {
+                return 'Vui lòng nhập họ và tên';
+              }
+
+              if (name.length < 2) {
+                return 'Họ và tên chưa hợp lệ';
+              }
+
+              return null;
+            },
+          ),
+
+          const SizedBox(height: 8),
+
+          _buildLabel('Email'),
+
+          const SizedBox(height: 6),
+
+          _buildTextField(
+            controller: _emailController,
+            hintText: 'Nhập email của bạn',
+            prefixIcon: Icons.mail_outline_rounded,
+            keyboardType: TextInputType.emailAddress,
+            textInputAction: TextInputAction.next,
+            validator: (value) {
+              final email = value?.trim() ?? '';
+
+              if (email.isEmpty) {
+                return 'Vui lòng nhập email';
+              }
+
+              if (!_isValidEmail(email)) {
+                return 'Email chưa đúng định dạng';
+              }
+
+              return null;
+            },
+          ),
+
+          const SizedBox(height: 8),
+
+          _buildLabel('Mật khẩu'),
+
+          const SizedBox(height: 6),
+
+          _buildPasswordField(
+            controller: _passwordController,
+            focusNode: _passwordFocusNode,
+            hintText: 'Nhập mật khẩu',
+            obscureText: _hidePassword,
+            textInputAction: TextInputAction.next,
+            onVisibilityPressed: () {
+              setState(() {
+                _hidePassword = !_hidePassword;
+              });
+            },
+            onSubmitted: (_) {
+              _confirmPasswordFocusNode.requestFocus();
+            },
+            validator: (value) {
+              final password = value?.trim() ?? '';
+
+              if (password.isEmpty) {
+                return 'Vui lòng nhập mật khẩu';
+              }
+
+              if (!_isStrongPassword(password)) {
+                return 'Tối thiểu 8 ký tự, có chữ hoa, chữ thường và số';
+              }
+
+              return null;
+            },
+          ),
+
+          const SizedBox(height: 8),
+
+          _buildLabel('Nhập lại mật khẩu'),
+
+          const SizedBox(height: 6),
+
+          _buildPasswordField(
+            controller: _confirmPasswordController,
+            focusNode: _confirmPasswordFocusNode,
+            hintText: 'Nhập lại mật khẩu',
+            obscureText: _hideConfirmPassword,
+            textInputAction: TextInputAction.done,
+            autovalidateMode: AutovalidateMode.onUserInteraction,
+            onVisibilityPressed: () {
+              setState(() {
+                _hideConfirmPassword = !_hideConfirmPassword;
+              });
+            },
+            onSubmitted: (_) {
+              _handleRegister();
+            },
+            validator: (value) {
+              final confirmPassword = value?.trim() ?? '';
+
+              if (confirmPassword.isEmpty) {
+                return 'Vui lòng nhập lại mật khẩu';
+              }
+
+              if (confirmPassword != _password) {
+                return 'Hai mật khẩu chưa trùng nhau';
+              }
+
+              return null;
+            },
+          ),
+
+          const SizedBox(height: 12),
+
+          _buildPasswordRules(),
+
+          const SizedBox(height: 12),
+
+          _buildTermsSection(),
+
+          const SizedBox(height: 12),
+
+          _buildRegisterButton(),
+
           const Padding(
-            padding: EdgeInsets.fromLTRB(20, 8, 20, 0),
+            padding: EdgeInsets.symmetric(vertical: 10),
             child: Row(
-              children: [SkyBack(), SizedBox(width: 12), SkyWordmark(size: 26)],
+              children: [
+                Expanded(child: Divider(color: WfDashColors.cardBorder)),
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 12),
+                  child: Text('Hoặc', style: WfDashType.caption),
+                ),
+                Expanded(child: Divider(color: WfDashColors.cardBorder)),
+              ],
             ),
           ),
-          SkyArt('location', height: heroHeight, fit: BoxFit.cover),
-          Container(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-            ),
-            child: Form(
-              key: _formKey,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text('Tạo tài khoản', style: WfType.pageTitle),
-                  if (_requestError != null) ...[
-                    const SizedBox(height: 12),
-                    AppInlineNotice(_requestError!, error: true),
-                  ],
-                  const SizedBox(height: 4),
-                  const Text(
-                    'Khám phá và lưu địa điểm yêu thích với WayFlo.',
-                    style: WfType.bodySmall,
-                  ),
-                  const SizedBox(height: 12),
-                  _buildLabel('Họ và tên'),
 
-                  const SizedBox(height: 6),
+          _buildGoogleButton(),
 
-                  _buildTextField(
-                    controller: _fullNameController,
-                    hintText: 'Nhập họ và tên của bạn',
-                    prefixIcon: Icons.person_outline_rounded,
-                    keyboardType: TextInputType.name,
-                    textInputAction: TextInputAction.next,
-                    validator: (value) {
-                      final name = value?.trim() ?? '';
+          const SizedBox(height: 12),
 
-                      if (name.isEmpty) {
-                        return 'Vui lòng nhập họ và tên';
-                      }
-
-                      if (name.length < 2) {
-                        return 'Họ và tên chưa hợp lệ';
-                      }
-
-                      return null;
-                    },
-                  ),
-
-                  const SizedBox(height: 8),
-
-                  _buildLabel('Email'),
-
-                  const SizedBox(height: 6),
-
-                  _buildTextField(
-                    controller: _emailController,
-                    hintText: 'Nhập email của bạn',
-                    prefixIcon: Icons.mail_outline_rounded,
-                    keyboardType: TextInputType.emailAddress,
-                    textInputAction: TextInputAction.next,
-                    validator: (value) {
-                      final email = value?.trim() ?? '';
-
-                      if (email.isEmpty) {
-                        return 'Vui lòng nhập email';
-                      }
-
-                      if (!_isValidEmail(email)) {
-                        return 'Email chưa đúng định dạng';
-                      }
-
-                      return null;
-                    },
-                  ),
-
-                  const SizedBox(height: 8),
-
-                  _buildLabel('Mật khẩu'),
-
-                  const SizedBox(height: 6),
-
-                  _buildPasswordField(
-                    controller: _passwordController,
-                    focusNode: _passwordFocusNode,
-                    hintText: 'Nhập mật khẩu',
-                    obscureText: _hidePassword,
-                    textInputAction: TextInputAction.next,
-                    onVisibilityPressed: () {
-                      setState(() {
-                        _hidePassword = !_hidePassword;
-                      });
-                    },
-                    onSubmitted: (_) {
-                      _confirmPasswordFocusNode.requestFocus();
-                    },
-                    validator: (value) {
-                      final password = value?.trim() ?? '';
-
-                      if (password.isEmpty) {
-                        return 'Vui lòng nhập mật khẩu';
-                      }
-
-                      if (!_isStrongPassword(password)) {
-                        return 'Tối thiểu 8 ký tự, có chữ hoa, chữ thường và số';
-                      }
-
-                      return null;
-                    },
-                  ),
-
-                  const SizedBox(height: 8),
-
-                  _buildLabel('Nhập lại mật khẩu'),
-
-                  const SizedBox(height: 6),
-
-                  _buildPasswordField(
-                    controller: _confirmPasswordController,
-                    focusNode: _confirmPasswordFocusNode,
-                    hintText: 'Nhập lại mật khẩu',
-                    obscureText: _hideConfirmPassword,
-                    textInputAction: TextInputAction.done,
-                    autovalidateMode: AutovalidateMode.onUserInteraction,
-                    onVisibilityPressed: () {
-                      setState(() {
-                        _hideConfirmPassword = !_hideConfirmPassword;
-                      });
-                    },
-                    onSubmitted: (_) {
-                      _handleRegister();
-                    },
-                    validator: (value) {
-                      final confirmPassword = value?.trim() ?? '';
-
-                      if (confirmPassword.isEmpty) {
-                        return 'Vui lòng nhập lại mật khẩu';
-                      }
-
-                      if (confirmPassword != _password) {
-                        return 'Hai mật khẩu chưa trùng nhau';
-                      }
-
-                      return null;
-                    },
-                  ),
-
-                  const SizedBox(height: 12),
-
-                  _buildPasswordRules(),
-
-                  const SizedBox(height: 12),
-
-                  _buildTermsSection(),
-
-                  const SizedBox(height: 12),
-
-                  _buildRegisterButton(),
-
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 10),
-                    child: Row(
-                      children: [
-                        Expanded(child: Divider(color: WfColors.borderDefault)),
-                        Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 12),
-                          child: Text('Hoặc', style: WfType.bodySmall),
-                        ),
-                        Expanded(child: Divider(color: WfColors.borderDefault)),
-                      ],
-                    ),
-                  ),
-
-                  _buildGoogleButton(),
-
-                  const SizedBox(height: 12),
-
-                  Center(child: _buildLoginSection()),
-                ],
-              ),
-            ),
-          ),
+          Center(child: _buildLoginSection()),
         ],
       ),
-    );
-  }
+    ),
+  );
 
-  Widget _buildLabel(String text) => Text(text, style: WfType.label);
+  Widget _buildLabel(String text) => Text(text, style: WfDashTypography.label);
 
   Widget _buildTextField({
     required TextEditingController controller,
@@ -484,7 +470,7 @@ class _RegisterPageState extends State<RegisterPage> {
       onTapOutside: (event) {
         FocusManager.instance.primaryFocus?.unfocus();
       },
-      style: const TextStyle(color: WfColors.textHeading, fontSize: 15),
+      style: const WfDashTextStyle.input(color: WfDashColors.text),
       decoration: _inputDecoration(hintText: hintText, prefixIcon: prefixIcon),
     );
   }
@@ -530,11 +516,7 @@ class _RegisterPageState extends State<RegisterPage> {
         onTapOutside: (event) {
           FocusManager.instance.primaryFocus?.unfocus();
         },
-        style: const TextStyle(
-          color: WfColors.textHeading,
-          fontSize: 15,
-          letterSpacing: 0,
-        ),
+        style: const WfDashTextStyle.input(color: WfDashColors.text),
         decoration: _inputDecoration(
           hintText: hintText,
           prefixIcon: Icons.lock_outline_rounded,
@@ -544,7 +526,7 @@ class _RegisterPageState extends State<RegisterPage> {
               obscureText
                   ? Icons.visibility_off_outlined
                   : Icons.visibility_outlined,
-              color: WfColors.textSecondary,
+              color: WfDashColors.textSecondary,
             ),
           ),
         ),
@@ -557,17 +539,14 @@ class _RegisterPageState extends State<RegisterPage> {
     required IconData prefixIcon,
     Widget? suffixIcon,
   }) {
-    return SkyGlass.input(
+    return dashEntryInput(
       hint: hintText,
       icon: prefixIcon,
       suffix: suffixIcon,
     ).copyWith(
-      constraints: const BoxConstraints(minHeight: 52),
+      constraints: const BoxConstraints(minHeight: 48),
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      hintStyle: WfType.bodySmall.copyWith(
-        fontSize: 15,
-        color: WfColors.textPlaceholder,
-      ),
+      hintStyle: WfDashType.input.copyWith(color: WfDashSemantic.placeholder),
     );
   }
 
@@ -575,19 +554,15 @@ class _RegisterPageState extends State<RegisterPage> {
     width: double.infinity,
     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
     decoration: BoxDecoration(
-      color: WfColors.backgroundSubtle,
-      borderRadius: BorderRadius.circular(12),
+      color: WfDashColors.tint50,
+      borderRadius: BorderRadius.circular(8),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text(
           'Mật khẩu cần có:',
-          style: TextStyle(
-            color: WfColors.textSecondary,
-            fontSize: 12,
-            fontWeight: FontWeight.w700,
-          ),
+          style: WfDashTextStyle.caption(color: WfDashColors.textSecondary),
         ),
         const SizedBox(height: 4),
         _PasswordRule(
@@ -617,11 +592,9 @@ class _RegisterPageState extends State<RegisterPage> {
           height: 48,
           child: Checkbox(
             value: _agreedToTerms,
-            activeColor: WfColors.actionPrimary,
-            side: const BorderSide(color: WfColors.textPlaceholder),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(5),
-            ),
+            activeColor: WfDashColors.primary,
+            side: const BorderSide(color: WfDashSemantic.placeholder),
+            shape: RoundedRectangleBorder(borderRadius: WfDashRadius.all),
             onChanged: (value) {
               setState(() {
                 _agreedToTerms = value ?? false;
@@ -636,29 +609,22 @@ class _RegisterPageState extends State<RegisterPage> {
           child: RichText(
             textScaler: MediaQuery.textScalerOf(context),
             text: TextSpan(
-              style: TextStyle(
-                fontFamily: Theme.of(context).textTheme.bodyMedium?.fontFamily,
-                color: WfColors.textSecondary,
-                fontSize: 12,
-                height: 1.4,
-              ),
+              style: WfDashTextStyle.caption(color: WfDashColors.textSecondary),
               children: [
                 const TextSpan(text: 'Tôi đồng ý với '),
                 TextSpan(
                   text: 'Điều khoản dịch vụ',
                   recognizer: _termsRecognizer,
-                  style: const TextStyle(
-                    color: WfColors.actionPrimary,
-                    fontWeight: FontWeight.w700,
+                  style: const WfDashTextStyle.button(
+                    color: WfDashColors.primary,
                   ),
                 ),
                 const TextSpan(text: ' và '),
                 TextSpan(
                   text: 'Chính sách quyền riêng tư',
                   recognizer: _privacyRecognizer,
-                  style: const TextStyle(
-                    color: WfColors.actionPrimary,
-                    fontWeight: FontWeight.w700,
+                  style: const WfDashTextStyle.button(
+                    color: WfDashColors.primary,
                   ),
                 ),
                 const TextSpan(text: ' của WayFlo.'),
@@ -670,13 +636,13 @@ class _RegisterPageState extends State<RegisterPage> {
     );
   }
 
-  Widget _buildRegisterButton() => SkyButton(
+  Widget _buildRegisterButton() => DashEntryButton(
     'Đăng ký',
     loading: _isRegistering,
     onPressed: _isGoogleLoading ? null : _handleRegister,
   );
 
-  Widget _buildGoogleButton() => SkyButton(
+  Widget _buildGoogleButton() => DashEntryButton(
     'Đăng ký với Google',
     outlined: true,
     loading: _isGoogleLoading,
@@ -688,7 +654,7 @@ class _RegisterPageState extends State<RegisterPage> {
     alignment: WrapAlignment.center,
     crossAxisAlignment: WrapCrossAlignment.center,
     children: [
-      const Text('Đã có tài khoản?', style: WfType.bodySmall),
+      const Text('Đã có tài khoản?', style: WfDashType.caption),
       TextButton(onPressed: _openLoginPage, child: const Text('Đăng nhập')),
     ],
   );
@@ -702,7 +668,9 @@ class _PasswordRule extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = isCompleted ? WfColors.statusSuccess : WfColors.textMuted;
+    final color = isCompleted
+        ? WfDashSemantic.successText
+        : WfDashColors.textSecondary;
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -712,7 +680,9 @@ class _PasswordRule extends StatelessWidget {
           width: 16,
           height: 16,
           decoration: BoxDecoration(
-            color: isCompleted ? WfColors.statusSuccess : Colors.transparent,
+            color: isCompleted
+                ? WfDashSemantic.successText
+                : Colors.transparent,
             shape: BoxShape.circle,
             border: Border.all(color: color, width: 1.5),
           ),
@@ -722,15 +692,7 @@ class _PasswordRule extends StatelessWidget {
         ),
         const SizedBox(width: 8),
         Expanded(
-          child: Text(
-            text,
-            style: TextStyle(
-              color: color,
-              fontSize: 12,
-              height: 1.25,
-              fontWeight: isCompleted ? FontWeight.w700 : FontWeight.w400,
-            ),
-          ),
+          child: Text(text, style: WfDashTextStyle.caption(color: color)),
         ),
       ],
     );

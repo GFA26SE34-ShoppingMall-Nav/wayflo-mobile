@@ -1,4 +1,4 @@
-import 'package:wayflo_mobile/core/widgets/sky_glass.dart';
+import 'package:wayflo_mobile/core/widgets/dash_entry.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -17,17 +17,17 @@ class _OnboardingPageState extends State<OnboardingPage> {
 
   static const _slides = [
     (
-      art: 'mall',
+      art: 'mall-crystal-portrait.png',
       title: 'Khám phá từng tầng',
       description: 'Dễ dàng tìm cửa hàng và tiện ích trong tòa nhà.',
     ),
     (
-      art: 'location',
+      art: 'mall-navigation-portrait.png',
       title: 'Tìm đường dễ dàng',
       description: 'Từng bước rõ ràng, đến đúng nơi bạn cần.',
     ),
     (
-      art: 'facade',
+      art: 'mall-heart-portrait.png',
       title: 'Thêm điểm đến, thêm niềm vui',
       description: 'Lưu nơi yêu thích, khám phá thêm điều thú vị.',
     ),
@@ -83,65 +83,97 @@ class _OnboardingPageState extends State<OnboardingPage> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    return SkyPage(
-      footer: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          SkyButton('Đăng ký ngay', onPressed: _openRegisterPage),
-          const SizedBox(height: 12),
-          SkyButton('Đăng nhập', outlined: true, onPressed: _openLoginPage),
-        ],
-      ),
-      child: Column(
-        children: [
-          Align(
-            alignment: Alignment.centerRight,
-            child: TextButton(
-              onPressed: _openLoginPage,
-              child: const Text('Bỏ qua'),
+  Widget build(BuildContext context) => DashEntryPage(
+    background: _slides[_currentPage].art,
+    footer: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        DashEntryButton('Đăng ký ngay', onPressed: _openRegisterPage),
+        const SizedBox(height: 12),
+        DashEntryButton('Đăng nhập', outlined: true, onPressed: _openLoginPage),
+      ],
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const Flexible(child: DashEntryBrand()),
+            TextButton(onPressed: _openLoginPage, child: const Text('Bỏ qua')),
+          ],
+        ),
+        const SizedBox(height: 36),
+        const Text('KHÁM PHÁ WAYFLO', style: WfDashType.caption),
+        const SizedBox(height: 12),
+        SizedBox(
+          height: _slideHeight(context),
+          child: PageView.builder(
+            controller: _pageController,
+            itemCount: _slides.length,
+            onPageChanged: (index) => setState(() => _currentPage = index),
+            itemBuilder: (_, index) => Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(_slides[index].title, style: WfDashType.pageTitle),
+                const SizedBox(height: 12),
+                Text(_slides[index].description, style: WfDashType.body),
+              ],
             ),
           ),
-          SizedBox(
-            height: MediaQuery.sizeOf(context).height < 700 ? 270 : 350,
-            child: PageView.builder(
-              controller: _pageController,
-              itemCount: _slides.length,
-              onPageChanged: (index) => setState(() => _currentPage = index),
-              itemBuilder: (_, index) =>
-                  SkyArt(_slides[index].art, height: 350),
-            ),
+        ),
+        _buildPageIndicator(),
+        SizedBox(height: MediaQuery.sizeOf(context).height < 700 ? 36 : 140),
+      ],
+    ),
+  );
+
+  double _slideHeight(BuildContext context) {
+    final width = (MediaQuery.sizeOf(context).width - 32).clamp(0.0, 480.0);
+    double measure(String text, TextStyle style) {
+      final painter = TextPainter(
+        text: TextSpan(
+          text: text,
+          style: style.copyWith(
+            fontFamily: Theme.of(context).textTheme.bodyMedium?.fontFamily,
           ),
-          const SizedBox(height: 12),
-          _buildPageIndicator(),
-          const SizedBox(height: 20),
-          const SkyWordmark(size: 30),
-          const SizedBox(height: 12),
-          SkyHeading(
-            _slides[_currentPage].title,
-            _slides[_currentPage].description,
-            center: true,
-          ),
-          const SizedBox(height: 20),
-        ],
-      ),
-    );
+        ),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+      )..layout(maxWidth: width);
+      final height = painter.height;
+      painter.dispose();
+      return height;
+    }
+
+    return _slides
+        .map(
+          (slide) =>
+              measure(slide.title, WfDashType.pageTitle) +
+              12 +
+              measure(slide.description, WfDashType.body) +
+              24,
+        )
+        .reduce((a, b) => a > b ? a : b);
   }
 
   Widget _buildPageIndicator() {
     return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
+      mainAxisAlignment: MainAxisAlignment.start,
       children: List.generate(_slides.length, (index) {
         final isSelected = index == _currentPage;
 
         return AnimatedContainer(
-          duration: const Duration(milliseconds: 250),
+          duration: WfDashMotion.duration(
+            WfDashMotion.normal,
+            reduceMotion: MediaQuery.disableAnimationsOf(context),
+          ),
           width: isSelected ? 28 : 7,
           height: 7,
           margin: const EdgeInsets.symmetric(horizontal: 4),
           decoration: BoxDecoration(
-            color: isSelected ? WfColors.actionPrimary : WfColors.borderDefault,
-            borderRadius: BorderRadius.circular(10),
+            color: isSelected ? WfDashColors.primary : WfDashColors.cardBorder,
+            borderRadius: BorderRadius.circular(4),
           ),
         );
       }),

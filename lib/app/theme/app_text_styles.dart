@@ -1,8 +1,8 @@
-import 'package:wayflo_mobile/app/theme/wayflo_design_tokens.dart';
+import 'wayflo_dash_tokens.dart';
 
 abstract final class AppTextStyles {
-  static const pageTitle = WfType.pageTitle;
-  static const sectionTitle = WfType.sectionTitle;
-  static const body = WfType.bodySmall;
-  static const caption = WfType.caption;
+  static const pageTitle = WfDashType.pageTitle;
+  static const sectionTitle = WfDashType.cardTitle;
+  static const body = WfDashType.body;
+  static const caption = WfDashType.caption;
 }

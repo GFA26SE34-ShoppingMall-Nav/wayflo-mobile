@@ -1,4 +1,4 @@
-  import 'package:wayflo_mobile/core/widgets/sky_glass.dart';
+import 'package:wayflo_mobile/features/personalization/presentation/widgets/dash_setup_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/features/personalization/domain/models/personalization_options.dart';
 import 'package:wayflo_mobile/features/personalization/domain/models/visitor_profile_draft.dart';
@@ -122,7 +122,8 @@ class _VisitPurposePageState extends State<VisitPurposePage> {
 
   @override
   Widget build(BuildContext context) {
-    return SkyPage(
+    return DashSetupPage(
+      background: 'atrium-corner-portrait.png',
       footer: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -138,11 +139,11 @@ class _VisitPurposePageState extends State<VisitPurposePage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const SkyBack(),
+          const DashSetupBack(),
           const SizedBox(height: 16),
           const SetupStepHeader(step: 2, total: 3, trailing: ''),
           const SizedBox(height: 20),
-          const SkyHeading(
+          const DashSetupHeading(
             'Bạn thường đến đây để làm gì?',
             'Chọn một hoặc nhiều mục đích ghé thăm để chúng tôi gợi ý phù hợp hơn.',
           ),

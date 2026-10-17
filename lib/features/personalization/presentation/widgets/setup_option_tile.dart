@@ -1,5 +1,6 @@
+import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
+import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
-import 'package:wayflo_mobile/core/widgets/sky_glass.dart';
 
 class SetupOptionTile extends StatelessWidget {
   const SetupOptionTile({
@@ -23,18 +24,18 @@ class SetupOptionTile extends StatelessWidget {
     inMutuallyExclusiveGroup: !multiSelect,
     button: true,
     child: Material(
-      color: selected ? WfColors.backgroundSubtle : Colors.white,
-      borderRadius: BorderRadius.circular(WfRadius.card),
+      color: selected ? WfDashColors.tint100 : Colors.white,
+      borderRadius: BorderRadius.circular(8),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(WfRadius.card),
+        borderRadius: BorderRadius.circular(8),
         child: Container(
           constraints: BoxConstraints(minHeight: compact ? 72 : 94),
-          padding: EdgeInsets.all(compact ? 12 : 16),
+          padding: const EdgeInsets.all(WfDashSpace.cardPadding),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(WfRadius.card),
+            borderRadius: BorderRadius.circular(8),
             border: Border.all(
-              color: selected ? WfColors.actionPrimary : WfColors.borderDefault,
+              color: selected ? WfDashColors.primary : WfDashColors.cardBorder,
               width: selected ? 2 : 1,
             ),
           ),
@@ -44,12 +45,12 @@ class SetupOptionTile extends StatelessWidget {
                 width: compact ? 40 : 56,
                 height: compact ? 40 : 56,
                 decoration: BoxDecoration(
-                  color: WfColors.backgroundSubtle,
-                  borderRadius: BorderRadius.circular(16),
+                  color: WfDashColors.tint100,
+                  borderRadius: BorderRadius.circular(8),
                 ),
                 child: Icon(
                   icon,
-                  color: WfColors.actionPrimary,
+                  color: WfDashColors.primary,
                   size: compact ? 24 : 30,
                 ),
               ),
@@ -57,7 +58,7 @@ class SetupOptionTile extends StatelessWidget {
               Expanded(
                 child: Text(
                   title,
-                  style: compact ? WfType.label : WfType.cardTitle,
+                  style: compact ? WfDashType.button : WfDashType.cardTitle,
                 ),
               ),
               const SizedBox(width: 12),
@@ -69,9 +70,7 @@ class SetupOptionTile extends StatelessWidget {
                     : (selected
                           ? Icons.radio_button_checked
                           : Icons.radio_button_unchecked),
-                color: selected
-                    ? WfColors.actionPrimary
-                    : WfColors.borderControl,
+                color: selected ? WfDashColors.primary : WfDashInput.border,
               ),
             ],
           ),

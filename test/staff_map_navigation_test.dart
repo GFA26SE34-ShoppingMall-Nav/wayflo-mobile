@@ -69,6 +69,11 @@ void main() {
       final result = map!.route;
       expect(result, isNotNull);
       expect(map!.selectedFloorId, isNull);
+      for (final key in ['route-view-2d', 'route-view-3d']) {
+        final size = tester.getSize(find.byKey(ValueKey(key)));
+        expect(size.width, greaterThanOrEqualTo(44));
+        expect(size.height, greaterThanOrEqualTo(44));
+      }
       await tester.tap(find.byKey(const ValueKey('route-view-2d')));
       await tester.pumpAndSettle();
       expect(map!.view2D, isTrue);

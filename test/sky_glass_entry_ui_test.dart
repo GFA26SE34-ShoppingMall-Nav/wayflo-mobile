@@ -274,7 +274,16 @@ void main() {
   ) async {
     final value = draft();
     await mount(tester, PreferencesPage(draft: value, options: catalog));
-    expect(find.byType(Image), findsNothing);
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is Image && w.key != const ValueKey('entry-background-image'),
+      ),
+      findsNothing,
+    );
+    expect(
+      find.byKey(const ValueKey('entry-background-image')),
+      findsOneWidget,
+    );
     expect(find.byIcon(Icons.local_cafe_outlined), findsOneWidget);
     await tester.tap(find.widgetWithText(SetupOptionTile, 'Cà phê'));
     await tester.pump();

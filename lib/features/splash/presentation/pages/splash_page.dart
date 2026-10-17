@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'package:wayflo_mobile/core/widgets/sky_glass.dart';
+import 'package:wayflo_mobile/core/widgets/dash_entry.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/features/authentication/data/session_restore_diagnostics.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
@@ -92,63 +92,60 @@ class _SplashPageState extends State<SplashPage> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    return SkyPage(
+  Widget build(BuildContext context) => DashEntryPage(
+    background: 'app-soft-blue-portrait.png',
+    child: SizedBox(
+      height:
+          (MediaQuery.sizeOf(context).height -
+                  MediaQuery.paddingOf(context).vertical -
+                  32)
+              .clamp(560, 1000),
       child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const SizedBox(height: 24),
-          const SkyArt('mall', height: 270),
-          const SizedBox(height: 16),
-          const Icon(
-            Icons.layers_rounded,
-            color: WfColors.actionPrimary,
-            size: 64,
-          ),
-          const SizedBox(height: 16),
-          const SkyWordmark(size: 48),
+          const DashEntryBrand(size: 48),
           const SizedBox(height: 12),
           const Text(
-            'Bản đồ trong nhà 3D',
-            style: WfType.sectionTitle,
+            'Mọi điểm đến, trong tầm tay.',
+            style: WfDashType.body,
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 48),
           if (!_restoreFailed)
             const SizedBox(
-              width: 30,
-              height: 30,
+              width: 24,
+              height: 24,
               child: CircularProgressIndicator(
-                color: WfColors.actionPrimary,
-                strokeWidth: 3,
+                strokeWidth: 2,
+                color: WfDashColors.primary,
               ),
             ),
           const SizedBox(height: 16),
           Text(
             _restoreFailed ? 'Chưa thể mở WayFlo' : 'Đang mở WayFlo…',
-            style: WfType.bodySmall,
+            style: WfDashType.caption,
           ),
           if (_restoreFailed) ...[
             const SizedBox(height: 16),
             Text(
               _restoreFailureMessage,
               textAlign: TextAlign.center,
-              style: WfType.bodySmall,
+              style: WfDashType.body,
             ),
-            const SizedBox(height: 20),
-            SkyButton(
+            const SizedBox(height: 24),
+            DashEntryButton(
               'Thử lại',
               onPressed: _isRestoring ? null : _navigateToApp,
             ),
             const SizedBox(height: 12),
-            SkyButton(
+            DashEntryButton(
               'Đăng nhập lại',
               outlined: true,
               onPressed: _isRestoring ? null : _signInAgain,
             ),
           ],
-          const SizedBox(height: 24),
         ],
       ),
-    );
-  }
+    ),
+  );
 }

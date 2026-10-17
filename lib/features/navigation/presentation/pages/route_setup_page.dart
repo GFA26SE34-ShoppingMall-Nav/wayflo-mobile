@@ -1,6 +1,7 @@
+import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
+import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
-import 'package:wayflo_mobile/core/widgets/discovery_ui.dart';
 import 'package:wayflo_mobile/features/navigation/data/models/route_models.dart';
 import 'package:wayflo_mobile/features/navigation/presentation/controllers/route_controller.dart';
 import 'package:wayflo_mobile/features/navigation/presentation/start_point_source.dart';
@@ -42,9 +43,11 @@ class RouteSetupPage extends StatelessWidget {
       builder: (context, _) {
         final loading = controller.status == RouteStatus.loading;
         final start = controller.start;
-        return DiscoveryTheme(
-          child: Scaffold(
-            backgroundColor: WfColors.backgroundPage,
+        return DashVisitorTheme(
+          background: 'mall-navigation-portrait.png',
+          child: DashVisitorScaffold(
+            background: 'mall-navigation-portrait.png',
+            backgroundColor: WfDashColors.background,
             appBar: AppBar(
               backgroundColor: Colors.white,
               surfaceTintColor: Colors.transparent,
@@ -52,17 +55,17 @@ class RouteSetupPage extends StatelessWidget {
               elevation: 0.5,
               title: const Text(
                 'Chỉ đường',
-                style: TextStyle(fontSize: 21, fontWeight: FontWeight.w700),
+                style: WfDashTextStyle.pageTitle(),
               ),
             ),
             body: ListView(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
               children: [
-                const Text('Thiết lập lộ trình', style: WfType.sectionTitle),
+                const Text('Thiết lập lộ trình', style: WfDashType.cardTitle),
                 const SizedBox(height: 4),
                 const Text(
                   'Chọn điểm đi, điểm đến và cách di chuyển',
-                  style: WfType.bodySmall,
+                  style: WfDashType.body,
                 ),
                 const SizedBox(height: 16),
                 const _Caption('Điểm bắt đầu'),
@@ -106,7 +109,7 @@ class RouteSetupPage extends StatelessWidget {
             ),
             bottomNavigationBar: SafeArea(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -127,9 +130,8 @@ class RouteSetupPage extends StatelessWidget {
                               child: Text(
                                 controller.errorMessage ??
                                     'Không thể tìm đường.',
-                                style: const TextStyle(
+                                style: const WfDashTextStyle.body(
                                   color: NavColors.red,
-                                  fontSize: 13,
                                 ),
                               ),
                             ),
@@ -144,7 +146,7 @@ class RouteSetupPage extends StatelessWidget {
                         backgroundColor: NavColors.blue,
                         minimumSize: const Size.fromHeight(48),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
+                          borderRadius: WfDashRadius.all,
                         ),
                       ),
                       child: loading
@@ -160,9 +162,7 @@ class RouteSetupPage extends StatelessWidget {
                               controller.status == RouteStatus.error
                                   ? 'Thử lại'
                                   : 'Xem lộ trình',
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w800,
-                              ),
+                              style: const WfDashTextStyle.button(),
                             ),
                     ),
                   ],
@@ -187,11 +187,7 @@ class _Caption extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 8),
       child: Text(
         text,
-        style: const TextStyle(
-          color: NavColors.muted,
-          fontSize: 12,
-          fontWeight: FontWeight.w800,
-        ),
+        style: const WfDashTextStyle.caption(color: NavColors.muted),
       ),
     );
   }
@@ -217,10 +213,10 @@ class _PlaceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(WfDashSpace.cardPadding),
       decoration: BoxDecoration(
         color: NavColors.surface,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: WfDashRadius.all,
         border: Border.all(color: NavColors.line),
       ),
       child: Row(
@@ -233,24 +229,19 @@ class _PlaceCard extends StatelessWidget {
               children: [
                 Text(
                   caption,
-                  style: const TextStyle(color: NavColors.muted, fontSize: 11),
+                  style: const WfDashTextStyle.caption(color: NavColors.muted),
                 ),
                 Text(
                   title,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: NavColors.ink,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w800,
-                  ),
+                  style: const WfDashTextStyle.button(color: NavColors.ink),
                 ),
                 if (subtitle case final text? when text.isNotEmpty)
                   Text(
                     text,
-                    style: const TextStyle(
+                    style: const WfDashTextStyle.caption(
                       color: NavColors.muted,
-                      fontSize: 12,
                     ),
                   ),
               ],
@@ -276,13 +267,13 @@ class _SourceTile extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 8),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: WfDashRadius.all,
         child: Opacity(
           opacity: available ? 1 : 0.6,
           child: Container(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.all(WfDashSpace.cardPadding),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: WfDashRadius.all,
               border: Border.all(color: NavColors.line),
             ),
             child: Row(
@@ -295,16 +286,14 @@ class _SourceTile extends StatelessWidget {
                     children: [
                       Text(
                         source.label,
-                        style: const TextStyle(
+                        style: const WfDashTextStyle.button(
                           color: NavColors.ink,
-                          fontWeight: FontWeight.w800,
                         ),
                       ),
                       Text(
                         source.hint,
-                        style: const TextStyle(
+                        style: const WfDashTextStyle.caption(
                           color: NavColors.muted,
-                          fontSize: 12,
                         ),
                       ),
                     ],
@@ -323,15 +312,11 @@ class _SourceTile extends StatelessWidget {
                     ),
                     decoration: BoxDecoration(
                       color: NavColors.tint,
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: WfDashRadius.all,
                     ),
                     child: const Text(
                       'Sắp có',
-                      style: TextStyle(
-                        color: NavColors.blue,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                      ),
+                      style: WfDashTextStyle.caption(color: NavColors.blue),
                     ),
                   ),
               ],
@@ -360,12 +345,12 @@ class _ModeTile extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 8),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: WfDashRadius.all,
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           decoration: BoxDecoration(
             color: selected ? NavColors.tint : Colors.white,
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: WfDashRadius.all,
             border: Border.all(
               color: selected ? NavColors.blue : NavColors.line,
               width: selected ? 1.5 : 1,
@@ -397,16 +382,12 @@ class _ModeTile extends StatelessWidget {
                   children: [
                     Text(
                       mode.label,
-                      style: const TextStyle(
-                        color: NavColors.ink,
-                        fontWeight: FontWeight.w800,
-                      ),
+                      style: const WfDashTextStyle.button(color: NavColors.ink),
                     ),
                     Text(
                       mode.hint,
-                      style: const TextStyle(
+                      style: const WfDashTextStyle.caption(
                         color: NavColors.muted,
-                        fontSize: 12,
                       ),
                     ),
                   ],

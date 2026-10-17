@@ -1,6 +1,6 @@
+import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_design_tokens.dart';
-import 'package:wayflo_mobile/app/theme/sky_visuals.dart';
 
 /// Shared feedback for Visitor and Staff, without inventing data or actions.
 class AppStatePanel extends StatelessWidget {
@@ -19,15 +19,25 @@ class AppStatePanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     width: double.infinity,
-    padding: const EdgeInsets.all(WfSpace.s24),
-    decoration: SkyVisuals.surface(),
+    padding: const EdgeInsets.all(WfDashSpace.cardPadding),
+    decoration: dashScopedSurface(context),
     child: Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(title, style: WfType.cardTitle),
+        Text(
+          title,
+          style: DashVisitorScope.active(context)
+              ? WfDashType.cardTitle
+              : WfDashType.cardTitle,
+        ),
         const SizedBox(height: WfSpace.s8),
-        Text(message, style: WfType.bodySmall),
+        Text(
+          message,
+          style: DashVisitorScope.active(context)
+              ? WfDashType.body
+              : WfDashType.caption,
+        ),
         if (action != null && onAction != null) ...[
           const SizedBox(height: WfSpace.s20),
           SizedBox(
@@ -50,20 +60,18 @@ class AppInlineNotice extends StatelessWidget {
     width: double.infinity,
     padding: const EdgeInsets.all(WfSpace.s16),
     decoration: BoxDecoration(
-      color: error
-          ? WfColors.statusDangerBackground
-          : WfColors.backgroundSubtle,
-      borderRadius: BorderRadius.circular(WfRadius.control),
+      color: error ? WfDashColors.dangerBackground : WfDashColors.tint100,
+      borderRadius: BorderRadius.circular(WfDashRadius.base),
       border: Border.all(
-        color: error ? WfColors.statusDangerBorder : WfColors.borderDefault,
+        color: error ? WfDashSemantic.dangerBorder : WfDashColors.cardBorder,
       ),
     ),
     child: Semantics(
       liveRegion: error,
       child: Text(
         message,
-        style: WfType.bodySmall.copyWith(
-          color: error ? WfColors.statusDanger : WfColors.textSecondary,
+        style: WfDashType.caption.copyWith(
+          color: error ? WfDashColors.danger : WfDashColors.textSecondary,
         ),
       ),
     ),
@@ -74,18 +82,39 @@ class AppStatusBadge extends StatelessWidget {
   const AppStatusBadge(
     this.label, {
     super.key,
-    this.color = WfColors.actionPrimary,
+    this.color = WfDashColors.primary,
   });
   final String label;
   final Color color;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-    decoration: BoxDecoration(
-      color: color.withValues(alpha: .09),
-      borderRadius: BorderRadius.circular(WfRadius.chip),
-    ),
-    child: Text(label, style: WfType.caption.copyWith(color: color)),
-  );
+  Widget build(BuildContext context) {
+    final tone =
+        color == WfDashColors.success || color == WfDashSemantic.successText
+        ? WfDashStatusTone.success
+        : color == WfDashColors.danger || color == WfDashSemantic.dangerText
+        ? WfDashStatusTone.danger
+        : color == WfDashSemantic.warningText || color == WfDashColors.series[3]
+        ? WfDashStatusTone.warning
+        : color == WfDashColors.textSecondary
+        ? WfDashStatusTone.neutral
+        : WfDashStatusTone.info;
+    final palette = WfDashStatus.palettes[tone]!;
+    return Container(
+      constraints: const BoxConstraints(minHeight: WfDashStatus.minHeight),
+      padding: const EdgeInsets.symmetric(
+        horizontal: WfDashStatus.paddingX,
+        vertical: WfDashStatus.paddingY,
+      ),
+      decoration: BoxDecoration(
+        color: palette.background,
+        border: Border.all(color: palette.border),
+        borderRadius: WfDashRadius.all,
+      ),
+      child: Text(
+        label,
+        style: WfDashTypography.statusLabel.copyWith(color: palette.text),
+      ),
+    );
+  }
 }

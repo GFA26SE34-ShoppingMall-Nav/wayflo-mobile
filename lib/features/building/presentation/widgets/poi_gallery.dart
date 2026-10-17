@@ -1,3 +1,5 @@
+import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
+import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/core/widgets/app_design_widgets.dart';
 import 'package:wayflo_mobile/features/building/data/models/poi_metadata.dart';
@@ -7,7 +9,7 @@ class PoiGallery extends StatefulWidget {
     super.key,
     required this.images,
     this.height = 200,
-    this.radius = 20,
+    this.radius = WfDashRadius.base,
   });
   final List<String> images;
   final double height, radius;
@@ -46,7 +48,9 @@ class _PoiGalleryState extends State<PoiGallery> {
             child: DecoratedBox(
               decoration: BoxDecoration(
                 color: Colors.black54,
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(
+                  DashVisitorScope.radius(context, 20),
+                ),
               ),
               child: Padding(
                 padding: const EdgeInsets.symmetric(
@@ -55,7 +59,7 @@ class _PoiGalleryState extends State<PoiGallery> {
                 ),
                 child: Text(
                   '${_index + 1}/${widget.images.length}',
-                  style: const TextStyle(color: Colors.white),
+                  style: const WfDashTextStyle.body(color: Colors.white),
                 ),
               ),
             ),

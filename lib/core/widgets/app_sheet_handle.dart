@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_design_tokens.dart';
 
@@ -15,8 +16,8 @@ class AppSheetHandle extends StatelessWidget {
           width: WfSize.dragHandleWidth,
           height: WfSize.dragHandleHeight,
           decoration: BoxDecoration(
-            color: WfColors.primitiveSlate300,
-            borderRadius: BorderRadius.circular(WfRadius.pill),
+            color: WfDashColors.cardBorder,
+            borderRadius: WfDashRadius.all,
           ),
         ),
       ),

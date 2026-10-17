@@ -1,13 +1,13 @@
+import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
+import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'dart:async';
 import 'dart:math';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
-import 'package:wayflo_mobile/app/theme/sky_visuals.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
-import 'package:wayflo_mobile/app/theme/app_colors.dart';
 import 'package:wayflo_mobile/core/constants/goong_config.dart';
 import 'package:wayflo_mobile/core/errors/app_exception.dart';
 import 'package:wayflo_mobile/core/location/device_location.dart';
@@ -15,7 +15,6 @@ import 'package:wayflo_mobile/core/location/goong_directions_service.dart';
 import 'package:wayflo_mobile/core/location/location_request_result.dart';
 import 'package:wayflo_mobile/core/location/route_tracking.dart';
 import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
-import 'package:wayflo_mobile/core/widgets/discovery_ui.dart';
 import 'package:wayflo_mobile/core/widgets/app_bottom_navigation.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/saved_places_page.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_discovery_pages.dart';
@@ -35,7 +34,7 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
-  static const _primary = WfColors.actionPrimary;
+  static const _primary = WfDashColors.primary;
   static const _initialPosition = CameraPosition(
     target: LatLng(10.7769, 106.7009),
     zoom: 15.2,
@@ -619,7 +618,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
-    final navigationHeight = 72 + MediaQuery.paddingOf(context).bottom;
+    final navigationHeight =
+        dashVisitorNavigationHeight(context) +
+        MediaQuery.paddingOf(context).bottom;
     return PopScope(
       canPop: _selectedNavigationIndex == 0 && _selectedBuilding == null,
       onPopInvokedWithResult: (didPop, result) {
@@ -630,9 +631,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           setState(() => _selectedBuilding = null);
         }
       },
-      child: DiscoveryTheme(
-        child: Scaffold(
-          backgroundColor: WfColors.backgroundPage,
+      child: DashVisitorTheme(
+        child: DashVisitorScaffold(
+          backgroundColor: WfDashColors.background,
           body: Stack(
             children: [
               Positioned.fill(
@@ -665,7 +666,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                                 _startDirectionsTo(_selectedBuilding!),
                             isRouting: _isCalculatingRoute,
                             bottomInset:
-                                72 + MediaQuery.paddingOf(context).bottom,
+                                dashVisitorNavigationHeight(context) +
+                                MediaQuery.paddingOf(context).bottom,
                           ),
                       ],
                     ),
@@ -733,7 +735,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   Widget _buildMapError() {
     return ColoredBox(
-      color: AppColors.background,
+      color: WfDashColors.background,
       child: CustomPaint(
         painter: _MapGridPainter(),
         child: Center(
@@ -743,7 +745,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: WfDashRadius.all,
                 boxShadow: const [
                   BoxShadow(
                     color: Color(0x1F102A56),
@@ -758,20 +760,14 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                   const Text(
                     'Không tải được bản đồ Goong',
                     textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: AppColors.textPrimary,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
-                    ),
+                    style: WfDashTextStyle.button(color: WfDashColors.text),
                   ),
                   const SizedBox(height: 5),
                   const Text(
                     'Vui lòng kiểm tra Maptiles Key hoặc giới hạn sử dụng key.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: AppColors.textMuted,
-                      fontSize: 12,
-                      height: 1.4,
+                    style: WfDashTextStyle.caption(
+                      color: WfDashColors.textSecondary,
                     ),
                   ),
                   const SizedBox(height: 10),
@@ -801,7 +797,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               constraints: const BoxConstraints(minHeight: 52),
               margin: const EdgeInsets.fromLTRB(16, 10, 16, 0),
               padding: const EdgeInsets.symmetric(horizontal: 14),
-              decoration: SkyVisuals.surface(radius: 20, floating: true),
+              decoration: DashVisitorVisuals.surface(
+                radius: 20,
+                floating: true,
+              ),
               child: Row(
                 children: [
                   const Icon(Icons.search_rounded, color: _primary, size: 23),
@@ -810,17 +809,13 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                     child: TextField(
                       readOnly: true,
                       onTap: _openBuildingSearch,
-                      style: const TextStyle(
-                        color: AppColors.textPrimary,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
+                      style: const WfDashTextStyle.button(
+                        color: WfDashColors.text,
                       ),
                       decoration: const InputDecoration(
                         hintText: 'Tìm tòa nhà, POI, sự kiện…',
-                        hintStyle: TextStyle(
-                          color: AppColors.textMuted,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
+                        hintStyle: WfDashTextStyle.button(
+                          color: WfDashColors.textSecondary,
                         ),
                         border: InputBorder.none,
                         enabledBorder: InputBorder.none,
@@ -836,17 +831,21 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                     visualDensity: VisualDensity.compact,
                     icon: const Icon(
                       Icons.mic_none_rounded,
-                      color: WfColors.actionPrimary,
+                      color: WfDashColors.primary,
                       size: 21,
                     ),
                   ),
-                  Container(width: 1, height: 22, color: AppColors.border),
+                  Container(
+                    width: 1,
+                    height: 22,
+                    color: WfDashColors.cardBorder,
+                  ),
                   IconButton(
                     onPressed: () => _showComingSoon('Quét mã'),
                     visualDensity: VisualDensity.compact,
                     icon: const Icon(
                       Icons.qr_code_scanner_rounded,
-                      color: WfColors.actionPrimary,
+                      color: WfDashColors.primary,
                       size: 21,
                     ),
                   ),
@@ -874,7 +873,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                   _HomeChip(
                     icon: Icons.event_outlined,
                     label: 'Sự kiện',
-                    iconColor: WfColors.actionPrimary,
+                    iconColor: WfDashColors.primary,
                     onTap: () => Navigator.of(context).push<void>(
                       MaterialPageRoute(
                         builder: (_) => VisitorEventsPage(
@@ -1103,7 +1102,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         color: Colors.white,
         elevation: 10,
         shadowColor: const Color(0x33102A56),
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: WfDashRadius.all,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           child: Row(
@@ -1112,12 +1111,12 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: AppColors.primary,
-                  borderRadius: BorderRadius.circular(14),
+                  color: WfDashColors.primary,
+                  borderRadius: WfDashRadius.all,
                 ),
                 child: _isRerouting
                     ? const Padding(
-                        padding: EdgeInsets.all(12),
+                        padding: EdgeInsets.all(WfDashSpace.cardPadding),
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
                           color: Colors.white,
@@ -1139,10 +1138,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                       'Tới ${building?.name ?? 'tòa nhà'}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: AppColors.textPrimary,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w800,
+                      style: const WfDashTextStyle.button(
+                        color: WfDashColors.text,
                       ),
                     ),
                     const SizedBox(height: 3),
@@ -1151,10 +1148,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                         if (route.distanceText.isNotEmpty) ...[
                           Text(
                             route.distanceText,
-                            style: const TextStyle(
-                              color: AppColors.primary,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
+                            style: const WfDashTextStyle.button(
+                              color: WfDashColors.primary,
                             ),
                           ),
                           const SizedBox(width: 8),
@@ -1164,17 +1159,15 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                             width: 4,
                             height: 4,
                             decoration: const BoxDecoration(
-                              color: AppColors.textMuted,
+                              color: WfDashColors.textSecondary,
                               shape: BoxShape.circle,
                             ),
                           ),
                           const SizedBox(width: 8),
                           Text(
                             route.durationText,
-                            style: const TextStyle(
-                              color: AppColors.textSecondary,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
+                            style: const WfDashTextStyle.button(
+                              color: WfDashColors.textSecondary,
                             ),
                           ),
                         ],
@@ -1186,21 +1179,16 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               TextButton.icon(
                 onPressed: _clearDirections,
                 style: TextButton.styleFrom(
-                  foregroundColor: const Color(0xFFE53935),
-                  backgroundColor: const Color(0xFFFFEBEE),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
+                  foregroundColor: WfDashColors.danger,
+                  backgroundColor: WfDashColors.dangerBackground,
+                  shape: RoundedRectangleBorder(borderRadius: WfDashRadius.all),
                   padding: const EdgeInsets.symmetric(
                     horizontal: 12,
                     vertical: 8,
                   ),
                 ),
                 icon: const Icon(Icons.close_rounded, size: 18),
-                label: const Text(
-                  'Dừng',
-                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
-                ),
+                label: const Text('Dừng', style: WfDashTextStyle.button()),
               ),
             ],
           ),
@@ -1250,7 +1238,7 @@ class _MissingMapKeyBackground extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: AppColors.background,
+      color: WfDashColors.background,
       child: CustomPaint(
         painter: _MapGridPainter(),
         child: const Center(
@@ -1258,7 +1246,7 @@ class _MissingMapKeyBackground extends StatelessWidget {
             padding: EdgeInsets.only(bottom: 80),
             child: Text(
               'Chưa cấu hình GOONG_MAPTILES_KEY',
-              style: TextStyle(color: AppColors.textMuted, fontSize: 12),
+              style: WfDashTextStyle.caption(color: WfDashColors.textSecondary),
             ),
           ),
         ),
@@ -1281,7 +1269,7 @@ Future<Uint8List> _createBuildingMarkerImage() async {
     ..close();
 
   canvas.drawShadow(pin, const ui.Color(0x55122555), 4, true);
-  canvas.drawPath(pin, ui.Paint()..color = WfColors.actionPrimary);
+  canvas.drawPath(pin, ui.Paint()..color = WfDashColors.primary);
   canvas.drawPath(
     pin,
     ui.Paint()
@@ -1298,7 +1286,7 @@ Future<Uint8List> _createBuildingMarkerImage() async {
     ),
     buildingPaint,
   );
-  final windowPaint = ui.Paint()..color = WfColors.actionPrimary;
+  final windowPaint = ui.Paint()..color = WfDashColors.primary;
   for (final x in [26.0, 33.0]) {
     for (final y in [23.0, 30.0, 37.0]) {
       canvas.drawRect(ui.Rect.fromLTWH(x, y, 3, 3), windowPaint);
@@ -1319,7 +1307,7 @@ class _MapGridPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = const Color(0xFFDDE7F4)
+      ..color = WfDashColors.cardBorder
       ..strokeWidth = 0.7;
     for (double x = 0; x < size.width; x += 42) {
       canvas.drawLine(Offset(x, 0), Offset(x, size.height), paint);
@@ -1353,17 +1341,19 @@ class _HomeChip extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(right: 8),
       child: Material(
-        color: selected ? AppColors.surfaceSoft : Colors.white,
-        borderRadius: BorderRadius.circular(14),
+        color: selected ? WfDashColors.tint50 : Colors.white,
+        borderRadius: WfDashRadius.all,
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: WfDashRadius.all,
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 12),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: WfDashRadius.all,
               border: Border.all(
-                color: selected ? const Color(0xFFBFD3FF) : AppColors.border,
+                color: selected
+                    ? WfDashColors.tint300
+                    : WfDashColors.cardBorder,
               ),
             ),
             child: Row(
@@ -1373,17 +1363,17 @@ class _HomeChip extends StatelessWidget {
                   size: 17,
                   color:
                       iconColor ??
-                      (selected ? AppColors.primary : AppColors.textSecondary),
+                      (selected
+                          ? WfDashColors.primary
+                          : WfDashColors.textSecondary),
                 ),
                 const SizedBox(width: 6),
                 Text(
                   label,
-                  style: TextStyle(
+                  style: WfDashTextStyle.caption(
                     color: selected
-                        ? AppColors.primary
-                        : AppColors.textSecondary,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
+                        ? WfDashColors.primary
+                        : WfDashColors.textSecondary,
                   ),
                 ),
               ],
@@ -1411,12 +1401,12 @@ class _RoundMapButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: Colors.white,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      shape: RoundedRectangleBorder(borderRadius: WfDashRadius.all),
       elevation: 2,
       shadowColor: const Color(0x33102A56),
       child: InkWell(
         onTap: isLoading ? null : onTap,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: WfDashRadius.all,
         child: SizedBox(
           width: 48,
           height: 48,
@@ -1430,7 +1420,7 @@ class _RoundMapButton extends StatelessWidget {
                 )
               : Icon(
                   icon,
-                  color: iconColor ?? const Color(0xFF415069),
+                  color: iconColor ?? WfDashColors.textSecondary,
                   size: 21,
                 ),
         ),

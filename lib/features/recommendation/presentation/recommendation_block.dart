@@ -1,8 +1,9 @@
+import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
+import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
-import 'package:wayflo_mobile/app/theme/app_colors.dart';
 import 'package:wayflo_mobile/core/widgets/reference_ui.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
 import 'package:wayflo_mobile/features/recommendation/data/recommendation_models.dart';
@@ -105,31 +106,28 @@ class _RecommendationBlockState extends State<RecommendationBlock> {
         context: context,
         showDragHandle: true,
         builder: (context) => Padding(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 event.name,
-                style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.textPrimary,
+                style: const WfDashTextStyle.cardTitle(
+                  color: WfDashColors.text,
                 ),
               ),
               const SizedBox(height: 6),
               Text(
                 event.subtitle,
-                style: const TextStyle(color: AppColors.primary),
+                style: const WfDashTextStyle.body(color: WfDashColors.primary),
               ),
               if (event.description.trim().isNotEmpty) ...[
                 const SizedBox(height: 12),
                 Text(
                   event.description,
-                  style: const TextStyle(
-                    height: 1.5,
-                    color: AppColors.textSecondary,
+                  style: const WfDashTextStyle.body(
+                    color: WfDashColors.textSecondary,
                   ),
                 ),
               ],
@@ -166,13 +164,7 @@ class _RecommendationBlockState extends State<RecommendationBlock> {
                   padding: const EdgeInsets.only(bottom: 8),
                   child: Text(
                     section.title,
-                    style: TextStyle(
-                      fontWeight: FontWeight.w800,
-                      fontSize: widget.layout == RecommendationLayout.list
-                          ? 22
-                          : 14,
-                      color: AppColors.textPrimary,
-                    ),
+                    style: const WfDashTextStyle.cardTitle(),
                   ),
                 ),
                 _content(context, section),
@@ -254,20 +246,18 @@ class _OpenBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = open ? AppColors.success : AppColors.textMuted;
+    final color = open ? WfDashColors.success : WfDashColors.textSecondary;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(
+          DashVisitorScope.radius(context, 8),
+        ),
       ),
       child: Text(
         open ? 'Đang mở' : 'Đã đóng',
-        style: TextStyle(
-          color: color,
-          fontSize: 10.5,
-          fontWeight: FontWeight.w700,
-        ),
+        style: WfDashTextStyle.caption(color: color),
       ),
     );
   }
@@ -288,7 +278,7 @@ class _Reason extends StatelessWidget {
           child: Icon(
             Icons.auto_awesome_rounded,
             size: 13,
-            color: AppColors.primary,
+            color: WfDashColors.primary,
           ),
         ),
         const SizedBox(width: 4),
@@ -297,12 +287,7 @@ class _Reason extends StatelessWidget {
             text,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: AppColors.primary,
-              fontSize: 11.5,
-              fontWeight: FontWeight.w600,
-              height: 1.3,
-            ),
+            style: const WfDashTextStyle.caption(color: WfDashColors.primary),
           ),
         ),
       ],
@@ -322,15 +307,21 @@ class _PoiCard extends StatelessWidget {
       width: 236,
       child: Material(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(
+          DashVisitorScope.radius(context, 16),
+        ),
         child: InkWell(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(
+            DashVisitorScope.radius(context, 16),
+          ),
           onTap: onTap,
           child: Container(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.all(WfDashSpace.cardPadding),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColors.border),
+              borderRadius: BorderRadius.circular(
+                DashVisitorScope.radius(context, 16),
+              ),
+              border: Border.all(color: WfDashColors.cardBorder),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -342,10 +333,8 @@ class _PoiCard extends StatelessWidget {
                         poi.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w800,
-                          fontSize: 14,
-                          color: AppColors.textPrimary,
+                        style: const WfDashTextStyle.button(
+                          color: WfDashColors.text,
                         ),
                       ),
                     ),
@@ -360,9 +349,8 @@ class _PoiCard extends StatelessWidget {
                   poi.subtitle,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: AppColors.textSecondary,
+                  style: const WfDashTextStyle.caption(
+                    color: WfDashColors.textSecondary,
                   ),
                 ),
                 const Spacer(),
@@ -406,19 +394,23 @@ class _EventCard extends StatelessWidget {
     return SizedBox(
       width: 236,
       child: Material(
-        color: AppColors.surfaceSoft,
-        borderRadius: BorderRadius.circular(16),
+        color: WfDashColors.tint50,
+        borderRadius: BorderRadius.circular(
+          DashVisitorScope.radius(context, 16),
+        ),
         child: InkWell(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(
+            DashVisitorScope.radius(context, 16),
+          ),
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.all(WfDashSpace.cardPadding),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Icon(
                   Icons.bolt_rounded,
-                  color: AppColors.warning,
+                  color: WfDashSemantic.warningText,
                   size: 20,
                 ),
                 const SizedBox(height: 4),
@@ -426,21 +418,15 @@ class _EventCard extends StatelessWidget {
                   event.name,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 14,
-                    color: AppColors.textPrimary,
-                  ),
+                  style: const WfDashTextStyle.button(color: WfDashColors.text),
                 ),
                 const Spacer(),
                 Text(
                   event.subtitle,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: AppColors.primary,
-                    fontWeight: FontWeight.w600,
+                  style: const WfDashTextStyle.caption(
+                    color: WfDashColors.primary,
                   ),
                 ),
               ],

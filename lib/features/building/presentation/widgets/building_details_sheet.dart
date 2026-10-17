@@ -1,9 +1,9 @@
+import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
+import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:wayflo_mobile/core/widgets/discovery_ui.dart';
 import 'package:wayflo_mobile/core/widgets/reference_ui.dart';
-import 'package:wayflo_mobile/app/theme/app_colors.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/features/favorites/data/favorites_source.dart';
@@ -32,14 +32,16 @@ class BuildingDetailsPage extends StatelessWidget {
   final RecommendationSource? recommendationSource;
 
   @override
-  Widget build(BuildContext context) => DiscoveryTheme(
-    child: Scaffold(
+  Widget build(BuildContext context) => DashVisitorTheme(
+    background: 'atrium-corner-portrait.png',
+    child: DashVisitorScaffold(
+      background: 'atrium-corner-portrait.png',
       backgroundColor: Colors.white,
       appBar: AppBar(
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        title: const Text('Chi tiết tòa nhà', style: TextStyle(fontSize: 16)),
+        title: const Text('Chi tiết tòa nhà', style: WfDashTextStyle.input()),
       ),
       body: SafeArea(
         top: false,
@@ -136,7 +138,7 @@ class BuildingDetailsSheet extends StatefulWidget {
 }
 
 class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
-  static const _blue = WfColors.actionPrimary;
+  static const _blue = WfDashColors.primary;
   final _controller = DraggableScrollableController();
   bool _saved = false;
   bool _saving = false;
@@ -291,12 +293,13 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
             snap: true,
             snapSizes: [resting, .78],
             shouldCloseOnMinExtent: false,
-            builder: (context, scroll) => DiscoveryTheme(
+            builder: (context, scroll) => DashVisitorTheme(
+              background: 'atrium-corner-portrait.png',
               child: Material(
                 color: Colors.white,
                 elevation: 4,
                 borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(WfRadius.sheet),
+                  top: Radius.circular(8),
                 ),
                 clipBehavior: Clip.antiAlias,
                 child: ListenableBuilder(
@@ -362,16 +365,19 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
                         if (expanded)
                           SliverPadding(
                             padding: EdgeInsets.fromLTRB(
-                              18,
+                              16,
                               0,
-                              18,
+                              16,
                               28 + widget.bottomInset,
                             ),
                             sliver: SliverList.list(
                               children: [
                                 _photos(),
                                 const SizedBox(height: 18),
-                                Text(building.name, style: WfType.pageTitle),
+                                Text(
+                                  building.name,
+                                  style: WfDashType.pageTitle,
+                                ),
                                 const SizedBox(height: 10),
                                 _info(Icons.location_on_outlined, _subtitle),
                                 _info(Icons.schedule_rounded, _hours),
@@ -379,7 +385,7 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
                                 LayoutBuilder(
                                   builder: (context, constraints) {
                                     final compact =
-                                        constraints.maxWidth < 350 ||
+                                        constraints.maxWidth < 600 ||
                                         MediaQuery.textScalerOf(
                                               context,
                                             ).scale(14) >
@@ -450,7 +456,7 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
                                 const Divider(height: 34),
                                 const Text(
                                   'Giới thiệu',
-                                  style: WfType.sectionTitle,
+                                  style: WfDashType.cardTitle,
                                 ),
                                 const SizedBox(height: 10),
                                 Text(
@@ -458,10 +464,8 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
                                           true
                                       ? building.description!
                                       : 'Tòa nhà chưa cập nhật giới thiệu.',
-                                  style: const TextStyle(
-                                    fontSize: 14,
-                                    height: 1.65,
-                                    color: WfColors.textSecondary,
+                                  style: const WfDashTextStyle.body(
+                                    color: WfDashColors.textSecondary,
                                   ),
                                 ),
                                 ReferenceSection(
@@ -485,7 +489,7 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
                                         const Expanded(
                                           child: Text(
                                             'Khám phá cửa hàng và tiện ích',
-                                            style: TextStyle(fontSize: 14),
+                                            style: WfDashTextStyle.body(),
                                           ),
                                         ),
                                         const Icon(
@@ -499,7 +503,7 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
                                 const Divider(height: 32),
                                 const Text(
                                   'Thông tin liên hệ',
-                                  style: WfType.sectionTitle,
+                                  style: WfDashType.cardTitle,
                                 ),
                                 _contact(
                                   Icons.call_outlined,
@@ -561,18 +565,14 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
         Expanded(
           child: ListView(
             key: const ValueKey('building-details-scroll'),
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
             children: [
               _photos(),
               const SizedBox(height: 24),
               Text(
                 building.name,
-                style: const TextStyle(
-                  fontSize: 26,
-                  height: 1.18,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: -.6,
-                  color: Color(0xFF152235),
+                style: const WfDashTextStyle.pageTitle(
+                  color: WfDashColors.text,
                 ),
               ),
               const SizedBox(height: 12),
@@ -580,10 +580,8 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
                 building.address.isEmpty
                     ? 'Chưa cập nhật địa chỉ'
                     : building.address,
-                style: const TextStyle(
-                  fontSize: 14,
-                  height: 1.55,
-                  color: Color(0xFF657183),
+                style: const WfDashTextStyle.body(
+                  color: WfDashColors.textSecondary,
                 ),
               ),
               const SizedBox(height: 16),
@@ -627,10 +625,8 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
                 const SizedBox(height: 10),
                 Text(
                   description,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    height: 1.7,
-                    color: Color(0xFF526174),
+                  style: const WfDashTextStyle.body(
+                    color: WfDashColors.textSecondary,
                   ),
                 ),
               ],
@@ -638,18 +634,18 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
               _pageHeading('Khám phá bên trong'),
               const SizedBox(height: 12),
               Material(
-                color: const Color(0xFFF3F5F7),
-                borderRadius: BorderRadius.circular(16),
+                color: WfDashColors.tint50,
+                borderRadius: WfDashRadius.all,
                 clipBehavior: Clip.antiAlias,
                 child: InkWell(
                   onTap: _openShops,
                   child: const Padding(
-                    padding: EdgeInsets.all(18),
+                    padding: EdgeInsets.all(16),
                     child: Row(
                       children: [
                         Icon(
                           Icons.storefront_outlined,
-                          color: Color(0xFF526174),
+                          color: WfDashColors.textSecondary,
                         ),
                         SizedBox(width: 14),
                         Expanded(
@@ -658,18 +654,15 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
                             children: [
                               Text(
                                 'Cửa hàng & tiện ích',
-                                style: TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w600,
-                                  color: Color(0xFF152235),
+                                style: WfDashTextStyle.button(
+                                  color: WfDashColors.text,
                                 ),
                               ),
                               SizedBox(height: 4),
                               Text(
                                 'Xem danh sách địa điểm',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: Color(0xFF657183),
+                                style: WfDashTextStyle.caption(
+                                  color: WfDashColors.textSecondary,
                                 ),
                               ),
                             ],
@@ -677,7 +670,7 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
                         ),
                         Icon(
                           Icons.chevron_right_rounded,
-                          color: Color(0xFF657183),
+                          color: WfDashColors.textSecondary,
                         ),
                       ],
                     ),
@@ -716,9 +709,9 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
         Container(
           decoration: const BoxDecoration(
             color: Colors.white,
-            border: Border(top: BorderSide(color: Color(0xFFEEF0F3))),
+            border: Border(top: BorderSide(color: WfDashColors.cardBorder)),
           ),
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
           child: SizedBox(
             width: double.infinity,
             height: 52,
@@ -727,13 +720,11 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
               style: FilledButton.styleFrom(
                 backgroundColor: _blue,
                 elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
+                shape: RoundedRectangleBorder(borderRadius: WfDashRadius.all),
               ),
               child: const Text(
                 'Xem bản đồ 3D',
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+                style: WfDashTextStyle.button(),
               ),
             ),
           ),
@@ -744,23 +735,18 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
 
   Widget _pageHeading(String text) => Text(
     text,
-    style: const TextStyle(
-      fontSize: 18,
-      fontWeight: FontWeight.w600,
-      color: Color(0xFF152235),
-      letterSpacing: -.2,
-    ),
+    style: const WfDashTextStyle.cardTitle(color: WfDashColors.text),
   );
 
   Widget _pageMeta(IconData icon, String text) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      Icon(icon, size: 16, color: const Color(0xFF657183)),
+      Icon(icon, size: 16, color: WfDashColors.textSecondary),
       const SizedBox(width: 6),
       Flexible(
         child: Text(
           text,
-          style: const TextStyle(fontSize: 13, color: Color(0xFF526174)),
+          style: const WfDashTextStyle.body(color: WfDashColors.textSecondary),
         ),
       ),
     ],
@@ -772,29 +758,29 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
         icon: Icon(icon, size: 18),
         label: Text(label),
         style: OutlinedButton.styleFrom(
-          foregroundColor: const Color(0xFF263A50),
+          foregroundColor: WfDashColors.text,
           minimumSize: const Size(0, 48),
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-          textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+          textStyle: const WfDashTextStyle.button(),
           side: BorderSide.none,
           // Match the pill-shaped gradient supplied by DiscoveryTheme so the
           // white Material does not protrude at the corners.
-          shape: const StadiumBorder(),
+          shape: const RoundedRectangleBorder(borderRadius: WfDashRadius.all),
         ),
       );
 
   Widget _pageContact(IconData icon, String label, VoidCallback onTap) =>
       ListTile(
         contentPadding: EdgeInsets.zero,
-        leading: Icon(icon, size: 20, color: const Color(0xFF657183)),
+        leading: Icon(icon, size: 20, color: WfDashColors.textSecondary),
         title: Text(
           label,
-          style: const TextStyle(fontSize: 14, color: Color(0xFF263A50)),
+          style: const WfDashTextStyle.body(color: WfDashColors.text),
         ),
         trailing: const Icon(
           Icons.north_east_rounded,
           size: 16,
-          color: Color(0xFF657183),
+          color: WfDashColors.textSecondary,
         ),
         onTap: onTap,
       );
@@ -814,7 +800,7 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
             Text(
               label,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 10),
+              style: const WfDashTextStyle.button(),
             ),
           ],
         ),
@@ -828,7 +814,7 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
         leading: Icon(icon, color: _blue),
         title: Text(
           text,
-          style: const TextStyle(fontSize: 14, color: WfColors.textSecondary),
+          style: const WfDashTextStyle.body(color: WfDashColors.textSecondary),
         ),
         trailing: onTap == null
             ? null
@@ -843,15 +829,13 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 19, color: WfColors.textSecondary),
+        Icon(icon, size: 19, color: WfDashColors.textSecondary),
         const SizedBox(width: 8),
         Expanded(
           child: Text(
             text,
-            style: const TextStyle(
-              fontSize: 13,
-              height: 1.5,
-              color: WfColors.textSecondary,
+            style: const WfDashTextStyle.body(
+              color: WfDashColors.textSecondary,
             ),
           ),
         ),
@@ -866,25 +850,29 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFFE5EEFF), Color(0xFFF5F8FF)],
+          colors: [WfDashColors.tint100, WfDashColors.tint50],
         ),
       ),
       child: const Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.apartment_rounded, color: Color(0xFF88A7D8), size: 64),
+            Icon(
+              Icons.apartment_rounded,
+              color: WfDashColors.tint300,
+              size: 64,
+            ),
             SizedBox(height: 10),
             Text(
               'Chưa có ảnh tòa nhà',
-              style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+              style: WfDashTextStyle.caption(color: WfDashColors.textSecondary),
             ),
           ],
         ),
       ),
     );
     return ClipRRect(
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: WfDashRadius.all,
       child: SizedBox(
         height: ((MediaQuery.sizeOf(context).width - 40) * .625).clamp(
           160,
@@ -916,11 +904,11 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
                   ),
                   decoration: BoxDecoration(
                     color: Colors.black54,
-                    borderRadius: BorderRadius.circular(20),
+                    borderRadius: WfDashRadius.all,
                   ),
                   child: Text(
                     '${_photoIndex + 1}/${images.length} ảnh',
-                    style: const TextStyle(color: Colors.white, fontSize: 12),
+                    style: const WfDashTextStyle.caption(color: Colors.white),
                   ),
                 ),
               ),
@@ -957,8 +945,8 @@ class _SheetHandle extends SliverPersistentHeaderDelegate {
             width: 40,
             height: 4,
             decoration: BoxDecoration(
-              color: AppColors.border,
-              borderRadius: BorderRadius.circular(4),
+              color: WfDashColors.cardBorder,
+              borderRadius: WfDashRadius.all,
             ),
           ),
         ),

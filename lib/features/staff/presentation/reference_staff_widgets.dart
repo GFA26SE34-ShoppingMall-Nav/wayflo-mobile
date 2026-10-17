@@ -1,5 +1,7 @@
+import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
+import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
+import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
-import 'package:wayflo_mobile/app/theme/wayflo_design_tokens.dart';
 import 'package:wayflo_mobile/core/widgets/app_feedback.dart';
 import 'package:wayflo_mobile/core/widgets/reference_ui.dart';
 import '../data/staff_source.dart';
@@ -16,11 +18,11 @@ class ReferenceStaffBuilding extends StatelessWidget {
   final VoidCallback onTap;
   @override
   Widget build(BuildContext context) => ReferenceSurface(
-    radius: 20,
+    radius: WfDashRadius.base,
     featured: true,
     onTap: onTap,
     child: Padding(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(WfDashSpace.cardPadding),
       child: Row(
         children: [
           ReferenceMedia(
@@ -36,17 +38,12 @@ class ReferenceStaffBuilding extends StatelessWidget {
               children: [
                 Text(
                   name,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    height: 1.3,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.white,
-                  ),
+                  style: const WfDashTextStyle.cardTitle(color: Colors.white),
                 ),
                 const SizedBox(height: 6),
                 const Text(
                   'Tòa nhà đang phụ trách',
-                  style: TextStyle(fontSize: 12, color: Color(0xFFE1EEFF)),
+                  style: WfDashTextStyle.caption(color: WfDashColors.tint100),
                 ),
               ],
             ),
@@ -78,10 +75,10 @@ class ReferenceShiftCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = switch (shift.status) {
-      'IN_PROGRESS' => WfColors.statusSuccess,
-      'SCHEDULED' => WfColors.statusWarning,
-      'NO_SHOW' => WfColors.statusDanger,
-      _ => WfColors.textSecondary,
+      'IN_PROGRESS' => WfDashColors.success,
+      'SCHEDULED' => WfDashSemantic.warningText,
+      'NO_SHOW' => WfDashColors.danger,
+      _ => WfDashColors.textSecondary,
     };
     final badge = AppStatusBadge(shift.statusLabel, color: color);
     final narrow =
@@ -90,7 +87,7 @@ class ReferenceShiftCard extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: ReferenceSurface(
-        radius: 20,
+        radius: WfDashRadius.base,
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.all(16),
@@ -105,26 +102,22 @@ class ReferenceShiftCard extends StatelessWidget {
                       children: [
                         Text(
                           shift.title,
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
-                            color: ReferenceStyle.ink,
+                          style: const WfDashTextStyle.cardTitle(
+                            color: WfDashColors.text,
                           ),
                         ),
                         const SizedBox(height: 4),
                         Text(
                           '${_time(shift.start)} – ${_time(shift.end)}',
-                          style: const TextStyle(
-                            fontSize: 13,
-                            color: ReferenceStyle.muted,
+                          style: const WfDashTextStyle.body(
+                            color: WfDashColors.textSecondary,
                           ),
                         ),
                         const SizedBox(height: 4),
                         Text(
                           '${_date(shift.start)}${_date(shift.start) != _date(shift.end) ? ' → ${_date(shift.end)}' : ''}',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: ReferenceStyle.muted,
+                          style: const WfDashTextStyle.caption(
+                            color: WfDashColors.textSecondary,
                           ),
                         ),
                       ],
@@ -144,10 +137,8 @@ class ReferenceShiftCard extends StatelessWidget {
                         padding: const EdgeInsets.only(top: 5),
                         child: Text(
                           shift.notes,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            height: 1.4,
-                            color: ReferenceStyle.muted,
+                          style: const WfDashTextStyle.caption(
+                            color: WfDashColors.textSecondary,
                           ),
                         ),
                       ),
@@ -178,15 +169,15 @@ class ReferenceStaffRow extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 8),
     child: ReferenceSurface(
-      radius: 20,
+      radius: WfDashRadius.base,
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(WfDashSpace.cardPadding),
         child: Row(
           children: [
             const Icon(
               Icons.assignment_outlined,
-              color: ReferenceStyle.blue,
+              color: WfDashColors.primary,
               size: 22,
             ),
             const SizedBox(width: 12),
@@ -196,10 +187,8 @@ class ReferenceStaffRow extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: ReferenceStyle.ink,
+                    style: const WfDashTextStyle.button(
+                      color: WfDashColors.text,
                     ),
                   ),
                   if (subtitle?.isNotEmpty == true) ...[
@@ -208,9 +197,8 @@ class ReferenceStaffRow extends StatelessWidget {
                       subtitle!,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        color: ReferenceStyle.muted,
+                      style: const WfDashTextStyle.body(
+                        color: WfDashColors.textSecondary,
                       ),
                     ),
                   ],
@@ -220,7 +208,7 @@ class ReferenceStaffRow extends StatelessWidget {
             const Icon(
               Icons.chevron_right_rounded,
               size: 18,
-              color: ReferenceStyle.muted,
+              color: WfDashColors.textSecondary,
             ),
           ],
         ),
@@ -243,17 +231,17 @@ class ReferenceOperationTile extends StatelessWidget {
   final bool danger;
   @override
   Widget build(BuildContext context) => ReferenceSurface(
-    radius: 20,
+    radius: WfDashRadius.base,
     onTap: onTap,
     child: Padding(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(WfDashSpace.cardPadding),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(
             icon,
             size: 26,
-            color: danger ? const Color(0xFFDC2626) : ReferenceStyle.blue,
+            color: danger ? WfDashColors.danger : WfDashColors.primary,
           ),
           const SizedBox(height: 16),
           Row(
@@ -261,18 +249,13 @@ class ReferenceOperationTile extends StatelessWidget {
               Expanded(
                 child: Text(
                   title,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    height: 1.4,
-                    fontWeight: FontWeight.w600,
-                    color: ReferenceStyle.ink,
-                  ),
+                  style: const WfDashTextStyle.button(color: WfDashColors.text),
                 ),
               ),
               const Icon(
                 Icons.chevron_right_rounded,
                 size: 14,
-                color: ReferenceStyle.muted,
+                color: WfDashColors.textSecondary,
               ),
             ],
           ),

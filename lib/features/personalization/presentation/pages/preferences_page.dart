@@ -1,4 +1,6 @@
-import 'package:wayflo_mobile/core/widgets/sky_glass.dart';
+import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
+import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
+import 'package:wayflo_mobile/features/personalization/presentation/widgets/dash_setup_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/core/utils/result.dart';
@@ -84,7 +86,8 @@ class _PreferencesPageState extends State<PreferencesPage> {
 
   @override
   Widget build(BuildContext context) {
-    return SkyPage(
+    return DashSetupPage(
+      background: 'bag-ice-portrait.png',
       footer: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -100,11 +103,11 @@ class _PreferencesPageState extends State<PreferencesPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const SkyBack(),
+          const DashSetupBack(),
           const SizedBox(height: 16),
           const SetupStepHeader(step: 3, total: 3, trailing: ''),
           const SizedBox(height: 20),
-          const SkyHeading(
+          const DashSetupHeading(
             'Bạn quan tâm điều gì?',
             'Chọn những lĩnh vực bạn yêu thích để WayFlo gợi ý địa điểm phù hợp hơn cho bạn.',
           ),
@@ -112,13 +115,13 @@ class _PreferencesPageState extends State<PreferencesPage> {
           _buildPoiCategories(),
           const SizedBox(height: 12),
           if (widget.draft.preferredCategoryIds.isNotEmpty) ...[
-            SkyCard(
+            DashVisitorCard(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     'Đã chọn ${widget.draft.preferredCategoryIds.length} lĩnh vực',
-                    style: WfType.cardTitle,
+                    style: WfDashType.cardTitle,
                   ),
                   const SizedBox(height: 8),
                   Wrap(
@@ -161,21 +164,23 @@ class _PreferencesPageState extends State<PreferencesPage> {
         width: double.infinity,
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: const Color(0xFFFFF2F2),
-          borderRadius: BorderRadius.circular(12),
+          color: WfDashColors.dangerBackground,
+          borderRadius: BorderRadius.circular(8),
         ),
         child: Row(
           children: [
             const Icon(
               Icons.error_outline_rounded,
-              color: Color(0xFFD14343),
+              color: WfDashSemantic.dangerText,
               size: 22,
             ),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
                 _categoryError!,
-                style: const TextStyle(color: Color(0xFFD14343), fontSize: 13),
+                style: const WfDashTextStyle.body(
+                  color: WfDashSemantic.dangerText,
+                ),
               ),
             ),
             TextButton(
@@ -190,7 +195,7 @@ class _PreferencesPageState extends State<PreferencesPage> {
     if (_poiCategories.isEmpty) {
       return const Text(
         'Hệ thống chưa có danh mục POI.',
-        style: TextStyle(color: setupMuted, fontSize: 13),
+        style: WfDashTextStyle.body(color: setupMuted),
       );
     }
 
@@ -216,18 +221,22 @@ class _PreferencesPageState extends State<PreferencesPage> {
 
   IconData _categoryIcon(PoiCategory category) {
     final name = category.name.toLowerCase();
-    if (name.contains('cà phê') || name.contains('đồ uống'))
+    if (name.contains('cà phê') || name.contains('đồ uống')) {
       return Icons.local_cafe_outlined;
-    if (name.contains('ẩm thực') || name.contains('ăn uống'))
+    }
+    if (name.contains('ẩm thực') || name.contains('ăn uống')) {
       return Icons.restaurant_outlined;
+    }
     if (name.contains('thời trang')) return Icons.checkroom_outlined;
-    if (name.contains('điện ảnh') || name.contains('phim'))
+    if (name.contains('điện ảnh') || name.contains('phim')) {
       return Icons.local_movies_outlined;
+    }
     if (name.contains('sức khỏe') ||
         name.contains('gym') ||
         category.iconUrl == 'gym-icon' ||
-        category.iconUrl == 'fitness-icon')
+        category.iconUrl == 'fitness-icon') {
       return Icons.fitness_center_outlined;
+    }
     if (name.contains('siêu thị')) return Icons.local_grocery_store_outlined;
     return personalizationOptionIcon(
       category.iconUrl,

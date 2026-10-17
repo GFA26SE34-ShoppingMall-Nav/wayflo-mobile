@@ -1,4 +1,5 @@
-import 'package:wayflo_mobile/core/widgets/sky_glass.dart';
+import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
+import 'package:wayflo_mobile/features/personalization/presentation/widgets/dash_setup_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/core/utils/result.dart';
@@ -66,7 +67,8 @@ class _UserTypePageState extends State<UserTypePage> {
 
   @override
   Widget build(BuildContext context) {
-    return SkyPage(
+    return DashSetupPage(
+      background: 'ice-minimal-portrait.png',
       footer: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -82,11 +84,11 @@ class _UserTypePageState extends State<UserTypePage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const SkyBack(),
+          const DashSetupBack(),
           const SizedBox(height: 16),
           const SetupStepHeader(step: 1, total: 3, trailing: ''),
           const SizedBox(height: 20),
-          const SkyHeading(
+          const DashSetupHeading(
             'Bạn là ai?',
             'Chọn nhóm phù hợp nhất để WayFlo gợi ý trải nghiệm dành cho bạn.',
           ),
@@ -111,7 +113,7 @@ class _UserTypePageState extends State<UserTypePage> {
             Text(
               _errorMessage!,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: setupMuted, fontSize: 13.5),
+              style: const WfDashTextStyle.body(color: setupMuted),
             ),
             const SizedBox(height: 10),
             TextButton(onPressed: _loadOptions, child: const Text('Thử lại')),

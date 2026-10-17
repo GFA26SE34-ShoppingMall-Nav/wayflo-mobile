@@ -1,8 +1,8 @@
+import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wayflo_mobile/app/theme/app_colors.dart';
 import 'package:wayflo_mobile/app/theme/app_theme.dart';
-import 'package:wayflo_mobile/app/theme/wayflo_design_tokens.dart';
 import 'package:wayflo_mobile/core/widgets/app_feedback.dart';
 import 'package:wayflo_mobile/core/widgets/app_primary_button.dart';
 import 'package:wayflo_mobile/core/widgets/reference_ui.dart';
@@ -13,12 +13,15 @@ import 'package:wayflo_mobile/features/visitor/presentation/visitor_preview_sett
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_widgets.dart';
 
 void main() {
-  test('Legacy and reference palettes use the same brand tokens', () {
-    expect(AppColors.primary, WfColors.actionPrimary);
-    expect(ReferenceStyle.blue, AppColors.primary);
-    expect(ReferenceStyle.ink, AppColors.textPrimary);
-    expect(ReferenceStyle.line, AppColors.border);
-  });
+  test(
+    'Reference UI uses the approved dashboard palette; root theme uses the same tokens',
+    () {
+      expect(AppColors.primary, WfDashColors.primary);
+      expect(ReferenceStyle.blue, WfDashColors.primary);
+      expect(ReferenceStyle.ink, WfDashColors.text);
+      expect(ReferenceStyle.line, WfDashColors.cardBorder);
+    },
+  );
 
   testWidgets('State panel keeps real retry callback, without decoration', (
     t,
@@ -106,10 +109,10 @@ void main() {
       );
       final badge = t.widget<AppStatusBadge>(find.byType(AppStatusBadge));
       expect(badge.color, switch (status) {
-        'IN_PROGRESS' => WfColors.statusSuccess,
-        'SCHEDULED' => WfColors.statusWarning,
-        'NO_SHOW' => WfColors.statusDanger,
-        _ => WfColors.textSecondary,
+        'IN_PROGRESS' => WfDashColors.success,
+        'SCHEDULED' => WfDashSemantic.warningText,
+        'NO_SHOW' => WfDashColors.danger,
+        _ => WfDashColors.textSecondary,
       });
       expect(find.text(shift.statusLabel), findsOneWidget);
       expect(t.takeException(), isNull);

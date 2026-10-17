@@ -1,4 +1,5 @@
-import 'package:wayflo_mobile/core/widgets/sky_glass.dart';
+import 'package:wayflo_mobile/core/widgets/dash_entry.dart';
+import 'package:wayflo_mobile/core/widgets/dash_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/core/utils/result.dart';
@@ -70,28 +71,27 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
 
   @override
   Widget build(BuildContext context) {
-    return SkyPage(
+    return DashEntryPage(
+      background: 'soft-waves-portrait.png',
+      header: const DashAuthHeader(),
       child: Form(
         key: _formKey,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const SkyBack(),
-            const SkyArt('shield', height: 250),
-            const SkyHeading(
+            const DashAuthHeading(
               'Quên mật khẩu',
               'Chúng tôi sẽ gửi mã xác nhận (OTP) qua email để bạn đặt lại mật khẩu.',
-              center: true,
             ),
             const SizedBox(height: 32),
-            SkyGlass.label('Email'),
+            dashEntryLabel('Email'),
             TextFormField(
               controller: _emailController,
               keyboardType: TextInputType.emailAddress,
               textInputAction: TextInputAction.done,
               autofillHints: const [AutofillHints.email],
               onFieldSubmitted: (_) => _continueToOtp(),
-              decoration: SkyGlass.input(
+              decoration: dashEntryInput(
                 hint: 'Nhập email của bạn',
                 icon: Icons.mail_outline,
               ),
@@ -107,7 +107,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
               },
             ),
             const SizedBox(height: 24),
-            SkyButton(
+            DashEntryButton(
               'Gửi mã xác nhận',
               loading: _isSending,
               onPressed: _continueToOtp,
