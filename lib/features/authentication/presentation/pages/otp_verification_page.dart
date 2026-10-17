@@ -267,9 +267,8 @@ class _OtpVerificationPageState extends State<OtpVerificationPage> {
   @override
   Widget build(BuildContext context) {
     return DashEntryPage(
-      plainBackground: true,
-      background: 'glass-loop-landscape.png',
-      backgroundOpacity: .65,
+      background: 'app-soft-blue-portrait.png',
+      backgroundOpacity: .3,
       header: const DashAuthHeader(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

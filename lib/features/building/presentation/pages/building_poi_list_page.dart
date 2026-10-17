@@ -180,6 +180,29 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
         MaterialPageRoute(
           builder: (_) => VisitorPoiDetailPage(
             building: widget.building,
+            detailLoader: (summary) async {
+              final detail = await _source.detail(widget.building.id, poi.id);
+              return VisitorPoi(
+                id: detail.id,
+                name: detail.name,
+                description: detail.description,
+                buildingId: widget.building.id,
+                buildingName: widget.building.name,
+                floorId: detail.floorId,
+                floorName: _floors
+                    .where((f) => f.id == detail.floorId)
+                    .firstOrNull
+                    ?.name,
+                spaceId: detail.spaceId,
+                placed: detail.placed,
+                metadata: detail.metadata,
+                openingHours: detail.openingHours,
+                categoryName: _categories
+                    .where((c) => c.id == detail.categoryId)
+                    .firstOrNull
+                    ?.name,
+              );
+            },
             categoryName: _categories
                 .where((c) => c.id == poi.categoryId)
                 .firstOrNull

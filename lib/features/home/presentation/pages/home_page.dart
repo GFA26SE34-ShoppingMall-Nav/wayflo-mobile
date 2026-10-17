@@ -25,6 +25,7 @@ import 'package:wayflo_mobile/features/building/presentation/widgets/building_de
 import 'package:wayflo_mobile/features/profile/presentation/pages/profile_page.dart';
 import 'package:wayflo_mobile/features/home/presentation/home_map_palette.dart';
 import 'package:wayflo_mobile/features/home/presentation/home_map_layers.dart';
+import 'package:wayflo_mobile/features/recommendation/presentation/home_recommendations_page.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -575,7 +576,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           index,
           () => switch (index) {
             1 => const VisitorAssistantPage(),
-            2 => VisitorOffersPage(onExplore: () => _selectTab(0)),
+            2 => VisitorOffersPage(onExplore: () => _selectTab(0), live: true),
             _ => const ProfilePage(),
           },
         );
@@ -880,6 +881,15 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                           buildings: _buildings,
                           live: true,
                         ),
+                      ),
+                    ),
+                  ),
+                  _HomeChip(
+                    icon: Icons.auto_awesome_outlined,
+                    label: 'Gợi ý',
+                    onTap: () => Navigator.of(context).push<void>(
+                      MaterialPageRoute(
+                        builder: (_) => const HomeRecommendationsPage(),
                       ),
                     ),
                   ),

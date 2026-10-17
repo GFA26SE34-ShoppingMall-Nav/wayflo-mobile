@@ -29,6 +29,7 @@ class RecommendationBlock extends StatefulWidget {
     this.padding = EdgeInsets.zero,
     this.onPoiOpened,
     this.maxSections,
+    this.showStatus = false,
   });
 
   final RecommendationSurface surface;
@@ -42,6 +43,7 @@ class RecommendationBlock extends StatefulWidget {
   final EdgeInsetsGeometry padding;
   final VoidCallback? onPoiOpened;
   final int? maxSections;
+  final bool showStatus;
 
   @override
   State<RecommendationBlock> createState() => _RecommendationBlockState();
@@ -152,7 +154,32 @@ class _RecommendationBlockState extends State<RecommendationBlock> {
             sections.length > widget.maxSections!) {
           sections = sections.sublist(0, widget.maxSections!);
         }
-        if (sections.isEmpty) return const SizedBox.shrink();
+        if (sections.isEmpty) {
+          if (!widget.showStatus) return const SizedBox.shrink();
+          return Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (_controller.status == RecommendationStatus.loading)
+                  const CircularProgressIndicator()
+                else ...[
+                  Text(
+                    _controller.status == RecommendationStatus.failed
+                        ? 'Chưa tải được gợi ý. Vui lòng thử lại.'
+                        : 'Chưa có gợi ý phù hợp lúc này.',
+                    textAlign: TextAlign.center,
+                  ),
+                  TextButton.icon(
+                    onPressed: _controller.load,
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('Tải lại gợi ý'),
+                  ),
+                ],
+              ],
+            ),
+          );
+        }
         return Padding(
           padding: widget.padding,
           child: Column(

@@ -1,0 +1,312 @@
+import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:wayflo_mobile/app/di/app_dependencies.dart';
+import 'package:wayflo_mobile/core/errors/app_exception.dart';
+import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
+import 'package:wayflo_mobile/features/building/data/datasources/building_poi_source.dart';
+import 'package:wayflo_mobile/features/visitor/data/visitor_offer.dart';
+import 'package:wayflo_mobile/features/visitor/data/visitor_offer_source.dart';
+import 'package:wayflo_mobile/features/visitor/presentation/visitor_discovery_pages.dart';
+import 'package:wayflo_mobile/features/visitor/presentation/offer_detail_page.dart';
+import 'package:wayflo_mobile/features/visitor/presentation/visitor_offer_poi_page.dart';
+import 'package:wayflo_mobile/features/visitor/presentation/visitor_poi_detail_page.dart';
+
+const building = BuildingModel(
+  id: 'b',
+  name: 'Tòa nhà',
+  address: '',
+  latitude: null,
+  longitude: null,
+);
+const offer = VisitorOffer(
+  id: 'promo',
+  title: 'Ưu đãi cà phê',
+  description: 'Nội dung công bố',
+  merchantName: 'Cửa hàng',
+  buildingName: 'Tòa nhà',
+  terms: '',
+  buildingId: 'b',
+  poiId: 'p',
+  floorName: 'L2',
+  isOngoing: true,
+);
+
+Map<String, Object?> payload() => {
+  'promotionId': 'promo',
+  'title': 'Ưu đãi cà phê',
+  'description': 'Công bố',
+  'bannerUrl': 'https://example.com/banner.jpg',
+  'phase': 'ONGOING',
+  'startTime': '2026-10-17T01:00:00Z',
+  'endTime': '2026-11-17T01:00:00Z',
+  'poi': {
+    'poiId': 'p',
+    'poiName': 'Cửa hàng',
+    'floorId': 'f',
+    'floorName': 'L2',
+  },
+};
+
+class FakeOffers implements VisitorOfferSource {
+  final failed = <String>{};
+  final calls = <String>[];
+  @override
+  Future<List<VisitorOffer>> live(BuildingModel b) async {
+    calls.add(b.id);
+    if (failed.contains(b.id)) throw const NetworkException();
+    return [offer];
+  }
+}
+
+void main() {
+  setUp(() => FlutterSecureStorage.setMockInitialValues({}));
+  test(
+    'visitor feed uses promotions/live, optional POI filter and actual fields only',
+    () async {
+      RequestOptions? request;
+      final dio = Dio()
+        ..interceptors.add(
+          InterceptorsWrapper(
+            onRequest: (r, h) {
+              request = r;
+              h.resolve(
+                Response(
+                  requestOptions: r,
+                  data: {
+                    'success': true,
+                    'data': [
+                      payload(),
+                      {...payload(), 'promotionId': 'ended', 'phase': 'ENDED'},
+                    ],
+                  },
+                ),
+              );
+            },
+          ),
+        );
+      final result = await ApiVisitorOfferSource(
+        dio,
+      ).live(building, poiId: 'p');
+      expect(request!.path, '/api/v1/buildings/b/promotions/live');
+      expect(request!.queryParameters, {'poiId': 'p'});
+      expect(result, hasLength(1));
+      final p = result.single;
+      expect(p.buildingId, 'b');
+      expect(p.poiId, 'p');
+      expect(p.floorName, 'L2');
+      expect(p.bannerUrl, 'https://example.com/banner.jpg');
+      expect(p.validityLabel, contains('17/10/2026'));
+      expect(p.isOngoing, isTrue);
+      expect(p.isDemo, isFalse);
+      expect(p.terms, isEmpty);
+      expect(p.benefitLabel, isNull);
+    },
+  );
+
+  for (final data in <Object?>[
+    null,
+    {},
+    {'success': false, 'data': []},
+    {
+      'success': true,
+      'data': [{}],
+    },
+    {
+      'success': true,
+      'data': [null],
+    },
+    {
+      'success': true,
+      'data': [
+        {...payload(), 'poi': null},
+      ],
+    },
+    {
+      'success': true,
+      'data': [
+        {...payload(), 'endTime': 'invalid'},
+      ],
+    },
+  ]) {
+    test(
+      'malformed promotion payload is an error, not an empty success: $data',
+      () async {
+        final dio = Dio()
+          ..interceptors.add(
+            InterceptorsWrapper(
+              onRequest: (r, h) {
+                h.resolve(Response(requestOptions: r, data: data));
+              },
+            ),
+          );
+        await expectLater(
+          ApiVisitorOfferSource(dio).live(building),
+          throwsA(isA<ServerException>()),
+        );
+      },
+    );
+  }
+  test(
+    'multi-building feed deduplicates and retains partial success',
+    () async {
+      final source = FakeOffers()..failed.add('bad');
+      final feed = await loadVisitorOfferFeed(source, [
+        building,
+        building,
+        const BuildingModel(
+          id: 'bad',
+          name: 'Bad',
+          address: '',
+          latitude: null,
+          longitude: null,
+        ),
+      ]);
+      expect(source.calls, ['b', 'bad']);
+      expect(feed.offers.single.id, 'promo');
+      expect(feed.failedBuildings.single.id, 'bad');
+    },
+  );
+
+  testWidgets(
+    'live offers retry, filter without accents, open real detail without fake terms',
+    (t) async {
+      final source = FakeOffers()..failed.add('b');
+      await t.pumpWidget(
+        MaterialApp(
+          home: VisitorOffersPage(
+            live: true,
+            source: source,
+            buildingLoader: () async => [building],
+            onExplore: () {},
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      expect(find.text('Không thể tải ưu đãi'), findsOneWidget);
+      source.failed.clear();
+      await t.tap(find.text('Thử lại'));
+      await t.pumpAndSettle();
+      expect(find.text(offer.title), findsOneWidget);
+      await t.enterText(find.byType(TextField), 'ca phe');
+      await t.pumpAndSettle();
+      expect(find.text(offer.title), findsOneWidget);
+      await t.tap(find.text('Sắp diễn ra'));
+      await t.pumpAndSettle();
+      expect(find.text('Chưa có ưu đãi'), findsOneWidget);
+      await t.tap(find.text('Tất cả'));
+      await t.pumpAndSettle();
+      await t.tap(find.text(offer.title));
+      await t.pumpAndSettle();
+      expect(find.byType(OfferDetailPage), findsOneWidget);
+      expect(find.text('Nội dung công bố'), findsOneWidget);
+      expect(find.text('Điều kiện áp dụng'), findsNothing);
+      await t.scrollUntilVisible(find.text('Xem nơi áp dụng / chỉ đường'), 180);
+      expect(find.text('Xem nơi áp dụng / chỉ đường'), findsOneWidget);
+      expect(find.text('Đổi ưu đãi'), findsNothing);
+      expect(t.takeException(), isNull);
+    },
+  );
+
+  testWidgets('empty live buildings never use demo offers', (t) async {
+    await t.pumpWidget(
+      MaterialApp(
+        home: VisitorOffersPage(
+          live: true,
+          buildingLoader: () async => [],
+          onExplore: () {},
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    expect(find.text('Chưa có ưu đãi'), findsOneWidget);
+    expect(find.text(visitorDemoOffers.first.title), findsNothing);
+  });
+
+  for (final placed in [false, true]) {
+    testWidgets(
+      'offer place preserves route placement and disables unplaced POI: $placed',
+      (t) async {
+        final globalDio = AppDependencies.dioClient.dio;
+        final previous = globalDio.interceptors.toList();
+        globalDio.interceptors
+          ..clear(keepImplyContentTypeInterceptor: false)
+          ..add(
+            InterceptorsWrapper(
+              onRequest: (r, h) => h.resolve(
+                Response(
+                  requestOptions: r,
+                  data: {
+                    'success': true,
+                    'data': {'poiIds': [], 'buildingIds': []},
+                  },
+                ),
+              ),
+            ),
+          );
+        addTearDown(() {
+          globalDio.interceptors
+            ..clear(keepImplyContentTypeInterceptor: false)
+            ..addAll(previous);
+        });
+        final paths = <String>[];
+        final dio = Dio()
+          ..interceptors.add(
+            InterceptorsWrapper(
+              onRequest: (r, h) {
+                paths.add(r.path);
+                h.resolve(
+                  Response(
+                    requestOptions: r,
+                    data: {
+                      'success': true,
+                      'data': {
+                        'poiId': 'p',
+                        'poiName': 'Cửa hàng thật',
+                        'floorId': 'f',
+                        'spaceId': placed ? 'space' : null,
+                        'placed': placed,
+                        'openingHours': {},
+                      },
+                    },
+                  ),
+                );
+              },
+            ),
+          );
+        await t.pumpWidget(
+          MaterialApp(
+            home: VisitorOfferPoiPage(
+              offer: offer,
+              source: ApiBuildingPoiSource.visitor(dio),
+            ),
+          ),
+        );
+        await t.pumpAndSettle();
+        expect(paths, ['/api/v1/buildings/b/pois/p']);
+        final page = t.widget<VisitorPoiDetailPage>(
+          find.byType(VisitorPoiDetailPage),
+        );
+        expect(page.poi.spaceId, placed ? 'space' : null);
+        expect(page.poi.buildingId, 'b');
+        expect(page.poi.floorName, 'L2');
+        expect(page.poi.placed, placed);
+        final mapButton = find.widgetWithText(
+          FilledButton,
+          'Xem trên bản đồ 3D',
+        );
+        await t.scrollUntilVisible(
+          mapButton,
+          180,
+          scrollable: find.byType(Scrollable).first,
+        );
+        expect(
+          t.widget<FilledButton>(mapButton).onPressed,
+          placed ? isNotNull : isNull,
+        );
+        expect(t.takeException(), isNull);
+      },
+    );
+  }
+}

@@ -1,5 +1,4 @@
-/// Display data for an offer. Runtime pages stay empty until a backend adapter
-/// exists. The fixture below is retained only for tests and visual previews.
+/// Visitor promotion feed data. Fixtures below are opt-in previews only.
 class VisitorOffer {
   const VisitorOffer({
     required this.id,
@@ -11,10 +10,20 @@ class VisitorOffer {
     this.validityLabel,
     this.benefitLabel,
     this.isDemo = false,
+    this.buildingId,
+    this.poiId,
+    this.floorName,
+    this.bannerUrl,
+    this.startTime,
+    this.endTime,
+    this.isOngoing = false,
   });
   final String id, title, description, merchantName, buildingName, terms;
   final String? validityLabel, benefitLabel;
   final bool isDemo;
+  final String? buildingId, poiId, floorName, bannerUrl;
+  final DateTime? startTime, endTime;
+  final bool isOngoing;
 }
 
 const visitorDemoOffers = [

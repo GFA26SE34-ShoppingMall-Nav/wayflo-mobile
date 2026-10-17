@@ -87,7 +87,7 @@ class _PreferencesPageState extends State<PreferencesPage> {
   @override
   Widget build(BuildContext context) {
     return DashSetupPage(
-      background: 'bag-ice-portrait.png',
+      background: 'ice-minimal-portrait.png',
       footer: Column(
         mainAxisSize: MainAxisSize.min,
         children: [

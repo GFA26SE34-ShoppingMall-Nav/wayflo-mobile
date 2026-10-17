@@ -91,6 +91,7 @@ class RouteController extends ChangeNotifier {
   void dispose() {
     _closeLog(NavigationEnd.cancelled);
     _disposed = true;
+    _generation++;
     _watch?.cancel();
     super.dispose();
   }
@@ -115,8 +116,12 @@ class RouteController extends ChangeNotifier {
     if (pending == null || log == null) return;
     _openLog = null;
     unawaited(() async {
-      final id = await pending;
-      if (id != null) await log.end(id, how);
+      try {
+        final id = await pending;
+        if (id != null) await log.end(id, how);
+      } on Object {
+        // Telemetry failure must not break guidance or surface an async error.
+      }
     }());
   }
 
@@ -164,7 +169,9 @@ class RouteController extends ChangeNotifier {
 
   Future<bool> findRoute() async {
     final from = start;
-    if (from == null || status == RouteStatus.loading) return false;
+    if (_disposed || from == null || status == RouteStatus.loading) {
+      return false;
+    }
     final generation = ++_generation;
     status = RouteStatus.loading;
     errorMessage = null;
@@ -277,6 +284,12 @@ class RouteController extends ChangeNotifier {
   bool get onLastStep => stepIndex >= stepCount - 1;
 
   void begin() {
+    if (_disposed ||
+        status != RouteStatus.ready ||
+        phase == RoutePhase.guidance ||
+        phase == RoutePhase.arrived) {
+      return;
+    }
     final route = result;
     final from = start;
     if (route == null) return;

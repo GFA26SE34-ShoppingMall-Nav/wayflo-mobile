@@ -3,6 +3,7 @@ import 'package:wayflo_mobile/core/errors/api_error_response_mapper.dart';
 import 'package:wayflo_mobile/core/errors/app_exception.dart';
 import 'package:wayflo_mobile/core/network/api_response_decoder.dart';
 import 'package:wayflo_mobile/features/building/data/models/poi_metadata.dart';
+import 'package:wayflo_mobile/features/building/data/models/building_map_models.dart';
 
 class VisitorPoi {
   const VisitorPoi({
@@ -16,11 +17,15 @@ class VisitorPoi {
     this.spaceId,
     this.placed = false,
     this.metadata = const PoiMetadata(),
+    this.openingHours = const {},
+    this.categoryName,
   });
   final String id, name, description;
   final String? buildingId, buildingName, floorId, floorName, spaceId;
   final bool placed;
   final PoiMetadata metadata;
+  final Map<String, List<List<String>>> openingHours;
+  final String? categoryName;
   factory VisitorPoi.fromJson(Map<String, dynamic> json) => VisitorPoi(
     id: json['poiId']?.toString() ?? '',
     name: json['poiName']?.toString() ?? '',
@@ -32,6 +37,8 @@ class VisitorPoi {
     spaceId: json['spaceId']?.toString(),
     placed: json['placed'] == true,
     metadata: PoiMetadata.fromJson(json),
+    openingHours: PoiDetail.fromJson(json).openingHours,
+    categoryName: json['categoryName']?.toString(),
   );
   Map<String, dynamic> toJson() => {
     'poiId': id,
@@ -44,6 +51,8 @@ class VisitorPoi {
     'spaceId': spaceId,
     'placed': placed,
     ...metadata.toJson(),
+    'openingHours': openingHours,
+    'categoryName': categoryName,
   };
   String get locationLabel {
     final labels = [
@@ -84,6 +93,55 @@ class VisitorPoiPage {
 class VisitorPoiSource {
   const VisitorPoiSource(this.dio);
   final Dio dio;
+  Future<VisitorPoi> detail(VisitorPoi summary) async {
+    final buildingId = summary.buildingId;
+    if (buildingId == null || buildingId.isEmpty) {
+      throw const ServerException(
+        'Địa điểm chưa có thông tin tòa nhà. Vui lòng tìm lại.',
+      );
+    }
+    try {
+      final response = await dio.get<Object?>(
+        '/api/v1/buildings/${Uri.encodeComponent(buildingId)}/pois/${Uri.encodeComponent(summary.id)}',
+      );
+      final body = ApiResponseDecoder.tryDecodeMap(response.data);
+      final data = ApiResponseDecoder.tryDecodeMap(body?['data']);
+      if (body?['success'] != true ||
+          data == null ||
+          data['poiId'] != summary.id) {
+        throw const ServerException('Chi tiết địa điểm không đúng định dạng.');
+      }
+      String? categoryName;
+      try {
+        final categories = await dio.get<Object?>('/api/v1/poi-categories');
+        final list = ApiResponseDecoder.tryDecodeMap(categories.data)?['data'];
+        if (list is List) {
+          for (final item in list.whereType<Map>()) {
+            if (item['categoryId'] == data['categoryId']) {
+              categoryName = item['name']?.toString();
+              break;
+            }
+          }
+        }
+      } on DioException {
+        /* Optional category label must not hide a valid POI. */
+      }
+      return VisitorPoi.fromJson({
+        ...data,
+        'buildingId': data['buildingId'] ?? buildingId,
+        'buildingName': data['buildingName'] ?? summary.buildingName,
+        'floorName': data['floorName'] ?? summary.floorName,
+        'categoryName': categoryName,
+      });
+    } on DioException catch (error) {
+      throw ApiErrorResponseMapper.toException(
+        error.response?.data,
+        statusCode: error.response?.statusCode,
+        fallbackMessage: 'Không tải được chi tiết địa điểm. Vui lòng thử lại.',
+      );
+    }
+  }
+
   Future<VisitorPoiPage> search(
     String keyword,
     int page, {

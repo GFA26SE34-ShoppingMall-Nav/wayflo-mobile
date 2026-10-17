@@ -13,13 +13,13 @@ import 'package:wayflo_mobile/features/authentication/presentation/pages/reset_p
 
 void main() {
   const backgrounds = {
-    'register-otp': 'atrium-light-landscape.png',
-    'reset-otp': 'glass-loop-landscape.png',
-    'forgot-password': 'soft-waves-portrait.png',
-    'reset-password': 'ice-minimal-portrait.png',
+    'register-otp': 'app-soft-blue-portrait.png',
+    'reset-otp': 'app-soft-blue-portrait.png',
+    'forgot-password': 'app-soft-blue-portrait.png',
+    'reset-password': 'app-soft-blue-portrait.png',
   };
-  test('recovery screens have distinct assigned backgrounds', () {
-    expect(backgrounds.values.toSet(), hasLength(4));
+  test('recovery screens share the original login background', () {
+    expect(backgrounds.values.toSet(), hasLength(1));
   });
   setUpAll(() async {
     final font = FontLoader('Geist');
@@ -40,7 +40,7 @@ void main() {
         const ResetPasswordPage(email: 'huy@example.com', otpCode: '123456'),
   }.entries) {
     testWidgets(
-      '${entry.key} uses a plain background for readable instructions',
+      '${entry.key} uses the shared login artwork at 30 percent',
       (t) async {
         t.view.physicalSize = const Size(780, 1688);
         t.view.devicePixelRatio = 2;
@@ -59,7 +59,7 @@ void main() {
         expect(find.byType(DashEntryPage), findsOneWidget);
         expect(
           t.widget<DashEntryPage>(find.byType(DashEntryPage)).plainBackground,
-          isTrue,
+          isFalse,
         );
         expect(
           t.widget<DashEntryPage>(find.byType(DashEntryPage)).background,
@@ -71,7 +71,7 @@ void main() {
           expect(t.getSize(surface).width, 390);
           expect(
             find.byKey(const ValueKey('entry-background-image')),
-            findsNothing,
+            findsOneWidget,
           );
           expect(
             t

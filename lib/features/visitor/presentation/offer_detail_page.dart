@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/core/widgets/app_primary_button.dart';
 import 'package:wayflo_mobile/core/widgets/discovery_ui.dart';
 import '../data/visitor_offer.dart';
+import 'package:wayflo_mobile/core/widgets/app_design_widgets.dart';
+import 'visitor_offer_poi_page.dart';
 
 class OfferDetailPage extends StatelessWidget {
   const OfferDetailPage({super.key, required this.offer, this.onOpenBuilding});
@@ -26,6 +28,15 @@ class OfferDetailPage extends StatelessWidget {
               danger: true,
             ),
             const SizedBox(height: 14),
+          ],
+          if (offer.bannerUrl?.isNotEmpty == true) ...[
+            AppImageThumbnail(
+              url: offer.bannerUrl,
+              width: double.infinity,
+              height: 200,
+              icon: Icons.confirmation_number_outlined,
+            ),
+            const SizedBox(height: 16),
           ],
           Container(
             padding: const EdgeInsets.all(16),
@@ -111,21 +122,39 @@ class OfferDetailPage extends StatelessWidget {
                           color: WfDashColors.textSecondary,
                         ),
                       ),
+                      if (offer.floorName?.isNotEmpty == true)
+                        Text(offer.floorName!),
                     ],
                   ),
                 ),
               ],
             ),
           ]),
-          const SizedBox(height: 14),
-          _section('Điều kiện áp dụng', [
-            Text(
-              offer.terms,
-              style: const WfDashTextStyle.body(
-                color: WfDashColors.textSecondary,
+          if (offer.terms.trim().isNotEmpty) ...[
+            const SizedBox(height: 14),
+            _section('Điều kiện áp dụng', [
+              Text(
+                offer.terms,
+                style: const WfDashTextStyle.body(
+                  color: WfDashColors.textSecondary,
+                ),
+              ),
+            ]),
+          ],
+          if (!offer.isDemo &&
+              offer.buildingId?.isNotEmpty == true &&
+              offer.poiId?.isNotEmpty == true) ...[
+            const SizedBox(height: 20),
+            AppPrimaryButton(
+              text: 'Xem nơi áp dụng / chỉ đường',
+              icon: Icons.place_outlined,
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => VisitorOfferPoiPage(offer: offer),
+                ),
               ),
             ),
-          ]),
+          ],
           if (onOpenBuilding != null) ...[
             const SizedBox(height: 20),
             AppPrimaryButton(

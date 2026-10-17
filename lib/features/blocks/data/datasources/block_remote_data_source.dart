@@ -115,7 +115,7 @@ class BlockRemoteDataSource {
     try {
       final response = await request();
       final body = ApiResponseDecoder.tryDecodeMap(response.data);
-      if (body == null || body['success'] == false) throw _badFormat;
+      if (body == null || body['success'] != true) throw _badFormat;
       return body['data'];
     } on DioException catch (error) {
       throw _failure(error);
@@ -135,6 +135,17 @@ class BlockRemoteDataSource {
     final details = failure is Map ? failure['details'] : null;
     final detailCode = details is Map ? details['code']?.toString() : null;
     final code = failure is Map ? failure['code']?.toString() : null;
+    if (code == 'FEATURE_NOT_IN_PACKAGE' ||
+        code == 'QUOTA_EXCEEDED' ||
+        code == 'TENANT_SUSPENDED' ||
+        code == 'PASSWORD_CHANGE_REQUIRED') {
+      return ApiErrorResponseMapper.toException(
+        error.response?.data,
+        statusCode: status,
+        fallbackMessage:
+            'Tòa nhà chưa đáp ứng điều kiện sử dụng tính năng này.',
+      );
+    }
     if (detailCode != null && _messages.containsKey(detailCode)) {
       return ServerException(_messages[detailCode]!);
     }

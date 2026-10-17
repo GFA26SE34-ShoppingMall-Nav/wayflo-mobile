@@ -5,9 +5,9 @@
 - Rule bổ sung 17/10/2026: màn có nhiều chữ, hướng dẫn, quy tắc hoặc nhiều trường nhập phải dùng nền đơn sắc sáng hay nền trừu tượng rất nhẹ, không có cảnh/kiến trúc/vật thể sau vùng thông tin. Không xử lý bằng cách chỉ giảm opacity hoặc làm mờ ảnh cảnh. Ưu tiên tương phản rõ cho nội dung quan trọng; card chứa hướng dẫn dùng nền đặc. Áp dụng trước cho đăng ký, OTP đăng ký/khôi phục, quên mật khẩu và đặt lại mật khẩu qua `DashEntryPage(plainBackground: true)`.
 
 - Màu lấy từ `lib/app/theme/app_colors.dart`; không tạo thêm một sắc xanh riêng cho mỗi màn.
-- Token kích thước trong `app_ui.dart`: lề trang 20, control bo góc 14, thẻ 20, bottom sheet 28.
+- Token kích thước trong `app_ui.dart` và `wayflo_dash_tokens.dart`: lề trang 16, bo góc chung 8, vùng chạm tối thiểu 44.
 - Typography và trạng thái input, chip, dialog, snackbar, button, loading do `AppTheme.light` quản lý.
-- Visitor và Staff dùng cùng `AppBottomNavigation`: 5 mục, cao 72 cộng safe area, icon 23, nhãn 11, vùng chọn xanh nhạt. Số tab và luồng điều hướng không đổi.
+- Visitor và Staff dùng cùng `AppBottomNavigation`: nền trắng đặc, viền trên trung tính, icon nét viền 23, nhãn Geist 12/18; mục chọn dùng icon/chữ xanh primary và nền xanh nhạt bo 8 (không gradient xanh đậm). Chiều cao theo `dashVisitorNavigationHeight` (tối thiểu 64) cộng safe area, tăng theo cỡ chữ; giữ nguyên số tab và luồng điều hướng của từng role.
 - `VisitorPlaceTile` và `StaffCard` dùng thẻ nền trắng, viền trung tính và cùng hệ bo góc; nút chính dùng `AppPrimaryButton`.
 - Bản đồ/3D vẫn giữ các vị trí điều khiển và gesture hiện tại; chỉ thống nhất màu, panel và phân cấp thông tin.
 - Màu trạng thái: xanh lá thành công, cam cảnh báo, đỏ sự cố; không dùng đỏ cho hành động thông thường.

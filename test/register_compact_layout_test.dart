@@ -48,7 +48,7 @@ void main() {
         final registerArt = tester.widget<DashEntryPage>(
           find.byType(DashEntryPage),
         );
-        expect(registerArt.background, 'ice-minimal-portrait.png');
+        expect(registerArt.background, 'app-soft-blue-portrait.png');
         final registerTitle = tester.widget<Text>(find.text('Tạo tài khoản'));
         expect(registerTitle.style, WfDashType.pageTitle);
         final fields = find.byType(TextFormField);

@@ -80,7 +80,8 @@ class _LocationPermissionPageState extends State<LocationPermissionPage> {
   @override
   Widget build(BuildContext context) {
     return DashSetupPage(
-      background: 'mall-navigation-portrait.png',
+      background: 'ice-minimal-portrait.png',
+      centerContent: true,
       footer: Row(
         children: [
           Expanded(
@@ -105,6 +106,7 @@ class _LocationPermissionPageState extends State<LocationPermissionPage> {
         ],
       ),
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
           const DashSetupHeading(
             'Tìm tòa nhà gần bạn',
@@ -144,7 +146,6 @@ class _LocationPermissionPageState extends State<LocationPermissionPage> {
               ],
             ),
           ),
-          const SizedBox(height: 24),
         ],
       ),
     );

@@ -29,16 +29,19 @@ class DashSetupPage extends StatelessWidget {
     required this.background,
     this.footer,
     this.plainBackground = false,
+    this.centerContent = false,
   });
   final Widget child;
   final Widget? footer;
   final String background;
   final bool plainBackground;
+  final bool centerContent;
   @override
   Widget build(BuildContext context) => DashVisitorTheme(
     child: DashEntryPage(
       background: background,
       plainBackground: plainBackground,
+      centerContent: centerContent,
       backgroundOpacity: .7,
       footer: footer,
       child: child,

@@ -15,6 +15,10 @@ enum ApiErrorCode {
     'Không thể thực hiện thao tác này.',
   ),
   quotaExceeded('QUOTA_EXCEEDED', 'Bạn đã vượt quá giới hạn cho phép.'),
+  featureNotInPackage(
+    'FEATURE_NOT_IN_PACKAGE',
+    'Gói dịch vụ của tòa nhà chưa có tính năng này. Liên hệ quản lý.',
+  ),
   upstreamUnavailable(
     'UPSTREAM_UNAVAILABLE',
     'Dịch vụ đang tạm thời gián đoạn. Vui lòng thử lại sau.',

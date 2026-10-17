@@ -156,17 +156,25 @@ class StaffBlockController extends ChangeNotifier {
   });
 
   /// Lifts a block of theirs.
-  Future<String?> lift(TemporaryBlock block) =>
-      _act(() => _blocks.cancel(buildingId, block.blockId));
+  Future<String?> lift(TemporaryBlock block) async {
+    if (!isMine(block)) return 'Bạn chỉ được gỡ chặn lối do mình tạo.';
+    return _act(() => _blocks.cancel(buildingId, block.blockId));
+  }
 
   /// Moves the end of a block of theirs later by [by] (from now if it is nearly over).
-  Future<String?> extend(TemporaryBlock block, Duration by) {
+  Future<String?> extend(TemporaryBlock block, Duration by) async {
+    if (!isMine(block)) return 'Bạn chỉ được gia hạn chặn lối do mình tạo.';
     final now = _clock();
     final from = block.endTime != null && block.endTime!.isAfter(now)
         ? block.endTime!
         : now;
+    final end = from.add(by);
+    if (by <= Duration.zero ||
+        end.isAfter(now.add(const Duration(hours: 24)))) {
+      return 'Thời gian gia hạn phải lớn hơn 0 và không quá 24 giờ từ hiện tại.';
+    }
     return _act(() async {
-      await _blocks.extend(buildingId, block.blockId, from.add(by));
+      await _blocks.extend(buildingId, block.blockId, end);
     });
   }
 

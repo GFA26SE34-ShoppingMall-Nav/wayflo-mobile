@@ -9,6 +9,7 @@ import 'package:wayflo_mobile/features/visitor/data/visitor_event_source.dart';
 import 'package:wayflo_mobile/features/building/data/datasources/building_poi_source.dart';
 import 'package:wayflo_mobile/features/visitor/data/visitor_poi_source.dart';
 import 'visitor_poi_detail_page.dart';
+import 'visitor_event_building_page.dart';
 export 'package:wayflo_mobile/features/visitor/data/visitor_event.dart';
 import 'visitor_widgets.dart';
 
@@ -142,6 +143,24 @@ void showVisitorEventDetails(BuildContext context, VisitorEvent event) {
                           ),
                         ),
                       ],
+                      if (event.buildingId?.isNotEmpty == true &&
+                          event.poiId?.isNotEmpty != true) ...[
+                        const SizedBox(height: 16),
+                        const Text(
+                          'Sự kiện chưa có địa điểm cụ thể trên bản đồ.',
+                        ),
+                        OutlinedButton.icon(
+                          icon: const Icon(Icons.apartment_outlined),
+                          label: const Text('Xem bản đồ tòa nhà'),
+                          onPressed: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => VisitorEventBuildingPage(
+                                buildingId: event.buildingId!,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -186,18 +205,21 @@ class _VisitorEventPoiPageState extends State<VisitorEventPoiPage> {
     builder: (_, snapshot) {
       final poi = snapshot.data;
       if (poi != null) {
+        final detail = VisitorPoi(
+          id: poi.id,
+          name: poi.name,
+          description: poi.description,
+          buildingId: widget.event.buildingId,
+          buildingName: widget.event.building,
+          floorId: poi.floorId,
+          spaceId: poi.spaceId,
+          placed: poi.placed,
+          metadata: poi.metadata,
+          openingHours: poi.openingHours,
+        );
         return VisitorPoiDetailPage(
-          poi: VisitorPoi(
-            id: poi.id,
-            name: poi.name,
-            description: poi.description,
-            buildingId: widget.event.buildingId,
-            buildingName: widget.event.building,
-            floorId: poi.floorId,
-            spaceId: poi.spaceId,
-            placed: poi.placed,
-            metadata: poi.metadata,
-          ),
+          poi: detail,
+          detailLoader: (_) async => detail,
         );
       }
       return DashVisitorScaffold(
