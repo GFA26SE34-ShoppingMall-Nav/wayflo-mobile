@@ -267,6 +267,7 @@ class _OtpVerificationPageState extends State<OtpVerificationPage> {
   @override
   Widget build(BuildContext context) {
     return DashEntryPage(
+      plainBackground: true,
       background: 'glass-loop-landscape.png',
       backgroundOpacity: .65,
       header: const DashAuthHeader(),
@@ -306,7 +307,7 @@ class _OtpVerificationPageState extends State<OtpVerificationPage> {
             loading: _isResending,
             onResend: _resendOtp,
           ),
-          const SizedBox(height: 28),
+          const SizedBox(height: 16),
           DashEntryButton(
             'Xác nhận',
             loading: _isVerifying,

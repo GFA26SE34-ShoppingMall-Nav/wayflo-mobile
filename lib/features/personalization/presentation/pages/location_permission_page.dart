@@ -106,7 +106,6 @@ class _LocationPermissionPageState extends State<LocationPermissionPage> {
       ),
       child: Column(
         children: [
-          const DashSetupEmblem(Icons.near_me_outlined),
           const DashSetupHeading(
             'Tìm tòa nhà gần bạn',
             'Cho phép WayFlo sử dụng vị trí của bạn để hiển thị các tòa nhà và địa điểm gần đây trên bản đồ.',

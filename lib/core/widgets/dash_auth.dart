@@ -39,7 +39,7 @@ class DashAuthEmail extends StatelessWidget {
     width: double.infinity,
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
-      color: WfDashColors.glassTint,
+      color: WfDashColors.cardBackground,
       borderRadius: WfDashRadius.all,
       border: Border.all(color: WfDashColors.cardBorder),
     ),
@@ -74,109 +74,47 @@ class DashOtpResend extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final waiting = remainingSeconds > 0 || locked;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: WfDashColors.glassTint,
-        borderRadius: WfDashRadius.all,
-        border: Border.all(color: WfDashColors.cardBorder),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: const BoxDecoration(
-                  color: WfDashColors.selectedBackground,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(
+              locked ? 'Đã hết lượt gửi lại' : 'Chưa nhận được mã?',
+              style: WfDashType.caption.copyWith(
+                color: WfDashColors.textSecondary,
+              ),
+            ),
+            TextButton(
+              onPressed: waiting || loading ? null : onResend,
+              style: TextButton.styleFrom(
+                foregroundColor: WfDashColors.primary,
+                disabledForegroundColor: WfDashColors.textSecondary,
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                minimumSize: const Size(44, 44),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                shape: const RoundedRectangleBorder(
                   borderRadius: WfDashRadius.all,
                 ),
-                child: Icon(
-                  locked
-                      ? Icons.lock_clock_outlined
-                      : Icons.mark_email_unread_outlined,
-                  size: 20,
-                  color: WfDashColors.primary,
-                ),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      locked ? 'Đã hết lượt gửi lại' : 'Chưa nhận được mã?',
-                      style: WfDashType.body.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      locked
-                          ? 'Bạn có thể thử lại khi hết thời gian chờ.'
-                          : 'Kiểm tra cả thư mục spam nhé.',
-                      style: WfDashType.caption,
-                    ),
-                  ],
-                ),
+              child: Text(
+                loading
+                    ? 'Đang gửi…'
+                    : waiting
+                    ? 'Gửi lại sau $time'
+                    : 'Gửi lại mã',
+                style: WfDashType.button,
               ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          if (waiting)
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Text(
-                  locked ? 'Thử lại sau' : 'Gửi lại sau',
-                  style: WfDashType.caption,
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 4,
-                  ),
-                  decoration: const BoxDecoration(
-                    color: WfDashColors.selectedBackground,
-                    borderRadius: WfDashRadius.all,
-                  ),
-                  child: Text(
-                    time,
-                    style: WfDashType.caption.copyWith(
-                      color: WfDashColors.primary,
-                      fontWeight: FontWeight.w600,
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    ),
-                  ),
-                ),
-                Text(
-                  '·  Còn ${maximum - count} lượt gửi lại',
-                  style: WfDashType.caption,
-                ),
-              ],
-            )
-          else ...[
-            DashEntryButton(
-              'Gửi lại mã xác thực',
-              outlined: true,
-              loading: loading,
-              onPressed: onResend,
-              icon: const Icon(Icons.refresh_rounded, size: 18),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Còn ${maximum - count} lượt gửi lại',
-              style: WfDashType.caption,
             ),
           ],
-        ],
-      ),
+        ),
+        Text(
+          'Còn ${(maximum - count).clamp(0, maximum)} lượt gửi lại',
+          style: WfDashType.caption.copyWith(color: WfDashColors.textSecondary),
+        ),
+      ],
     );
   }
 }

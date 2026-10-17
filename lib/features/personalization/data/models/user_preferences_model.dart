@@ -13,12 +13,12 @@ class UserPreferencesModel extends UserPreferences {
   });
 
   factory UserPreferencesModel.fromJson(Map<String, dynamic> json) {
-    String occ = 'OFFICE_WORKER';
+    String occ = '';
     List<String> vp = [];
 
     final desc = json['description'];
     if (desc is Map) {
-      occ = desc['occupation']?.toString() ?? 'OFFICE_WORKER';
+      occ = desc['occupation']?.toString() ?? '';
       final rawVp = desc['visitPurpose'];
       if (rawVp is List) {
         vp = rawVp

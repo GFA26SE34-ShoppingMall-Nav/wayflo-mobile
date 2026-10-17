@@ -66,7 +66,7 @@ class _ExperienceSetupIntroPageState extends State<ExperienceSetupIntroPage> {
   @override
   Widget build(BuildContext context) {
     return DashSetupPage(
-      background: 'mall-crystal-portrait.png',
+      background: 'ice-minimal-portrait.png',
       footer: Row(
         children: [
           Expanded(
@@ -91,8 +91,6 @@ class _ExperienceSetupIntroPageState extends State<ExperienceSetupIntroPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const DashSetupEmblem(Icons.explore_outlined),
-          const SizedBox(height: 12),
           DashSetupHeading(
             'Chào $_displayName,\ncùng thiết lập nhé',
             'WayFlo sẽ gợi ý những địa điểm và trải nghiệm phù hợp với sở thích của bạn hơn.',

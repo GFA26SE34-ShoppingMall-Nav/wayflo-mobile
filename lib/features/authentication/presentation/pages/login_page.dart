@@ -48,7 +48,7 @@ class _LoginPageState extends State<LoginPage> {
     FocusScope.of(context).unfocus();
 
     final email = _emailController.text.trim();
-    final password = _passwordController.text.trim();
+    final password = _passwordController.text;
     _replaceControllerText(_emailController, email);
     _replaceControllerText(_passwordController, password);
 
@@ -342,14 +342,14 @@ class _LoginPageState extends State<LoginPage> {
         ),
       ),
       validator: (value) {
-        final password = value?.trim() ?? '';
+        final password = value ?? '';
 
         if (password.isEmpty) {
           return 'Vui lòng nhập mật khẩu';
         }
 
-        if (password.length < 6) {
-          return 'Mật khẩu phải có ít nhất 6 ký tự';
+        if (password.length < 8 || password.length > 255) {
+          return 'Mật khẩu phải có từ 8 đến 255 ký tự';
         }
 
         return null;

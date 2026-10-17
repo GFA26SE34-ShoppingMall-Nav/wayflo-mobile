@@ -28,14 +28,17 @@ class DashSetupPage extends StatelessWidget {
     required this.child,
     required this.background,
     this.footer,
+    this.plainBackground = false,
   });
   final Widget child;
   final Widget? footer;
   final String background;
+  final bool plainBackground;
   @override
   Widget build(BuildContext context) => DashVisitorTheme(
     child: DashEntryPage(
       background: background,
+      plainBackground: plainBackground,
       backgroundOpacity: .7,
       footer: footer,
       child: child,
@@ -120,7 +123,22 @@ class DashSetupButton extends StatelessWidget {
           )
         : ElevatedButton(
             onPressed: loading ? null : onPressed,
-            style: DashVisitorVisuals.actionStyle(secondary: outlined),
+            style: DashVisitorVisuals.actionStyle().copyWith(
+              foregroundColor: const WidgetStatePropertyAll(Colors.white),
+              side: const WidgetStatePropertyAll(BorderSide.none),
+              backgroundBuilder: (context, states, child) => DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: WfDashRadius.all,
+                  color: states.contains(WidgetState.disabled)
+                      ? WfDashColors.primary.withValues(alpha: .65)
+                      : null,
+                  gradient: states.contains(WidgetState.disabled)
+                      ? null
+                      : WfDashButtons.primary,
+                ),
+                child: child,
+              ),
+            ),
             child: loading
                 ? const SizedBox(
                     width: 20,

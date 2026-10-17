@@ -208,7 +208,7 @@ class PersonalizationRemoteDataSource {
       );
       final body = ApiResponseDecoder.tryDecodeMap(response.data);
 
-      if (body != null && body['success'] == false) {
+      if (body == null || body['success'] != true) {
         throw ServerException(_readErrorMessage(body));
       }
     } on DioException catch (error) {

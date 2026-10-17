@@ -18,7 +18,7 @@ class AuthRemoteDataSource {
   }) async {
     final body = await _post(
       ApiConstants.login,
-      data: {'email': email.trim(), 'password': password.trim()},
+      data: {'email': email.trim(), 'password': password},
       invalidResponseMessage: 'Phản hồi đăng nhập không hợp lệ.',
       fallbackMessage: 'Đăng nhập không thành công.',
       unauthorizedAsInvalidCredentials: true,
@@ -64,7 +64,7 @@ class AuthRemoteDataSource {
   }) async {
     final data = <String, dynamic>{
       'email': email.trim(),
-      'password': password.trim(),
+      'password': password,
       'fullName': fullName.trim(),
     };
 
@@ -170,7 +170,7 @@ class AuthRemoteDataSource {
       data: {
         'email': email.trim(),
         'token': token.trim(),
-        'newPassword': newPassword.trim(),
+        'newPassword': newPassword,
       },
       invalidResponseMessage: 'Phản hồi đặt lại mật khẩu không hợp lệ.',
       fallbackMessage: 'Đặt lại mật khẩu không thành công.',
@@ -230,10 +230,15 @@ class AuthRemoteDataSource {
 
     try {
       return AuthSessionModel.fromJson(
-        _readDataMap(body, message: 'Phản hồi kích hoạt tài khoản thiếu dữ liệu.'),
+        _readDataMap(
+          body,
+          message: 'Phản hồi kích hoạt tài khoản thiếu dữ liệu.',
+        ),
       );
     } on FormatException {
-      throw const ServerException('Dữ liệu kích hoạt tài khoản không đúng định dạng.');
+      throw const ServerException(
+        'Dữ liệu kích hoạt tài khoản không đúng định dạng.',
+      );
     }
   }
 

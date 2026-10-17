@@ -92,7 +92,7 @@ class _RegisterPageState extends State<RegisterPage> {
     setState(() {});
   }
 
-  String get _password => _passwordController.text.trim();
+  String get _password => _passwordController.text;
 
   bool get _hasMinimumLength => _password.length >= 8;
 
@@ -112,7 +112,6 @@ class _RegisterPageState extends State<RegisterPage> {
   }
 
   bool _isStrongPassword(String password) {
-    password = password.trim();
     final hasMinimumLength = password.length >= 8;
     final hasUppercase = RegExp(r'[A-Z]').hasMatch(password);
     final hasLowercase = RegExp(r'[a-z]').hasMatch(password);
@@ -133,8 +132,8 @@ class _RegisterPageState extends State<RegisterPage> {
 
     final fullName = _fullNameController.text.trim();
     final email = _emailController.text.trim();
-    final password = _passwordController.text.trim();
-    final confirmPassword = _confirmPasswordController.text.trim();
+    final password = _passwordController.text;
+    final confirmPassword = _confirmPasswordController.text;
 
     _replaceControllerText(_fullNameController, fullName);
     _replaceControllerText(_emailController, email);
@@ -267,6 +266,7 @@ class _RegisterPageState extends State<RegisterPage> {
 
   @override
   Widget build(BuildContext context) => DashEntryPage(
+    plainBackground: true,
     background: 'ice-minimal-portrait.png',
 
     header: Row(
@@ -365,7 +365,7 @@ class _RegisterPageState extends State<RegisterPage> {
               _confirmPasswordFocusNode.requestFocus();
             },
             validator: (value) {
-              final password = value?.trim() ?? '';
+              final password = value ?? '';
 
               if (password.isEmpty) {
                 return 'Vui lòng nhập mật khẩu';
@@ -401,7 +401,7 @@ class _RegisterPageState extends State<RegisterPage> {
               _handleRegister();
             },
             validator: (value) {
-              final confirmPassword = value?.trim() ?? '';
+              final confirmPassword = value ?? '';
 
               if (confirmPassword.isEmpty) {
                 return 'Vui lòng nhập lại mật khẩu';

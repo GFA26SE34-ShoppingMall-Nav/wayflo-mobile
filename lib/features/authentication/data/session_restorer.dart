@@ -20,7 +20,7 @@ class SessionRestorer {
       try {
         return await _profile();
       } on DioException catch (error) {
-        if (_accountNoLongerExists(error)) {
+        if (_accountNoLongerExists(error) || _accountInactive(error)) {
           await _storage.clear();
           return null;
         }
@@ -35,14 +35,17 @@ class SessionRestorer {
       }
     }
 
-    if (refresh == null || refresh.isEmpty) {
+    // The interceptor may already have rejected and cleared a revoked pair.
+    // Never retry the refresh token captured before that request.
+    final currentRefresh = await _storage.readRefreshToken();
+    if (currentRefresh == null || currentRefresh.isEmpty) {
       await _storage.clear();
       return null;
     }
     try {
       final response = await _dio.post<Object?>(
         ApiConstants.refresh,
-        data: {'refreshToken': refresh},
+        data: {'refreshToken': currentRefresh},
       );
       final data = _data(response.data);
       final newAccess = data['accessToken'];
@@ -58,19 +61,33 @@ class SessionRestorer {
         refreshToken: newRefresh,
       );
     } on DioException catch (error) {
-      if (error.response?.statusCode != 401) rethrow;
+      if (error.response?.statusCode != 401 &&
+          !_accountInactive(error) &&
+          !_accountNoLongerExists(error)) {
+        rethrow;
+      }
       await _storage.clear();
       return null;
     }
     try {
       return await _profile();
     } on DioException catch (error) {
-      if (error.response?.statusCode != 401 && !_accountNoLongerExists(error)) {
+      if (error.response?.statusCode != 401 &&
+          !_accountNoLongerExists(error) &&
+          !_accountInactive(error)) {
         rethrow;
       }
       await _storage.clear();
       return null;
     }
+  }
+
+  bool _accountInactive(DioException error) {
+    final body = ApiResponseDecoder.tryDecodeMap(error.response?.data);
+    final failure = body?['error'];
+    return error.response?.statusCode == 403 &&
+        failure is Map &&
+        failure['code'] == 'ACCOUNT_NOT_ACTIVE';
   }
 
   bool _accountNoLongerExists(DioException error) {

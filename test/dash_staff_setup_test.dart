@@ -136,7 +136,7 @@ void main() {
         final page = t.widget<DashEntryPage>(find.byType(DashEntryPage));
         expect(page.padding, const EdgeInsets.all(16));
         final expectedBackgrounds = {
-          '09-setup-intro': 'mall-crystal-portrait.png',
+          '09-setup-intro': 'ice-minimal-portrait.png',
           '10-user-type': 'ice-minimal-portrait.png',
           '11-visit-purpose': 'atrium-corner-portrait.png',
           '12-interests': 'bag-ice-portrait.png',

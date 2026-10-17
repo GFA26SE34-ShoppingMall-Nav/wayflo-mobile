@@ -27,7 +27,10 @@ enum ApiErrorCode {
     'EMAIL_NOT_VERIFIED',
     'Email chưa được xác thực. Vui lòng kiểm tra email của bạn.',
   ),
-  accountNotActive('ACCOUNT_NOT_ACTIVE', 'Tài khoản chưa được kích hoạt.'),
+  accountNotActive(
+    'ACCOUNT_NOT_ACTIVE',
+    'Tài khoản chưa kích hoạt hoặc đã bị ngừng hoạt động. Vui lòng liên hệ hỗ trợ.',
+  ),
   accountLocked(
     'ACCOUNT_LOCKED',
     'Tài khoản đã bị khóa. Vui lòng thử lại sau.',
@@ -50,10 +53,7 @@ enum ApiErrorCode {
     'Mật khẩu chưa đáp ứng yêu cầu bảo mật.',
   ),
   rateLimited('RATE_LIMITED', 'Bạn thao tác quá nhanh. Vui lòng thử lại sau.'),
-  serverError(
-    'SERVER_ERROR',
-    'Máy chủ đang gặp sự cố. Vui lòng thử lại sau.',
-  );
+  serverError('SERVER_ERROR', 'Máy chủ đang gặp sự cố. Vui lòng thử lại sau.');
 
   const ApiErrorCode(this.value, this.userMessage);
 
