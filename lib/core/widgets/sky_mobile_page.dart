@@ -1,3 +1,5 @@
+import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
+import 'dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
 import 'discovery_ui.dart';
 import 'package:wayflo_mobile/app/theme/sky_visuals.dart';
@@ -21,13 +23,13 @@ class SkyMobilePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DiscoveryTheme(
     child: Scaffold(
-      backgroundColor: WfColors.backgroundPage,
+      backgroundColor: WfDashColors.background,
       appBar: largeHeader
           ? null
           : AppBar(
               toolbarHeight: 64,
               centerTitle: false,
-              title: Text(title, style: WfType.appBar),
+              title: Text(title, style: WfDashType.cardTitle),
               actions: [?action, const SizedBox(width: 12)],
             ),
       body: DiscoveryBackdrop(
@@ -39,22 +41,20 @@ class SkyMobilePage extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
+                      padding: const EdgeInsets.fromLTRB(16, 20, 16, 18),
                       child: Row(
                         children: [
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(title, style: WfType.pageTitle),
+                                Text(title, style: WfDashType.pageTitle),
                                 if (subtitle != null) ...[
                                   const SizedBox(height: 6),
                                   Text(
                                     subtitle!,
-                                    style: const TextStyle(
-                                      fontSize: 14,
-                                      height: 1.5,
-                                      color: WfColors.textSecondary,
+                                    style: const WfDashTextStyle.body(
+                                      color: WfDashColors.textSecondary,
                                     ),
                                   ),
                                 ],
@@ -80,7 +80,7 @@ class SkyCard extends StatelessWidget {
   const SkyCard({
     super.key,
     required this.child,
-    this.padding = const EdgeInsets.all(18),
+    this.padding = const EdgeInsets.all(WfDashSpace.cardPadding),
     this.color = Colors.white,
   });
   final Widget child;
@@ -114,7 +114,7 @@ class SkyAccountAvatar extends StatelessWidget {
         width: size,
         height: size,
         decoration: BoxDecoration(
-          color: WfColors.backgroundSubtle,
+          color: WfDashColors.tint100,
           shape: BoxShape.circle,
           border: Border.all(color: Colors.white, width: 3),
         ),
@@ -132,7 +132,7 @@ class SkyAccountAvatar extends StatelessWidget {
           right: 0,
           bottom: 0,
           child: Material(
-            color: WfColors.actionPrimary,
+            color: WfDashColors.primary,
             shape: const CircleBorder(
               side: BorderSide(color: Colors.white, width: 2),
             ),
@@ -157,14 +157,14 @@ class SkyAccountAvatar extends StatelessWidget {
         ? Icon(
             Icons.person_outline_rounded,
             size: size * .45,
-            color: WfColors.actionPrimary,
+            color: WfDashColors.primary,
           )
         : Text(
             initials,
             style: TextStyle(
               fontSize: size * .3,
-              fontWeight: FontWeight.w700,
-              color: WfColors.actionPrimary,
+              fontWeight: FontWeight.w600,
+              color: WfDashColors.primary,
             ),
           ),
   );
@@ -184,7 +184,7 @@ class SkyMenuRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) => InkWell(
     onTap: onTap,
-    borderRadius: BorderRadius.circular(14),
+    borderRadius: BorderRadius.circular(WfDashRadius.base),
     child: Padding(
       padding: const EdgeInsets.symmetric(vertical: 14),
       child: Row(
@@ -195,19 +195,13 @@ class SkyMenuRow extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    color: WfColors.textHeading,
-                  ),
+                  style: const WfDashTextStyle.button(color: WfDashColors.text),
                 ),
                 const SizedBox(height: 5),
                 Text(
                   subtitle,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    height: 1.5,
-                    color: WfColors.textSecondary,
+                  style: const WfDashTextStyle.body(
+                    color: WfDashColors.textSecondary,
                   ),
                 ),
               ],
@@ -217,7 +211,7 @@ class SkyMenuRow extends StatelessWidget {
           const Icon(
             Icons.chevron_right_rounded,
             size: 21,
-            color: WfColors.textSecondary,
+            color: WfDashColors.textSecondary,
           ),
         ],
       ),

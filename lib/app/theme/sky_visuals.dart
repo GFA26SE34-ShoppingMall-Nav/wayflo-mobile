@@ -1,147 +1,39 @@
 import 'package:flutter/material.dart';
-import 'wayflo_design_tokens.dart';
+import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 
-/// Mobile translation of FE develop's Sky Glass surfaces and primary-buttons.css.
-/// No network effects, backdrop blur or perpetual animations on scrolling lists.
+/// Compatibility adapter: old call sites cannot reintroduce pills or old colors.
 abstract final class SkyVisuals {
-  static const primaryGradient = LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [Color(0xFF0879FF), Color(0xFF004BFA), Color(0xFF126BFF)],
-    stops: [0, .6, 1],
-  );
-  static const secondaryGradient = LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [Colors.white, Color(0xFFF0F8FF), Color(0xFFE2F2FF)],
-  );
+  static const primaryGradient = WfDashButtons.primary;
+  static const secondaryGradient = WfDashButtons.secondary;
   static const pageGradient = LinearGradient(
+    colors: [
+      WfDashColors.tint50,
+      WfDashColors.tint100,
+      WfDashColors.background,
+    ],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFFF4FAFF), Color(0xFFE5F2FF), Color(0xFFF6FAFF)],
-    stops: [0, .42, 1],
   );
-  static const cardShadow = [
-    BoxShadow(color: Color(0x141F4782), blurRadius: 24, offset: Offset(0, 8)),
-    BoxShadow(color: Color(0x08101B3B), blurRadius: 3, offset: Offset(0, 1)),
-  ];
-  static const floatingShadow = [
-    BoxShadow(color: Color(0x231F4782), blurRadius: 28, offset: Offset(0, 10)),
-  ];
-
+  static const cardShadow = WfDashShadows.card;
+  static const floatingShadow = WfDashOverlays.floatingShadow;
   static BoxDecoration surface({
-    double radius = 20,
+    double radius = WfDashRadius.base,
     Color? color,
     bool floating = false,
     bool featured = false,
-  }) => BoxDecoration(
+  }) => DashVisitorVisuals.surface(
     color: color,
-    gradient: featured
-        ? primaryGradient
-        : color == null
-        ? const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Colors.white, Color(0xFFFBFDFF)],
-          )
-        : null,
-    borderRadius: BorderRadius.circular(radius),
-    border: Border.all(color: WfColors.borderDefault),
-    boxShadow: floating ? floatingShadow : cardShadow,
+    floating: floating,
+    featured: featured,
   );
-
   static ButtonStyle actionStyle({
     bool secondary = false,
     bool danger = false,
     String? fontFamily,
-  }) => ButtonStyle(
-    minimumSize: const WidgetStatePropertyAll(Size(48, 48)),
-    padding: const WidgetStatePropertyAll(
-      EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-    ),
-    shape: const WidgetStatePropertyAll(StadiumBorder()),
-    textStyle: WidgetStatePropertyAll(
-      TextStyle(
-        fontFamily: fontFamily,
-        fontSize: 14,
-        fontWeight: FontWeight.w600,
-      ),
-    ),
-    foregroundColor: WidgetStateProperty.resolveWith(
-      (states) => states.contains(WidgetState.disabled)
-          ? WfColors.textMuted
-          : danger
-          ? WfColors.statusDanger
-          : secondary
-          ? WfColors.textLink
-          : Colors.white,
-    ),
-    backgroundColor: WidgetStatePropertyAll(
-      secondary || danger ? Colors.white : WfColors.actionPrimary,
-    ),
-    surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
-    elevation: WidgetStateProperty.resolveWith(
-      (states) => states.contains(WidgetState.disabled)
-          ? 0
-          : states.contains(WidgetState.pressed)
-          ? 1
-          : 3,
-    ),
-    shadowColor: WidgetStatePropertyAll(
-      danger ? const Color(0x30E86278) : const Color(0x380870F5),
-    ),
-    side: WidgetStateProperty.resolveWith(
-      (states) => BorderSide(
-        color: states.contains(WidgetState.disabled)
-            ? WfColors.borderDefault
-            : danger
-            ? WfColors.statusDangerBorder
-            : secondary
-            ? const Color(0xFFD6E8FF)
-            : const Color(0xFF63AEFF),
-      ),
-    ),
-    backgroundBuilder: (context, states, child) {
-      final disabled = states.contains(WidgetState.disabled);
-      return AnimatedContainer(
-        duration: MediaQuery.disableAnimationsOf(context)
-            ? Duration.zero
-            : WfMotion.normal,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(WfRadius.pill),
-          color: disabled ? WfColors.backgroundDisabled : null,
-          gradient: disabled
-              ? null
-              : danger
-              ? const LinearGradient(
-                  colors: [Color(0xFFFFFDFD), Color(0xFFFFF0F3)],
-                )
-              : secondary
-              ? secondaryGradient
-              : primaryGradient,
-        ),
-        child: disabled
-            ? child
-            : DecoratedBox(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(WfRadius.pill),
-                  gradient: RadialGradient(
-                    center: secondary || danger
-                        ? Alignment.bottomRight
-                        : Alignment.topRight,
-                    radius: 1.2,
-                    colors: [
-                      Colors.white.withValues(
-                        alpha: secondary || danger ? .1 : .22,
-                      ),
-                      Colors.transparent,
-                    ],
-                  ),
-                ),
-                child: child,
-              ),
-      );
-    },
+  }) => DashVisitorVisuals.actionStyle(
+    secondary: secondary,
+    danger: danger,
+    fontFamily: fontFamily,
   );
 }
 
@@ -167,12 +59,12 @@ class _SkyPressState extends State<SkyPress> {
     child: AnimatedScale(
       scale:
           widget.enabled && _pressed && !MediaQuery.disableAnimationsOf(context)
-          ? .985
+          ? WfDashButtons.pressedScale
           : 1,
       duration: MediaQuery.disableAnimationsOf(context)
           ? Duration.zero
-          : WfMotion.fast,
-      curve: Curves.easeOutCubic,
+          : WfDashMotion.fast,
+      curve: WfDashMotion.easeOut,
       child: widget.child,
     ),
   );

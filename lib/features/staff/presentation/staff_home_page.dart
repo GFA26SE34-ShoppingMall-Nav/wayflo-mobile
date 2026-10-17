@@ -1,10 +1,10 @@
+import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
+import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/core/widgets/sky_mobile_page.dart';
-import 'package:wayflo_mobile/core/widgets/discovery_ui.dart';
 import 'reference_staff_widgets.dart';
 import 'staff_password_change_page.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
-import 'package:wayflo_mobile/app/theme/app_colors.dart';
 import 'package:wayflo_mobile/core/widgets/app_bottom_navigation.dart';
 import 'package:wayflo_mobile/core/widgets/app_logout_button.dart';
 import 'package:wayflo_mobile/features/authentication/presentation/pages/login_page.dart';
@@ -214,7 +214,7 @@ class _StaffHomePageState extends State<StaffHomePage> {
 
   Future<void> _logout() async {
     if (_loggingOut) return;
-    if (!await showAppLogoutConfirmation(context)) {
+    if (!await showAppLogoutConfirmation(context, dashboard: true)) {
       return;
     }
     if (!mounted) return;
@@ -264,9 +264,11 @@ class _StaffHomePageState extends State<StaffHomePage> {
     }
     final ready =
         !_loading && building != null && _account?.role == 'BUILDING_STAFF';
-    return DiscoveryTheme(
-      child: Scaffold(
-        backgroundColor: AppColors.background,
+    return DashVisitorTheme(
+      child: DashVisitorScaffold(
+        // Keep the backdrop tree stable so cached map controllers survive tab switches.
+        background: 'atrium-light-landscape.png',
+        backgroundColor: WfDashColors.background,
         body: _loading
             ? const Center(child: CircularProgressIndicator(strokeWidth: 2))
             : !ready
@@ -326,7 +328,7 @@ class _StaffHomePageState extends State<StaffHomePage> {
 
   Widget _gate() => SafeArea(
     child: SingleChildScrollView(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(16),
       child: Column(
         children: [
           const SizedBox(height: 40),
@@ -354,6 +356,12 @@ class _StaffHomePageState extends State<StaffHomePage> {
     ),
   );
   Widget _page() => VisitorPage(
+    background: switch (_tab) {
+      2 => 'soft-waves-portrait.png',
+      3 => 'ice-glass-landscape.png',
+      4 => 'glass-loop-portrait.png',
+      _ => 'atrium-light-landscape.png',
+    },
     title: switch (_tab) {
       2 => 'Ca trực',
       3 => 'Bàn giao',
@@ -369,14 +377,14 @@ class _StaffHomePageState extends State<StaffHomePage> {
     action: IconButton(
       tooltip: 'Làm mới',
       onPressed: _refreshing ? null : _load,
-      icon: const Icon(Icons.refresh_rounded, color: AppColors.primary),
+      icon: const Icon(Icons.refresh_rounded, color: WfDashColors.primary),
     ),
     child: RefreshIndicator(
       onRefresh: _load,
-      color: AppColors.primary,
+      color: WfDashColors.primary,
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -441,7 +449,7 @@ class _StaffHomePageState extends State<StaffHomePage> {
           padding: EdgeInsets.only(bottom: 12),
           child: Text(
             'Khả dụng khi bạn đang trong ca trực',
-            style: TextStyle(fontSize: 12, color: WfColors.textSecondary),
+            style: WfDashTextStyle.caption(color: WfDashColors.textSecondary),
           ),
         ),
       if (_pendingError != null) StaffNotice(_pendingError!, error: true),
@@ -523,11 +531,11 @@ class _StaffHomePageState extends State<StaffHomePage> {
             ChoiceChip(
               label: Text(['Hôm nay', 'Sắp tới', 'Hoàn thành', 'Tất cả'][i]),
               selected: _shiftFilter == i,
-              selectedColor: AppColors.primary,
-              labelStyle: TextStyle(
+              selectedColor: WfDashColors.primary,
+              labelStyle: WfDashTextStyle.body(
                 color: _shiftFilter == i
                     ? Colors.white
-                    : AppColors.textSecondary,
+                    : WfDashColors.textSecondary,
               ),
               checkmarkColor: Colors.white,
               onSelected: (_) => setState(() => _shiftFilter = i),
@@ -553,13 +561,13 @@ class _StaffHomePageState extends State<StaffHomePage> {
               child: Text(item.$2),
             ),
         ],
-        child: SkyCard(
-          padding: const EdgeInsets.all(14),
+        child: DashVisitorCard(
+          padding: const EdgeInsets.all(WfDashSpace.cardPadding),
           child: Row(
             children: [
               const Icon(
                 Icons.work_history_outlined,
-                color: WfColors.actionPrimary,
+                color: WfDashColors.primary,
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -586,6 +594,7 @@ class _StaffHomePageState extends State<StaffHomePage> {
             onPressed: () async {
               final d = await showDatePicker(
                 context: context,
+                builder: (_, child) => DashVisitorTheme(child: child!),
                 initialDate: _date ?? _now,
                 firstDate: DateTime(2020),
                 lastDate: DateTime(2100),
@@ -622,12 +631,12 @@ class _StaffHomePageState extends State<StaffHomePage> {
           ChoiceChip(
             label: Text(incoming ? 'Bàn giao nhận' : 'Bàn giao gửi'),
             selected: _incoming == incoming,
-            selectedColor: AppColors.primary,
+            selectedColor: WfDashColors.primary,
             checkmarkColor: Colors.white,
-            labelStyle: TextStyle(
+            labelStyle: WfDashTextStyle.body(
               color: _incoming == incoming
                   ? Colors.white
-                  : AppColors.textSecondary,
+                  : WfDashColors.textSecondary,
             ),
             onSelected: (_) => setState(() => _incoming = incoming),
           ),
@@ -640,7 +649,7 @@ class _StaffHomePageState extends State<StaffHomePage> {
     const StaffSection('Chọn ca để xem bàn giao'),
     const Text(
       'Biên bản theo ca',
-      style: TextStyle(fontSize: 13, color: WfColors.textSecondary),
+      style: WfDashTextStyle.body(color: WfDashColors.textSecondary),
     ),
     if (_shifts.isEmpty)
       const StaffCard(child: Text('Bạn chưa có ca trực để xem bàn giao.')),
@@ -659,7 +668,7 @@ class _StaffHomePageState extends State<StaffHomePage> {
       const StaffCard(child: Text('Bắt đầu ca để tạo biên bản bàn giao.')),
   ];
   List<Widget> _profile() => [
-    SkyCard(
+    DashVisitorCard(
       child: Row(
         children: [
           SkyAccountAvatar(url: _account!.avatarUrl, size: 82),
@@ -670,17 +679,13 @@ class _StaffHomePageState extends State<StaffHomePage> {
               children: [
                 Text(
                   _account!.fullName,
-                  style: const TextStyle(
-                    fontSize: 21,
-                    fontWeight: FontWeight.w700,
-                  ),
+                  style: const WfDashTextStyle.pageTitle(),
                 ),
                 const SizedBox(height: 7),
                 Text(
                   _account!.email,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    color: WfColors.textSecondary,
+                  style: const WfDashTextStyle.body(
+                    color: WfDashColors.textSecondary,
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -698,7 +703,7 @@ class _StaffHomePageState extends State<StaffHomePage> {
       onTap: _openMap,
     ),
     const SizedBox(height: 20),
-    SkyCard(
+    DashVisitorCard(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(
         children: [

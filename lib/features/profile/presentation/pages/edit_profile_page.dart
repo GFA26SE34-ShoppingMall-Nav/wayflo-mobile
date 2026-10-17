@@ -1,9 +1,8 @@
+import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
 import 'package:flutter/material.dart';
-import 'package:wayflo_mobile/core/widgets/sky_mobile_page.dart';
-import 'package:wayflo_mobile/core/widgets/discovery_ui.dart';
+import 'package:wayflo_mobile/core/widgets/dash_profile.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
-import 'package:wayflo_mobile/app/theme/app_colors.dart';
 import 'package:wayflo_mobile/core/utils/result.dart';
 import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
 import 'package:wayflo_mobile/features/profile/domain/models/user_account.dart';
@@ -78,6 +77,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
   }
 
   Future<void> _handleSave() async {
+    if (_isSaving || _isUpdatingAvatar) return;
     FocusManager.instance.primaryFocus?.unfocus();
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
@@ -139,6 +139,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        shape: const RoundedRectangleBorder(borderRadius: WfDashRadius.all),
         title: const Text('Xóa ảnh đại diện?'),
         content: const Text('Ảnh hiện tại sẽ bị xóa khỏi tài khoản của bạn.'),
         actions: [
@@ -148,9 +149,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
           ),
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            style: TextButton.styleFrom(
-              foregroundColor: const Color(0xFFDC2626),
-            ),
+            style: TextButton.styleFrom(foregroundColor: WfDashColors.danger),
             child: const Text('Xóa ảnh'),
           ),
         ],
@@ -176,9 +175,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
     if (_isUpdatingAvatar) return;
     showModalBottomSheet<void>(
       context: context,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
+      shape: const RoundedRectangleBorder(borderRadius: WfDashRadius.all),
       builder: (ctx) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 16),
@@ -187,17 +184,13 @@ class _EditProfilePageState extends State<EditProfilePage> {
             children: [
               const Text(
                 'Ảnh đại diện',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.textPrimary,
-                ),
+                style: WfDashTextStyle.cardTitle(color: WfDashColors.text),
               ),
               const SizedBox(height: 14),
               ListTile(
                 leading: const Icon(
                   Icons.photo_library_outlined,
-                  color: AppColors.primary,
+                  color: WfDashColors.primary,
                 ),
                 title: const Text('Chọn ảnh từ thư viện'),
                 onTap: () {
@@ -208,7 +201,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
               ListTile(
                 leading: const Icon(
                   Icons.photo_camera_outlined,
-                  color: AppColors.primary,
+                  color: WfDashColors.primary,
                 ),
                 title: const Text('Chụp ảnh mới'),
                 onTap: () {
@@ -220,14 +213,11 @@ class _EditProfilePageState extends State<EditProfilePage> {
                 ListTile(
                   leading: const Icon(
                     Icons.delete_outline_rounded,
-                    color: Color(0xFFDC2626),
+                    color: WfDashColors.danger,
                   ),
                   title: const Text(
                     'Xóa ảnh hiện tại',
-                    style: TextStyle(
-                      color: Color(0xFFDC2626),
-                      fontWeight: FontWeight.w700,
-                    ),
+                    style: WfDashTextStyle.button(color: WfDashColors.danger),
                   ),
                   onTap: () {
                     Navigator.of(ctx).pop();
@@ -243,7 +233,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
 
   String get _initials {
     final name = _fullNameController.text.trim();
-    if (name.isEmpty) return 'MQ';
+    if (name.isEmpty) return 'WF';
     final parts = name.split(RegExp(r'\s+'));
     if (parts.length >= 2) {
       return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
@@ -252,38 +242,34 @@ class _EditProfilePageState extends State<EditProfilePage> {
   }
 
   @override
-  Widget build(BuildContext context) => SkyMobilePage(
-    title: 'Chỉnh Sửa Thông Tin',
+  Widget build(BuildContext context) => DashProfilePage(
+    title: 'Thông tin cá nhân',
+    background: 'ice-glass-landscape.png',
+    backgroundAlignment: Alignment.centerRight,
     bottom: _isLoading || (_loadError != null && _account == null)
         ? null
         : SafeArea(
             top: false,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 10, 20, 12),
+              padding: const EdgeInsets.all(16),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  FilledButton(
+                  DashEntryButton(
+                    'Lưu thay đổi',
+                    loading: _isSaving,
                     onPressed: _isSaving || _isUpdatingAvatar
                         ? null
                         : _handleSave,
-                    child: _isSaving
-                        ? const SizedBox.square(
-                            dimension: 20,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
-                          )
-                        : const Text('Lưu thay đổi'),
                   ),
                   const SizedBox(height: 8),
-                  OutlinedButton(
-                    onPressed: _isSaving
+                  DashEntryButton(
+                    'Hủy',
+                    outlined: true,
+                    onPressed: _isSaving || _isUpdatingAvatar
                         ? null
                         : () => Navigator.of(context).pop(),
-                    child: const Text('Huỷ'),
                   ),
                 ],
               ),
@@ -300,8 +286,8 @@ class _EditProfilePageState extends State<EditProfilePage> {
             key: _formKey,
             child: SingleChildScrollView(
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-              child: SkyCard(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+              child: DashProfileCard(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -309,7 +295,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
                       children: [
                         Stack(
                           children: [
-                            SkyAccountAvatar(
+                            DashProfileAvatar(
                               url: _account?.avatarUrl,
                               initials: _initials,
                               size: 94,
@@ -334,18 +320,13 @@ class _EditProfilePageState extends State<EditProfilePage> {
                                     : _handleChangeAvatar,
                                 child: const Text(
                                   'Đổi ảnh đại diện',
-                                  style: TextStyle(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w600,
-                                  ),
+                                  style: WfDashTextStyle.button(),
                                 ),
                               ),
                               const Text(
                                 'Chọn ảnh từ thư viện hoặc máy ảnh',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  height: 1.5,
-                                  color: WfColors.textSecondary,
+                                style: WfDashTextStyle.caption(
+                                  color: WfDashColors.textSecondary,
                                 ),
                               ),
                             ],
@@ -356,7 +337,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
                     const SizedBox(height: 28),
                     const Text(
                       'Chỉnh sửa thông tin',
-                      style: WfType.sectionTitle,
+                      style: WfDashType.cardTitle,
                     ),
                     const SizedBox(height: 20),
                     _buildLabel('Họ và tên'),
@@ -421,14 +402,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
   );
 
   Widget _buildLabel(String text) {
-    return Text(
-      text,
-      style: const TextStyle(
-        color: Color(0xFF475569), // Slate 600
-        fontSize: 13,
-        fontWeight: FontWeight.w600,
-      ),
-    );
+    return Text(text, style: WfDashTypography.label);
   }
 
   Widget _buildTextField({
@@ -443,59 +417,26 @@ class _EditProfilePageState extends State<EditProfilePage> {
   }) {
     return TextFormField(
       controller: controller,
-      enabled: enabled,
+      enabled: enabled && !_isSaving && !_isUpdatingAvatar,
       keyboardType: keyboardType,
       textInputAction: textInputAction,
       validator: validator,
       maxLines: maxLines,
-      style: TextStyle(
-        color: enabled ? AppColors.textPrimary : AppColors.textSecondary,
-        fontSize: 14.5,
-        fontWeight: FontWeight.w500,
-      ),
-      decoration: InputDecoration(
-        isDense: true,
-        hintText: hint,
-        hintStyle: const TextStyle(
-          color: Color(0xFF94A3B8),
-          fontSize: 14,
-          fontWeight: FontWeight.w400,
-        ),
-        prefixIcon: Icon(
-          icon,
-          color: enabled ? AppColors.textSecondary : const Color(0xFF94A3B8),
-          size: 19,
-        ),
-        prefixIconConstraints: const BoxConstraints(
-          minWidth: 42,
-          minHeight: 42,
-        ),
-        filled: true,
-        fillColor: enabled ? Colors.white : WfColors.backgroundSubtle,
-        suffixIcon: enabled
-            ? null
-            : const Icon(Icons.lock_outline_rounded, size: 19),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColors.border, width: 1),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColors.border, width: 1),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Color(0xFF0F52BA), width: 1.5),
-        ),
-        disabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColors.surfaceSoft, width: 1),
-        ),
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 14,
-          vertical: 12,
-        ),
-      ),
+      style: WfDashType.input,
+      decoration:
+          dashEntryInput(
+            hint: hint ?? '',
+            icon: icon,
+            suffix: enabled
+                ? null
+                : const Icon(Icons.lock_outline_rounded, size: 19),
+          ).copyWith(
+            fillColor: enabled ? Colors.white : WfDashColors.tint50,
+            disabledBorder: const OutlineInputBorder(
+              borderRadius: WfDashRadius.all,
+              borderSide: BorderSide(color: WfDashColors.cardBorder),
+            ),
+          ),
     );
   }
 }
@@ -509,24 +450,20 @@ class _ProfileLoadError extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             const Icon(
               Icons.cloud_off_rounded,
               size: 44,
-              color: AppColors.textSecondary,
+              color: WfDashColors.textSecondary,
             ),
             const SizedBox(height: 12),
             Text(message, textAlign: TextAlign.center),
             const SizedBox(height: 16),
-            FilledButton.icon(
-              onPressed: onRetry,
-              icon: const Icon(Icons.refresh_rounded),
-              label: const Text('Thử lại'),
-            ),
+            DashEntryButton('Thử lại', outlined: true, onPressed: onRetry),
           ],
         ),
       ),

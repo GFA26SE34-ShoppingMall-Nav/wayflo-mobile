@@ -1,10 +1,9 @@
+import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
+import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/core/widgets/app_feedback.dart';
 import 'reference_staff_widgets.dart';
-import 'package:wayflo_mobile/core/widgets/sky_mobile_page.dart';
 import 'package:wayflo_mobile/core/widgets/discovery_ui.dart';
-import 'package:wayflo_mobile/app/theme/app_colors.dart';
-import 'package:wayflo_mobile/app/theme/app_ui.dart';
 import 'package:wayflo_mobile/features/staff/data/staff_source.dart';
 
 String staffDate(DateTime d) =>
@@ -24,13 +23,13 @@ class StaffCard extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     width: double.infinity,
     padding: const EdgeInsets.all(16),
-    decoration: AppUi.cardDecoration(),
+    decoration: DashVisitorVisuals.surface(),
     child: child,
   );
 }
 
 class StaffBadge extends StatelessWidget {
-  const StaffBadge(this.label, {super.key, this.color = AppColors.primary});
+  const StaffBadge(this.label, {super.key, this.color = WfDashColors.primary});
   final String label;
   final Color color;
   @override
@@ -44,11 +43,26 @@ class StaffSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(top: 22, bottom: 12),
-    child: Row(
-      children: [
-        Expanded(child: Text(title, style: WfType.sectionTitle)),
-        ?trailing,
-      ],
+    child: LayoutBuilder(
+      builder: (context, box) {
+        if (trailing != null &&
+            (box.maxWidth < 330 ||
+                MediaQuery.textScalerOf(context).scale(14) > 20)) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: WfDashType.cardTitle),
+              trailing!,
+            ],
+          );
+        }
+        return Row(
+          children: [
+            Expanded(child: Text(title, style: WfDashType.cardTitle)),
+            ?trailing,
+          ],
+        );
+      },
     ),
   );
 }
@@ -62,12 +76,18 @@ class StaffNotice extends StatelessWidget {
 }
 
 class StaffScaffold extends StatelessWidget {
-  const StaffScaffold({super.key, required this.title, required this.child});
+  const StaffScaffold({
+    super.key,
+    required this.title,
+    required this.child,
+    this.background = 'ice-minimal-portrait.png',
+  });
   final String title;
+  final String background;
   final Widget child;
   @override
   Widget build(BuildContext context) =>
-      SkyMobilePage(title: title, child: child);
+      DashVisitorPage(title: title, background: background, child: child);
 }
 
 class StaffShiftTile extends StatelessWidget {
@@ -84,8 +104,8 @@ class StaffBuildingContext extends StatelessWidget {
   final String name;
   final String? subtitle;
   @override
-  Widget build(BuildContext context) => SkyCard(
-    color: WfColors.backgroundSubtle,
+  Widget build(BuildContext context) => DashVisitorCard(
+    color: WfDashColors.tint100,
     child: Row(
       children: [
         const DiscoveryIcon(icon: Icons.apartment_outlined, size: 52),
@@ -94,20 +114,12 @@ class StaffBuildingContext extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                name,
-                style: const TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
+              Text(name, style: const WfDashTextStyle.cardTitle()),
               const SizedBox(height: 6),
               Text(
                 subtitle ?? 'Tòa nhà được phân công',
-                style: const TextStyle(
-                  fontSize: 13,
-                  height: 1.5,
-                  color: WfColors.textSecondary,
+                style: const WfDashTextStyle.body(
+                  color: WfDashColors.textSecondary,
                 ),
               ),
             ],
@@ -125,22 +137,24 @@ Future<bool> staffConfirm(
 ) async =>
     await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surface,
-        surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text(title),
-        content: Text(message),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Hủy'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Xác nhận'),
-          ),
-        ],
+      builder: (ctx) => DashVisitorTheme(
+        child: AlertDialog(
+          backgroundColor: WfDashColors.cardBackground,
+          surfaceTintColor: Colors.transparent,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          title: Text(title),
+          content: Text(message),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Hủy'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Xác nhận'),
+            ),
+          ],
+        ),
       ),
     ) ==
     true;

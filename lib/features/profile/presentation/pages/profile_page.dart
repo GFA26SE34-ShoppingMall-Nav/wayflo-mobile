@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:wayflo_mobile/core/widgets/sky_mobile_page.dart';
-import 'package:wayflo_mobile/core/widgets/discovery_ui.dart';
-import 'package:wayflo_mobile/core/widgets/reference_ui.dart';
+import 'package:wayflo_mobile/core/widgets/dash_profile.dart';
+import 'package:wayflo_mobile/features/navigation/data/models/route_models.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
-import 'package:wayflo_mobile/core/widgets/app_logout_button.dart';
 import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
 import 'package:wayflo_mobile/core/utils/result.dart';
 import 'package:wayflo_mobile/features/authentication/presentation/pages/login_page.dart';
@@ -24,6 +22,8 @@ class ProfilePage extends StatefulWidget {
 class _ProfilePageState extends State<ProfilePage> {
   bool _isLoading = true;
   bool _loggingOut = false;
+  String? _profileError;
+  String? _preferencesError;
   UserAccount? _account;
   UserPreferences? _preferences;
 
@@ -37,8 +37,10 @@ class _ProfilePageState extends State<ProfilePage> {
     if (!mounted) return;
     setState(() => _isLoading = true);
 
-    final profileRes = await AppDependencies.getProfile();
-    final prefRes = await AppDependencies.getUserPreferences();
+    final profileFuture = AppDependencies.getProfile();
+    final preferencesFuture = AppDependencies.getUserPreferences();
+    final profileRes = await profileFuture;
+    final prefRes = await preferencesFuture;
 
     if (!mounted) return;
 
@@ -54,8 +56,16 @@ class _ProfilePageState extends State<ProfilePage> {
 
     setState(() {
       _isLoading = false;
-      _account = acc;
-      _preferences = prefs;
+      _account = acc ?? _account;
+      _preferences = prefs ?? _preferences;
+      _profileError = switch (profileRes) {
+        ResultFailure(:final failure) => failure.message,
+        _ => null,
+      };
+      _preferencesError = switch (prefRes) {
+        ResultFailure(:final failure) => failure.message,
+        _ => null,
+      };
     });
   }
 
@@ -101,7 +111,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
   Future<void> _handleLogout() async {
     if (_loggingOut) return;
-    if (!await showAppLogoutConfirmation(context) || !mounted) return;
+    if (!await confirmDashLogout(context) || !mounted) return;
     setState(() => _loggingOut = true);
     try {
       await AppDependencies.logout();
@@ -133,18 +143,11 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   String get _preferencesSubtitle {
-    final modeCode = _preferences?.routeMode.toUpperCase() ?? '';
-    final mode = (modeCode == 'ELEVATOR' || modeCode == 'ELEVATOR_PREFERRED')
-        ? 'Ưu tiên thang máy'
-        : modeCode == 'ACCESSIBLE'
-        ? 'Lối xe lăn / xe đẩy'
-        : (modeCode == 'STAIRS' || modeCode == 'STAIRS_OK')
-        ? 'Cầu thang bộ'
-        : 'Đường nhanh nhất';
-
-    if (_preferences == null || _preferences!.preferredCategoryNames.isEmpty) {
-      return mode;
+    if (_preferences == null || !_preferences!.isConfigured) {
+      return 'Thiết lập sở thích của bạn';
     }
+    final mode = RouteMode.fromPreference(_preferences!.routeMode).label;
+    if (_preferences!.preferredCategoryNames.isEmpty) return mode;
 
     final parsedCats = _preferences!.preferredCategoryNames.take(2).join(', ');
 
@@ -153,108 +156,115 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   @override
-  Widget build(BuildContext context) => SkyMobilePage(
+  Widget build(BuildContext context) => DashProfilePage(
     title: 'Tài khoản & Hồ sơ',
-    subtitle: 'Quản lý thông tin và tùy chỉnh trải nghiệm',
+    background: 'atrium-corner-portrait.png',
+    subtitle: 'Thông tin của bạn, trải nghiệm của bạn.',
     largeHeader: true,
     child: RefreshIndicator(
       onRefresh: _loadProfileData,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: EdgeInsets.fromLTRB(
-          20,
-          0,
-          20,
-          28 + MediaQuery.paddingOf(context).bottom,
-        ),
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
         children: [
-          SkyCard(
-            child: _isLoading
-                ? const Center(child: CircularProgressIndicator())
-                : Row(
-                    children: [
-                      SkyAccountAvatar(
-                        url: _account?.avatarUrl,
-                        initials: _initials,
-                        onEdit: _openEditProfile,
-                      ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              _account?.fullName ?? 'Khách',
-                              style: const TextStyle(
-                                fontSize: 19,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            const SizedBox(height: 7),
-                            Text(
-                              _account?.email ?? 'Chưa cập nhật email',
-                              style: const TextStyle(
-                                fontSize: 13,
-                                color: WfColors.textSecondary,
-                              ),
-                            ),
-                            const SizedBox(height: 7),
-                            Text(
-                              _account?.phoneNumber ?? 'Chưa cập nhật SĐT',
-                              style: const TextStyle(
-                                fontSize: 13,
-                                color: WfColors.textSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
+          if (_isLoading && _account == null)
+            const DashProfileCard(
+              child: Center(child: CircularProgressIndicator()),
+            )
+          else if (_account != null)
+            DashProfileCard(
+              child: Row(
+                children: [
+                  DashProfileAvatar(
+                    url: _account!.avatarUrl,
+                    initials: _initials,
+                    onEdit: _openEditProfile,
                   ),
-          ),
-          const ReferenceSection('Cá nhân & sở thích'),
-          SkyCard(
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          _account!.fullName.isEmpty
+                              ? 'Chưa cập nhật họ tên'
+                              : _account!.fullName,
+                          style: WfDashType.cardTitle,
+                        ),
+                        const SizedBox(height: 6),
+                        Text(_account!.email, style: WfDashType.caption),
+                        const SizedBox(height: 4),
+                        Text(
+                          _account!.phoneNumber?.isNotEmpty == true
+                              ? _account!.phoneNumber!
+                              : 'Chưa thêm số điện thoại',
+                          style: WfDashType.caption,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          if (_profileError != null) ...[
+            const SizedBox(height: 12),
+            DashProfileState(
+              title: 'Chưa tải được hồ sơ',
+              message: _profileError!,
+              onRetry: _loadProfileData,
+            ),
+          ],
+          const DashProfileSection('Cá nhân & sở thích'),
+          DashProfileCard(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Column(
               children: [
-                SkyMenuRow(
-                  icon: Icons.person_outline_rounded,
-                  title: 'Sửa thông tin cá nhân',
-                  subtitle: 'Cập nhật họ tên, liên hệ và ảnh đại diện',
+                DashProfileMenu(
+                  icon: Icons.person_outline,
+                  title: 'Thông tin cá nhân',
+                  subtitle: 'Họ tên, liên hệ và ảnh đại diện',
                   onTap: _openEditProfile,
                 ),
                 const Divider(height: 1),
-                SkyMenuRow(
-                  icon: Icons.favorite_border_rounded,
-                  title: 'Sở thích & Phong cách',
+                DashProfileMenu(
+                  icon: Icons.favorite_border,
+                  title: 'Sở thích & phong cách',
                   subtitle: _preferencesSubtitle,
                   onTap: _openEditPreferences,
                 ),
                 const Divider(height: 1),
-                SkyMenuRow(
+                DashProfileMenu(
                   icon: Icons.auto_awesome_outlined,
                   title: 'AI hiểu gì về bạn',
-                  subtitle: 'Xem các sở thích bạn đã cung cấp',
+                  subtitle: 'Xem dữ liệu cá nhân hóa đã cung cấp',
                   onTap: _openPersonalizationSummary,
                 ),
               ],
             ),
           ),
-          const ReferenceSection('Tiện ích & cài đặt'),
-          SkyCard(
+          if (_preferencesError != null) ...[
+            const SizedBox(height: 12),
+            DashProfileState(
+              title: 'Chưa tải được sở thích',
+              message: _preferencesError!,
+              onRetry: _loadProfileData,
+            ),
+          ],
+          const DashProfileSection('Tiện ích & cài đặt'),
+          DashProfileCard(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Column(
               children: [
-                SkyMenuRow(
+                DashProfileMenu(
                   icon: Icons.map_outlined,
-                  title: 'Cài đặt bản đồ & Điều hướng 3D',
-                  subtitle: 'Thông tin về tùy chọn hiển thị và điều hướng',
+                  title: 'Bản đồ & điều hướng 3D',
+                  subtitle: 'Thông tin về hiển thị và điều hướng',
                   onTap: () => _openPreviewSettings(),
                 ),
                 const Divider(height: 1),
-                SkyMenuRow(
+                DashProfileMenu(
                   icon: Icons.notifications_outlined,
-                  title: 'Thông báo & Khuyến mãi toà nhà',
+                  title: 'Thông báo & khuyến mãi',
                   subtitle: 'Thông tin về khả năng nhận thông báo',
                   onTap: () => _openPreviewSettings(notifications: true),
                 ),
@@ -262,7 +272,19 @@ class _ProfilePageState extends State<ProfilePage> {
             ),
           ),
           const SizedBox(height: 24),
-          AppLogoutButton(loading: _loggingOut, onPressed: _handleLogout),
+          TextButton.icon(
+            style: TextButton.styleFrom(
+              minimumSize: const Size(double.infinity, 48),
+              backgroundColor: WfDashColors.dangerBackground,
+              foregroundColor: WfDashColors.danger,
+              shape: const RoundedRectangleBorder(
+                borderRadius: WfDashRadius.all,
+              ),
+            ),
+            onPressed: _loggingOut ? null : _handleLogout,
+            icon: const Icon(Icons.logout_rounded, size: 18),
+            label: Text(_loggingOut ? 'Đang đăng xuất…' : 'Đăng xuất'),
+          ),
         ],
       ),
     ),

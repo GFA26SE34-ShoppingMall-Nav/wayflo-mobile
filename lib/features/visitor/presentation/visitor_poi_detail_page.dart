@@ -1,6 +1,7 @@
+import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
+import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
-import 'package:wayflo_mobile/app/theme/app_colors.dart';
 import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
 import 'package:wayflo_mobile/core/widgets/discovery_ui.dart';
 import 'package:wayflo_mobile/features/building/presentation/widgets/poi_gallery.dart';
@@ -119,9 +120,11 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
         poi.spaceId?.isNotEmpty == true &&
         poi.placed;
     final top = MediaQuery.paddingOf(context).top;
-    return DiscoveryTheme(
-      child: Scaffold(
-        backgroundColor: WfColors.backgroundPage,
+    return DashVisitorTheme(
+      background: 'app-soft-blue-portrait.png',
+      child: DashVisitorScaffold(
+        background: 'app-soft-blue-portrait.png',
+        backgroundColor: WfDashColors.background,
         body: DiscoveryBackdrop(
           child: CustomScrollView(
             slivers: [
@@ -148,7 +151,9 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
                       left: 16,
                       child: Material(
                         color: Colors.white,
-                        shape: const CircleBorder(),
+                        shape: const RoundedRectangleBorder(
+                          borderRadius: WfDashRadius.all,
+                        ),
                         child: IconButton(
                           tooltip: 'Quay lại',
                           onPressed: () => Navigator.of(context).maybePop(),
@@ -165,7 +170,7 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
                         decoration: const BoxDecoration(
                           color: Colors.white,
                           borderRadius: BorderRadius.vertical(
-                            top: Radius.circular(28),
+                            top: Radius.circular(8),
                           ),
                         ),
                       ),
@@ -175,14 +180,14 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
               ),
               SliverPadding(
                 padding: EdgeInsets.fromLTRB(
-                  20,
+                  16,
                   4,
-                  20,
+                  16,
                   28 + MediaQuery.paddingOf(context).bottom,
                 ),
                 sliver: SliverList.list(
                   children: [
-                    Text(poi.name, style: WfType.pageTitle),
+                    Text(poi.name, style: WfDashType.pageTitle),
                     PoiMetadataLabel(metadata: poi.metadata),
                     const SizedBox(height: 8),
                     Row(
@@ -191,32 +196,28 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
                         const Icon(
                           Icons.location_on_outlined,
                           size: 20,
-                          color: WfColors.textSecondary,
+                          color: WfDashColors.textSecondary,
                         ),
                         const SizedBox(width: 7),
                         Expanded(
                           child: Text(
                             poi.locationLabel,
-                            style: const TextStyle(
-                              fontSize: 14,
-                              height: 1.5,
-                              color: WfColors.textSecondary,
+                            style: const WfDashTextStyle.body(
+                              color: WfDashColors.textSecondary,
                             ),
                           ),
                         ),
                       ],
                     ),
                     const SizedBox(height: 24),
-                    const Text('Giới thiệu', style: WfType.sectionTitle),
+                    const Text('Giới thiệu', style: WfDashType.cardTitle),
                     const SizedBox(height: 8),
                     Text(
                       poi.description.trim().isEmpty
                           ? 'Địa điểm chưa cập nhật mô tả.'
                           : poi.description,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        height: 1.65,
-                        color: WfColors.textSecondary,
+                      style: const WfDashTextStyle.body(
+                        color: WfDashColors.textSecondary,
                       ),
                     ),
                     const SizedBox(height: 20),
@@ -249,10 +250,8 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
                         padding: EdgeInsets.symmetric(vertical: 10),
                         child: Text(
                           'Chưa đủ thông tin tòa nhà và vị trí trên bản đồ để mở địa điểm này.',
-                          style: TextStyle(
-                            fontSize: 12,
-                            height: 1.5,
-                            color: AppColors.textSecondary,
+                          style: WfDashTextStyle.caption(
+                            color: WfDashColors.textSecondary,
                           ),
                         ),
                       ),
@@ -268,11 +267,11 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
                     ),
                     const SizedBox(height: 14),
                     Container(
-                      padding: const EdgeInsets.all(14),
+                      padding: const EdgeInsets.all(WfDashSpace.cardPadding),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFEDF5FF),
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: WfColors.borderDefault),
+                        color: WfDashColors.tint100,
+                        borderRadius: WfDashRadius.all,
+                        border: Border.all(color: WfDashColors.cardBorder),
                       ),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -281,7 +280,7 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
                             _saved
                                 ? Icons.cloud_done_outlined
                                 : Icons.cloud_outlined,
-                            color: WfColors.actionPrimary,
+                            color: WfDashColors.primary,
                           ),
                           const SizedBox(width: 12),
                           Expanded(
@@ -292,17 +291,13 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
                                   _saved
                                       ? 'Đã lưu vào tài khoản của bạn'
                                       : 'Lưu lại để dễ tìm lần sau',
-                                  style: const TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w600,
-                                  ),
+                                  style: const WfDashTextStyle.button(),
                                 ),
                                 const SizedBox(height: 3),
                                 const Text(
                                   'Có thể xem lại trên mọi thiết bị.',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: WfColors.textSecondary,
+                                  style: WfDashTextStyle.caption(
+                                    color: WfDashColors.textSecondary,
                                   ),
                                 ),
                               ],
@@ -311,14 +306,14 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
                           if (_saved)
                             const Icon(
                               Icons.check_circle_rounded,
-                              color: WfColors.actionPrimary,
+                              color: WfDashColors.primary,
                               size: 20,
                             ),
                         ],
                       ),
                     ),
                     const Divider(height: 32),
-                    const Text('Thông tin khác', style: WfType.sectionTitle),
+                    const Text('Thông tin khác', style: WfDashType.cardTitle),
                     const SizedBox(height: 10),
                     _information(
                       Icons.schedule_outlined,
@@ -361,29 +356,22 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
         Container(
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
-            color: const Color(0xFFF0F6FF),
-            borderRadius: BorderRadius.circular(12),
+            color: WfDashColors.tint50,
+            borderRadius: WfDashRadius.all,
           ),
-          child: Icon(icon, color: WfColors.actionPrimary, size: 22),
+          child: Icon(icon, color: WfDashColors.primary, size: 22),
         ),
         const SizedBox(width: 14),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                title,
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
+              Text(title, style: const WfDashTextStyle.button()),
               const SizedBox(height: 4),
               Text(
                 value,
-                style: const TextStyle(
-                  fontSize: 13,
-                  color: WfColors.textSecondary,
+                style: const WfDashTextStyle.body(
+                  color: WfDashColors.textSecondary,
                 ),
               ),
             ],

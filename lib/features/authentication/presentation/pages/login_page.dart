@@ -1,5 +1,5 @@
-import 'package:wayflo_mobile/core/widgets/sky_glass.dart';
-import 'package:wayflo_mobile/features/authentication/presentation/widgets/auth_page_layout.dart';
+import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
+import 'package:wayflo_mobile/core/widgets/dash_entry.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/core/constants/asset_constants.dart';
@@ -206,114 +206,86 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final media = MediaQuery.of(context);
-    final availableHeight =
-        media.size.height - media.padding.vertical - media.viewInsets.bottom;
-    // Retain the original photo above the sheet. Only decorative height yields
-    // on short screens; content can still scroll for keyboard/large text/errors.
-    final heroHeight = AuthPageLayout.heroHeight(media);
-    final sheetHeight = (availableHeight - 56 - heroHeight).clamp(
-      0.0,
-      double.infinity,
-    );
-    return SkyPage(
-      padding: EdgeInsets.zero,
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-            child: Row(
-              children: [
-                const SkyBack(),
-                const SizedBox(width: 12),
-                const SkyWordmark(size: 26),
+  Widget build(BuildContext context) => DashEntryPage(
+    background: 'app-soft-blue-portrait.png',
+    backgroundOpacity: .3,
+    header: Row(
+      children: [
+        dashEntryBack(context),
+        const SizedBox(width: 8),
+        const Expanded(child: DashEntryBrand()),
+      ],
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Text('Đăng nhập', style: WfDashType.pageTitle),
+        const SizedBox(height: 8),
+        Text(
+          'Chào mừng bạn quay lại',
+          style: WfDashType.body.copyWith(color: WfDashColors.textSecondary),
+        ),
+        const SizedBox(height: 24),
+        Form(
+          key: _formKey,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (widget.notice != null) ...[
+                Text(widget.notice!, style: WfDashType.caption),
+                const SizedBox(height: 12),
               ],
-            ),
-          ),
-          SkyArt('facade', height: heroHeight, fit: BoxFit.cover),
-          IntrinsicHeight(
-            child: Container(
-              constraints: BoxConstraints(minHeight: sheetHeight),
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-              ),
-              child: Form(
-                key: _formKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+              _buildLabel('Email'),
+              _buildEmailField(),
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    const Text('Đăng nhập', style: WfType.pageTitle),
-                    const SizedBox(height: 4),
-                    const Text(
-                      'Chào mừng bạn quay lại',
-                      style: WfType.bodySmall,
+                    const Text('Mật khẩu', style: WfDashTypography.label),
+                    TextButton(
+                      onPressed: _openForgotPassword,
+                      child: const Text('Quên mật khẩu?'),
                     ),
-                    const SizedBox(height: 12),
-                    if (widget.notice != null) ...[
-                      Text(widget.notice!, style: WfType.bodySmall),
-                      const SizedBox(height: 12),
-                    ],
-                    _buildLabel('Email'),
-                    _buildEmailField(),
-                    const SizedBox(height: 8),
-                    SizedBox(
-                      width: double.infinity,
-                      child: Wrap(
-                        alignment: WrapAlignment.spaceBetween,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          const Text('Mật khẩu', style: WfType.label),
-                          TextButton(
-                            onPressed: _openForgotPassword,
-                            child: const Text('Quên mật khẩu?'),
-                          ),
-                        ],
-                      ),
-                    ),
-                    _buildPasswordField(),
-                    const SizedBox(height: 12),
-                    if (_requestError != null) ...[
-                      AppInlineNotice(_requestError!, error: true),
-                      const SizedBox(height: 12),
-                    ],
-                    _buildLoginButton(),
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 10),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Divider(color: WfColors.borderDefault),
-                          ),
-                          Padding(
-                            padding: EdgeInsets.symmetric(horizontal: 12),
-                            child: Text('Hoặc', style: WfType.bodySmall),
-                          ),
-                          Expanded(
-                            child: Divider(color: WfColors.borderDefault),
-                          ),
-                        ],
-                      ),
-                    ),
-                    _buildGoogleButton(),
-                    const Spacer(),
-                    const SizedBox(height: 12),
-                    Center(child: _buildRegisterSection()),
                   ],
                 ),
               ),
-            ),
+              _buildPasswordField(),
+              const SizedBox(height: 12),
+              if (_requestError != null) ...[
+                AppInlineNotice(_requestError!, error: true),
+                const SizedBox(height: 12),
+              ],
+              _buildLoginButton(),
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 10),
+                child: Row(
+                  children: [
+                    Expanded(child: Divider(color: WfDashColors.cardBorder)),
+                    Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 12),
+                      child: Text('Hoặc', style: WfDashType.caption),
+                    ),
+                    Expanded(child: Divider(color: WfDashColors.cardBorder)),
+                  ],
+                ),
+              ),
+              _buildGoogleButton(),
+
+              const SizedBox(height: 12),
+              Center(child: _buildRegisterSection()),
+            ],
           ),
-        ],
-      ),
-    );
-  }
+        ),
+      ],
+    ),
+  );
 
   Widget _buildLabel(String text) => Padding(
     padding: const EdgeInsets.only(bottom: 6),
-    child: Text(text, style: WfType.label),
+    child: Text(text, style: WfDashTypography.label),
   );
 
   Widget _buildEmailField() {
@@ -322,7 +294,7 @@ class _LoginPageState extends State<LoginPage> {
       keyboardType: TextInputType.emailAddress,
       textInputAction: TextInputAction.next,
       onChanged: (_) => _clearCredentialError(),
-      style: const TextStyle(color: WfColors.textHeading, fontSize: 15),
+      style: const WfDashTextStyle.input(color: WfDashColors.text),
       decoration: _inputDecoration(
         hintText: 'Nhập email của bạn',
         prefixIcon: Icons.mail_outline_rounded,
@@ -350,11 +322,7 @@ class _LoginPageState extends State<LoginPage> {
       textInputAction: TextInputAction.done,
       onChanged: (_) => _clearCredentialError(),
       onFieldSubmitted: (_) => _handleLogin(),
-      style: const TextStyle(
-        color: WfColors.textHeading,
-        fontSize: 15,
-        letterSpacing: 0,
-      ),
+      style: const WfDashTextStyle.input(color: WfDashColors.text),
       decoration: _inputDecoration(
         hintText: 'Nhập mật khẩu',
         prefixIcon: Icons.lock_outline_rounded,
@@ -369,7 +337,7 @@ class _LoginPageState extends State<LoginPage> {
             _obscurePassword
                 ? Icons.visibility_off_outlined
                 : Icons.visibility_outlined,
-            color: WfColors.textSecondary,
+            color: WfDashColors.textSecondary,
           ),
         ),
       ),
@@ -395,28 +363,25 @@ class _LoginPageState extends State<LoginPage> {
     Widget? suffixIcon,
     String? errorText,
   }) {
-    return SkyGlass.input(
+    return dashEntryInput(
       hint: hintText,
       icon: prefixIcon,
       suffix: suffixIcon,
       error: errorText,
     ).copyWith(
-      constraints: const BoxConstraints(minHeight: 52),
+      constraints: const BoxConstraints(minHeight: 48),
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      hintStyle: WfType.bodySmall.copyWith(
-        fontSize: 15,
-        color: WfColors.textPlaceholder,
-      ),
+      hintStyle: WfDashType.input.copyWith(color: WfDashSemantic.placeholder),
     );
   }
 
-  Widget _buildLoginButton() => SkyButton(
+  Widget _buildLoginButton() => DashEntryButton(
     'Đăng nhập',
     loading: _isLoading,
     onPressed: _isGoogleLoading ? null : _handleLogin,
   );
 
-  Widget _buildGoogleButton() => SkyButton(
+  Widget _buildGoogleButton() => DashEntryButton(
     'Tiếp tục với Google',
     outlined: true,
     loading: _isGoogleLoading,
@@ -428,7 +393,7 @@ class _LoginPageState extends State<LoginPage> {
     alignment: WrapAlignment.center,
     crossAxisAlignment: WrapCrossAlignment.center,
     children: [
-      const Text('Chưa có tài khoản?', style: WfType.bodySmall),
+      const Text('Chưa có tài khoản?', style: WfDashType.caption),
       TextButton(
         onPressed: () => Navigator.of(
           context,

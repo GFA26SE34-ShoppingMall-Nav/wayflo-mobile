@@ -1,3 +1,5 @@
+import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
+import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -79,8 +81,8 @@ class _TopNotificationCardState extends State<_TopNotificationCard>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 280),
-      reverseDuration: const Duration(milliseconds: 220),
+      duration: WfDashMotion.page,
+      reverseDuration: WfDashMotion.normal,
     );
     final curve = CurvedAnimation(
       parent: _controller,
@@ -105,6 +107,21 @@ class _TopNotificationCardState extends State<_TopNotificationCard>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    _controller.duration = WfDashMotion.duration(
+      WfDashMotion.page,
+      reduceMotion: reduceMotion,
+    );
+    _controller.reverseDuration = WfDashMotion.duration(
+      WfDashMotion.normal,
+      reduceMotion: reduceMotion,
+    );
+    if (reduceMotion) _controller.value = 1;
+  }
+
+  @override
   void dispose() {
     _dismissTimer?.cancel();
     _controller.dispose();
@@ -115,19 +132,19 @@ class _TopNotificationCardState extends State<_TopNotificationCard>
   Widget build(BuildContext context) {
     final colors = switch (widget.type) {
       AppNotificationType.error => (
-        background: const Color(0xFFFFF1F1),
-        foreground: const Color(0xFFB42318),
-        border: const Color(0xFFFFC9C5),
+        background: WfDashColors.dangerBackground,
+        foreground: WfDashSemantic.dangerText,
+        border: WfDashSemantic.dangerBorder,
       ),
       AppNotificationType.success => (
-        background: const Color(0xFFECFDF3),
-        foreground: const Color(0xFF087A4B),
-        border: const Color(0xFFABEFC6),
+        background: WfDashColors.successBackground,
+        foreground: WfDashSemantic.successText,
+        border: WfDashSemantic.successBorder,
       ),
       AppNotificationType.info => (
-        background: const Color(0xFFEEF4FF),
-        foreground: const Color(0xFF175CD3),
-        border: const Color(0xFFC7D7FE),
+        background: WfDashColors.hoverBackground,
+        foreground: WfDashSemantic.infoText,
+        border: WfDashSemantic.infoBorder,
       ),
     };
 
@@ -151,28 +168,17 @@ class _TopNotificationCardState extends State<_TopNotificationCard>
                   width: double.infinity,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 16,
-                    vertical: 15,
+                    vertical: WfDashSpace.cardPadding,
                   ),
                   decoration: BoxDecoration(
                     color: colors.background,
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: WfDashRadius.all,
                     border: Border.all(color: colors.border),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: Color(0x26000000),
-                        blurRadius: 18,
-                        offset: Offset(0, 7),
-                      ),
-                    ],
+                    boxShadow: WfDashOverlays.floatingShadow,
                   ),
                   child: Text(
                     widget.message,
-                    style: TextStyle(
-                      color: colors.foreground,
-                      fontSize: 14,
-                      height: 1.35,
-                      fontWeight: FontWeight.w700,
-                    ),
+                    style: WfDashTextStyle.button(color: colors.foreground),
                   ),
                 ),
               ),

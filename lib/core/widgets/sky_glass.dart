@@ -1,84 +1,13 @@
+import 'dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:wayflo_mobile/app/theme/sky_visuals.dart';
-import 'package:wayflo_mobile/app/theme/wayflo_design_tokens.dart';
 export 'package:wayflo_mobile/app/theme/wayflo_design_tokens.dart';
 
 /// Scoped to entry/auth/setup. Existing visitor and staff themes stay unchanged.
 abstract final class SkyGlass {
-  static ThemeData theme(BuildContext context) {
-    final base = Theme.of(context);
-    final border = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(WfRadius.control),
-      borderSide: const BorderSide(color: WfColors.borderControl),
-    );
-    return base.copyWith(
-      scaffoldBackgroundColor: WfColors.backgroundPage,
-      filledButtonTheme: FilledButtonThemeData(
-        style: SkyVisuals.actionStyle(
-          fontFamily: base.textTheme.bodyMedium?.fontFamily,
-        ),
-      ),
-      elevatedButtonTheme: ElevatedButtonThemeData(
-        style: SkyVisuals.actionStyle(
-          fontFamily: base.textTheme.bodyMedium?.fontFamily,
-        ),
-      ),
-      outlinedButtonTheme: OutlinedButtonThemeData(
-        style: SkyVisuals.actionStyle(
-          secondary: true,
-          fontFamily: base.textTheme.bodyMedium?.fontFamily,
-        ),
-      ),
-      colorScheme: ColorScheme.fromSeed(
-        seedColor: WfColors.actionPrimary,
-        brightness: Brightness.light,
-        surface: WfColors.backgroundSurface,
-        error: WfColors.statusDanger,
-      ),
-      textTheme: base.textTheme.apply(
-        bodyColor: WfColors.textPrimary,
-        displayColor: WfColors.textHeading,
-      ),
-      inputDecorationTheme: InputDecorationTheme(
-        filled: true,
-        fillColor: WfColors.backgroundSurface,
-        hintStyle: WfType.body.copyWith(color: WfColors.textPlaceholder),
-        errorStyle: WfType.caption.copyWith(color: WfColors.statusDanger),
-        errorMaxLines: 3,
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: 16,
-        ),
-        border: border,
-        enabledBorder: border,
-        focusedBorder: border.copyWith(
-          borderSide: const BorderSide(color: WfColors.borderFocus, width: 2),
-        ),
-        errorBorder: border.copyWith(
-          borderSide: const BorderSide(color: WfColors.statusDanger),
-        ),
-        focusedErrorBorder: border.copyWith(
-          borderSide: const BorderSide(color: WfColors.statusDanger, width: 2),
-        ),
-      ),
-      textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(
-          foregroundColor: WfColors.textLink,
-          minimumSize: const Size(48, 48),
-          textStyle: WfType.label.copyWith(
-            fontFamily: base.textTheme.bodyMedium?.fontFamily,
-          ),
-        ),
-      ),
-      iconButtonTheme: IconButtonThemeData(
-        style: IconButton.styleFrom(
-          foregroundColor: WfColors.textHeading,
-          minimumSize: const Size(48, 48),
-        ),
-      ),
-    );
-  }
+  static ThemeData theme(BuildContext context) =>
+      DashVisitorTheme.themeData(Theme.of(context));
 
   static InputDecoration input({
     required String hint,
@@ -90,25 +19,25 @@ abstract final class SkyGlass {
     errorText: error,
     prefixIcon: icon == null
         ? null
-        : Icon(icon, color: WfColors.textMuted, size: 22),
+        : Icon(icon, color: WfDashColors.textSecondary, size: 22),
     suffixIcon: suffix,
   );
 
   static Widget label(String text) => Padding(
     padding: const EdgeInsets.only(bottom: 8),
-    child: Text(text, style: WfType.label),
+    child: Text(text, style: WfDashType.button),
   );
 
   static Widget divider() => const Padding(
     padding: EdgeInsets.symmetric(vertical: 20),
     child: Row(
       children: [
-        Expanded(child: Divider(color: WfColors.borderDefault)),
+        Expanded(child: Divider(color: WfDashColors.cardBorder)),
         Padding(
           padding: EdgeInsets.symmetric(horizontal: 14),
-          child: Text('Hoặc', style: WfType.bodySmall),
+          child: Text('Hoặc', style: WfDashType.caption),
         ),
-        Expanded(child: Divider(color: WfColors.borderDefault)),
+        Expanded(child: Divider(color: WfDashColors.cardBorder)),
       ],
     ),
   );
@@ -120,7 +49,7 @@ class SkyPage extends StatelessWidget {
     super.key,
     required this.child,
     this.footer,
-    this.padding = const EdgeInsets.all(20),
+    this.padding = const EdgeInsets.all(16),
   });
   final Widget child;
   final Widget? footer;
@@ -132,10 +61,10 @@ class SkyPage extends StatelessWidget {
     child: AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark.copyWith(
         statusBarColor: Colors.transparent,
-        systemNavigationBarColor: WfColors.backgroundPage,
+        systemNavigationBarColor: WfDashColors.background,
       ),
       child: Scaffold(
-        backgroundColor: WfColors.backgroundPage,
+        backgroundColor: WfDashColors.background,
         body: SkyBackdrop(
           child: SafeArea(
             child: Column(
@@ -155,7 +84,7 @@ class SkyPage extends StatelessWidget {
                 if (footer != null)
                   Container(
                     width: double.infinity,
-                    color: WfColors.backgroundPage,
+                    color: WfDashColors.background,
                     child: Center(
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 560),
@@ -184,11 +113,11 @@ class SkyWordmark extends StatelessWidget {
       children: const [
         TextSpan(
           text: 'Way',
-          style: TextStyle(color: WfColors.textHeading),
+          style: TextStyle(color: WfDashColors.text),
         ),
         TextSpan(
           text: 'Flo',
-          style: TextStyle(color: WfColors.actionPrimary),
+          style: TextStyle(color: WfDashColors.primary),
         ),
       ],
     ),
@@ -246,7 +175,7 @@ class SkyArt extends StatelessWidget {
           child: Icon(
             Icons.layers_outlined,
             size: 72,
-            color: WfColors.primitiveBlue300,
+            color: WfDashColors.tint300,
           ),
         ),
       ),
@@ -273,13 +202,13 @@ class SkyHeading extends StatelessWidget {
       Text(
         title,
         textAlign: center ? TextAlign.center : TextAlign.start,
-        style: WfType.display,
+        style: WfDashType.pageTitle,
       ),
       const SizedBox(height: 12),
       Text(
         description,
         textAlign: center ? TextAlign.center : TextAlign.start,
-        style: WfType.body.copyWith(color: WfColors.textSecondary),
+        style: WfDashType.body.copyWith(color: WfDashColors.textSecondary),
       ),
     ],
   );
@@ -329,7 +258,7 @@ class SkyButton extends StatelessWidget {
               height: 22,
               child: CircularProgressIndicator(
                 strokeWidth: 2.5,
-                color: outlined ? WfColors.actionPrimary : WfColors.textInverse,
+                color: outlined ? WfDashColors.primary : Colors.white,
               ),
             ),
           )
@@ -341,66 +270,18 @@ class SkyButton extends StatelessWidget {
               Flexible(child: Text(text, textAlign: TextAlign.center)),
             ],
           );
+    final style = DashVisitorVisuals.actionStyle(secondary: outlined);
     return SizedBox(
       width: double.infinity,
       child: outlined
           ? OutlinedButton(
               onPressed: loading ? null : onPressed,
-              style:
-                  SkyVisuals.actionStyle(
-                    secondary: true,
-                    fontFamily: Theme.of(
-                      context,
-                    ).textTheme.bodyMedium?.fontFamily,
-                  ).merge(
-                    OutlinedButton.styleFrom(
-                      foregroundColor: WfColors.textLink,
-                      backgroundColor: Colors.white,
-                      minimumSize: Size(48, compact ? 48 : 52),
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: compact ? 10 : 14,
-                      ),
-                      side: const BorderSide(color: WfColors.borderControl),
-                      shape: const StadiumBorder(),
-                      textStyle: WfType.cardTitle.copyWith(
-                        fontSize: compact ? 14 : 16,
-                        fontFamily: Theme.of(
-                          context,
-                        ).textTheme.bodyMedium?.fontFamily,
-                      ),
-                    ),
-                  ),
+              style: style,
               child: content,
             )
           : ElevatedButton(
               onPressed: loading ? null : onPressed,
-              style:
-                  SkyVisuals.actionStyle(
-                    fontFamily: Theme.of(
-                      context,
-                    ).textTheme.bodyMedium?.fontFamily,
-                  ).merge(
-                    ElevatedButton.styleFrom(
-                      backgroundColor: WfColors.actionPrimary,
-                      foregroundColor: Colors.white,
-                      disabledBackgroundColor: WfColors.actionDisabled,
-                      disabledForegroundColor:
-                          WfColors.actionDisabledForeground,
-                      minimumSize: Size(48, compact ? 48 : 52),
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: compact ? 10 : 14,
-                      ),
-                      shape: const StadiumBorder(),
-                      textStyle: WfType.cardTitle.copyWith(
-                        fontSize: compact ? 14 : 16,
-                        fontFamily: Theme.of(
-                          context,
-                        ).textTheme.bodyMedium?.fontFamily,
-                      ),
-                    ),
-                  ),
+              style: style,
               child: content,
             ),
     );
@@ -425,19 +306,19 @@ class SkyInfoRow extends StatelessWidget {
         width: 52,
         height: 52,
         decoration: const BoxDecoration(
-          color: WfColors.backgroundSubtle,
-          shape: BoxShape.circle,
+          color: WfDashColors.tint100,
+          borderRadius: WfDashRadius.all,
         ),
-        child: Icon(icon, color: WfColors.actionPrimary, size: 28),
+        child: Icon(icon, color: WfDashColors.primary, size: 28),
       ),
       const SizedBox(width: 14),
       Expanded(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(title, style: WfType.cardTitle),
+            Text(title, style: WfDashType.cardTitle),
             const SizedBox(height: 4),
-            Text(description, style: WfType.bodySmall),
+            Text(description, style: WfDashType.caption),
           ],
         ),
       ),
@@ -489,18 +370,18 @@ class SkyChoice extends StatelessWidget {
     button: true,
     label: title,
     child: Material(
-      color: selected ? WfColors.backgroundSubtle : Colors.white,
-      borderRadius: BorderRadius.circular(WfRadius.card),
+      color: selected ? WfDashColors.tint100 : Colors.white,
+      borderRadius: WfDashRadius.all,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(WfRadius.card),
+        borderRadius: WfDashRadius.all,
         child: Container(
           constraints: const BoxConstraints(minHeight: 154),
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(WfRadius.card),
+            borderRadius: WfDashRadius.all,
             border: Border.all(
-              color: selected ? WfColors.actionPrimary : WfColors.borderDefault,
+              color: selected ? WfDashColors.primary : WfDashColors.cardBorder,
               width: selected ? 2 : 1,
             ),
           ),
@@ -513,14 +394,12 @@ class SkyChoice extends StatelessWidget {
                   selected
                       ? Icons.check_box_rounded
                       : Icons.check_box_outline_blank_rounded,
-                  color: selected
-                      ? WfColors.actionPrimary
-                      : WfColors.borderControl,
+                  color: selected ? WfDashColors.primary : WfDashInput.border,
                 ),
               ),
               if (image != null)
                 ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: WfDashRadius.all,
                   child: Image.asset(
                     image!,
                     height: 96,
@@ -532,11 +411,11 @@ class SkyChoice extends StatelessWidget {
                 Center(
                   child: Padding(
                     padding: const EdgeInsets.all(14),
-                    child: Icon(icon, size: 44, color: WfColors.actionPrimary),
+                    child: Icon(icon, size: 44, color: WfDashColors.primary),
                   ),
                 ),
               const SizedBox(height: 10),
-              Text(title, style: WfType.cardTitle),
+              Text(title, style: WfDashType.cardTitle),
             ],
           ),
         ),

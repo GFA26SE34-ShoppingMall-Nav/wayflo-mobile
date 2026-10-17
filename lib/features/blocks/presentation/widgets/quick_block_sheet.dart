@@ -1,5 +1,6 @@
+import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
+import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
-import 'package:wayflo_mobile/core/widgets/discovery_ui.dart';
 import 'package:wayflo_mobile/features/blocks/data/models/block_models.dart';
 import 'package:wayflo_mobile/features/blocks/presentation/controllers/staff_block_controller.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_map_models.dart';
@@ -128,23 +129,19 @@ class _QuickBlockSheetState extends State<QuickBlockSheet> {
         initialChildSize: 0.92,
         minChildSize: 0.5,
         maxChildSize: 0.96,
-        builder: (context, scroll) => DiscoveryTheme(
+        builder: (context, scroll) => DashVisitorTheme(
           child: ListView(
             controller: scroll,
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
             children: [
               const Text(
                 'Chặn nhanh',
-                style: TextStyle(
-                  color: NavColors.ink,
-                  fontSize: 20,
-                  fontWeight: FontWeight.w900,
-                ),
+                style: WfDashTextStyle.pageTitle(color: NavColors.ink),
               ),
               const SizedBox(height: 4),
               const Text(
                 'Lộ trình của khách tự né ngay khi bạn chặn.',
-                style: TextStyle(color: NavColors.muted, fontSize: 13),
+                style: WfDashTextStyle.body(color: NavColors.muted),
               ),
               const SizedBox(height: 12),
               SegmentedButton<_Kind>(
@@ -206,7 +203,7 @@ class _QuickBlockSheetState extends State<QuickBlockSheet> {
                   padding: const EdgeInsets.only(bottom: 8),
                   child: Text(
                     _error!,
-                    style: const TextStyle(color: NavColors.red, fontSize: 13),
+                    style: const WfDashTextStyle.body(color: NavColors.red),
                   ),
                 ),
               FilledButton(
@@ -224,10 +221,7 @@ class _QuickBlockSheetState extends State<QuickBlockSheet> {
                           color: Colors.white,
                         ),
                       )
-                    : const Text(
-                        'Chặn ngay',
-                        style: TextStyle(fontWeight: FontWeight.w800),
-                      ),
+                    : const Text('Chặn ngay', style: WfDashTextStyle.button()),
               ),
             ],
           ),
@@ -241,7 +235,7 @@ class _QuickBlockSheetState extends State<QuickBlockSheet> {
       if (_c.floors.isEmpty)
         const Text(
           'Tòa nhà chưa có bản đồ được duyệt.',
-          style: TextStyle(color: NavColors.muted),
+          style: WfDashTextStyle.body(color: NavColors.muted),
         ),
       Wrap(
         spacing: 8,
@@ -271,20 +265,23 @@ class _QuickBlockSheetState extends State<QuickBlockSheet> {
           child: Center(child: CircularProgressIndicator()),
         )
       else if (_spacesError != null)
-        Text(_spacesError!, style: const TextStyle(color: NavColors.red))
+        Text(
+          _spacesError!,
+          style: const WfDashTextStyle.body(color: NavColors.red),
+        )
       else
         Container(
           constraints: const BoxConstraints(maxHeight: 260),
           decoration: BoxDecoration(
             border: Border.all(color: NavColors.line),
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(8),
           ),
           child: visible.isEmpty
               ? const Padding(
                   padding: EdgeInsets.all(16),
                   child: Text(
                     'Không có phòng nào khớp.',
-                    style: TextStyle(color: NavColors.muted),
+                    style: WfDashTextStyle.body(color: NavColors.muted),
                   ),
                 )
               : ListView.builder(
@@ -334,7 +331,7 @@ class _QuickBlockSheetState extends State<QuickBlockSheet> {
       if (_c.connectors.isEmpty)
         const Text(
           'Tòa nhà chưa có thang nào trên bản đồ.',
-          style: TextStyle(color: NavColors.muted),
+          style: WfDashTextStyle.body(color: NavColors.muted),
         ),
       RadioGroup<ConnectorInfo>(
         groupValue: _connector,
@@ -389,11 +386,7 @@ class _Label extends StatelessWidget {
     padding: const EdgeInsets.only(bottom: 6),
     child: Text(
       text,
-      style: const TextStyle(
-        color: NavColors.ink,
-        fontSize: 13,
-        fontWeight: FontWeight.w800,
-      ),
+      style: const WfDashTextStyle.button(color: NavColors.ink),
     ),
   );
 }

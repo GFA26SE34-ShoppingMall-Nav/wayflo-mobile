@@ -1,5 +1,6 @@
+import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
+import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
-import 'package:wayflo_mobile/core/widgets/sky_mobile_page.dart';
 import 'package:wayflo_mobile/core/widgets/discovery_ui.dart';
 import 'package:wayflo_mobile/core/widgets/reference_ui.dart';
 import 'visitor_widgets.dart';
@@ -46,10 +47,13 @@ class VisitorPreviewSettingsPage extends StatelessWidget {
               'Xem trước cách hiển thị cửa hàng và tiện ích.',
             ),
           ];
-    return SkyMobilePage(
+    return DashVisitorPage(
+      background: notifications
+          ? 'soft-waves-portrait.png'
+          : 'ice-glass-landscape.png',
       title: notifications ? 'Thông báo & Khuyến mãi' : 'Cài đặt bản đồ & 3D',
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
         children: [
           DiscoveryNotice(
             notifications
@@ -57,7 +61,7 @@ class VisitorPreviewSettingsPage extends StatelessWidget {
                 : 'Các tùy chọn bên dưới chưa được kết nối với cấu hình bản đồ hoặc hướng dẫn bằng giọng nói.',
           ),
           const SizedBox(height: 18),
-          SkyCard(
+          DashVisitorCard(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Column(
               children: [
@@ -74,19 +78,13 @@ class VisitorPreviewSettingsPage extends StatelessWidget {
                             dense: false,
                             title: Text(
                               items[i].$2,
-                              style: const TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w600,
-                              ),
+                              style: const WfDashTextStyle.button(),
                             ),
                             subtitle: Padding(
                               padding: const EdgeInsets.only(top: 6),
                               child: Text(
                                 items[i].$3,
-                                style: const TextStyle(
-                                  fontSize: 14,
-                                  height: 1.5,
-                                ),
+                                style: const WfDashTextStyle.body(),
                               ),
                             ),
                             // No switch: there is no persisted setting yet.
@@ -100,7 +98,7 @@ class VisitorPreviewSettingsPage extends StatelessWidget {
                     padding: const EdgeInsets.only(bottom: 14),
                     child: const Align(
                       alignment: Alignment.centerLeft,
-                      child: Text('Chưa hỗ trợ', style: WfType.caption),
+                      child: Text('Chưa hỗ trợ', style: WfDashType.caption),
                     ),
                   ),
                 ],

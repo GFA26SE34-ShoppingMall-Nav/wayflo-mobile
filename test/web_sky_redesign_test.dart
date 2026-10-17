@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'dart:io';
 import 'dart:ui' as ui;
 import 'package:dio/dio.dart';
@@ -36,14 +37,17 @@ void main() {
   });
 
   test(
-    'Web primary, secondary and danger share pill geometry and a painted layer',
+    'Web primary, secondary and danger share dashboard 8px geometry and a painted layer',
     () {
       for (final style in [
         SkyVisuals.actionStyle(),
         SkyVisuals.actionStyle(secondary: true),
         SkyVisuals.actionStyle(danger: true),
       ]) {
-        expect(style.shape!.resolve({}), isA<StadiumBorder>());
+        expect(
+          style.shape!.resolve({}),
+          const RoundedRectangleBorder(borderRadius: WfDashRadius.all),
+        );
         expect(style.backgroundBuilder, isNotNull);
         expect(
           style.minimumSize!.resolve({})!.height,
@@ -51,7 +55,7 @@ void main() {
         );
         expect(
           style.foregroundColor!.resolve({WidgetState.disabled}),
-          WfColors.textMuted,
+          WfDashButtons.disabledText,
         );
       }
       expect(AppTheme.light.textTheme.bodyMedium!.fontFamily, 'Geist');

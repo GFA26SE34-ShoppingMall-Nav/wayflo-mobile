@@ -1,6 +1,5 @@
+import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
-import 'package:wayflo_mobile/app/theme/app_colors.dart';
-import 'package:wayflo_mobile/app/theme/sky_visuals.dart';
 
 class AppNavItem {
   const AppNavItem(this.icon, this.label, {this.activeIcon});
@@ -25,11 +24,11 @@ class AppBottomNavigation extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: AppColors.surface,
+    color: WfDashColors.cardBackground,
     child: DecoratedBox(
-      decoration: const BoxDecoration(
-        border: Border(top: BorderSide(color: AppColors.border)),
-        boxShadow: [
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: WfDashColors.cardBorder)),
+        boxShadow: const [
           BoxShadow(
             color: Color(0x121F4782),
             blurRadius: 24,
@@ -40,7 +39,7 @@ class AppBottomNavigation extends StatelessWidget {
       child: SafeArea(
         top: false,
         child: SizedBox(
-          height: 72,
+          height: dashVisitorNavigationHeight(context),
           child: Row(
             children: List.generate(items.length, (index) {
               final selected = index == selectedIndex;
@@ -65,7 +64,7 @@ class AppBottomNavigation extends StatelessWidget {
                                 : const Duration(milliseconds: 180),
                             curve: Curves.easeOut,
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 15,
+                              horizontal: 12,
                               vertical: 4,
                             ),
                             decoration: BoxDecoration(
@@ -73,9 +72,11 @@ class AppBottomNavigation extends StatelessWidget {
                                   ? null
                                   : Colors.transparent,
                               gradient: selected && highlightBackground
-                                  ? SkyVisuals.primaryGradient
+                                  ? (DashVisitorVisuals.primaryGradient)
                                   : null,
-                              borderRadius: BorderRadius.circular(20),
+                              borderRadius: BorderRadius.circular(
+                                WfDashRadius.base,
+                              ),
                             ),
                             child: Icon(
                               selected
@@ -85,8 +86,8 @@ class AppBottomNavigation extends StatelessWidget {
                               color: selected
                                   ? highlightBackground
                                         ? Colors.white
-                                        : AppColors.primary
-                                  : AppColors.textMuted,
+                                        : WfDashColors.primary
+                                  : WfDashColors.textSecondary,
                             ),
                           ),
                           const SizedBox(height: 3),
@@ -95,15 +96,10 @@ class AppBottomNavigation extends StatelessWidget {
                               item.label,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 11,
-                                height: 1.2,
-                                fontWeight: selected
-                                    ? FontWeight.w700
-                                    : FontWeight.w500,
+                              style: WfDashTypography.navigationLabel.copyWith(
                                 color: selected
-                                    ? AppColors.primary
-                                    : AppColors.textMuted,
+                                    ? WfDashColors.primary
+                                    : WfDashColors.textSecondary,
                               ),
                             ),
                           ),

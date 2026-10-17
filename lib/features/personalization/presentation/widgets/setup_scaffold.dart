@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
 import 'package:wayflo_mobile/features/personalization/presentation/widgets/setup_theme.dart';
@@ -8,7 +9,7 @@ class SetupScaffold extends StatelessWidget {
     required this.child,
     this.title,
     this.onBack,
-    this.padding = const EdgeInsets.fromLTRB(20, 14, 20, 22),
+    this.padding = const EdgeInsets.fromLTRB(16, 16, 16, 24),
   });
 
   final Widget child;
@@ -35,11 +36,7 @@ class SetupScaffold extends StatelessWidget {
                     ),
                     Text(
                       title!,
-                      style: const TextStyle(
-                        color: setupText,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                      ),
+                      style: const WfDashTextStyle.button(color: setupText),
                     ),
                   ],
                 ),

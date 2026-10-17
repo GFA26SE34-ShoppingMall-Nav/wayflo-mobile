@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:wayflo_mobile/core/widgets/sky_glass.dart';
+import 'package:wayflo_mobile/features/personalization/presentation/widgets/dash_setup_ui.dart';
 
 class SetupBottomActions extends StatelessWidget {
   const SetupBottomActions({
@@ -22,12 +22,12 @@ class SetupBottomActions extends StatelessWidget {
         children: [
           Expanded(
             flex: 2,
-            child: SkyButton('Bỏ qua', outlined: true, onPressed: onSkip),
+            child: DashSetupButton('Bỏ qua', outlined: true, onPressed: onSkip),
           ),
           const SizedBox(width: 12),
           Expanded(
             flex: 3,
-            child: SkyButton(
+            child: DashSetupButton(
               primaryText,
               onPressed: primaryEnabled ? onPrimary : null,
             ),
@@ -37,7 +37,10 @@ class SetupBottomActions extends StatelessWidget {
     }
     return Column(
       children: [
-        SkyButton(primaryText, onPressed: primaryEnabled ? onPrimary : null),
+        DashSetupButton(
+          primaryText,
+          onPressed: primaryEnabled ? onPrimary : null,
+        ),
         if (onSkip != null)
           TextButton(onPressed: onSkip, child: const Text('Bỏ qua')),
       ],

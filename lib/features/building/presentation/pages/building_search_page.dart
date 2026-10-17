@@ -1,8 +1,9 @@
+import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
+import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
-import 'package:wayflo_mobile/app/theme/app_colors.dart';
 import 'package:wayflo_mobile/core/errors/app_exception.dart';
 import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
 import 'package:wayflo_mobile/core/widgets/discovery_ui.dart';
@@ -389,9 +390,11 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
                 ).contains(query),
               )
               .toList();
-    return DiscoveryTheme(
-      child: Scaffold(
-        backgroundColor: WfColors.backgroundPage,
+    return DashVisitorTheme(
+      background: 'atrium-light-landscape.png',
+      child: DashVisitorScaffold(
+        background: 'atrium-light-landscape.png',
+        backgroundColor: WfDashColors.background,
         body: DiscoveryBackdrop(
           child: SafeArea(
             child: Column(
@@ -408,17 +411,14 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
                       const Expanded(
                         child: Text(
                           'Tìm địa điểm',
-                          style: TextStyle(
-                            fontSize: 22,
-                            fontWeight: FontWeight.w700,
-                          ),
+                          style: WfDashTextStyle.pageTitle(),
                         ),
                       ),
                     ],
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: ReferenceSearchField(
                     controller: _text,
                     hint: 'Tòa nhà, POI, sự kiện…',
@@ -445,7 +445,7 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
                   height: 52,
                   child: ListView(
                     scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
                     children: [
                       _chip('Tất cả', null),
                       for (final category in _categories)
@@ -470,7 +470,7 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
                       cacheExtent: 600,
                       keyboardDismissBehavior:
                           ScrollViewKeyboardDismissBehavior.onDrag,
-                      padding: const EdgeInsets.fromLTRB(18, 24, 18, 28),
+                      padding: const EdgeInsets.fromLTRB(16, 24, 16, 28),
                       children: [
                         if (_showRecent)
                           RecommendationBlock(
@@ -596,9 +596,8 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
                             padding: EdgeInsets.only(top: 12),
                             child: Text(
                               'Nhập thêm ký tự để tìm cửa hàng và tiện ích.',
-                              style: TextStyle(
-                                color: AppColors.textSecondary,
-                                fontSize: 12,
+                              style: WfDashTextStyle.caption(
+                                color: WfDashColors.textSecondary,
                               ),
                             ),
                           ),
@@ -625,7 +624,7 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
               size: 20,
               color: _category?.categoryId == category.categoryId
                   ? Colors.white
-                  : WfColors.textSecondary,
+                  : WfDashColors.textSecondary,
             ),
       label: Text(label),
       selected: _category?.categoryId == category?.categoryId,
@@ -659,15 +658,12 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
     padding: const EdgeInsets.only(bottom: 10),
     child: Row(
       children: [
-        Expanded(
-          child: Text(
-            title,
-            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 21),
-          ),
-        ),
+        Expanded(child: Text(title, style: const WfDashTextStyle.pageTitle())),
         Text(
           '$count',
-          style: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
+          style: const WfDashTextStyle.caption(
+            color: WfDashColors.textSecondary,
+          ),
         ),
       ],
     ),

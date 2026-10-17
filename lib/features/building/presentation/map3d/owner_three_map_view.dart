@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
@@ -278,17 +279,18 @@ class _OwnerThreeMapViewState extends State<OwnerThreeMapView> {
           ),
           if (_failed)
             Positioned(
-              left: 12,
+              left: WfDashSpace.pageGutter,
               right: 64,
               bottom: 56,
               child: IgnorePointer(
                 child: Material(
-                  color: Color(0xEEFFFFFF),
+                  color: WfDashColors.glass,
+                  borderRadius: WfDashRadius.all,
                   child: Padding(
-                    padding: EdgeInsets.all(8),
+                    padding: EdgeInsets.all(WfDashSpace.cardPadding),
                     child: Text(
                       'Chưa tải được bản đồ 3D mới ($_failureCode). Đang dùng bản đồ dự phòng.',
-                      style: TextStyle(fontSize: 11),
+                      style: WfDashType.caption,
                     ),
                   ),
                 ),

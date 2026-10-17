@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:wayflo_mobile/app/theme/app_colors.dart';
+import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:wayflo_mobile/core/widgets/app_primary_button.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/poi_incident_report_page.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_poi_detail_page.dart';
@@ -74,7 +74,7 @@ void main() {
         find.widgetWithText(ChoiceChip, 'Lối đi bị cản / khó tiếp cận'),
       );
       expect(chip.selected, isTrue);
-      expect(chip.selectedColor, AppColors.primary);
+      expect(chip.selectedColor, WfDashColors.primary);
       await tapVisible(tester, find.text('Thư viện'));
       expect(tester.takeException(), isNull);
     });
@@ -140,8 +140,11 @@ void main() {
     );
     await tapVisible(tester, find.text('Thư viện'));
     expect(find.text('Hình ảnh (3/3)'), findsOneWidget);
-    expect(find.byType(Image), findsNWidgets(3));
-    await tapVisible(tester, find.byType(Image).first);
+    final photos = find.byWidgetPredicate(
+      (widget) => widget is Image && widget.image is! AssetImage,
+    );
+    expect(photos, findsNWidgets(3));
+    await tapVisible(tester, photos.first);
     expect(find.byType(Dialog), findsOneWidget);
     await tester.tap(find.text('Đóng'));
     await tester.pumpAndSettle();

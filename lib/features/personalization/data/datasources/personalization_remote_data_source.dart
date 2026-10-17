@@ -8,7 +8,6 @@ import 'package:wayflo_mobile/features/personalization/data/models/poi_category_
 import 'package:wayflo_mobile/features/personalization/data/models/user_preferences_model.dart';
 import 'package:wayflo_mobile/features/personalization/domain/entities/poi_category.dart';
 import 'package:wayflo_mobile/features/personalization/domain/models/personalization_options.dart';
-import 'package:wayflo_mobile/features/personalization/domain/models/user_preferences.dart';
 
 class PersonalizationRemoteDataSource {
   const PersonalizationRemoteDataSource(this._dio);
@@ -67,18 +66,28 @@ class PersonalizationRemoteDataSource {
 
       final data = body['data'];
       if (data is! Map) {
-        final def = UserPreferences.defaultPreferences();
-        return UserPreferencesModel(
-          routeMode: def.routeMode,
-          preferredCategories: def.preferredCategories,
-          personalizationEnabled: def.personalizationEnabled,
-          occupation: def.occupation,
-          visitPurpose: def.visitPurpose,
-        );
+        throw const ServerException('Thông tin sở thích không đúng định dạng.');
       }
 
       return UserPreferencesModel.fromJson(Map<String, dynamic>.from(data));
     } on DioException catch (error) {
+      final body = ApiResponseDecoder.tryDecodeMap(error.response?.data);
+      final detail = body?['error'];
+      if (error.response?.statusCode == 404 &&
+          detail is Map &&
+          detail['code'] == 'RESOURCE_NOT_FOUND' &&
+          detail['message'] == 'Visitor preference not found') {
+        // PUT creates the record. This is an explicit, unsaved empty state,
+        // not invented saved preferences or a fallback for other API failures.
+        return const UserPreferencesModel(
+          routeMode: 'FASTEST',
+          preferredCategories: [],
+          personalizationEnabled: false,
+          occupation: '',
+          visitPurpose: [],
+          isConfigured: false,
+        );
+      }
       if (error.type == DioExceptionType.connectionError ||
           error.type == DioExceptionType.connectionTimeout ||
           error.type == DioExceptionType.receiveTimeout ||

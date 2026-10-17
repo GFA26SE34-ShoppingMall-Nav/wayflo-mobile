@@ -1,4 +1,5 @@
-import 'package:wayflo_mobile/core/widgets/sky_glass.dart';
+import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
+import 'package:wayflo_mobile/features/personalization/presentation/widgets/dash_setup_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/core/location/location_request_result.dart';
@@ -78,12 +79,13 @@ class _LocationPermissionPageState extends State<LocationPermissionPage> {
 
   @override
   Widget build(BuildContext context) {
-    return SkyPage(
+    return DashSetupPage(
+      background: 'mall-navigation-portrait.png',
       footer: Row(
         children: [
           Expanded(
             flex: 2,
-            child: SkyButton(
+            child: DashSetupButton(
               'Để sau',
               outlined: true,
               onPressed: _isRequesting
@@ -94,7 +96,7 @@ class _LocationPermissionPageState extends State<LocationPermissionPage> {
           const SizedBox(width: 12),
           Expanded(
             flex: 3,
-            child: SkyButton(
+            child: DashSetupButton(
               'Cho phép vị trí',
               loading: _isRequesting,
               onPressed: _requestLocation,
@@ -104,17 +106,17 @@ class _LocationPermissionPageState extends State<LocationPermissionPage> {
       ),
       child: Column(
         children: [
-          const SkyArt('location', height: 270),
-          const SkyHeading(
+          const DashSetupEmblem(Icons.near_me_outlined),
+          const DashSetupHeading(
             'Tìm tòa nhà gần bạn',
             'Cho phép WayFlo sử dụng vị trí của bạn để hiển thị các tòa nhà và địa điểm gần đây trên bản đồ.',
             center: true,
           ),
           const SizedBox(height: 24),
-          const SkyCard(
+          const DashVisitorCard(
             child: Column(
               children: [
-                SkyInfoRow(
+                DashSetupInfoRow(
                   icon: Icons.near_me_outlined,
                   title: 'Vị trí ngoài trời',
                   description:
@@ -122,9 +124,9 @@ class _LocationPermissionPageState extends State<LocationPermissionPage> {
                 ),
                 Padding(
                   padding: EdgeInsets.symmetric(vertical: 16),
-                  child: Divider(color: WfColors.borderDefault),
+                  child: Divider(color: WfDashColors.cardBorder),
                 ),
-                SkyInfoRow(
+                DashSetupInfoRow(
                   icon: Icons.shield_outlined,
                   title: 'Bạn luôn kiểm soát',
                   description:
@@ -132,9 +134,9 @@ class _LocationPermissionPageState extends State<LocationPermissionPage> {
                 ),
                 Padding(
                   padding: EdgeInsets.symmetric(vertical: 16),
-                  child: Divider(color: WfColors.borderDefault),
+                  child: Divider(color: WfDashColors.cardBorder),
                 ),
-                SkyInfoRow(
+                DashSetupInfoRow(
                   icon: Icons.explore_outlined,
                   title: 'Không bắt buộc',
                   description:

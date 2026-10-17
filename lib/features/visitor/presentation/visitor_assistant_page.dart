@@ -1,6 +1,7 @@
+import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
+import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:wayflo_mobile/app/theme/app_colors.dart';
 import 'package:wayflo_mobile/core/widgets/discovery_ui.dart';
 
 class VisitorChatMessage {
@@ -100,19 +101,20 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
   }
 
   @override
-  Widget build(BuildContext context) => DiscoveryTheme(
+  Widget build(BuildContext context) => DashVisitorTheme(
+    background: 'glass-loop-portrait.png',
     child: DiscoveryBackdrop(
       child: SafeArea(
         bottom: false,
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 12, 12),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
               child: Row(
                 children: [
                   const Icon(
                     Icons.auto_awesome_rounded,
-                    color: AppColors.primary,
+                    color: WfDashColors.primary,
                     size: 26,
                   ),
                   const SizedBox(width: 10),
@@ -122,19 +124,15 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
                       children: [
                         const Text(
                           'Trợ lý WayFlo',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w700,
-                            fontSize: 24,
-                          ),
+                          style: WfDashTextStyle.pageTitle(),
                         ),
                         const SizedBox(height: 3),
                         Text(
                           widget.sender == null
                               ? 'Chưa kết nối dịch vụ trò chuyện'
                               : 'Trợ lý trực tuyến',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: AppColors.textSecondary,
+                          style: WfDashTextStyle.caption(
+                            color: WfDashColors.textSecondary,
                           ),
                         ),
                       ],
@@ -180,7 +178,7 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
                     const Align(
                       alignment: Alignment.centerLeft,
                       child: Padding(
-                        padding: EdgeInsets.all(12),
+                        padding: EdgeInsets.all(WfDashSpace.cardPadding),
                         child: SizedBox(
                           width: 18,
                           height: 18,
@@ -194,9 +192,8 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
                       children: [
                         Text(
                           _error!,
-                          style: const TextStyle(
-                            color: AppColors.textSecondary,
-                            fontSize: 12,
+                          style: const WfDashTextStyle.caption(
+                            color: WfDashColors.textSecondary,
                           ),
                         ),
                         TextButton.icon(
@@ -214,8 +211,8 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   color: Colors.white,
-                  borderRadius: BorderRadius.circular(24),
-                  border: Border.all(color: AppColors.border),
+                  borderRadius: WfDashRadius.all,
+                  border: Border.all(color: WfDashColors.cardBorder),
                 ),
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 4, 6, 4),
@@ -246,11 +243,11 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
                       IconButton.filled(
                         tooltip: 'Gửi tin nhắn',
                         style: IconButton.styleFrom(
-                          backgroundColor: WfColors.actionPrimary,
+                          backgroundColor: WfDashColors.primary,
                           foregroundColor: Colors.white,
                           minimumSize: const Size(48, 48),
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
+                            borderRadius: WfDashRadius.all,
                           ),
                         ),
                         onPressed: _sending || widget.sender == null
@@ -287,18 +284,16 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
           ),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           decoration: BoxDecoration(
-            color: message.isUser ? WfColors.actionPrimary : Colors.white,
-            borderRadius: BorderRadius.circular(20),
+            color: message.isUser ? WfDashColors.primary : Colors.white,
+            borderRadius: WfDashRadius.all,
             border: message.isUser
                 ? null
-                : Border.all(color: WfColors.borderDefault),
+                : Border.all(color: WfDashColors.cardBorder),
           ),
           child: Text(
             message.text,
-            style: TextStyle(
-              fontSize: 14,
-              height: 1.5,
-              color: message.isUser ? Colors.white : AppColors.textPrimary,
+            style: WfDashTextStyle.body(
+              color: message.isUser ? Colors.white : WfDashColors.text,
             ),
           ),
         ),

@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wayflo_mobile/app/theme/app_theme.dart';
@@ -17,7 +18,7 @@ void main() {
     expect(theme.colorScheme.primary, AppColors.primary);
     expect(theme.scaffoldBackgroundColor, AppColors.background);
     expect(theme.bottomSheetTheme.surfaceTintColor, Colors.transparent);
-    expect(AppUi.cardRadius, 20);
+    expect(AppUi.cardRadius, WfDashRadius.base);
   });
   for (final size in [const Size(320, 640), const Size(390, 844)]) {
     testWidgets(

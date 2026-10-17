@@ -1,5 +1,6 @@
+import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
+import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
 import 'package:flutter/material.dart';
-import 'package:wayflo_mobile/app/theme/app_colors.dart';
 import 'package:wayflo_mobile/features/search/data/search_models.dart';
 
 /// "Tìm kiếm gần đây" under an empty search box: tap one to search it again,
@@ -23,14 +24,12 @@ class RecentSearchesList extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
+        Wrap(
+          spacing: 12,
+          runSpacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            const Expanded(
-              child: Text(
-                'Tìm kiếm gần đây',
-                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 21),
-              ),
-            ),
+            const Text('Tìm kiếm gần đây', style: WfDashTextStyle.cardTitle()),
             TextButton(onPressed: onClear, child: const Text('Xóa tất cả')),
           ],
         ),
@@ -41,14 +40,14 @@ class RecentSearchesList extends StatelessWidget {
               decoration: BoxDecoration(
                 color: Colors.white,
                 border: Border.all(color: const Color(0xFFE2EBFB)),
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(8),
               ),
               child: ListTile(
                 contentPadding: const EdgeInsets.only(left: 16, right: 8),
                 minVerticalPadding: 12,
                 leading: const Icon(
                   Icons.history_rounded,
-                  color: AppColors.textSecondary,
+                  color: WfDashColors.textSecondary,
                 ),
                 title: Text(
                   item.queryText,

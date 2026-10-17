@@ -1,5 +1,7 @@
+import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
+import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
+import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
-import 'package:wayflo_mobile/app/theme/app_colors.dart';
 import 'package:wayflo_mobile/core/widgets/app_primary_button.dart';
 import 'package:wayflo_mobile/features/staff/data/staff_source.dart';
 import 'package:wayflo_mobile/features/staff/presentation/staff_widgets.dart';
@@ -165,8 +167,9 @@ class _StaffShiftDetailPageState extends State<StaffShiftDetailPage> {
   @override
   Widget build(BuildContext context) => StaffScaffold(
     title: 'Chi tiết ca',
+    background: 'soft-waves-portrait.png',
     child: SingleChildScrollView(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -193,29 +196,22 @@ class _StaffShiftDetailPageState extends State<StaffShiftDetailPage> {
                 StaffBadge(
                   _shift.statusLabel,
                   color: _shift.canComplete
-                      ? AppColors.success
+                      ? WfDashColors.success
                       : _shift.status == 'SCHEDULED'
-                      ? AppColors.warning
+                      ? WfDashSemantic.warningText
                       : _shift.status == 'NO_SHOW'
-                      ? AppColors.error
-                      : AppColors.textSecondary,
+                      ? WfDashColors.danger
+                      : WfDashColors.textSecondary,
                 ),
                 const SizedBox(height: 16),
-                Text(
-                  _shift.title,
-                  style: const TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
+                Text(_shift.title, style: const WfDashTextStyle.pageTitle()),
                 const SizedBox(height: 8),
                 Text(widget.buildingName),
                 const SizedBox(height: 12),
                 Text(
                   shiftSchedule(_shift),
-                  style: const TextStyle(
-                    color: AppColors.textSecondary,
-                    height: 1.5,
+                  style: const WfDashTextStyle.body(
+                    color: WfDashColors.textSecondary,
                   ),
                 ),
               ],
@@ -227,9 +223,8 @@ class _StaffShiftDetailPageState extends State<StaffShiftDetailPage> {
               _shift.notes.isEmpty
                   ? 'Chưa có ghi chú từ quản lý.'
                   : _shift.notes,
-              style: const TextStyle(
-                height: 1.6,
-                color: AppColors.textSecondary,
+              style: const WfDashTextStyle.body(
+                color: WfDashColors.textSecondary,
               ),
             ),
           ),
@@ -388,10 +383,13 @@ class _StaffHandoverPageState extends State<StaffHandoverPage> {
   @override
   Widget build(BuildContext context) => StaffScaffold(
     title: widget.incoming ? 'Bàn giao nhận' : 'Bàn giao gửi',
+    background: widget.incoming
+        ? 'ice-glass-landscape.png'
+        : 'atrium-corner-portrait.png',
     child: _loading
         ? const Center(child: CircularProgressIndicator(strokeWidth: 2))
         : SingleChildScrollView(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.all(16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -416,18 +414,15 @@ class _StaffHandoverPageState extends State<StaffHandoverPage> {
                         StaffBadge(
                           h.statusLabel,
                           color: h.status == 'PENDING'
-                              ? AppColors.warning
+                              ? WfDashSemantic.warningText
                               : h.status == 'REJECTED'
-                              ? AppColors.error
-                              : AppColors.textSecondary,
+                              ? WfDashColors.danger
+                              : WfDashColors.textSecondary,
                         ),
                         const SizedBox(height: 16),
                         Text(
                           widget.buildingName,
-                          style: const TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w800,
-                          ),
+                          style: const WfDashTextStyle.cardTitle(),
                         ),
                         const SizedBox(height: 8),
                         Text(
@@ -436,9 +431,8 @@ class _StaffHandoverPageState extends State<StaffHandoverPage> {
                         const SizedBox(height: 8),
                         Text(
                           'Bàn giao lúc ${staffTime(h.time)} · ${staffDate(h.time)}',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: AppColors.textSecondary,
+                          style: const WfDashTextStyle.caption(
+                            color: WfDashColors.textSecondary,
                           ),
                         ),
                       ],
@@ -448,7 +442,7 @@ class _StaffHandoverPageState extends State<StaffHandoverPage> {
                   StaffCard(
                     child: Text(
                       h.notes.isEmpty ? 'Không có ghi chú.' : h.notes,
-                      style: const TextStyle(height: 1.6),
+                      style: const WfDashTextStyle.body(),
                     ),
                   ),
                   if (h.reason.isNotEmpty) ...[
@@ -517,8 +511,8 @@ InputDecoration staffInput(String label) => InputDecoration(
   fillColor: Colors.white,
   alignLabelWithHint: true,
   border: OutlineInputBorder(
-    borderRadius: BorderRadius.circular(14),
-    borderSide: const BorderSide(color: AppColors.border),
+    borderRadius: BorderRadius.circular(8),
+    borderSide: const BorderSide(color: WfDashColors.cardBorder),
   ),
 );
 
@@ -655,8 +649,9 @@ class _StaffCreateHandoverPageState extends State<StaffCreateHandoverPage> {
     },
     child: StaffScaffold(
       title: 'Tạo biên bản bàn giao',
+      background: 'glass-loop-landscape.png',
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(16),
         child: _sent
             ? VisitorStateCard(
                 icon: Icons.check_circle_outline,
@@ -679,10 +674,7 @@ class _StaffCreateHandoverPageState extends State<StaffCreateHandoverPage> {
                           const SizedBox(height: 12),
                           Text(
                             widget.buildingName,
-                            style: const TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w800,
-                            ),
+                            style: const WfDashTextStyle.cardTitle(),
                           ),
                           const SizedBox(height: 8),
                           Text(

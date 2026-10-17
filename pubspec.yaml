@@ -48,6 +48,8 @@ flutter:
           weight: 700
 
   assets:
+    # Page-specific entry, profile and Visitor artwork; canvases keep real maps.
+    - assets/backgrounds/entry/
     - assets/fonts/OFL.txt
     - assets/images/
     - assets/images/sky_glass/

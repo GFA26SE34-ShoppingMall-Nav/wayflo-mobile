@@ -1,7 +1,9 @@
+import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
+import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
+import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/core/widgets/discovery_ui.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
-import 'package:wayflo_mobile/app/theme/app_colors.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
 import 'package:wayflo_mobile/features/favorites/data/favorites_source.dart';
 import '../data/visitor_poi_source.dart';
@@ -80,17 +82,18 @@ class _SavedPlacesPageState extends State<SavedPlacesPage> {
 
   @override
   Widget build(BuildContext context) => VisitorPage(
+    background: 'mall-heart-portrait.png',
     title: 'Đã lưu',
     subtitle: 'Những nơi bạn muốn quay lại',
     action: IconButton(
       tooltip: 'Tải lại danh sách',
       onPressed: _loading ? null : _load,
-      icon: const Icon(Icons.refresh_rounded, color: AppColors.primary),
+      icon: const Icon(Icons.refresh_rounded, color: WfDashColors.primary),
     ),
     child: Column(
       children: [
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
+          padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Row(
             children: [
               for (var index = 0; index < 2; index++) ...[
@@ -100,10 +103,12 @@ class _SavedPlacesPageState extends State<SavedPlacesPage> {
                     selected: _tab == index,
                     button: true,
                     child: Material(
-                      color: _tab == index ? AppColors.primary : Colors.white,
-                      borderRadius: BorderRadius.circular(14),
+                      color: _tab == index
+                          ? WfDashColors.primary
+                          : Colors.white,
+                      borderRadius: WfDashRadius.all,
                       child: InkWell(
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: WfDashRadius.all,
                         onTap: () => setState(() => _tab = index),
                         child: Container(
                           constraints: const BoxConstraints(minHeight: 48),
@@ -114,12 +119,10 @@ class _SavedPlacesPageState extends State<SavedPlacesPage> {
                           child: Text(
                             index == 0 ? 'Tòa nhà' : 'Địa điểm',
                             textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
+                            style: WfDashTextStyle.button(
                               color: _tab == index
                                   ? Colors.white
-                                  : AppColors.textSecondary,
+                                  : WfDashColors.textSecondary,
                             ),
                           ),
                         ),
@@ -137,7 +140,7 @@ class _SavedPlacesPageState extends State<SavedPlacesPage> {
             onRefresh: _load,
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
               children: [
                 const DiscoveryNotice(
                   'Những nơi đã lưu được giữ trong tài khoản của bạn và có thể xem lại trên các thiết bị.',
@@ -171,10 +174,12 @@ class _SavedPlacesPageState extends State<SavedPlacesPage> {
                 ],
                 if (!_loading && _unavailable > 0)
                   const Padding(
-                    padding: EdgeInsets.all(12),
+                    padding: EdgeInsets.all(WfDashSpace.cardPadding),
                     child: Text(
                       'Một số nơi đã lưu hiện không còn khả dụng.',
-                      style: TextStyle(color: AppColors.textSecondary),
+                      style: WfDashTextStyle.body(
+                        color: WfDashColors.textSecondary,
+                      ),
                     ),
                   ),
                 if (!_loading && _tab == 1)

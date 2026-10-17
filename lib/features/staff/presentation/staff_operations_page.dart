@@ -1,8 +1,7 @@
+import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
+import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
-import 'package:wayflo_mobile/core/widgets/discovery_ui.dart';
-import 'package:wayflo_mobile/core/widgets/sky_mobile_page.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
-import 'package:wayflo_mobile/app/theme/app_colors.dart';
 import 'package:wayflo_mobile/core/errors/route_notice.dart';
 import 'package:wayflo_mobile/core/widgets/app_primary_button.dart';
 import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
@@ -65,6 +64,8 @@ class _StaffOperationsPageState extends State<StaffOperationsPage> {
     final message = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
+      backgroundColor: WfDashColors.glass,
+      shape: const RoundedRectangleBorder(borderRadius: WfDashRadius.all),
       showDragHandle: true,
       builder: (_) => QuickBlockSheet(controller: _controller),
     );
@@ -108,13 +109,14 @@ class _StaffOperationsPageState extends State<StaffOperationsPage> {
       final visible = _visible(c);
       return StaffScaffold(
         title: 'Sự cố & chặn lối đi',
+        background: 'app-soft-blue-portrait.png',
         child: switch (c.status) {
           StaffBlockStatus.loading => const Center(
             child: CircularProgressIndicator(),
           ),
           StaffBlockStatus.error => Center(
             child: Padding(
-              padding: const EdgeInsets.all(24),
+              padding: const EdgeInsets.all(WfDashSpace.cardPadding),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -136,7 +138,7 @@ class _StaffOperationsPageState extends State<StaffOperationsPage> {
             onRefresh: c.load,
             child: SingleChildScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.all(16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -146,10 +148,7 @@ class _StaffOperationsPageState extends State<StaffOperationsPage> {
                       children: [
                         Text(
                           widget.building.name,
-                          style: const TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w800,
-                          ),
+                          style: const WfDashTextStyle.cardTitle(),
                         ),
                         const SizedBox(height: 12),
                         Wrap(
@@ -158,14 +157,14 @@ class _StaffOperationsPageState extends State<StaffOperationsPage> {
                           children: [
                             StaffBadge(
                               '${c.blocks.where((b) => b.phase == BlockPhase.inForce).length} đang chặn',
-                              color: AppColors.warning,
+                              color: WfDashSemantic.warningText,
                             ),
                             StaffBadge(
                               '${c.blocks.where((b) => b.phase == BlockPhase.scheduled).length} sắp tới',
                             ),
                             StaffBadge(
                               '${c.blocks.where(c.isMine).length} của tôi',
-                              color: AppColors.success,
+                              color: WfDashColors.success,
                             ),
                           ],
                         ),
@@ -275,8 +274,8 @@ class _BlockTile extends StatelessWidget {
     color: Colors.transparent,
     child: InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(20),
-      child: SkyCard(
+      borderRadius: BorderRadius.circular(8),
+      child: DashVisitorCard(
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -284,8 +283,8 @@ class _BlockTile extends StatelessWidget {
               width: 52,
               height: 64,
               decoration: BoxDecoration(
-                color: const Color(0xFFFFF4E5),
-                borderRadius: BorderRadius.circular(14),
+                color: WfDashSemantic.warningBackground,
+                borderRadius: BorderRadius.circular(8),
               ),
               child: Icon(
                 Icons.block_outlined,
@@ -298,13 +297,7 @@ class _BlockTile extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    block.label,
-                    style: const TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
+                  Text(block.label, style: const WfDashTextStyle.cardTitle()),
                   const SizedBox(height: 8),
                   Wrap(
                     spacing: 6,
@@ -318,17 +311,15 @@ class _BlockTile extends StatelessWidget {
                   const SizedBox(height: 8),
                   Text(
                     block.reason.label,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      color: WfColors.textSecondary,
+                    style: const WfDashTextStyle.body(
+                      color: WfDashColors.textSecondary,
                     ),
                   ),
                   const SizedBox(height: 6),
                   Text(
                     '${_timeText(block)}${mine ? ' · Do bạn tạo' : ''}',
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: WfColors.textSecondary,
+                    style: const WfDashTextStyle.caption(
+                      color: WfDashColors.textSecondary,
                     ),
                   ),
                 ],
@@ -336,7 +327,7 @@ class _BlockTile extends StatelessWidget {
             ),
             const Icon(
               Icons.chevron_right_rounded,
-              color: WfColors.actionPrimary,
+              color: WfDashColors.primary,
               size: 22,
             ),
           ],
@@ -349,8 +340,9 @@ class _BlockTile extends StatelessWidget {
 String _phaseLabel(TemporaryBlock block) =>
     block.phase == BlockPhase.scheduled ? 'Sắp tới' : 'Đang chặn';
 
-Color _phaseColor(TemporaryBlock block) =>
-    block.phase == BlockPhase.scheduled ? AppColors.primary : AppColors.warning;
+Color _phaseColor(TemporaryBlock block) => block.phase == BlockPhase.scheduled
+    ? WfDashColors.primary
+    : WfDashSemantic.warningText;
 
 String _timeText(TemporaryBlock block) {
   final until = block.endTime;
@@ -365,12 +357,11 @@ String _timeText(TemporaryBlock block) {
 Widget _chip(String label, bool selected, VoidCallback tap) => ChoiceChip(
   label: Text(label),
   selected: selected,
-  selectedColor: AppColors.primary,
-  backgroundColor: AppColors.surface,
+  selectedColor: WfDashColors.primary,
+  backgroundColor: WfDashColors.cardBackground,
   checkmarkColor: Colors.white,
-  labelStyle: TextStyle(
-    fontSize: 12,
-    color: selected ? Colors.white : AppColors.textSecondary,
+  labelStyle: WfDashTextStyle.caption(
+    color: selected ? Colors.white : WfDashColors.textSecondary,
   ),
   onSelected: (_) => tap(),
 );
@@ -410,8 +401,9 @@ class StaffBlockDetailPage extends StatelessWidget {
     final mine = controller.isMine(block);
     return StaffScaffold(
       title: 'Chi tiết đoạn lối đi',
+      background: 'mall-navigation-portrait.png',
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -421,17 +413,13 @@ class StaffBlockDetailPage extends StatelessWidget {
                 children: [
                   StaffBadge(_phaseLabel(block), color: _phaseColor(block)),
                   const SizedBox(height: 16),
-                  Text(
-                    block.label,
-                    style: const TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
+                  Text(block.label, style: const WfDashTextStyle.pageTitle()),
                   const SizedBox(height: 10),
                   Text(
                     '${building.name} · ${block.target.label}',
-                    style: const TextStyle(color: AppColors.textSecondary),
+                    style: const WfDashTextStyle.body(
+                      color: WfDashColors.textSecondary,
+                    ),
                   ),
                 ],
               ),
@@ -443,7 +431,7 @@ class StaffBlockDetailPage extends StatelessWidget {
                 children: [
                   Text(
                     block.reason.label,
-                    style: const TextStyle(fontWeight: FontWeight.w800),
+                    style: const WfDashTextStyle.button(),
                   ),
                   const SizedBox(height: 10),
                   Text(_timeText(block)),
@@ -457,9 +445,8 @@ class StaffBlockDetailPage extends StatelessWidget {
                     const SizedBox(height: 10),
                     Text(
                       block.note!,
-                      style: const TextStyle(
-                        color: AppColors.textSecondary,
-                        height: 1.6,
+                      style: const WfDashTextStyle.body(
+                        color: WfDashColors.textSecondary,
                       ),
                     ),
                   ],

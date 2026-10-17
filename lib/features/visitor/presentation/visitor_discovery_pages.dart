@@ -1,5 +1,7 @@
+import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
+import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
+import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
-import 'package:wayflo_mobile/app/theme/app_colors.dart';
 import 'package:wayflo_mobile/core/widgets/discovery_ui.dart';
 export 'visitor_assistant_page.dart';
 import '../data/visitor_offer.dart';
@@ -16,10 +18,11 @@ class VisitorOffersPage extends StatelessWidget {
   final List<VisitorOffer> offers;
   @override
   Widget build(BuildContext context) => VisitorPage(
+    background: 'bag-ice-portrait.png',
     title: 'Ưu đãi',
     subtitle: 'Khám phá thêm, trải nghiệm nhiều hơn',
     child: ListView(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
       children: [
         const DiscoveryBanner(
           title: 'Một điểm đến,\nnhiều điều thú vị',
@@ -41,9 +44,8 @@ class VisitorOffersPage extends StatelessWidget {
                     padding: const EdgeInsets.only(bottom: 6),
                     child: Text(
                       offer.benefitLabel!,
-                      style: const TextStyle(
-                        color: AppColors.primary,
-                        fontWeight: FontWeight.w800,
+                      style: const WfDashTextStyle.button(
+                        color: WfDashColors.primary,
                       ),
                     ),
                   ),

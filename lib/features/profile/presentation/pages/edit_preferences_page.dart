@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/features/navigation/data/models/route_models.dart';
-import 'package:wayflo_mobile/core/widgets/sky_mobile_page.dart';
-import 'package:wayflo_mobile/core/widgets/discovery_ui.dart';
+import 'package:wayflo_mobile/core/widgets/dash_profile.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
-import 'package:wayflo_mobile/app/theme/app_colors.dart';
 import 'package:wayflo_mobile/core/utils/result.dart';
 import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
 import 'package:wayflo_mobile/features/personalization/domain/entities/poi_category.dart';
@@ -130,8 +128,10 @@ class _EditPreferencesPageState extends State<EditPreferencesPage> {
   }
 
   Future<void> _handleSave() async {
+    if (_isSaving || _isLoading || _errorMessage != null) return;
     final occupation = _occupationCode;
-    if (occupation == null || occupation.isEmpty) {
+    if (occupation == null ||
+        !_visitorTypes.any((item) => item.code == occupation)) {
       AppTopNotification.showError(
         context,
         'Vui lòng chọn nhóm phù hợp với bạn.',
@@ -177,340 +177,270 @@ class _EditPreferencesPageState extends State<EditPreferencesPage> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    return SkyMobilePage(
-      title: 'Sở thích cá nhân',
-      bottom: _isLoading || _errorMessage != null
-          ? null
-          : SafeArea(
-              top: false,
-              child: Container(
-                padding: const EdgeInsets.fromLTRB(18, 12, 18, 14),
-                decoration: const BoxDecoration(
-                  color: Colors.white,
-                  border: Border(top: BorderSide(color: Color(0xFFE8EDF5))),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Color(0x120F172A),
-                      blurRadius: 18,
-                      offset: Offset(0, -5),
-                    ),
-                  ],
-                ),
-                child: SizedBox(
-                  height: 52,
-                  child: ElevatedButton(
-                    onPressed: _isSaving || _occupationCode == null
-                        ? null
-                        : _handleSave,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primary,
-                      foregroundColor: Colors.white,
-                      disabledBackgroundColor: const Color(0xFFB8CDF6),
-                      elevation: 0,
-                      shape: const StadiumBorder(),
-                    ),
-                    child: _isSaving
-                        ? const SizedBox(
-                            width: 22,
-                            height: 22,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2.5,
-                              color: Colors.white,
+  Widget build(BuildContext context) => DashProfilePage(
+    title: 'Sở thích & phong cách',
+    background: 'bag-ice-portrait.png',
+    bottom: _isLoading || _errorMessage != null
+        ? null
+        : SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: DashEntryButton(
+                'Lưu thay đổi',
+                loading: _isSaving,
+                onPressed:
+                    _isSaving ||
+                        !_visitorTypes.any(
+                          (item) => item.code == _occupationCode,
+                        )
+                    ? null
+                    : _handleSave,
+              ),
+            ),
+          ),
+    child: _isLoading
+        ? const Center(child: CircularProgressIndicator())
+        : _errorMessage != null
+        ? ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              DashProfileState(
+                title: 'Chưa tải được sở thích',
+                message: _errorMessage!,
+                onRetry: _loadData,
+              ),
+            ],
+          )
+        : RefreshIndicator(
+            onRefresh: _loadData,
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+              children: [
+                if (widget.preferences?.isConfigured == false ||
+                    _occupationCode == null) ...[
+                  const Text('Thiết lập lần đầu', style: WfDashType.cardTitle),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Chọn những điều phù hợp với bạn, rồi lưu để bắt đầu.',
+                    style: WfDashType.body,
+                  ),
+                  const SizedBox(height: 16),
+                ],
+                DashProfileCard(
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Cá nhân hóa trải nghiệm',
+                              style: WfDashType.cardTitle,
                             ),
-                          )
-                        : const Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(Icons.check_rounded, size: 20),
-                              SizedBox(width: 8),
-                              Flexible(
-                                child: Text(
-                                  'Lưu thay đổi',
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
+                            const SizedBox(height: 6),
+                            Text(
+                              _personalizationEnabled
+                                  ? 'Dùng sở thích để gợi ý địa điểm phù hợp.'
+                                  : 'Đã tắt gợi ý cá nhân hóa. Sở thích vẫn được lưu.',
+                              style: WfDashType.caption,
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Switch.adaptive(
+                        value: _personalizationEnabled,
+                        activeThumbColor: WfDashColors.primary,
+                        onChanged: _isSaving
+                            ? null
+                            : (value) => setState(
+                                () => _personalizationEnabled = value,
                               ),
-                            ],
-                          ),
+                      ),
+                    ],
                   ),
                 ),
-              ),
-            ),
-      child: switch ((_isLoading, _errorMessage)) {
-        (true, _) => const Center(
-          child: CircularProgressIndicator(color: AppColors.primary),
-        ),
-        (false, final String message) => _LoadError(
-          message: message,
-          onRetry: _loadData,
-        ),
-        _ => RefreshIndicator(
-          color: AppColors.primary,
-          onRefresh: _loadData,
-          child: ListView(
-            physics: const AlwaysScrollableScrollPhysics(
-              parent: BouncingScrollPhysics(),
-            ),
-            padding: const EdgeInsets.fromLTRB(18, 8, 18, 130),
-            children: [
-              const _IntroCard(),
-              const SizedBox(height: 16),
-
-              // 1. Bạn là ai? (Không icon)
-              _OptionsChipCard(
-                title: 'Bạn là ai?',
-                subtitle: 'Chọn một nhóm phù hợp nhất với bạn',
-                badge: 'Chọn 1',
-                children: _visitorTypes
-                    .map(
-                      (item) => _PreferenceChip(
+                const SizedBox(height: 12),
+                _PreferenceSection(
+                  title: 'Bạn là ai?',
+                  subtitle: 'Chọn một nhóm phù hợp nhất',
+                  badge: 'Chọn 1',
+                  children: [
+                    for (final item in _visitorTypes)
+                      _PreferenceChoice(
                         label: item.title,
                         selected: _occupationCode == item.code,
-                        onTap: () =>
-                            setState(() => _occupationCode = item.code),
+                        single: true,
+                        onTap: _isSaving
+                            ? null
+                            : () => setState(() => _occupationCode = item.code),
                       ),
-                    )
-                    .toList(growable: false),
-              ),
-              const SizedBox(height: 14),
-
-              // 2. Mục đích ghé trung tâm (Không icon)
-              _OptionsChipCard(
-                title: 'Mục đích ghé trung tâm',
-                subtitle: 'Bạn có thể chọn nhiều mục đích',
-                badge: '${_visitPurposeCodes.length} đã chọn',
-                children: _visitPurposes
-                    .map(
-                      (item) => _PreferenceChip(
+                  ],
+                ),
+                const SizedBox(height: 12),
+                _PreferenceSection(
+                  title: 'Mục đích ghé thăm',
+                  subtitle: 'Có thể chọn nhiều mục đích',
+                  badge: '${_visitPurposeCodes.length} đã chọn',
+                  children: [
+                    for (final item in _visitPurposes)
+                      _PreferenceChoice(
                         label: item.title,
                         selected: _visitPurposeCodes.contains(item.code),
-                        onTap: () => _togglePurpose(item.code),
+                        onTap: _isSaving
+                            ? null
+                            : () => _togglePurpose(item.code),
                       ),
-                    )
-                    .toList(growable: false),
-              ),
-              const SizedBox(height: 14),
-
-              // 3. Danh mục quan tâm (Không icon)
-              if (_poiCategories.isNotEmpty) ...[
-                _OptionsChipCard(
+                  ],
+                ),
+                const SizedBox(height: 12),
+                _PreferenceSection(
                   title: 'Danh mục quan tâm',
-                  subtitle: 'Gợi ý các địa điểm yêu thích trên bản đồ',
+                  subtitle: 'Những địa điểm bạn muốn khám phá',
                   badge: '${_preferredCategoryIds.length} đã chọn',
-                  children: _poiCategories
-                      .map(
-                        (cat) => _PreferenceChip(
-                          label: cat.name,
-                          selected: _preferredCategoryIds.contains(
-                            cat.categoryId,
+                  children: _poiCategories.isEmpty
+                      ? [
+                          const Text(
+                            'Chưa có danh mục từ máy chủ.',
+                            style: WfDashType.caption,
                           ),
-                          onTap: () => _toggleCategory(cat.categoryId),
+                        ]
+                      : [
+                          for (final category in _poiCategories)
+                            _PreferenceChoice(
+                              label: category.name,
+                              selected: _preferredCategoryIds.contains(
+                                category.categoryId,
+                              ),
+                              onTap: _isSaving
+                                  ? null
+                                  : () => _toggleCategory(category.categoryId),
+                            ),
+                        ],
+                ),
+                const SizedBox(height: 12),
+                _PreferenceSection(
+                  title: 'Phong cách di chuyển',
+                  subtitle: 'Cách bạn muốn tìm đường trong tòa nhà',
+                  badge: 'Chọn 1',
+                  children: [
+                    for (final mode in RouteMode.values)
+                      SizedBox(
+                        width: double.infinity,
+                        child: _PreferenceChoice(
+                          label: '${mode.label} · ${mode.hint}',
+                          single: true,
+                          selected: _routeModeCode == mode.code,
+                          onTap: _isSaving
+                              ? null
+                              : () =>
+                                    setState(() => _routeModeCode = mode.code),
                         ),
-                      )
-                      .toList(growable: false),
+                      ),
+                  ],
                 ),
               ],
-            ],
+            ),
           ),
-        ),
-      },
-    );
-  }
-}
-
-class _IntroCard extends StatelessWidget {
-  const _IntroCard();
-  @override
-  Widget build(BuildContext context) => const DiscoveryBanner(
-    title: 'Trải nghiệm phù hợp hơn cùng WayFlo',
-    subtitle: 'Chọn sở thích để gợi ý địa điểm và lộ trình phù hợp với bạn.',
-    icon: Icons.near_me_outlined,
   );
 }
 
-class _OptionsChipCard extends StatelessWidget {
-  const _OptionsChipCard({
+class _PreferenceSection extends StatelessWidget {
+  const _PreferenceSection({
     required this.title,
     required this.subtitle,
     required this.badge,
     required this.children,
   });
-
-  final String title;
-  final String subtitle;
-  final String badge;
+  final String title, subtitle, badge;
   final List<Widget> children;
-
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFE7EBF2)),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x0A0F172A),
-            blurRadius: 12,
-            offset: Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: const TextStyle(
-                        color: AppColors.textPrimary,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      subtitle,
-                      style: const TextStyle(
-                        color: AppColors.textSecondary,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ],
-                ),
+  Widget build(BuildContext context) => DashProfileCard(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(title, style: WfDashType.cardTitle),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: const BoxDecoration(
+                color: WfDashColors.tint100,
+                borderRadius: WfDashRadius.all,
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFEAF2FF),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(
-                  badge,
-                  style: const TextStyle(
-                    color: AppColors.primary,
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
+              child: Text(
+                badge,
+                style: WfDashType.caption.copyWith(color: WfDashColors.primary),
               ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          Wrap(spacing: 8, runSpacing: 8, children: children),
-        ],
-      ),
-    );
-  }
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Text(subtitle, style: WfDashType.caption),
+        const SizedBox(height: 16),
+        Wrap(spacing: 8, runSpacing: 8, children: children),
+      ],
+    ),
+  );
 }
 
-class _PreferenceChip extends StatelessWidget {
-  const _PreferenceChip({
+class _PreferenceChoice extends StatelessWidget {
+  const _PreferenceChoice({
     required this.label,
     required this.selected,
     required this.onTap,
+    this.single = false,
   });
   final String label;
-  final bool selected;
-  final VoidCallback onTap;
+  final bool selected, single;
+  final VoidCallback? onTap;
   @override
   Widget build(BuildContext context) => Semantics(
     selected: selected,
     button: true,
     child: Material(
-      color: selected ? WfColors.backgroundSubtle : Colors.white,
+      color: selected ? WfDashColors.selectedBackground : Colors.white,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: WfDashRadius.all,
         side: BorderSide(
-          color: selected ? WfColors.actionPrimary : WfColors.borderDefault,
+          color: selected ? WfDashColors.primary : WfDashColors.cardBorder,
         ),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 13),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                selected
-                    ? Icons.check_circle_rounded
-                    : Icons.radio_button_unchecked_rounded,
-                size: 18,
-                color: selected
-                    ? WfColors.actionPrimary
-                    : WfColors.borderControl,
-              ),
-              const SizedBox(width: 8),
-              Flexible(
-                child: Text(
-                  label,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    color: WfColors.textHeading,
-                  ),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 44),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  single
+                      ? (selected
+                            ? Icons.radio_button_checked
+                            : Icons.radio_button_unchecked)
+                      : (selected
+                            ? Icons.check_box_outlined
+                            : Icons.check_box_outline_blank),
+                  size: 18,
+                  color: selected
+                      ? WfDashColors.primary
+                      : WfDashColors.textSecondary,
                 ),
-              ),
-            ],
+                const SizedBox(width: 8),
+                Flexible(child: Text(label, style: WfDashType.body)),
+              ],
+            ),
           ),
         ),
       ),
     ),
   );
-}
-
-class _LoadError extends StatelessWidget {
-  const _LoadError({required this.message, required this.onRetry});
-
-  final String message;
-  final Future<void> Function() onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(28),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(
-              Icons.cloud_off_rounded,
-              size: 48,
-              color: Color(0xFF94A3B8),
-            ),
-            const SizedBox(height: 14),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: Color(0xFF475569),
-                fontSize: 14,
-                height: 1.45,
-              ),
-            ),
-            const SizedBox(height: 14),
-            FilledButton.icon(
-              onPressed: onRetry,
-              icon: const Icon(Icons.refresh_rounded),
-              label: const Text('Thử lại'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }

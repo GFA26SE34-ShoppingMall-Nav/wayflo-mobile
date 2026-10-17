@@ -424,7 +424,7 @@ void main() {
     for (var i = 0; i < 4; i++) {
       await tester.tap(find.text(i == 3 ? 'Đã đến nơi' : 'Tiếp'));
       await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull);
+    expect(tester.takeException(), isNull);
     }
     expect(find.text('Bạn đã đến Haidilao'), findsOneWidget);
   });

@@ -1,11 +1,11 @@
-import 'package:wayflo_mobile/core/widgets/sky_glass.dart';
+import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
+import 'package:wayflo_mobile/core/widgets/dash_entry.dart';
+import 'package:wayflo_mobile/core/widgets/dash_auth.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:lottie/lottie.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
-import 'package:wayflo_mobile/core/constants/asset_constants.dart';
 import 'package:wayflo_mobile/core/errors/failure.dart';
 import 'package:wayflo_mobile/core/utils/result.dart';
 import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
@@ -172,142 +172,13 @@ class _OtpVerificationPageState extends State<OtpVerificationPage> {
     required String message,
     required String description,
   }) async {
-    await showDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      barrierColor: const Color(0x8C000000),
-      builder: (dialogContext) {
-        return Dialog(
-          backgroundColor: Colors.transparent,
-          insetPadding: const EdgeInsets.symmetric(horizontal: 28),
-          child: Container(
-            width: double.infinity,
-            constraints: const BoxConstraints(maxWidth: 360),
-            padding: const EdgeInsets.fromLTRB(24, 22, 24, 20),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(24),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x30000000),
-                  blurRadius: 28,
-                  offset: Offset(0, 12),
-                ),
-              ],
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                SizedBox(
-                  width: 92,
-                  height: 92,
-                  child: Lottie.asset(
-                    AssetConstants.warningAnimation,
-                    fit: BoxFit.contain,
-                    repeat: true,
-                  ),
-                ),
-
-                const SizedBox(height: 14),
-
-                Text(
-                  message,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: Color(0xFFEA580C),
-                    fontSize: 18,
-                    height: 1.3,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-
-                const SizedBox(height: 9),
-
-                Text(
-                  description,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: WfColors.textMuted,
-                    fontSize: 13,
-                    height: 1.5,
-                    fontWeight: FontWeight.w400,
-                  ),
-                ),
-
-                const SizedBox(height: 24),
-
-                const Divider(
-                  height: 1,
-                  thickness: 1,
-                  color: Color(0xFFEDF0F5),
-                ),
-
-                const SizedBox(height: 16),
-
-                Row(
-                  children: [
-                    Expanded(
-                      child: SizedBox(
-                        height: 46,
-                        child: OutlinedButton(
-                          onPressed: () {
-                            Navigator.of(dialogContext).pop();
-                          },
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: const Color(0xFF4D576B),
-                            side: const BorderSide(
-                              color: WfColors.borderControl,
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
-                          child: const Text(
-                            'ĐÓNG',
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-
-                    const SizedBox(width: 12),
-
-                    Expanded(
-                      child: SizedBox(
-                        height: 46,
-                        child: ElevatedButton(
-                          onPressed: () {
-                            Navigator.of(dialogContext).pop();
-                            _clearOtp();
-                          },
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: WfColors.actionPrimary,
-                            foregroundColor: Colors.white,
-                            elevation: 0,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
-                          child: const Text(
-                            'NHẬP LẠI',
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        );
-      },
+    await showDashAuthDialog(
+      context,
+      title: message,
+      description: description,
+      action: 'Nhập lại',
+      onAction: _clearOtp,
+      allowClose: true,
     );
   }
 
@@ -378,16 +249,6 @@ class _OtpVerificationPageState extends State<OtpVerificationPage> {
     }
   }
 
-  String get _resendLabel {
-    if (_isResendLocked) {
-      return 'Thử lại sau $_formattedTime';
-    }
-    if (_remainingSeconds > 0) {
-      return 'Gửi lại mã sau $_formattedTime';
-    }
-    return 'Gửi lại mã xác thực';
-  }
-
   @override
   void dispose() {
     _timer?.cancel();
@@ -405,70 +266,48 @@ class _OtpVerificationPageState extends State<OtpVerificationPage> {
 
   @override
   Widget build(BuildContext context) {
-    return SkyPage(
+    return DashEntryPage(
+      background: 'glass-loop-landscape.png',
+      backgroundOpacity: .65,
+      header: const DashAuthHeader(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const SkyBack(),
-          const SkyArt('envelope', height: 230),
-          const SkyHeading(
+          const DashAuthHeading(
             'Xác thực email',
             'Khôi phục mật khẩu. Nhập mã xác thực gồm 6 chữ số đã được gửi đến email của bạn.',
-            center: true,
           ),
           const SizedBox(height: 24),
-          SkyCard(
-            child: Row(
-              children: [
-                const Icon(Icons.mail_outline, color: WfColors.actionPrimary),
-                const SizedBox(width: 12),
-                Expanded(child: Text(widget.email, style: WfType.cardTitle)),
-              ],
-            ),
-          ),
+          DashAuthEmail(widget.email),
           const SizedBox(height: 24),
           LayoutBuilder(
             builder: (context, constraints) => Wrap(
-              spacing: 8,
+              spacing: constraints.maxWidth < 304 ? 4 : 8,
               runSpacing: 8,
               children: [
                 for (var index = 0; index < 6; index++)
                   SizedBox(
-                    width: (constraints.maxWidth - 40) / 6,
+                    width:
+                        (constraints.maxWidth -
+                            (constraints.maxWidth < 304 ? 20 : 40)) /
+                        6,
                     child: _buildOtpField(index),
                   ),
               ],
             ),
           ),
           const SizedBox(height: 16),
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 12,
-            runSpacing: 8,
-            children: [
-              TextButton.icon(
-                onPressed:
-                    _remainingSeconds == 0 && !_isResending && !_isResendLocked
-                    ? _resendOtp
-                    : null,
-                icon: _isResending
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.schedule_outlined, size: 20),
-                label: Text(_resendLabel),
-              ),
-              Text(
-                '$_resendCount/$_maxResendCount lần',
-                style: WfType.bodySmall,
-              ),
-            ],
+          DashOtpResend(
+            remainingSeconds: _remainingSeconds,
+            time: _formattedTime,
+            count: _resendCount,
+            maximum: _maxResendCount,
+            locked: _isResendLocked,
+            loading: _isResending,
+            onResend: _resendOtp,
           ),
           const SizedBox(height: 28),
-          SkyButton(
+          DashEntryButton(
             'Xác nhận',
             loading: _isVerifying,
             onPressed: _isResending ? null : _verifyOtp,
@@ -521,11 +360,7 @@ class _OtpVerificationPageState extends State<OtpVerificationPage> {
               _verifyOtp();
             }
           },
-          style: const TextStyle(
-            color: WfColors.textHeading,
-            fontSize: 20,
-            fontWeight: FontWeight.w800,
-          ),
+          style: const WfDashTextStyle.pageTitle(color: WfDashColors.text),
           decoration: InputDecoration(
             semanticCounterText: 'Số thứ ${index + 1} trong mã 6 số',
             counterText: '',
@@ -533,18 +368,18 @@ class _OtpVerificationPageState extends State<OtpVerificationPage> {
             fillColor: Colors.white,
             contentPadding: EdgeInsets.zero,
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-              borderSide: const BorderSide(color: WfColors.borderControl),
+              borderRadius: WfDashRadius.all,
+              borderSide: const BorderSide(color: WfDashInput.border),
             ),
             enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-              borderSide: const BorderSide(color: WfColors.borderControl),
+              borderRadius: WfDashRadius.all,
+              borderSide: const BorderSide(color: WfDashInput.border),
             ),
             focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: WfDashRadius.all,
               borderSide: const BorderSide(
-                color: WfColors.actionPrimary,
-                width: 1.5,
+                color: WfDashColors.primary,
+                width: 2,
               ),
             ),
           ),

@@ -1,0 +1,93 @@
+[
+  {
+    "id": "B01",
+    "source": "Góc sảnh kính trắng thanh nhã-4.png",
+    "asset": "atrium-corner-portrait.png",
+    "sha256": "A43AF6951461C282DCEF92286AB9CBBC45EEF88B38A5FFA5234FF0057E79C617",
+    "bytes": 1617036
+  },
+  {
+    "id": "B02",
+    "source": "Làn sóng kính xanh dịu-8.png",
+    "asset": "soft-waves-portrait.png",
+    "sha256": "3405E8F1945A1902679F13B6CE9C381BC538E9B7EB9D4B5815339B4FD22840AD",
+    "bytes": 1514489
+  },
+  {
+    "id": "B03",
+    "source": "Nền kính băng xanh nhạt-7.png",
+    "asset": "ice-glass-landscape.png",
+    "sha256": "B9AB394E20AFFD183D176CCB12F326AFFAC8897EF5F06F773C694EEEC180EED9",
+    "bytes": 1506051
+  },
+  {
+    "id": "B04",
+    "source": "Nền kính xanh băng tối giản-5.png",
+    "asset": "ice-minimal-portrait.png",
+    "sha256": "8F925C46ED50DA63755FB7E2A9D0426262C424C401207390D38E0F5B2B2BDAC8",
+    "bytes": 1509039
+  },
+  {
+    "id": "B05",
+    "source": "Nền kính xanh dịu cho ứng dụng-1.png",
+    "asset": "app-soft-blue-portrait.png",
+    "sha256": "943F3F2C6B9CA9B31D702A313A52E37A342EE47A101AFEC12FA4845782C3FD43",
+    "bytes": 1465645
+  },
+  {
+    "id": "B06",
+    "source": "Sảnh mua sắm kính ngập sáng-5.png",
+    "asset": "atrium-light-landscape.png",
+    "sha256": "BA3094AC1420B25A4C42A6C127DAEC7064A5BCB3EC89A951A37E63AC04BA8E1C",
+    "bytes": 1815345
+  },
+  {
+    "id": "B07",
+    "source": "Tòa nhà mua sắm trắng trên kính-6.png",
+    "asset": "mall-heart-portrait.png",
+    "sha256": "7C04AC890C7E9E606B2FC96EE801A0833EF1C5DC3867B36E7FB384366B2359DD",
+    "bytes": 1742651
+  },
+  {
+    "id": "B08",
+    "source": "Trung tâm mua sắm kính giữa mây-2.png",
+    "asset": "mall-cloud-landscape.png",
+    "sha256": "A259ECFF291E97F67E0E964D4EE63E1A4B21D5C69A92914CE235936FF159895F",
+    "bytes": 2115688
+  },
+  {
+    "id": "B09",
+    "source": "Trung tâm mua sắm pha lê-1.png",
+    "asset": "mall-crystal-portrait.png",
+    "sha256": "7B2DA288968667540DD81E7CA25600414592A06EAFC9816E9F6FBEB54E76C74D",
+    "bytes": 1890831
+  },
+  {
+    "id": "B10",
+    "source": "Túi kính và vé xanh-4.png",
+    "asset": "bag-ticket-landscape.png",
+    "sha256": "53CF3C0B219F7006645003AE5EB91AC97692EEC86664A6A73ADA970D30712E6E",
+    "bytes": 1589337
+  },
+  {
+    "id": "B11",
+    "source": "Túi mua sắm kính băng giá-3.png",
+    "asset": "bag-ice-portrait.png",
+    "sha256": "5F6FA0867CBE1FF491968D5CAACA59B7262925FA5E3BA14D1A9D5EEBD091A33E",
+    "bytes": 1525515
+  },
+  {
+    "id": "B12",
+    "source": "Vòng lặp thủy tinh phát sáng-3.png",
+    "asset": "glass-loop-landscape.png",
+    "sha256": "16EA9219724EAD77D9D4D07AFADD6721A0BABEA553E5EB70E0785C33FCD6C0AF",
+    "bytes": 1601818
+  },
+  {
+    "id": "B13",
+    "source": "Vòng thủy tinh xanh nơi góc trời-2.png",
+    "asset": "glass-loop-portrait.png",
+    "sha256": "528B4484706D3610CF66287B8BCD701933117C66CFE978457DF1BD21A8EF8359",
+    "bytes": 1466557
+  }
+]

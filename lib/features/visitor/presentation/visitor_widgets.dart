@@ -1,7 +1,6 @@
+import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
+import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
-import 'package:wayflo_mobile/app/theme/sky_visuals.dart';
-import 'package:wayflo_mobile/app/theme/app_colors.dart';
-import 'package:wayflo_mobile/app/theme/app_ui.dart';
 import 'package:wayflo_mobile/core/widgets/app_feedback.dart';
 import 'package:wayflo_mobile/core/widgets/discovery_ui.dart';
 import 'package:wayflo_mobile/core/widgets/app_design_widgets.dart';
@@ -13,57 +12,54 @@ class VisitorPage extends StatelessWidget {
     required this.subtitle,
     required this.child,
     this.action,
+    this.background,
   });
   final String title, subtitle;
+  final String? background;
   final Widget child;
   final Widget? action;
   @override
-  Widget build(BuildContext context) => DiscoveryTheme(
-    child: DiscoveryBackdrop(
-      child: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          title,
-                          style: const TextStyle(
-                            fontSize: 26,
-                            height: 1.25,
-                            fontWeight: FontWeight.w700,
-                            color: WfColors.textHeading,
+  Widget build(BuildContext context) {
+    final content = DiscoveryTheme(
+      child: DiscoveryBackdrop(
+        child: SafeArea(
+          bottom: false,
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(title, style: const WfDashTextStyle.pageTitle()),
+                          const SizedBox(height: 4),
+                          Text(
+                            subtitle,
+                            style: const WfDashTextStyle.body(
+                              color: WfDashColors.textSecondary,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          subtitle,
-                          style: const TextStyle(
-                            fontSize: 13,
-                            height: 1.5,
-                            color: WfColors.textSecondary,
-                          ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                  ?action,
-                ],
+                    ?action,
+                  ],
+                ),
               ),
-            ),
-            Expanded(child: child),
-          ],
+              Expanded(child: child),
+            ],
+          ),
         ),
       ),
-    ),
-  );
+    );
+    return background == null
+        ? content
+        : DashVisitorTheme(background: background, child: content);
+  }
 }
 
 class VisitorStateCard extends StatelessWidget {
@@ -108,19 +104,19 @@ class VisitorPlaceTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     margin: const EdgeInsets.only(bottom: 12),
-    decoration: SkyVisuals.surface(),
+    decoration: dashScopedSurface(context),
     child: Material(
-      color: AppColors.surface,
+      color: WfDashColors.cardBackground,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: const BorderSide(color: WfColors.borderDefault),
+        borderRadius: BorderRadius.circular(WfDashRadius.base),
+        side: const BorderSide(color: WfDashColors.cardBorder),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(AppUi.cardRadius),
+        borderRadius: BorderRadius.circular(WfDashRadius.base),
         child: Padding(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.all(WfDashSpace.cardPadding),
           child: Row(
             children: [
               if (showThumbnail) ...[
@@ -140,10 +136,8 @@ class VisitorPlaceTile extends StatelessWidget {
                       title,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 17,
-                        color: WfColors.textHeading,
+                      style: const WfDashTextStyle.cardTitle(
+                        color: WfDashColors.text,
                       ),
                     ),
                     const SizedBox(height: 5),
@@ -151,18 +145,16 @@ class VisitorPlaceTile extends StatelessWidget {
                       subtitle,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        height: 1.4,
-                        color: WfColors.textSecondary,
+                      style: const WfDashTextStyle.body(
+                        color: WfDashColors.textSecondary,
                       ),
                     ),
                     if (badge != null) ...[
                       const SizedBox(height: 6),
                       Text(
                         badge!,
-                        style: WfType.caption.copyWith(
-                          color: WfColors.actionPrimary,
+                        style: WfDashType.caption.copyWith(
+                          color: WfDashColors.primary,
                         ),
                       ),
                     ],
@@ -172,7 +164,7 @@ class VisitorPlaceTile extends StatelessWidget {
               const SizedBox(width: 8),
               const Icon(
                 Icons.chevron_right_rounded,
-                color: WfColors.actionPrimary,
+                color: WfDashColors.primary,
                 size: 20,
               ),
             ],

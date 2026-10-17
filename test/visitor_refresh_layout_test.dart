@@ -14,6 +14,11 @@ import 'package:wayflo_mobile/features/visitor/presentation/poi_search_page.dart
 
 void main() {
   setUpAll(() async {
+    final geist = FontLoader('Geist');
+    for (final weight in ['Regular', 'Medium', 'SemiBold', 'Bold']) {
+      geist.addFont(rootBundle.load('assets/fonts/Geist-$weight.ttf'));
+    }
+    await geist.load();
     final font = FontLoader('VisitorPreview')
       ..addFont(
         Future.value(
@@ -92,6 +97,18 @@ void main() {
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
           if (!large && const bool.fromEnvironment('VISITOR_PREVIEWS')) {
+            await tester.runAsync(() async {
+              final context = tester.element(
+                find.byKey(const ValueKey('visitor-preview')),
+              );
+              for (final image in tester.widgetList<Image>(
+                find.byType(Image),
+              )) {
+                if (image.image is AssetImage)
+                  await precacheImage(image.image, context);
+              }
+            });
+            await tester.pumpAndSettle();
             final boundary = tester.renderObject<RenderRepaintBoundary>(
               find.byKey(const ValueKey('visitor-preview')),
             );
@@ -108,6 +125,8 @@ void main() {
               frame.dispose();
             });
           }
+          await tester.pumpWidget(const SizedBox());
+          await tester.pump(const Duration(seconds: 1));
         },
       );
     }

@@ -1,5 +1,6 @@
+import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
+import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
-import 'package:wayflo_mobile/app/theme/app_colors.dart';
 import 'package:wayflo_mobile/core/widgets/app_primary_button.dart';
 import 'package:wayflo_mobile/core/widgets/discovery_ui.dart';
 import '../data/visitor_offer.dart';
@@ -10,12 +11,14 @@ class OfferDetailPage extends StatelessWidget {
   final VoidCallback? onOpenBuilding;
 
   @override
-  Widget build(BuildContext context) => DiscoveryTheme(
-    child: Scaffold(
-      backgroundColor: WfColors.backgroundPage,
+  Widget build(BuildContext context) => DashVisitorTheme(
+    background: 'bag-ticket-landscape.png',
+    child: DashVisitorScaffold(
+      background: 'bag-ticket-landscape.png',
+      backgroundColor: WfDashColors.background,
       appBar: AppBar(title: const Text('Chi tiết ưu đãi')),
       body: ListView(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(16),
         children: [
           if (offer.isDemo) ...[
             const DiscoveryNotice(
@@ -25,10 +28,10 @@ class OfferDetailPage extends StatelessWidget {
             const SizedBox(height: 14),
           ],
           Container(
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: WfColors.backgroundSubtle,
-              borderRadius: BorderRadius.circular(24),
+              color: WfDashColors.tint50,
+              borderRadius: WfDashRadius.all,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -36,27 +39,26 @@ class OfferDetailPage extends StatelessWidget {
                 const Icon(
                   Icons.confirmation_number_outlined,
                   size: 38,
-                  color: WfColors.actionPrimary,
+                  color: WfDashColors.primary,
                 ),
                 const SizedBox(height: 24),
                 if (offer.benefitLabel?.isNotEmpty == true) ...[
                   Text(
                     offer.benefitLabel!,
-                    style: WfType.label.copyWith(color: WfColors.actionPrimary),
+                    style: WfDashTypography.label.copyWith(
+                      color: WfDashColors.primary,
+                    ),
                   ),
                   const SizedBox(height: 8),
                 ],
                 Text(
                   offer.title,
-                  style: const TextStyle(
-                    color: WfColors.textHeading,
-                    fontSize: 24,
-                    fontWeight: FontWeight.w700,
-                    height: 1.3,
+                  style: const WfDashTextStyle.pageTitle(
+                    color: WfDashColors.text,
                   ),
                 ),
                 const SizedBox(height: 12),
-                Text(offer.merchantName, style: WfType.bodySmall),
+                Text(offer.merchantName, style: WfDashType.body),
               ],
             ),
           ),
@@ -64,9 +66,8 @@ class OfferDetailPage extends StatelessWidget {
           _section('Thông tin chương trình', [
             Text(
               offer.description,
-              style: const TextStyle(
-                height: 1.6,
-                color: AppColors.textSecondary,
+              style: const WfDashTextStyle.body(
+                color: WfDashColors.textSecondary,
               ),
             ),
             if (offer.validityLabel?.isNotEmpty == true) ...[
@@ -77,7 +78,7 @@ class OfferDetailPage extends StatelessWidget {
                   const Icon(
                     Icons.schedule_rounded,
                     size: 18,
-                    color: AppColors.primary,
+                    color: WfDashColors.primary,
                   ),
                   const SizedBox(width: 8),
                   Expanded(child: Text(offer.validityLabel!)),
@@ -90,7 +91,10 @@ class OfferDetailPage extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(Icons.apartment_rounded, color: AppColors.primary),
+                const Icon(
+                  Icons.apartment_rounded,
+                  color: WfDashColors.primary,
+                ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(
@@ -98,14 +102,13 @@ class OfferDetailPage extends StatelessWidget {
                     children: [
                       Text(
                         offer.merchantName,
-                        style: const TextStyle(fontWeight: FontWeight.w700),
+                        style: const WfDashTextStyle.button(),
                       ),
                       const SizedBox(height: 4),
                       Text(
                         offer.buildingName,
-                        style: const TextStyle(
-                          color: AppColors.textSecondary,
-                          height: 1.5,
+                        style: const WfDashTextStyle.body(
+                          color: WfDashColors.textSecondary,
                         ),
                       ),
                     ],
@@ -118,9 +121,8 @@ class OfferDetailPage extends StatelessWidget {
           _section('Điều kiện áp dụng', [
             Text(
               offer.terms,
-              style: const TextStyle(
-                height: 1.6,
-                color: AppColors.textSecondary,
+              style: const WfDashTextStyle.body(
+                color: WfDashColors.textSecondary,
               ),
             ),
           ]),
@@ -138,19 +140,16 @@ class OfferDetailPage extends StatelessWidget {
   );
 
   Widget _section(String title, List<Widget> children) => Container(
-    padding: const EdgeInsets.all(20),
+    padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
       color: Colors.white,
-      borderRadius: BorderRadius.circular(20),
-      border: Border.all(color: AppColors.border),
+      borderRadius: WfDashRadius.all,
+      border: Border.all(color: WfDashColors.cardBorder),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          title,
-          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
-        ),
+        Text(title, style: const WfDashTextStyle.cardTitle()),
         const SizedBox(height: 12),
         ...children,
       ],

@@ -1,21 +1,20 @@
+import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
-import 'package:wayflo_mobile/app/theme/sky_visuals.dart';
 import 'package:wayflo_mobile/core/widgets/app_sheet_handle.dart';
 import 'package:wayflo_mobile/core/widgets/discovery_ui.dart';
-import 'package:wayflo_mobile/app/theme/app_ui.dart';
 import 'package:wayflo_mobile/features/navigation/data/models/route_models.dart';
 
 /// Colours of the way-finding screens: the same as the 3D page they sit on.
 abstract final class NavColors {
-  static const blue = WfColors.actionPrimary;
-  static const ink = WfColors.textHeading;
-  static const muted = WfColors.textSecondary;
-  static const line = WfColors.borderDefault;
-  static const tint = WfColors.backgroundSubtle;
-  static const surface = WfColors.backgroundPage;
-  static const green = WfColors.statusSuccess;
-  static const red = WfColors.statusDanger;
-  static const amber = WfColors.statusWarning;
+  static const blue = WfDashColors.primary;
+  static const ink = WfDashColors.text;
+  static const muted = WfDashColors.textSecondary;
+  static const line = WfDashColors.cardBorder;
+  static const tint = WfDashColors.tint50;
+  static const surface = WfDashColors.background;
+  static const green = WfDashColors.success;
+  static const red = WfDashColors.danger;
+  static const amber = WfDashSemantic.warningText;
 }
 
 /// The sheet every bottom panel of the 3D page is drawn on.
@@ -37,15 +36,13 @@ class NavPanel extends StatelessWidget {
         ),
         decoration: const BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.vertical(
-            top: Radius.circular(AppUi.sheetRadius),
-          ),
-          boxShadow: SkyVisuals.floatingShadow,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(8)),
+          boxShadow: WfDashShadows.card,
         ),
         child: SafeArea(
           top: false,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -80,7 +77,7 @@ class NavBadge extends StatelessWidget {
       height: size,
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(size / 3),
+        borderRadius: WfDashRadius.all,
       ),
       child: Icon(icon, color: color, size: size * 0.55),
     );

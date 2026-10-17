@@ -1,6 +1,6 @@
+import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
+import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
-import 'package:wayflo_mobile/app/theme/app_colors.dart';
-import 'package:wayflo_mobile/app/theme/app_ui.dart';
 
 /// The same calm brand treatment on sign-in, registration and recovery.
 class AppBrandHeader extends StatelessWidget {
@@ -17,36 +17,23 @@ class AppBrandHeader extends StatelessWidget {
       const SizedBox(height: 24),
       const Row(
         children: [
-          Icon(Icons.layers_outlined, color: AppColors.primary, size: 28),
+          Icon(Icons.layers_outlined, color: WfDashColors.primary, size: 28),
           SizedBox(width: 8),
           Text(
             'WayFlo',
-            style: TextStyle(
-              color: AppColors.primary,
-              fontSize: 22,
-              fontWeight: FontWeight.w700,
-            ),
+            style: WfDashTextStyle.pageTitle(color: WfDashColors.primary),
           ),
         ],
       ),
       const SizedBox(height: 24),
       Text(
         title,
-        style: const TextStyle(
-          color: AppColors.textPrimary,
-          fontSize: 28,
-          height: 1.25,
-          fontWeight: FontWeight.w700,
-        ),
+        style: const WfDashTextStyle.metricSmall(color: WfDashColors.text),
       ),
       const SizedBox(height: 8),
       Text(
         subtitle,
-        style: const TextStyle(
-          color: AppColors.textSecondary,
-          fontSize: 14,
-          height: 1.5,
-        ),
+        style: const WfDashTextStyle.body(color: WfDashColors.textSecondary),
       ),
       const SizedBox(height: 12),
     ],
@@ -78,13 +65,13 @@ class AppImageThumbnail extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [AppColors.selected, AppColors.surfaceSoft],
+          colors: [WfDashColors.selectedBackground, WfDashColors.tint50],
         ),
       ),
-      child: Center(child: Icon(icon, color: AppColors.primary, size: 28)),
+      child: Center(child: Icon(icon, color: WfDashColors.primary, size: 28)),
     );
     return ClipRRect(
-      borderRadius: BorderRadius.circular(radius),
+      borderRadius: BorderRadius.circular(WfDashRadius.base),
       child: SizedBox(
         width: width,
         height: height,
@@ -118,13 +105,13 @@ class AppContextCard extends StatelessWidget {
   final VoidCallback? onTap;
   @override
   Widget build(BuildContext context) => Material(
-    color: AppColors.surfaceSoft,
-    borderRadius: BorderRadius.circular(AppUi.cardRadius),
+    color: WfDashColors.tint50,
+    borderRadius: BorderRadius.circular(WfDashRadius.base),
     clipBehavior: Clip.antiAlias,
     child: InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(WfDashSpace.cardPadding),
         child: Row(
           children: [
             AppImageThumbnail(url: imageUrl, icon: icon, width: 72, height: 76),
@@ -135,19 +122,15 @@ class AppContextCard extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary,
+                    style: const WfDashTextStyle.cardTitle(
+                      color: WfDashColors.text,
                     ),
                   ),
                   const SizedBox(height: 6),
                   Text(
                     subtitle,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      height: 1.5,
-                      color: AppColors.textSecondary,
+                    style: const WfDashTextStyle.caption(
+                      color: WfDashColors.textSecondary,
                     ),
                   ),
                 ],
@@ -158,7 +141,7 @@ class AppContextCard extends StatelessWidget {
               const Icon(
                 Icons.chevron_right_rounded,
                 size: 20,
-                color: AppColors.primary,
+                color: WfDashColors.primary,
               ),
             ],
           ],
@@ -174,7 +157,7 @@ class AppToolTile extends StatelessWidget {
     required this.title,
     required this.icon,
     required this.onTap,
-    this.color = AppColors.primary,
+    this.color = WfDashColors.primary,
   });
   final String title;
   final IconData icon;
@@ -184,14 +167,14 @@ class AppToolTile extends StatelessWidget {
   Widget build(BuildContext context) => Material(
     color: Colors.white,
     shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(12),
-      side: const BorderSide(color: AppColors.border),
+      borderRadius: BorderRadius.circular(WfDashRadius.base),
+      side: const BorderSide(color: WfDashColors.cardBorder),
     ),
     clipBehavior: Clip.antiAlias,
     child: InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(WfDashSpace.cardPadding),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -202,18 +185,15 @@ class AppToolTile extends StatelessWidget {
                 Expanded(
                   child: Text(
                     title,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      height: 1.4,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.textPrimary,
+                    style: const WfDashTextStyle.caption(
+                      color: WfDashColors.text,
                     ),
                   ),
                 ),
                 const Icon(
                   Icons.chevron_right_rounded,
                   size: 16,
-                  color: AppColors.primary,
+                  color: WfDashColors.primary,
                 ),
               ],
             ),

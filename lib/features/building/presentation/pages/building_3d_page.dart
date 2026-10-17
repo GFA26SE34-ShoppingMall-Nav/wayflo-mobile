@@ -1,11 +1,10 @@
+import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
+import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:wayflo_mobile/app/theme/sky_visuals.dart';
-import 'package:wayflo_mobile/core/widgets/discovery_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
-import 'package:wayflo_mobile/app/theme/app_colors.dart';
 import 'package:wayflo_mobile/core/utils/result.dart';
 import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
 import 'package:wayflo_mobile/features/building/data/datasources/building_map_remote_data_source.dart';
@@ -84,10 +83,10 @@ class Building3DPage extends StatefulWidget {
 }
 
 class _Building3DPageState extends State<Building3DPage> {
-  static const _blue = WfColors.actionPrimary;
-  static const _ink = WfColors.textHeading;
-  static const _muted = WfColors.textSecondary;
-  static const _bgLight = WfColors.backgroundViewer;
+  static const _blue = WfDashColors.primary;
+  static const _ink = WfDashColors.text;
+  static const _muted = WfDashColors.textSecondary;
+  static const _bgLight = WfDashColors.background;
 
   final TextEditingController _searchController = TextEditingController();
   late final Building3DController _controller;
@@ -398,27 +397,25 @@ class _Building3DPageState extends State<Building3DPage> {
   void _showQrPreview() {
     showDialog<void>(
       context: context,
-      builder: (dialog) => DiscoveryTheme(
+      builder: (dialog) => DashVisitorTheme(
         child: Dialog(
           backgroundColor: Colors.white,
           insetPadding: const EdgeInsets.symmetric(
-            horizontal: 24,
-            vertical: 32,
+            horizontal: WfDashOverlays.horizontalInset,
+            vertical: 24,
           ),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(28),
-          ),
+          shape: RoundedRectangleBorder(borderRadius: WfDashRadius.all),
           child: SingleChildScrollView(
             child: Padding(
-              padding: const EdgeInsets.all(24),
+              padding: const EdgeInsets.all(16),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Container(
-                    padding: const EdgeInsets.all(24),
+                    padding: const EdgeInsets.all(16),
                     decoration: const BoxDecoration(
-                      color: WfColors.backgroundSubtle,
-                      shape: BoxShape.circle,
+                      color: WfDashColors.tint50,
+                      borderRadius: WfDashRadius.all,
                     ),
                     child: const Icon(
                       Icons.qr_code_scanner_rounded,
@@ -430,27 +427,19 @@ class _Building3DPageState extends State<Building3DPage> {
                   const Text(
                     'Xác định vị trí bằng QR',
                     textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 23,
-                      fontWeight: FontWeight.w700,
-                      color: _ink,
-                    ),
+                    style: WfDashTextStyle.pageTitle(color: _ink),
                   ),
                   const SizedBox(height: 16),
                   const Text(
                     'Tính năng đang được chuẩn bị',
                     textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 15,
-                      color: _blue,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: WfDashTextStyle.button(color: _blue),
                   ),
                   const SizedBox(height: 16),
                   const Text(
                     'Quét mã tại tòa nhà sẽ giúp xác định điểm xuất phát trong nhà khi dịch vụ được kết nối.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 14, height: 1.65, color: _muted),
+                    style: WfDashTextStyle.body(color: _muted),
                   ),
                   const SizedBox(height: 24),
                   SizedBox(
@@ -476,11 +465,11 @@ class _Building3DPageState extends State<Building3DPage> {
       isScrollControlled: true,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(8)),
       ),
       builder: (context) => SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -489,13 +478,13 @@ class _Building3DPageState extends State<Building3DPage> {
                 'Khám phá không gian 3D',
                 style: Theme.of(context).textTheme.titleLarge?.copyWith(
                   color: _ink,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
               const SizedBox(height: 8),
               const Text(
                 'Hướng dẫn thao tác xem mô hình 3D trong tòa nhà:',
-                style: TextStyle(color: _muted, height: 1.5),
+                style: WfDashTextStyle.body(color: _muted),
               ),
               const SizedBox(height: 16),
               const ListTile(
@@ -503,7 +492,7 @@ class _Building3DPageState extends State<Building3DPage> {
                 leading: ContainerBadge(icon: Icons.swipe_outlined),
                 title: Text(
                   'Xoay và di chuyển',
-                  style: TextStyle(fontWeight: FontWeight.w700),
+                  style: WfDashTextStyle.button(),
                 ),
                 subtitle: Text(
                   'Kéo một ngón để xoay 360°. Kéo hai ngón để di chuyển bản đồ.',
@@ -514,7 +503,7 @@ class _Building3DPageState extends State<Building3DPage> {
                 leading: ContainerBadge(icon: Icons.pinch_outlined),
                 title: Text(
                   'Phóng to và thu nhỏ',
-                  style: TextStyle(fontWeight: FontWeight.w700),
+                  style: WfDashTextStyle.button(),
                 ),
                 subtitle: Text('Chụm hoặc tách hai ngón để phóng to, thu nhỏ.'),
               ),
@@ -523,7 +512,7 @@ class _Building3DPageState extends State<Building3DPage> {
                 leading: ContainerBadge(icon: Icons.touch_app_outlined),
                 title: Text(
                   'Chọn địa điểm & POI',
-                  style: TextStyle(fontWeight: FontWeight.w700),
+                  style: WfDashTextStyle.button(),
                 ),
                 subtitle: Text('Chạm một phòng hoặc chọn trong danh sách.'),
               ),
@@ -536,13 +525,10 @@ class _Building3DPageState extends State<Building3DPage> {
                     backgroundColor: _blue,
                     minimumSize: const Size(0, 48),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: WfDashRadius.all,
                     ),
                   ),
-                  child: const Text(
-                    'Đã hiểu',
-                    style: TextStyle(fontWeight: FontWeight.w700),
-                  ),
+                  child: const Text('Đã hiểu', style: WfDashTextStyle.button()),
                 ),
               ),
             ],
@@ -573,8 +559,8 @@ class _Building3DPageState extends State<Building3DPage> {
             widget.onBack?.call();
           }
         },
-        child: DiscoveryTheme(
-          child: Scaffold(
+        child: DashVisitorTheme(
+          child: DashVisitorScaffold(
             backgroundColor: _bgLight,
             appBar: _buildAppBar(context),
             body: SafeArea(
@@ -624,11 +610,7 @@ class _Building3DPageState extends State<Building3DPage> {
             building.name.isEmpty ? 'Tòa nhà 3D' : building.name,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w800,
-              color: _ink,
-            ),
+            style: const WfDashTextStyle.cardTitle(color: _ink),
           ),
           Row(
             mainAxisSize: MainAxisSize.min,
@@ -640,7 +622,7 @@ class _Building3DPageState extends State<Building3DPage> {
                   _isStaffMode ? 'Bản đồ Staff' : 'Bản đồ trong nhà',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 12, color: _muted),
+                  style: const WfDashTextStyle.caption(color: _muted),
                 ),
               ),
             ],
@@ -739,7 +721,7 @@ class _Building3DPageState extends State<Building3DPage> {
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: WfDashRadius.all,
           boxShadow: const [
             BoxShadow(
               color: Color(0x14142540),
@@ -755,11 +737,7 @@ class _Building3DPageState extends State<Building3DPage> {
             const SizedBox(width: 4),
             Text(
               _floorLabel,
-              style: const TextStyle(
-                color: _ink,
-                fontSize: 11,
-                fontWeight: FontWeight.w800,
-              ),
+              style: const WfDashTextStyle.caption(color: _ink),
             ),
           ],
         ),
@@ -772,7 +750,7 @@ class _Building3DPageState extends State<Building3DPage> {
     right: 10,
     child: Material(
       color: Colors.white,
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: WfDashRadius.all,
       elevation: 2,
       child: Padding(
         padding: const EdgeInsets.all(3),
@@ -792,10 +770,10 @@ class _Building3DPageState extends State<Building3DPage> {
                     foregroundColor: _controller.view2D == flat
                         ? Colors.white
                         : _muted,
-                    minimumSize: const Size(64, 36),
+                    minimumSize: const Size(64, 44),
                     padding: const EdgeInsets.symmetric(horizontal: 10),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(11),
+                      borderRadius: WfDashRadius.all,
                     ),
                   ),
                   icon: Icon(
@@ -823,7 +801,7 @@ class _Building3DPageState extends State<Building3DPage> {
       child: Container(
         padding: const EdgeInsets.all(2),
         constraints: const BoxConstraints(maxHeight: 360),
-        decoration: SkyVisuals.surface(radius: 20, floating: true),
+        decoration: DashVisitorVisuals.surface(radius: 20, floating: true),
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -853,11 +831,11 @@ class _Building3DPageState extends State<Building3DPage> {
         children: [
           Material(
             color: Colors.white,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: WfDashRadius.all,
             elevation: 2,
             shadowColor: const Color(0x1F142540),
             child: InkWell(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: WfDashRadius.all,
               onTap: () {
                 _controller.setView2D(false);
                 _controller.showWholeBuilding();
@@ -872,11 +850,7 @@ class _Building3DPageState extends State<Building3DPage> {
                     SizedBox(width: 4),
                     Text(
                       'Xem toàn tòa nhà',
-                      style: TextStyle(
-                        color: _ink,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                      ),
+                      style: WfDashTextStyle.caption(color: _ink),
                     ),
                   ],
                 ),
@@ -886,7 +860,7 @@ class _Building3DPageState extends State<Building3DPage> {
           const SizedBox(width: 8),
           Material(
             color: Colors.white,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: WfDashRadius.all,
             elevation: 2,
             shadowColor: const Color(0x1F142540),
             child: IconButton(
@@ -1002,7 +976,7 @@ class _Building3DPageState extends State<Building3DPage> {
     }
     if (!_exploreVisible) {
       return Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(WfDashSpace.cardPadding),
         child: FilledButton.icon(
           onPressed: () => setState(() {
             _exploreVisible = true;
@@ -1011,14 +985,12 @@ class _Building3DPageState extends State<Building3DPage> {
           style: FilledButton.styleFrom(
             backgroundColor: _blue,
             minimumSize: const Size(double.infinity, 44),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
+            shape: RoundedRectangleBorder(borderRadius: WfDashRadius.all),
           ),
           icon: const Icon(Icons.layers_outlined, size: 18),
           label: const Text(
             'Khám phá tòa nhà',
-            style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+            style: WfDashTextStyle.button(),
           ),
         ),
       );
@@ -1043,11 +1015,11 @@ class _Building3DPageState extends State<Building3DPage> {
       child: Container(
         width: double.infinity,
         height: _panelHeight,
-        padding: const EdgeInsets.fromLTRB(20, 10, 20, 12),
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
         decoration: const BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-          boxShadow: SkyVisuals.floatingShadow,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(8)),
+          boxShadow: DashVisitorVisuals.floatingShadow,
         ),
         child: Column(
           children: [
@@ -1071,8 +1043,8 @@ class _Building3DPageState extends State<Building3DPage> {
                           width: 32,
                           height: 4,
                           decoration: BoxDecoration(
-                            color: AppColors.border,
-                            borderRadius: BorderRadius.circular(4),
+                            color: WfDashColors.cardBorder,
+                            borderRadius: WfDashRadius.all,
                           ),
                         ),
                       ),
@@ -1090,11 +1062,7 @@ class _Building3DPageState extends State<Building3DPage> {
                               'Khám phá tòa nhà',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 21,
-                                fontWeight: FontWeight.w700,
-                                color: _ink,
-                              ),
+                              style: WfDashTextStyle.pageTitle(color: _ink),
                             ),
                           ),
                           const SizedBox(width: 6),
@@ -1104,15 +1072,13 @@ class _Building3DPageState extends State<Building3DPage> {
                               vertical: 2,
                             ),
                             decoration: BoxDecoration(
-                              color: AppColors.surfaceSoft,
-                              borderRadius: BorderRadius.circular(8),
+                              color: WfDashColors.tint50,
+                              borderRadius: WfDashRadius.all,
                             ),
                             child: Text(
                               '${pois.length} địa điểm',
-                              style: const TextStyle(
+                              style: const WfDashTextStyle.caption(
                                 color: _blue,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
                               ),
                             ),
                           ),
@@ -1124,18 +1090,16 @@ class _Building3DPageState extends State<Building3DPage> {
                                 vertical: 2,
                               ),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFFFF3E0),
-                                borderRadius: BorderRadius.circular(8),
+                                color: WfDashSemantic.warningBackground,
+                                borderRadius: WfDashRadius.all,
                                 border: Border.all(
-                                  color: const Color(0xFFFFB74D),
+                                  color: WfDashColors.series[3],
                                 ),
                               ),
                               child: const Text(
                                 'Staff',
-                                style: TextStyle(
-                                  color: Color(0xFFE65100),
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w800,
+                                style: WfDashTextStyle.caption(
+                                  color: WfDashSemantic.warningText,
                                 ),
                               ),
                             ),
@@ -1147,11 +1111,7 @@ class _Building3DPageState extends State<Building3DPage> {
                       const SizedBox(height: 2),
                       Text(
                         building.address,
-                        style: const TextStyle(
-                          color: _muted,
-                          fontSize: 11,
-                          height: 1.3,
-                        ),
+                        style: const WfDashTextStyle.caption(color: _muted),
                       ),
                     ],
                     const SizedBox(height: 8),
@@ -1166,9 +1126,8 @@ class _Building3DPageState extends State<Building3DPage> {
                       onSubmitted: (_) => _mapSearch.submit(),
                       decoration: InputDecoration(
                         hintText: 'Tìm phòng, cửa hàng, tiện ích',
-                        hintStyle: const TextStyle(
-                          fontSize: 12,
-                          color: AppColors.textMuted,
+                        hintStyle: const WfDashTextStyle.caption(
+                          color: WfDashColors.textSecondary,
                         ),
                         prefixIcon: GestureDetector(
                           onTap: () =>
@@ -1190,18 +1149,20 @@ class _Building3DPageState extends State<Building3DPage> {
                               )
                             : null,
                         filled: true,
-                        fillColor: AppColors.surfaceSoft,
+                        fillColor: WfDashColors.tint50,
                         contentPadding: const EdgeInsets.symmetric(vertical: 8),
                         disabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: WfDashRadius.all,
                           borderSide: BorderSide.none,
                         ),
                         enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(color: AppColors.border),
+                          borderRadius: WfDashRadius.all,
+                          borderSide: const BorderSide(
+                            color: WfDashColors.cardBorder,
+                          ),
                         ),
                         focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: WfDashRadius.all,
                           borderSide: const BorderSide(
                             color: _blue,
                             width: 1.5,
@@ -1225,7 +1186,7 @@ class _Building3DPageState extends State<Building3DPage> {
                             : _controller.query.isEmpty
                             ? 'Tầng này chưa có địa điểm nào.'
                             : 'Không tìm thấy địa điểm phù hợp.',
-                        style: const TextStyle(color: _muted, fontSize: 12),
+                        style: const WfDashTextStyle.caption(color: _muted),
                       ),
                     )
                   : ListView.separated(
@@ -1278,18 +1239,16 @@ class _FloorButton extends StatelessWidget {
           height: 44,
           decoration: BoxDecoration(
             color: selected ? null : Colors.transparent,
-            gradient: selected ? SkyVisuals.primaryGradient : null,
-            borderRadius: BorderRadius.circular(10),
+            gradient: selected ? DashVisitorVisuals.primaryGradient : null,
+            borderRadius: WfDashRadius.all,
           ),
           child: Center(
             child: Text(
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: selected ? Colors.white : AppColors.textPrimary,
-                fontSize: 10,
-                fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+              style: WfDashTextStyle.caption(
+                color: selected ? Colors.white : WfDashColors.text,
               ),
             ),
           ),
@@ -1312,22 +1271,22 @@ class _PoiTile extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
 
-  static const _blue = WfColors.actionPrimary;
+  static const _blue = WfDashColors.primary;
 
   @override
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: WfDashRadius.all,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.all(10),
         constraints: const BoxConstraints(minHeight: 72),
         decoration: BoxDecoration(
-          color: selected ? WfColors.backgroundSubtle : Colors.white,
-          borderRadius: BorderRadius.circular(16),
+          color: selected ? WfDashColors.tint50 : Colors.white,
+          borderRadius: WfDashRadius.all,
           border: Border.all(
-            color: selected ? _blue : AppColors.border,
+            color: selected ? _blue : WfDashColors.cardBorder,
             width: selected ? 1.5 : 1.0,
           ),
         ),
@@ -1337,8 +1296,8 @@ class _PoiTile extends StatelessWidget {
               width: 64,
               height: 64,
               decoration: BoxDecoration(
-                color: selected ? _blue : AppColors.surfaceSoft,
-                borderRadius: BorderRadius.circular(8),
+                color: selected ? _blue : WfDashColors.tint50,
+                borderRadius: WfDashRadius.all,
               ),
               child: Icon(
                 Icons.storefront_rounded,
@@ -1355,10 +1314,8 @@ class _PoiTile extends StatelessWidget {
                     space.title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: AppColors.textPrimary,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
+                    style: const WfDashTextStyle.button(
+                      color: WfDashColors.text,
                     ),
                   ),
                   const SizedBox(height: 1),
@@ -1366,9 +1323,8 @@ class _PoiTile extends StatelessWidget {
                     floor?.title ?? '',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: AppColors.textSecondary,
+                    style: const WfDashTextStyle.caption(
+                      color: WfDashColors.textSecondary,
                     ),
                   ),
                 ],
@@ -1377,11 +1333,7 @@ class _PoiTile extends StatelessWidget {
             const SizedBox(width: 4),
             Text(
               selected ? 'Đang xem' : 'Định vị 3D',
-              style: TextStyle(
-                color: _blue,
-                fontSize: 10,
-                fontWeight: selected ? FontWeight.w800 : FontWeight.w700,
-              ),
+              style: WfDashTextStyle.caption(color: _blue),
             ),
           ],
         ),
@@ -1410,12 +1362,12 @@ class _CanvasMessage extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [AppColors.surfaceSoft, Color(0xFFF4F7FC)],
+          colors: [WfDashColors.tint50, WfDashSegmented.background],
         ),
       ),
       child: Center(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(16),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -1426,25 +1378,19 @@ class _CanvasMessage extends StatelessWidget {
                   child: CircularProgressIndicator(strokeWidth: 3),
                 )
               else
-                Icon(icon, size: 40, color: AppColors.primary),
+                Icon(icon, size: 40, color: WfDashColors.primary),
               const SizedBox(height: 12),
               Text(
                 title,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: AppColors.textPrimary,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w800,
-                ),
+                style: const WfDashTextStyle.button(color: WfDashColors.text),
               ),
               const SizedBox(height: 4),
               Text(
                 body,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: AppColors.textSecondary,
-                  fontSize: 12,
-                  height: 1.4,
+                style: const WfDashTextStyle.caption(
+                  color: WfDashColors.textSecondary,
                 ),
               ),
               if (onRetry != null) ...[
@@ -1469,10 +1415,10 @@ class ContainerBadge extends StatelessWidget {
       width: 38,
       height: 38,
       decoration: BoxDecoration(
-        color: AppColors.surfaceSoft,
-        borderRadius: BorderRadius.circular(10),
+        color: WfDashColors.tint50,
+        borderRadius: WfDashRadius.all,
       ),
-      child: Icon(icon, color: AppColors.primary, size: 20),
+      child: Icon(icon, color: WfDashColors.primary, size: 20),
     );
   }
 }

@@ -1,4 +1,6 @@
-import 'package:wayflo_mobile/core/widgets/sky_glass.dart';
+import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
+import 'package:wayflo_mobile/core/widgets/dash_entry.dart';
+import 'package:wayflo_mobile/core/widgets/dash_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
@@ -150,30 +152,28 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
 
   @override
   Widget build(BuildContext context) {
-    return SkyPage(
+    return DashEntryPage(
+      background: 'ice-minimal-portrait.png',
+      backgroundOpacity: .55,
+      header: const DashAuthHeader(),
       child: Form(
         key: _formKey,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const SkyBack(),
-            const SkyArt('lock', height: 150),
-            const SkyHeading(
+            const DashAuthHeading(
               'Đặt mật khẩu mới',
               'Tạo mật khẩu mới để bảo vệ tài khoản WayFlo của bạn.',
             ),
             const SizedBox(height: 24),
-            SkyCard(
+            Padding(
+              padding: EdgeInsets.zero,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
                     'Mật khẩu mới',
-                    style: TextStyle(
-                      color: WfColors.textPrimary,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                    ),
+                    style: WfDashTextStyle.button(color: WfDashColors.text),
                   ),
 
                   const SizedBox(height: 8),
@@ -219,11 +219,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
 
                   const Text(
                     'Nhập lại mật khẩu mới',
-                    style: TextStyle(
-                      color: WfColors.textPrimary,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                    ),
+                    style: WfDashTextStyle.button(color: WfDashColors.text),
                   ),
 
                   const SizedBox(height: 8),
@@ -265,7 +261,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                   _buildPasswordRules(),
 
                   const SizedBox(height: 24),
-                  SkyButton(
+                  DashEntryButton(
                     'Lưu và đăng nhập',
                     loading: _isSaving,
                     onPressed: _canSubmit ? _savePassword : null,
@@ -335,14 +331,11 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
           FocusManager.instance.primaryFocus?.unfocus();
         },
 
-        style: const TextStyle(
-          color: WfColors.textHeading,
-          fontSize: 16,
-          letterSpacing: 0,
-        ),
+        style: const WfDashTextStyle.input(color: WfDashColors.text),
 
-        decoration: SkyGlass.input(
+        decoration: dashEntryInput(
           hint: 'Nhập mật khẩu',
+          icon: Icons.lock_outline,
           suffix: IconButton(
             tooltip: obscureText ? 'Hiện mật khẩu' : 'Ẩn mật khẩu',
             onPressed: onVisibilityPressed,
@@ -362,19 +355,15 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
       decoration: BoxDecoration(
-        color: WfColors.backgroundSubtle,
-        borderRadius: BorderRadius.circular(12),
+        color: WfDashColors.tint50,
+        borderRadius: WfDashRadius.all,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
             'Mật khẩu cần có:',
-            style: TextStyle(
-              color: WfColors.textSecondary,
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-            ),
+            style: WfDashTextStyle.button(color: WfDashColors.textSecondary),
           ),
 
           const SizedBox(height: 8),
@@ -411,7 +400,9 @@ class _PasswordRule extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = isCompleted ? WfColors.statusSuccess : WfColors.textMuted;
+    final color = isCompleted
+        ? WfDashColors.success
+        : WfDashColors.textSecondary;
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -421,7 +412,7 @@ class _PasswordRule extends StatelessWidget {
           width: 16,
           height: 16,
           decoration: BoxDecoration(
-            color: isCompleted ? WfColors.statusSuccess : Colors.transparent,
+            color: isCompleted ? WfDashColors.success : Colors.transparent,
             shape: BoxShape.circle,
             border: Border.all(color: color, width: 1.5),
           ),
@@ -431,15 +422,7 @@ class _PasswordRule extends StatelessWidget {
         ),
         const SizedBox(width: 8),
         Expanded(
-          child: Text(
-            text,
-            style: TextStyle(
-              color: color,
-              fontSize: 14,
-              height: 1.25,
-              fontWeight: isCompleted ? FontWeight.w700 : FontWeight.w400,
-            ),
-          ),
+          child: Text(text, style: WfDashTextStyle.button(color: color)),
         ),
       ],
     );

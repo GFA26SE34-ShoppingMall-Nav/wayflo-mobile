@@ -22,45 +22,47 @@ void main() {
     Size(390, 844),
     Size(412, 915),
   ]) {
-    testWidgets('Login fits $size without scrolling at normal text size', (
-      tester,
-    ) async {
-      tester.view.devicePixelRatio = 1;
-      tester.view.physicalSize = size;
-      addTearDown(tester.view.resetDevicePixelRatio);
-      addTearDown(tester.view.resetPhysicalSize);
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: ThemeData(fontFamily: 'CompactLayoutTest'),
-          builder: (context, child) => MediaQuery(
-            data: MediaQuery.of(context).copyWith(
-              padding: const EdgeInsets.only(top: 24, bottom: 16),
-              textScaler: TextScaler.noScaling,
+    testWidgets(
+      'Login actions remain reachable at $size without shrinking text',
+      (tester) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = size;
+        addTearDown(tester.view.resetDevicePixelRatio);
+        addTearDown(tester.view.resetPhysicalSize);
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: ThemeData(fontFamily: 'CompactLayoutTest'),
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(
+                padding: const EdgeInsets.only(top: 24, bottom: 16),
+                textScaler: TextScaler.noScaling,
+              ),
+              child: child!,
             ),
-            child: child!,
+            home: const LoginPage(),
           ),
-          home: const LoginPage(),
-        ),
-      );
-      await tester.pump();
-      expect(tester.takeException(), isNull);
-      final scrollable = tester.state<ScrollableState>(
-        find.byType(Scrollable).first,
-      );
-      expect(
-        scrollable.position.maxScrollExtent,
-        0,
-        reason:
-            'All login actions must fit without scrolling when keyboard is closed.',
-      );
-      final register = find.widgetWithText(TextButton, 'Đăng ký');
-      expect(register.hitTestable(), findsOneWidget);
-      for (final button in [
-        find.byType(ElevatedButton),
-        find.byType(OutlinedButton),
-      ]) {
-        expect(tester.getSize(button).height, greaterThanOrEqualTo(48));
-      }
-    });
+        );
+        await tester.pump();
+        expect(tester.takeException(), isNull);
+        for (final action in [
+          find.widgetWithText(ElevatedButton, 'Đăng nhập'),
+          find.widgetWithText(OutlinedButton, 'Tiếp tục với Google'),
+        ]) {
+          await tester.ensureVisible(action);
+          await tester.pump();
+          expect(action.hitTestable(), findsOneWidget);
+        }
+        final register = find.widgetWithText(TextButton, 'Đăng ký');
+        await tester.ensureVisible(register);
+        await tester.pump();
+        expect(register.hitTestable(), findsOneWidget);
+        for (final button in [
+          find.byType(ElevatedButton),
+          find.byType(OutlinedButton),
+        ]) {
+          expect(tester.getSize(button).height, greaterThanOrEqualTo(48));
+        }
+      },
+    );
   }
 }

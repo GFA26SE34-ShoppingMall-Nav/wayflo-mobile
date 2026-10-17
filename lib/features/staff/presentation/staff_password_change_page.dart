@@ -1,7 +1,7 @@
+import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
+import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
-import 'package:wayflo_mobile/core/widgets/discovery_ui.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
-import 'package:wayflo_mobile/app/theme/app_colors.dart';
 import 'package:wayflo_mobile/core/errors/app_exception.dart';
 import 'package:wayflo_mobile/core/utils/result.dart';
 import 'package:wayflo_mobile/core/widgets/app_primary_button.dart';
@@ -160,27 +160,27 @@ class _StaffPasswordChangePageState extends State<StaffPasswordChangePage> {
   @override
   Widget build(BuildContext context) => PopScope(
     canPop: false,
-    child: DiscoveryTheme(
-      child: Scaffold(
-        backgroundColor: AppColors.background,
+    child: DashVisitorTheme(
+      child: DashVisitorScaffold(
+        background: 'ice-minimal-portrait.png',
+        backgroundColor: WfDashColors.background,
         body: SafeArea(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.all(16),
             child: Form(
               key: _form,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const SizedBox(height: 24),
-                  const Text('Đổi mật khẩu', style: WfType.pageTitle),
+                  const Text('Đổi mật khẩu', style: WfDashType.pageTitle),
                   const SizedBox(height: 10),
                   Text(
                     _changed
                         ? 'Mật khẩu đã đổi. Cần kết thúc phiên cũ và đăng nhập lại bằng mật khẩu mới.'
                         : 'Đổi mật khẩu tạm được cấp trước khi sử dụng không gian nhân viên. Mật khẩu mới có ít nhất 8 ký tự.',
-                    style: const TextStyle(
-                      color: AppColors.textSecondary,
-                      height: 1.5,
+                    style: const WfDashTextStyle.body(
+                      color: WfDashColors.textSecondary,
                     ),
                   ),
                   const SizedBox(height: 28),
@@ -214,7 +214,9 @@ class _StaffPasswordChangePageState extends State<StaffPasswordChangePage> {
                       padding: const EdgeInsets.only(bottom: 16),
                       child: Text(
                         _error!,
-                        style: const TextStyle(color: AppColors.error),
+                        style: const WfDashTextStyle.body(
+                          color: WfDashColors.danger,
+                        ),
                       ),
                     ),
                   if (_busy)

@@ -1,7 +1,7 @@
+import 'dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
-import 'package:wayflo_mobile/app/theme/app_colors.dart';
-import 'package:wayflo_mobile/app/theme/sky_visuals.dart';
 
+/// Same action implementation inside pages and root-owned overlays.
 class AppPrimaryButton extends StatelessWidget {
   const AppPrimaryButton({
     super.key,
@@ -9,60 +9,37 @@ class AppPrimaryButton extends StatelessWidget {
     required this.onPressed,
     this.icon,
     this.height = 48,
-    this.backgroundColor = AppColors.primary,
+    this.backgroundColor = WfDashColors.primary,
   });
-
   final String text;
   final VoidCallback? onPressed;
   final IconData? icon;
   final double height;
   final Color backgroundColor;
-
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      constraints: BoxConstraints(minHeight: height),
-      child: ElevatedButton(
-        onPressed: onPressed,
-        style:
-            SkyVisuals.actionStyle(
-              fontFamily: Theme.of(context).textTheme.bodyMedium?.fontFamily,
-              danger: backgroundColor == AppColors.error,
-            ).merge(
-              ElevatedButton.styleFrom(
-                backgroundColor: backgroundColor,
-                foregroundColor: Colors.white,
-                disabledBackgroundColor: AppColors.primaryDisabled,
-                disabledForegroundColor: AppColors.textMuted,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 14,
-                ),
-                shape: const StadiumBorder(),
-              ),
+  Widget build(BuildContext context) => SizedBox(
+    width: double.infinity,
+    child: ElevatedButton(
+      onPressed: onPressed,
+      style:
+          DashVisitorVisuals.actionStyle(
+            danger: backgroundColor == WfDashColors.danger,
+          ).merge(
+            ElevatedButton.styleFrom(
+              minimumSize: Size(44, height < 48 ? 48 : height),
             ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Flexible(
-              child: Text(
-                text,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-            if (icon != null) ...[
-              const SizedBox(width: 7),
-              Icon(icon, size: 19),
-            ],
+          ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: WfDashButtons.iconSize),
+            const SizedBox(width: WfDashButtons.iconGap),
           ],
-        ),
+          Flexible(child: Text(text, textAlign: TextAlign.center)),
+        ],
       ),
-    );
-  }
+    ),
+  );
 }

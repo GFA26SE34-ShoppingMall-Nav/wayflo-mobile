@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
@@ -42,7 +43,10 @@ void main() {
         for (final button in t.widgetList<OutlinedButton>(
           find.byType(OutlinedButton),
         )) {
-          expect(button.style!.shape!.resolve({}), isA<StadiumBorder>());
+          expect(
+            button.style!.shape!.resolve({}),
+            const RoundedRectangleBorder(borderRadius: WfDashRadius.all),
+          );
           expect(button.style!.side!.resolve({}), BorderSide.none);
         }
         await t.tap(find.text('Lưu địa điểm'));
