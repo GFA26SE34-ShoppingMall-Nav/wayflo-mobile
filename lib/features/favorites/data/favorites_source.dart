@@ -56,7 +56,13 @@ class ApiFavoritesSource implements FavoritesSource {
   ) async {
     final url = '$_base/$kind/${Uri.encodeComponent(id)}';
     try {
-      await (saved ? _dio.put<Object?>(url) : _dio.delete<Object?>(url));
+      final response = await (saved
+          ? _dio.put<Object?>(url)
+          : _dio.delete<Object?>(url));
+      final body = ApiResponseDecoder.tryDecodeMap(response.data);
+      if (response.statusCode != 204 && body?['success'] != true) {
+        throw ServerException(fallback);
+      }
     } on DioException catch (error) {
       throw _failure(error, fallback);
     }
@@ -68,10 +74,14 @@ class ApiFavoritesSource implements FavoritesSource {
     try {
       final response = await call();
       final body = ApiResponseDecoder.tryDecodeMap(response.data);
-      if (body?['success'] == false) {
+      if (body?['success'] != true) {
         throw const ServerException('Không thể tải danh sách đã lưu.');
       }
-      return ApiResponseDecoder.tryDecodeMap(body?['data']) ?? const {};
+      final data = ApiResponseDecoder.tryDecodeMap(body?['data']);
+      if (data == null) {
+        throw const ServerException('Danh sách đã lưu không đúng định dạng.');
+      }
+      return data;
     } on DioException catch (error) {
       throw _failure(
         error,

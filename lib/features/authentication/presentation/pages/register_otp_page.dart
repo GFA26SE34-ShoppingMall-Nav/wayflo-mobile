@@ -287,10 +287,8 @@ class _RegisterOtpPageState extends State<RegisterOtpPage> {
   @override
   Widget build(BuildContext context) {
     return DashEntryPage(
-      plainBackground: true,
-      background: 'atrium-light-landscape.png',
-      backgroundOpacity: .5,
-      backgroundAlignment: Alignment.centerRight,
+      background: 'app-soft-blue-portrait.png',
+      backgroundOpacity: .3,
       header: const DashAuthHeader(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

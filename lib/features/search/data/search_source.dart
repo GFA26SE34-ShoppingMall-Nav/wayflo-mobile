@@ -63,7 +63,7 @@ class ApiSearchSource implements SearchSource {
         cancelToken: cancelToken,
       );
       final body = ApiResponseDecoder.tryDecodeMap(response.data);
-      if (body?['success'] == false) {
+      if (body?['success'] != true) {
         throw const ServerException('Không thể tìm kiếm lúc này.');
       }
       final data = ApiResponseDecoder.tryDecodeMap(body?['data']);
@@ -101,7 +101,9 @@ class ApiSearchSource implements SearchSource {
       );
       final body = ApiResponseDecoder.tryDecodeMap(response.data);
       final data = body?['data'];
-      if (data is! List) return const [];
+      if (body?['success'] != true || data is! List) {
+        throw const ServerException('Lịch sử tìm kiếm không đúng định dạng.');
+      }
       return data
           .whereType<Map>()
           .map((v) => RecentSearch.fromJson(Map<String, dynamic>.from(v)))
@@ -125,7 +127,14 @@ class ApiSearchSource implements SearchSource {
 
   Future<void> _delete(Map<String, Object> query) async {
     try {
-      await dio.delete<Object?>(_recent, queryParameters: query);
+      final response = await dio.delete<Object?>(
+        _recent,
+        queryParameters: query,
+      );
+      if (response.statusCode != 204 &&
+          ApiResponseDecoder.tryDecodeMap(response.data)?['success'] != true) {
+        throw const ServerException('Chưa xóa được lịch sử. Vui lòng thử lại.');
+      }
     } on DioException catch (error) {
       throw ApiErrorResponseMapper.toException(
         error.response?.data,

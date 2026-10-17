@@ -153,9 +153,8 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
   @override
   Widget build(BuildContext context) {
     return DashEntryPage(
-      plainBackground: true,
-      background: 'ice-minimal-portrait.png',
-      backgroundOpacity: .55,
+      background: 'app-soft-blue-portrait.png',
+      backgroundOpacity: .3,
       header: const DashAuthHeader(),
       child: Form(
         key: _formKey,

@@ -28,13 +28,6 @@ class AppBottomNavigation extends StatelessWidget {
     child: DecoratedBox(
       decoration: BoxDecoration(
         border: Border(top: BorderSide(color: WfDashColors.cardBorder)),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x121F4782),
-            blurRadius: 24,
-            offset: Offset(0, -6),
-          ),
-        ],
       ),
       child: SafeArea(
         top: false,
@@ -68,25 +61,18 @@ class AppBottomNavigation extends StatelessWidget {
                               vertical: 4,
                             ),
                             decoration: BoxDecoration(
-                              color: selected && highlightBackground
-                                  ? null
+                              color: selected
+                                  ? WfDashColors.selectedBackground
                                   : Colors.transparent,
-                              gradient: selected && highlightBackground
-                                  ? (DashVisitorVisuals.primaryGradient)
-                                  : null,
                               borderRadius: BorderRadius.circular(
                                 WfDashRadius.base,
                               ),
                             ),
                             child: Icon(
-                              selected
-                                  ? item.activeIcon ?? item.icon
-                                  : item.icon,
+                              item.icon,
                               size: 23,
                               color: selected
-                                  ? highlightBackground
-                                        ? Colors.white
-                                        : WfDashColors.primary
+                                  ? WfDashColors.primary
                                   : WfDashColors.textSecondary,
                             ),
                           ),

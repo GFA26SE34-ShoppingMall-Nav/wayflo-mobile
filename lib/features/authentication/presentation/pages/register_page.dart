@@ -266,8 +266,8 @@ class _RegisterPageState extends State<RegisterPage> {
 
   @override
   Widget build(BuildContext context) => DashEntryPage(
-    plainBackground: true,
-    background: 'ice-minimal-portrait.png',
+    background: 'app-soft-blue-portrait.png',
+    backgroundOpacity: .3,
 
     header: Row(
       children: [

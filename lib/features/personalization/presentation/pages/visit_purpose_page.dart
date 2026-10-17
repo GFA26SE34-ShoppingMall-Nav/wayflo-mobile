@@ -123,7 +123,7 @@ class _VisitPurposePageState extends State<VisitPurposePage> {
   @override
   Widget build(BuildContext context) {
     return DashSetupPage(
-      background: 'atrium-corner-portrait.png',
+      background: 'ice-minimal-portrait.png',
       footer: Column(
         mainAxisSize: MainAxisSize.min,
         children: [

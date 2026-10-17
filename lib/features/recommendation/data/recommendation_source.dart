@@ -49,11 +49,11 @@ class ApiRecommendationSource implements RecommendationSource {
         },
       );
       final body = ApiResponseDecoder.tryDecodeMap(response.data);
-      if (body?['success'] == false) {
+      if (body?['success'] != true) {
         throw const ServerException('Không thể tải gợi ý lúc này.');
       }
       final data = ApiResponseDecoder.tryDecodeMap(body?['data']);
-      if (data == null) {
+      if (data == null || data['sections'] is! List) {
         throw const ServerException('Gợi ý không đúng định dạng.');
       }
       return Recommendations.fromJson(data);

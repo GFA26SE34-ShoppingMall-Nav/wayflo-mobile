@@ -138,12 +138,25 @@ void main() {
         final expectedBackgrounds = {
           '09-setup-intro': 'ice-minimal-portrait.png',
           '10-user-type': 'ice-minimal-portrait.png',
-          '11-visit-purpose': 'atrium-corner-portrait.png',
-          '12-interests': 'bag-ice-portrait.png',
-          '13-location-permission': 'mall-navigation-portrait.png',
-          '14-profile-ready': 'glass-loop-portrait.png',
+          '11-visit-purpose': 'ice-minimal-portrait.png',
+          '12-interests': 'ice-minimal-portrait.png',
+          '13-location-permission': 'ice-minimal-portrait.png',
+          '14-profile-ready': 'ice-minimal-portrait.png',
         };
         expect(page.background, expectedBackgrounds[entry.key]);
+        expect(page.backgroundOpacity, .7);
+        final centered =
+            entry.key == '13-location-permission' ||
+            entry.key == '14-profile-ready';
+        expect(page.centerContent, centered);
+        if (centered && !large) {
+          final content = find.byWidget(page.child);
+          final viewport = find.ancestor(
+            of: content,
+            matching: find.byType(SingleChildScrollView),
+          );
+          expect(t.getCenter(content).dy, closeTo(t.getCenter(viewport).dy, 1));
+        }
         expect(
           find.byKey(const ValueKey('entry-background-image')),
           findsOneWidget,

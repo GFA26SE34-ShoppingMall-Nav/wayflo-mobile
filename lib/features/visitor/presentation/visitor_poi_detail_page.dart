@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
 import 'package:wayflo_mobile/core/widgets/discovery_ui.dart';
+import 'package:wayflo_mobile/core/errors/app_exception.dart';
 import 'package:wayflo_mobile/features/building/presentation/widgets/poi_gallery.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
 import 'package:wayflo_mobile/features/building/presentation/pages/building_3d_page.dart';
@@ -20,10 +21,12 @@ class VisitorPoiDetailPage extends StatefulWidget {
     this.hours,
     this.categoryName,
     this.imageUrl,
+    this.detailLoader,
   });
   final VisitorPoi poi;
   final BuildingModel? building;
   final String? hours, categoryName, imageUrl;
+  final Future<VisitorPoi> Function(VisitorPoi)? detailLoader;
 
   /// Where the heart is kept; the visitor's account unless a test gives another.
   final FavoritesSource? favorites;
@@ -35,10 +38,72 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
   FavoritesSource get _favorites =>
       widget.favorites ?? AppDependencies.favorites;
   bool _saved = false, _ready = false, _saving = false, _opening = false;
+  VisitorPoi? _detail;
+  bool _detailLoading = false;
+  String? _detailError;
+  VisitorPoi get _poi => _detail ?? widget.poi;
   @override
   void initState() {
     super.initState();
     _readSaved();
+    if (widget.detailLoader != null ||
+        widget.poi.buildingId?.isNotEmpty == true) {
+      _loadDetail();
+    }
+  }
+
+  Future<void> _loadDetail() async {
+    if (_detailLoading) return;
+    setState(() {
+      _detailLoading = true;
+      _detailError = null;
+    });
+    try {
+      final detail =
+          await (widget.detailLoader ??
+              VisitorPoiSource(AppDependencies.dioClient.dio).detail)(
+            widget.poi,
+          );
+      if (mounted) setState(() => _detail = detail);
+    } catch (error) {
+      if (mounted) {
+        setState(
+          () => _detailError = error is AppException
+              ? error.message
+              : 'Chưa tải được chi tiết địa điểm. Vui lòng thử lại.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _detailLoading = false);
+    }
+  }
+
+  String get _hoursLabel {
+    if (widget.hours != null) return widget.hours!;
+    const days = {
+      'MONDAY': 'Thứ Hai',
+      'TUESDAY': 'Thứ Ba',
+      'WEDNESDAY': 'Thứ Tư',
+      'THURSDAY': 'Thứ Năm',
+      'FRIDAY': 'Thứ Sáu',
+      'SATURDAY': 'Thứ Bảy',
+      'SUNDAY': 'Chủ nhật',
+      'MON': 'Thứ Hai',
+      'TUE': 'Thứ Ba',
+      'WED': 'Thứ Tư',
+      'THU': 'Thứ Năm',
+      'FRI': 'Thứ Sáu',
+      'SAT': 'Thứ Bảy',
+      'SUN': 'Chủ nhật',
+    };
+    return _poi.openingHours.isEmpty
+        ? 'Chưa cập nhật'
+        : _poi.openingHours.entries
+              .map(
+                (entry) =>
+                    '${days[entry.key.toUpperCase()] ?? entry.key}: ${entry.value.isEmpty ? 'Đóng cửa' : entry.value.map((range) => range.join(' – ')).join(', ')}',
+              )
+              .join('\n');
   }
 
   Future<void> _readSaved() async {
@@ -58,6 +123,7 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
   }
 
   Future<void> _save() async {
+    if (_saving || !_ready) return;
     setState(() => _saving = true);
     try {
       await _favorites.setPoi(widget.poi.id, !_saved);
@@ -80,14 +146,12 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
       var building = widget.building;
       if (building == null) {
         final response = await AppDependencies.dioClient.dio
-            .get<Map<String, dynamic>>(
-              '/api/v1/buildings/${widget.poi.buildingId}',
-            );
+            .get<Map<String, dynamic>>('/api/v1/buildings/${_poi.buildingId}');
         final data = response.data?['data'];
         if (data is! Map<String, dynamic>) throw StateError('Invalid building');
         building = BuildingModel.fromJson(data);
       }
-      if (building.id != widget.poi.buildingId) {
+      if (building.id != _poi.buildingId) {
         throw StateError('Invalid building');
       }
       if (!mounted) return;
@@ -95,8 +159,8 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
         MaterialPageRoute<void>(
           builder: (_) => Building3DPage(
             building: building!,
-            initialSpaceId: widget.poi.spaceId,
-            initialPoiId: widget.poi.id,
+            initialSpaceId: _poi.spaceId,
+            initialPoiId: _poi.id,
           ),
         ),
       );
@@ -114,8 +178,10 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
 
   @override
   Widget build(BuildContext context) {
-    final poi = widget.poi;
+    final poi = _poi;
     final canOpen =
+        !_detailLoading &&
+        _detailError == null &&
         poi.buildingId?.isNotEmpty == true &&
         poi.spaceId?.isNotEmpty == true &&
         poi.placed;
@@ -187,6 +253,20 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
                 ),
                 sliver: SliverList.list(
                   children: [
+                    if (_detailLoading)
+                      const LinearProgressIndicator(minHeight: 2),
+                    if (_detailError != null) ...[
+                      Text(
+                        _detailError!,
+                        style: const WfDashTextStyle.caption(
+                          color: WfDashColors.danger,
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: _loadDetail,
+                        child: const Text('Tải lại chi tiết'),
+                      ),
+                    ],
                     Text(poi.name, style: WfDashType.pageTitle),
                     PoiMetadataLabel(metadata: poi.metadata),
                     const SizedBox(height: 8),
@@ -245,7 +325,7 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
                         ],
                       ),
                     ),
-                    if (!canOpen)
+                    if (!canOpen && !_detailLoading)
                       const Padding(
                         padding: EdgeInsets.symmetric(vertical: 10),
                         child: Text(
@@ -318,12 +398,14 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
                     _information(
                       Icons.schedule_outlined,
                       'Giờ mở cửa',
-                      widget.hours ?? 'Chưa cập nhật',
+                      _hoursLabel,
                     ),
                     _information(
                       Icons.category_outlined,
                       'Danh mục',
-                      widget.categoryName ?? 'Chưa cập nhật',
+                      widget.categoryName ??
+                          poi.categoryName ??
+                          'Chưa cập nhật',
                     ),
                     const SizedBox(height: 10),
                     PoiIncidentReportButton(

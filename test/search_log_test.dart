@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
@@ -67,6 +68,36 @@ Future<void> _type(WidgetTester tester, String text) async {
 }
 
 void main() {
+  late Interceptor detailApi;
+  setUp(() {
+    detailApi = InterceptorsWrapper(
+      onRequest: (r, h) {
+        if (r.path.contains('/pois/')) {
+          h.resolve(
+            Response(
+              requestOptions: r,
+              data: {
+                'success': true,
+                'data': {
+                  'poiId': r.path.split('/').last,
+                  'poiName': 'Highlands Coffee',
+                  'buildingId': 'mall',
+                },
+              },
+            ),
+          );
+        } else if (r.path == '/api/v1/poi-categories') {
+          h.resolve(
+            Response(requestOptions: r, data: {'success': true, 'data': []}),
+          );
+        } else {
+          h.next(r);
+        }
+      },
+    );
+    AppDependencies.dioClient.dio.interceptors.insert(0, detailApi);
+  });
+  tearDown(() => AppDependencies.dioClient.dio.interceptors.remove(detailApi));
   group('the home search calls GET /api/v1/search', () {
     testWidgets('keystrokes send one TYPING call after the pause', (
       tester,

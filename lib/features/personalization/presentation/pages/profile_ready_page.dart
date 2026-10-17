@@ -53,7 +53,8 @@ class _ProfileReadyPageState extends State<ProfileReadyPage> {
   @override
   Widget build(BuildContext context) {
     return DashSetupPage(
-      background: 'glass-loop-portrait.png',
+      background: 'ice-minimal-portrait.png',
+      centerContent: true,
       footer: Row(
         children: [
           Expanded(
@@ -78,6 +79,7 @@ class _ProfileReadyPageState extends State<ProfileReadyPage> {
         ],
       ),
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
           const DashSetupHeading(
             'Hồ sơ của bạn\nđã sẵn sàng',
@@ -118,7 +120,6 @@ class _ProfileReadyPageState extends State<ProfileReadyPage> {
               ],
             ),
           ),
-          const SizedBox(height: 24),
         ],
       ),
     );

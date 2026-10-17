@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:wayflo_mobile/core/errors/api_error_response_mapper.dart';
 import 'package:wayflo_mobile/core/network/api_response_decoder.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
 import 'package:wayflo_mobile/features/profile/data/models/user_account_model.dart';
@@ -133,6 +134,22 @@ class ApiStaffSource implements StaffSource {
       }
       return body!['data'];
     } on DioException catch (e) {
+      final decoded = ApiResponseDecoder.tryDecodeMap(e.response?.data);
+      final failure = decoded?['error'];
+      final code = failure is Map ? failure['code'] : null;
+      if (code == 'FEATURE_NOT_IN_PACKAGE' ||
+          code == 'QUOTA_EXCEEDED' ||
+          code == 'TENANT_SUSPENDED' ||
+          code == 'RESOURCE_NOT_FOUND' ||
+          code == 'BUSINESS_RULE_VIOLATION' ||
+          code == 'VALIDATION_FAILED') {
+        throw StaffApiException(
+          ApiErrorResponseMapper.toException(
+            e.response?.data,
+            statusCode: e.response?.statusCode,
+          ).message,
+        );
+      }
       if (e.response?.statusCode == 403) {
         final body = ApiResponseDecoder.tryDecodeMap(e.response?.data);
         final error = body?['error'];
@@ -208,7 +225,7 @@ class ApiStaffSource implements StaffSource {
     required bool incoming,
   }) async {
     final path =
-        '/api/v1/shifts/$shiftId/handovers/${incoming ? 'incoming' : 'outgoing'}';
+        '/api/v1/shifts/${Uri.encodeComponent(shiftId)}/handovers/${incoming ? 'incoming' : 'outgoing'}';
     try {
       final r = await dio.get<Object?>(path);
       final body = ApiResponseDecoder.tryDecodeMap(r.data);
@@ -235,12 +252,18 @@ class ApiStaffSource implements StaffSource {
 
   @override
   Future<void> start(String id) async {
-    await _request('/api/v1/shifts/$id/start', method: 'POST');
+    await _request(
+      '/api/v1/shifts/${Uri.encodeComponent(id)}/start',
+      method: 'POST',
+    );
   }
 
   @override
   Future<void> complete(String id) async {
-    await _request('/api/v1/shifts/$id/complete', method: 'POST');
+    await _request(
+      '/api/v1/shifts/${Uri.encodeComponent(id)}/complete',
+      method: 'POST',
+    );
   }
 
   @override
@@ -250,7 +273,7 @@ class ApiStaffSource implements StaffSource {
     String notes,
   ) async {
     await _request(
-      '/api/v1/shifts/$id/handovers',
+      '/api/v1/shifts/${Uri.encodeComponent(id)}/handovers',
       method: 'POST',
       data: {'incomingShiftId': incomingId, 'handoverNotes': notes},
     );
@@ -263,7 +286,7 @@ class ApiStaffSource implements StaffSource {
     String? reason,
   }) async {
     await _request(
-      '/api/v1/handovers/$id/status',
+      '/api/v1/handovers/${Uri.encodeComponent(id)}/status',
       method: 'PATCH',
       data: {
         'action': accept ? 'ACCEPT' : 'DISPUTE',

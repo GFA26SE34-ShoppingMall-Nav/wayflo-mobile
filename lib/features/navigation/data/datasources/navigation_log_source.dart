@@ -58,9 +58,9 @@ class ApiNavigationLogSource implements NavigationLogSource {
           'recommendationId': ?recommendationId,
         },
       );
-      final data = ApiResponseDecoder.tryDecodeMap(
-        ApiResponseDecoder.tryDecodeMap(response.data)?['data'],
-      );
+      final body = ApiResponseDecoder.tryDecodeMap(response.data);
+      if (body?['success'] != true) return null;
+      final data = ApiResponseDecoder.tryDecodeMap(body?['data']);
       final id = data?['navigationLogId']?.toString();
       return id == null || id.isEmpty ? null : id;
     } on Object {

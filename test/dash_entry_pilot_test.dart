@@ -13,7 +13,7 @@ import 'package:wayflo_mobile/features/authentication/presentation/pages/registe
 
 void main() {
   testWidgets(
-    'login has a restrained background without changing register defaults',
+    'login and register use the same original login artwork',
     (t) async {
       await t.pumpWidget(
         MaterialApp(theme: AppTheme.light, home: const LoginPage()),
@@ -21,6 +21,7 @@ void main() {
       var page = t.widget<DashEntryPage>(find.byType(DashEntryPage));
       expect(page.background, 'app-soft-blue-portrait.png');
       expect(page.backgroundOpacity, .3);
+      expect(page.plainBackground, isFalse);
       expect(page.centerContent, isFalse);
       final loginBackTop = t.getTopLeft(find.byTooltip('Quay lại')).dy;
       final loginBrandSize = t
@@ -30,8 +31,9 @@ void main() {
         MaterialApp(theme: AppTheme.light, home: const RegisterPage()),
       );
       page = t.widget<DashEntryPage>(find.byType(DashEntryPage));
-      expect(page.background, 'ice-minimal-portrait.png');
-      expect(page.backgroundOpacity, 1);
+      expect(page.background, 'app-soft-blue-portrait.png');
+      expect(page.backgroundOpacity, .3);
+      expect(page.plainBackground, isFalse);
       expect(page.centerContent, isFalse);
       expect(t.getTopLeft(find.byTooltip('Quay lại')).dy, loginBackTop);
       expect(
@@ -81,23 +83,16 @@ void main() {
           final surface = find.byKey(const ValueKey('auth-fullwidth-surface'));
           expect(t.getTopLeft(surface).dx, 0);
           expect(t.getSize(surface).width, 390);
-          if (entry.key == 'register') {
+          {
             expect(
               t
                   .widget<DashEntryPage>(find.byType(DashEntryPage))
                   .plainBackground,
-              isTrue,
+              isFalse,
             );
             expect(
               find.byKey(const ValueKey('entry-background-image')),
-              findsNothing,
-            );
-          } else {
-            expect(
-              t
-                  .getSize(find.byKey(const ValueKey('entry-background-image')))
-                  .height,
-              844,
+              findsOneWidget,
             );
           }
           expect(
