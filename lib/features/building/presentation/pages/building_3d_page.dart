@@ -49,6 +49,7 @@ class Building3DPage extends StatefulWidget {
     this.clock,
     this.initialSpaceId,
     this.initialPoiId,
+    this.preparedRoute,
     this.enableStaffTools = false,
     this.onStaffOperations,
     this.onBack,
@@ -59,6 +60,9 @@ class Building3DPage extends StatefulWidget {
   final BuildingModel building;
   final String? initialSpaceId;
   final String? initialPoiId;
+
+  /// A route already worked out (the assistant knows where the visitor stands): the map opens showing it.
+  final PreparedRoute? preparedRoute;
   final bool enableStaffTools;
   final VoidCallback? onStaffOperations;
   final VoidCallback? onBack;
@@ -164,6 +168,13 @@ class _Building3DPageState extends State<Building3DPage> {
 
   Future<void> _loadInitialMap() async {
     await _controller.load();
+    final prepared = widget.preparedRoute;
+    if (mounted &&
+        prepared != null &&
+        _controller.status == Building3DStatus.ready) {
+      await _startPrepared(prepared);
+      return;
+    }
     if (!mounted ||
         (widget.initialSpaceId == null && widget.initialPoiId == null) ||
         _controller.status != Building3DStatus.ready) {
@@ -230,16 +241,41 @@ class _Building3DPageState extends State<Building3DPage> {
     final space = _controller.detailSpace;
     final name = _controller.poiDetail?.name ?? space?.title ?? 'Địa điểm';
     final floor = space == null ? null : _controller.floorOf(space);
-    final route = RouteController(
+    final route = _newRoute(
+      RouteDestination(poiId: poiId, name: name, floorTitle: floor?.title),
+      widget.defaultRouteMode ?? RouteMode.fastest,
+    );
+    setState(() => _attachRoute(route));
+    if (widget.defaultRouteMode == null) unawaited(_applyPreferredMode(route));
+    await _openSetup(route);
+  }
+
+  /// Opens on the route the visitor asked for elsewhere: found and drawn at once, without the setup page.
+  /// When it cannot be found now, the setup page opens with the start filled in.
+  Future<void> _startPrepared(PreparedRoute prepared) async {
+    final route = _newRoute(prepared.destination, prepared.mode)
+      ..setStart(prepared.start);
+    setState(() => _attachRoute(route));
+    final found = await route.findRoute();
+    if (!mounted || !identical(_route, route)) return;
+    final result = route.result;
+    if (found && result != null) {
+      await _displayRoute(result);
+      return;
+    }
+    if (route.errorMessage != null) {
+      AppTopNotification.showInfo(context, route.errorMessage!);
+    }
+    await _openSetup(route);
+  }
+
+  RouteController _newRoute(RouteDestination destination, RouteMode mode) {
+    return RouteController(
       buildingId: building.id,
-      destination: RouteDestination(
-        poiId: poiId,
-        name: name,
-        floorTitle: floor?.title,
-      ),
+      destination: destination,
       dataSource:
           widget.routeDataSource ?? AppDependencies.routeRemoteDataSource,
-      mode: widget.defaultRouteMode ?? RouteMode.fastest,
+      mode: mode,
       // Temporary blocks (a lift closed, a shop shut) change the route while it is shown: ask now and then.
       blocksVersion: widget.routeDataSource == null
           ? AppDependencies.blocksVersion
@@ -252,9 +288,6 @@ class _Building3DPageState extends State<Building3DPage> {
           ? AppDependencies.recommendationAttribution
           : null,
     );
-    setState(() => _attachRoute(route));
-    if (widget.defaultRouteMode == null) unawaited(_applyPreferredMode(route));
-    await _openSetup(route);
   }
 
   /// The saved preference sets the starting mode; the visitor can still change it.
@@ -912,15 +945,17 @@ class _Building3DPageState extends State<Building3DPage> {
             endsBeside: result.endsBeside,
             onDone: _endRoute,
             onReview: route.backToOverview,
-            next: RecommendationBlock(
-              key: ValueKey('next:${route.destination.poiId}'),
-              surface: RecommendationSurface.afterArrival,
-              buildingId: building.id,
-              building: building,
-              poiId: route.destination.poiId,
-              limit: 3,
-              source: widget.recommendationSource,
-            ),
+            next: route.destination.poiId == null
+                ? null
+                : RecommendationBlock(
+                    key: ValueKey('next:${route.destination.poiId}'),
+                    surface: RecommendationSurface.afterArrival,
+                    buildingId: building.id,
+                    building: building,
+                    poiId: route.destination.poiId,
+                    limit: 3,
+                    source: widget.recommendationSource,
+                  ),
           );
         case RoutePhase.setup:
           break;

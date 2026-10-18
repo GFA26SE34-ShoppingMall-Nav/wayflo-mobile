@@ -161,4 +161,24 @@ void main() {
       expect(controller.stepIndex, 0);
     });
   });
+
+  test('a route to a room asks for the room and logs nothing', () async {
+    final source = FakeRouteSource();
+    final controller =
+        RouteController(
+          buildingId: 'b1',
+          destination: const RouteDestination(
+            name: 'Nhà vệ sinh',
+            to: SpaceEndpoint('wc-2'),
+          ),
+          dataSource: source,
+        )..setStart(
+          const StartPoint(endpoint: PoiEndpoint('katinat'), title: 'Katinat'),
+        );
+
+    expect(await controller.findRoute(), isTrue);
+    expect((source.asked.single.to as SpaceEndpoint).spaceId, 'wc-2');
+    controller.begin();
+    expect(controller.phase, RoutePhase.guidance);
+  });
 }
