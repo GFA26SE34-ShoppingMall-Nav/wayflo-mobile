@@ -575,7 +575,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         _tabPages.putIfAbsent(
           index,
           () => switch (index) {
-            1 => const VisitorAssistantPage(),
+            1 => VisitorAssistantPage(buildingId: () => _selectedBuilding?.id),
             2 => VisitorOffersPage(onExplore: () => _selectTab(0), live: true),
             _ => const ProfilePage(),
           },
