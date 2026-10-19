@@ -197,7 +197,11 @@ class DashEntryButton extends StatelessWidget {
     return SizedBox(
       width: double.infinity,
       child: button(
-        style: EntryMockupTheme.action(outlined: outlined),
+        style: RemainingUiTheme.active(context)
+            ? (outlined
+                  ? Theme.of(context).outlinedButtonTheme.style!
+                  : Theme.of(context).filledButtonTheme.style!)
+            : EntryMockupTheme.action(outlined: outlined),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,

@@ -622,11 +622,7 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
                       children: [
                         Text(
                           building.name,
-                          style: const TextStyle(
-                            fontSize: 22,
-                            fontWeight: FontWeight.w700,
-                            color: WfDashColors.text,
-                          ),
+                          style: const MapLabelStyle.buildingTitle(),
                         ),
                       ],
                     ),

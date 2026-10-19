@@ -2,6 +2,7 @@ import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
+import 'package:wayflo_mobile/core/widgets/flow_ui.dart';
 import 'package:wayflo_mobile/features/building/presentation/widgets/poi_gallery.dart';
 import 'package:wayflo_mobile/features/building/data/datasources/building_poi_source.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
@@ -64,7 +65,32 @@ class _StaffPoiDetailPageState extends State<StaffPoiDetailPage> {
 
   @override
   Widget build(BuildContext context) => StaffScaffold(
-    title: 'Thông tin POI',
+    title: 'Chi tiết địa điểm',
+    bottom: _loading || _poi == null
+        ? null
+        : FlowActionBar(
+            child: SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: !_poi!.placed
+                    ? null
+                    : () => Navigator.push<void>(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => Building3DPage(
+                            building: widget.building,
+                            enableStaffTools: true,
+                            defaultRouteMode: RouteMode.fastest,
+                            initialPoiId: _poi!.id,
+                            initialSpaceId: _poi!.spaceId,
+                          ),
+                        ),
+                      ),
+                icon: const Icon(Icons.view_in_ar_outlined),
+                label: const Text('Định vị POI trên bản đồ 3D'),
+              ),
+            ),
+          ),
     background: 'atrium-corner-portrait.png',
     child: _loading
         ? const Center(child: CircularProgressIndicator(strokeWidth: 2))
@@ -82,14 +108,13 @@ class _StaffPoiDetailPageState extends State<StaffPoiDetailPage> {
         : ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              PoiGallery(
-                radius: 8,
-                images: _poi!.metadata.images,
-                height: ((MediaQuery.sizeOf(context).width - 32) * .625).clamp(
-                  160,
-                  280,
+              if (_poi!.metadata.images.isNotEmpty)
+                PoiGallery(
+                  radius: 16,
+                  images: _poi!.metadata.images,
+                  height: ((MediaQuery.sizeOf(context).width - 32) * .625)
+                      .clamp(160, 280),
                 ),
-              ),
               const SizedBox(height: 16),
               StaffCard(
                 child: Column(
@@ -156,24 +181,6 @@ class _StaffPoiDetailPageState extends State<StaffPoiDetailPage> {
                 ),
               ),
               const SizedBox(height: 20),
-              FilledButton.icon(
-                onPressed: !_poi!.placed
-                    ? null
-                    : () => Navigator.push<void>(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => Building3DPage(
-                            building: widget.building,
-                            enableStaffTools: true,
-                            defaultRouteMode: RouteMode.fastest,
-                            initialPoiId: _poi!.id,
-                            initialSpaceId: _poi!.spaceId,
-                          ),
-                        ),
-                      ),
-                icon: const Icon(Icons.view_in_ar_outlined),
-                label: const Text('Định vị POI trên bản đồ 3D'),
-              ),
             ],
           ),
   );

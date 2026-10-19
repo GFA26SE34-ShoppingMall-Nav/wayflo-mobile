@@ -3,6 +3,7 @@ import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/core/widgets/discovery_ui.dart';
+import 'visitor_widgets.dart';
 
 class VisitorChatMessage {
   const VisitorChatMessage(this.text, {required this.isUser});
@@ -102,6 +103,7 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
 
   @override
   Widget build(BuildContext context) => DashVisitorTheme(
+    modern: true,
     background: 'glass-loop-portrait.png',
     child: DiscoveryBackdrop(
       child: SafeArea(
@@ -140,7 +142,7 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
                   ),
                   IconButton(
                     tooltip: 'Hội thoại mới',
-                    onPressed: _newChat,
+                    onPressed: widget.sender == null ? null : _newChat,
                     icon: const Icon(Icons.edit_square),
                   ),
                 ],
@@ -153,7 +155,15 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
                     ScrollViewKeyboardDismissBehavior.onDrag,
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
                 children: [
-                  for (final message in _messages) _bubble(message),
+                  if (widget.sender == null)
+                    const VisitorStateCard(
+                      icon: Icons.chat_bubble_outline,
+                      title: 'Trợ lý chưa sẵn sàng',
+                      message:
+                          'Dịch vụ trò chuyện chưa được kết nối. Bạn vẫn có thể tìm địa điểm và khám phá bản đồ.',
+                    )
+                  else
+                    for (final message in _messages) _bubble(message),
                   if (_messages.length == 1 && !_sending)
                     Padding(
                       padding: const EdgeInsets.only(top: 10),

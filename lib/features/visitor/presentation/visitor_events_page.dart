@@ -12,6 +12,7 @@ import 'visitor_poi_detail_page.dart';
 import 'visitor_event_building_page.dart';
 export 'package:wayflo_mobile/features/visitor/data/visitor_event.dart';
 import 'visitor_widgets.dart';
+import 'package:wayflo_mobile/core/widgets/flow_ui.dart';
 
 /// Fixture data kept for widget tests and design previews only.
 /// Production call sites must opt in explicitly; the runtime default is empty.
@@ -75,9 +76,10 @@ void showVisitorEventDetails(BuildContext context, VisitorEvent event) {
     showDragHandle: true,
     backgroundColor: WfDashColors.cardBackground,
     shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(8)),
+      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
     ),
     builder: (context) => DashVisitorTheme(
+      modern: true,
       background: 'soft-waves-portrait.png',
       child: SafeArea(
         child: ConstrainedBox(
@@ -223,6 +225,7 @@ class _VisitorEventPoiPageState extends State<VisitorEventPoiPage> {
         );
       }
       return DashVisitorScaffold(
+        modern: true,
         background: 'soft-waves-portrait.png',
         appBar: AppBar(title: const Text('Địa điểm tổ chức')),
         body: Center(
@@ -304,6 +307,7 @@ class _VisitorEventsPageState extends State<VisitorEventsPage> {
   Widget build(BuildContext context) {
     if (_isLive && _loading) {
       return DashVisitorScaffold(
+        modern: true,
         background: 'soft-waves-portrait.png',
         backgroundColor: WfDashColors.background,
         appBar: AppBar(
@@ -317,6 +321,7 @@ class _VisitorEventsPageState extends State<VisitorEventsPage> {
 
     if (_isLive && _error != null) {
       return DashVisitorScaffold(
+        modern: true,
         background: 'soft-waves-portrait.png',
         backgroundColor: WfDashColors.background,
         appBar: AppBar(
@@ -359,8 +364,10 @@ class _VisitorEventsPageState extends State<VisitorEventsPage> {
         .toList();
 
     return DashVisitorTheme(
+      modern: true,
       background: 'soft-waves-portrait.png',
       child: DashVisitorScaffold(
+        modern: true,
         background: 'soft-waves-portrait.png',
         backgroundColor: WfDashColors.background,
         appBar: AppBar(
@@ -413,12 +420,6 @@ class _VisitorEventsPageState extends State<VisitorEventsPage> {
                 ],
               ),
               const SizedBox(height: 20),
-              const DiscoveryBanner(
-                title: 'Có gì thú vị hôm nay?',
-                subtitle: 'Khám phá hoạt động và trải nghiệm tại tòa nhà.',
-                icon: Icons.event_note_outlined,
-              ),
-              const SizedBox(height: 16),
               Text(
                 '${events.length} sự kiện',
                 style: const WfDashTextStyle.button(
@@ -433,77 +434,13 @@ class _VisitorEventsPageState extends State<VisitorEventsPage> {
                   message: 'Hãy chọn bộ lọc khác để khám phá thêm.',
                 ),
               for (final event in events)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: Material(
-                    color: WfDashColors.cardBackground,
-                    borderRadius: WfDashRadius.all,
-                    elevation: 3,
-                    shadowColor: const Color(0x201F4782),
-                    clipBehavior: Clip.antiAlias,
-                    child: InkWell(
-                      onTap: () => showVisitorEventDetails(context, event),
-                      child: Padding(
-                        padding: const EdgeInsets.all(WfDashSpace.cardPadding),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            AppImageThumbnail(
-                              url: event.bannerUrl,
-                              width: 80,
-                              height: 96,
-                              icon: event.icon,
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    children: [
-                                      Expanded(
-                                        child: Text(
-                                          event.isOngoing
-                                              ? 'Đang diễn ra'
-                                              : 'Sắp diễn ra',
-                                          style: const WfDashTextStyle.caption(
-                                            color: WfDashColors.primary,
-                                          ),
-                                        ),
-                                      ),
-                                      const Icon(
-                                        Icons.chevron_right_rounded,
-                                        color: WfDashColors.textSecondary,
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 6),
-                                  Text(
-                                    event.title,
-                                    style: const WfDashTextStyle.cardTitle(
-                                      color: WfDashColors.text,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 8),
-                                  Text(
-                                    event.building,
-                                    style: WfDashType.caption,
-                                  ),
-                                  const SizedBox(height: 8),
-                                  Text(
-                                    event.schedule,
-                                    style: const WfDashTextStyle.caption(
-                                      color: WfDashColors.primary,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
+                FlowFeedCard(
+                  title: event.title,
+                  subtitle: '${event.building}\n${event.schedule}',
+                  imageUrl: event.bannerUrl,
+                  icon: event.icon,
+                  badge: event.isOngoing ? 'Đang diễn ra' : 'Sắp diễn ra',
+                  onTap: () => showVisitorEventDetails(context, event),
                 ),
             ],
           ),

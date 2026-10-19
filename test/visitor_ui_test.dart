@@ -68,17 +68,14 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Địa điểm đã lưu'));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Bỏ lưu địa điểm'));
+    await tester.ensureVisible(find.byTooltip('Bỏ lưu địa điểm'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Bỏ lưu địa điểm'));
+    await tester.tap(find.byTooltip('Bỏ lưu địa điểm'));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(
-      find.byTooltip('Quay lại'),
-      -200,
-      scrollable: find.byType(Scrollable).last,
-    );
+    // The detail page now owns a persistent app bar, outside the list.
+    expect(find.byTooltip('Back'), findsOneWidget);
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Quay lại'));
+    await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
     expect(find.text('Địa điểm đã lưu'), findsNothing);
     expect(find.text('Chưa lưu địa điểm nào'), findsOneWidget);

@@ -14,6 +14,7 @@ class OfferDetailPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DashVisitorTheme(
+    modern: true,
     background: 'bag-ticket-landscape.png',
     child: DashVisitorScaffold(
       background: 'bag-ticket-landscape.png',

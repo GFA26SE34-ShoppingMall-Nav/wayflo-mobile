@@ -1,6 +1,7 @@
 import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
+import 'package:wayflo_mobile/core/widgets/flow_ui.dart';
 import 'package:wayflo_mobile/features/blocks/data/models/block_models.dart';
 import 'package:wayflo_mobile/features/blocks/presentation/controllers/staff_block_controller.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_map_models.dart';
@@ -130,98 +131,137 @@ class _QuickBlockSheetState extends State<QuickBlockSheet> {
         minChildSize: 0.5,
         maxChildSize: 0.96,
         builder: (context, scroll) => DashVisitorTheme(
-          child: ListView(
-            controller: scroll,
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          modern: true,
+          child: Column(
             children: [
-              const Text(
-                'Chặn nhanh',
-                style: WfDashTextStyle.pageTitle(color: NavColors.ink),
-              ),
-              const SizedBox(height: 4),
-              const Text(
-                'Lộ trình của khách tự né ngay khi bạn chặn.',
-                style: WfDashTextStyle.body(color: NavColors.muted),
-              ),
-              const SizedBox(height: 12),
-              SegmentedButton<_Kind>(
-                segments: const [
-                  ButtonSegment(
-                    value: _Kind.room,
-                    label: Text('Phòng / gian hàng'),
-                  ),
-                  ButtonSegment(value: _Kind.lift, label: Text('Thang')),
-                ],
-                selected: {_kind},
-                onSelectionChanged: (value) => setState(() {
-                  _kind = value.first;
-                  _error = null;
-                }),
-              ),
-              const SizedBox(height: 12),
-              if (_kind == _Kind.room)
-                ..._roomPicker(visible)
-              else
-                ..._liftPicker(),
-              const SizedBox(height: 16),
-              const _Label('Lý do'),
-              Wrap(
-                spacing: 8,
-                children: [
-                  for (final reason in BlockReason.values)
-                    ChoiceChip(
-                      label: Text(reason.label),
-                      selected: reason == _reason,
-                      onSelected: (_) => setState(() => _reason = reason),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              const _Label('Chặn trong'),
-              Wrap(
-                spacing: 8,
-                children: [
-                  for (final duration in BlockDuration.values)
-                    ChoiceChip(
-                      label: Text(duration.label),
-                      selected: duration == _duration,
-                      onSelected: (_) => setState(() => _duration = duration),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _note,
-                maxLength: 200,
-                decoration: const InputDecoration(
-                  labelText: 'Ghi chú cho khách (không bắt buộc)',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              if (_error != null)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Text(
-                    _error!,
-                    style: const WfDashTextStyle.body(color: NavColors.red),
-                  ),
-                ),
-              FilledButton(
-                onPressed: _ready && !_busy ? _submit : null,
-                style: FilledButton.styleFrom(
-                  backgroundColor: NavColors.red,
-                  minimumSize: const Size.fromHeight(48),
-                ),
-                child: _busy
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
+              Expanded(
+                child: AbsorbPointer(
+                  absorbing: _busy,
+                  child: ListView(
+                    controller: scroll,
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                    children: [
+                      Row(
+                        children: [
+                          const Expanded(
+                            child: Text(
+                              'Chặn nhanh',
+                              style: WfDashTextStyle.pageTitle(
+                                color: NavColors.ink,
+                              ),
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: 'Đóng',
+                            onPressed: _busy
+                                ? null
+                                : () => Navigator.of(context).pop(),
+                            icon: const Icon(Icons.close),
+                          ),
+                        ],
+                      ),
+                      const Text(
+                        'Lộ trình của khách sẽ tránh khu vực bị chặn.',
+                        style: WfDashTextStyle.body(color: NavColors.muted),
+                      ),
+                      const SizedBox(height: 20),
+                      SegmentedButton<_Kind>(
+                        segments: const [
+                          ButtonSegment(
+                            value: _Kind.room,
+                            label: Text('Phòng / gian hàng'),
+                          ),
+                          ButtonSegment(
+                            value: _Kind.lift,
+                            label: Text('Thang'),
+                          ),
+                        ],
+                        selected: {_kind},
+                        onSelectionChanged: (value) => setState(() {
+                          _kind = value.first;
+                          _error = null;
+                        }),
+                      ),
+                      const SizedBox(height: 16),
+                      if (_kind == _Kind.room)
+                        ..._roomPicker(visible)
+                      else
+                        ..._liftPicker(),
+                      const SizedBox(height: 20),
+                      DropdownButtonFormField<BlockReason>(
+                        initialValue: _reason,
+                        isExpanded: true,
+                        decoration: const InputDecoration(labelText: 'Lý do'),
+                        items: [
+                          for (final reason in BlockReason.values)
+                            DropdownMenuItem(
+                              value: reason,
+                              child: Text(reason.label),
+                            ),
+                        ],
+                        onChanged: (value) {
+                          if (value != null) setState(() => _reason = value);
+                        },
+                      ),
+                      const SizedBox(height: 16),
+                      DropdownButtonFormField<BlockDuration>(
+                        initialValue: _duration,
+                        isExpanded: true,
+                        decoration: const InputDecoration(
+                          labelText: 'Chặn trong',
                         ),
-                      )
-                    : const Text('Chặn ngay', style: WfDashTextStyle.button()),
+                        items: [
+                          for (final duration in BlockDuration.values)
+                            DropdownMenuItem(
+                              value: duration,
+                              child: Text(duration.label),
+                            ),
+                        ],
+                        onChanged: (value) {
+                          if (value != null) setState(() => _duration = value);
+                        },
+                      ),
+                      const SizedBox(height: 16),
+                      TextField(
+                        controller: _note,
+                        maxLength: 200,
+                        minLines: 2,
+                        maxLines: 4,
+                        decoration: const InputDecoration(
+                          labelText: 'Ghi chú cho khách (không bắt buộc)',
+                        ),
+                      ),
+                      if (_error != null)
+                        Text(
+                          _error!,
+                          style: const WfDashTextStyle.body(
+                            color: NavColors.red,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              FlowActionBar(
+                child: SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: _ready && !_busy ? _submit : null,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: NavColors.red,
+                    ),
+                    icon: _busy
+                        ? const SizedBox.square(
+                            dimension: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Icon(Icons.block),
+                    label: Text(_busy ? 'Đang chặn…' : 'Chặn ngay'),
+                  ),
+                ),
               ),
             ],
           ),

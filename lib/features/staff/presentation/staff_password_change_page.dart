@@ -161,6 +161,7 @@ class _StaffPasswordChangePageState extends State<StaffPasswordChangePage> {
   Widget build(BuildContext context) => PopScope(
     canPop: false,
     child: DashVisitorTheme(
+      modern: true,
       child: DashVisitorScaffold(
         background: 'ice-minimal-portrait.png',
         backgroundColor: WfDashColors.background,

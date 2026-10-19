@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/app/theme/map_experience_theme.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
 import 'package:flutter/material.dart';
@@ -76,14 +77,7 @@ class RecentSearchesList extends StatelessWidget {
       Row(
         children: [
           const Expanded(
-            child: Text(
-              'Gần đây',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-                color: WfDashColors.text,
-              ),
-            ),
+            child: Text('Gần đây', style: MapLabelStyle.sectionLabel()),
           ),
           TextButton(onPressed: onClear, child: const Text('Xóa tất cả')),
         ],
@@ -104,12 +98,7 @@ class RecentSearchesList extends StatelessWidget {
               items[index].queryText,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 16,
-                height: 1.4,
-                  fontWeight: FontWeight.w400,
-                color: WfDashColors.text,
-              ),
+              style: const MapLabelStyle.historyItem(),
             ),
             onTap: () => onPick(items[index]),
             trailing: IconButton(

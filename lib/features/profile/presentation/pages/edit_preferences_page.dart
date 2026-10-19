@@ -369,9 +369,9 @@ class _PreferenceSection extends StatelessWidget {
             Text(title, style: WfDashType.cardTitle),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 color: WfDashColors.tint100,
-                borderRadius: WfDashRadius.all,
+                borderRadius: BorderRadius.circular(12),
               ),
               child: Text(
                 badge,
@@ -415,7 +415,7 @@ class _PreferenceChoice extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 44),
+          constraints: const BoxConstraints(minHeight: 48),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             child: Row(

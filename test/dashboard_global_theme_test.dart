@@ -50,15 +50,30 @@ void main() {
               ),
             )
             .first;
-        expect(t.getSize(primary).width, closeTo(width - 32, .1));
+        expect(t.getSize(primary).width, greaterThanOrEqualTo(120));
+        expect(t.getSize(primary).width, lessThanOrEqualTo(width - 32));
         expect(t.getSize(primary).height, greaterThanOrEqualTo(44));
-        for (final label in ['Chỉ đường', 'Yêu thích', 'Website']) {
+        // Approved detail actions are Explore + Get here; favorite is an icon.
+        for (final label in ['Đến đây']) {
           expect(
-            t.getSize(find.widgetWithText(OutlinedButton, label)).height,
+            t
+                .getSize(
+                  find
+                      .ancestor(
+                        of: find.text(label),
+                        matching: find.byWidgetPredicate(
+                          (widget) => widget is ButtonStyleButton,
+                        ),
+                      )
+                      .first,
+                )
+                .height,
             greaterThanOrEqualTo(44),
           );
           expect(
-            t.widget<Text>(find.text(label)).style!.fontSize,
+            (t.widget<Text>(find.text(label)).style ??
+                    DefaultTextStyle.of(t.element(find.text(label))).style)
+                .fontSize,
             const MapText.button().fontSize,
           );
         }

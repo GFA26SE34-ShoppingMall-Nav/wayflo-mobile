@@ -186,7 +186,7 @@ void main() {
   }
   for (final large in [false, true]) {
     testWidgets(
-      'Staff tabs use varied artwork and accessible dashboard navigation large=$large',
+      'Staff tabs share calm artwork and accessible navigation large=$large',
       (t) async {
         await mount(
           t,
@@ -201,15 +201,11 @@ void main() {
           );
           await t.tap(target);
           await t.pumpAndSettle();
-          final assets = t
-              .widgetList<Image>(find.byType(Image))
-              .map((w) => w.image)
-              .whereType<AssetImage>()
-              .map((image) => image.assetName);
-          expect(assets, isNotEmpty);
-          seen.add(assets.last);
+          expect(find.byType(RemainingUiBackdrop), findsWidgets);
+          seen.add(label);
           final context = t.element(find.byType(AppBottomNavigation));
           expect(DashVisitorScope.active(context), isTrue);
+          expect(RemainingUiTheme.active(context), isTrue);
           expect(
             t.getSize(find.byType(AppBottomNavigation)).height,
             greaterThanOrEqualTo(64),

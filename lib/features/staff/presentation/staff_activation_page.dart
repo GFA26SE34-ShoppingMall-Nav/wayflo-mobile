@@ -115,11 +115,6 @@ class _StaffActivationPageState extends State<StaffActivationPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const StaffBuildingContext(
-              name: 'Kích hoạt tài khoản Staff',
-              subtitle: 'Sử dụng lời mời được quản lý hoặc chủ tòa nhà cấp.',
-            ),
-            const SizedBox(height: 20),
             const StaffNotice(
               'Bạn cần lời mời từ quản lý hoặc chủ tòa nhà. Nhập email nhận lời mời và mã được gửi trong email.',
             ),
@@ -196,7 +191,7 @@ class _StaffActivationPageState extends State<StaffActivationPage> {
             ],
             if (_busy) const LinearProgressIndicator(minHeight: 2),
             AppPrimaryButton(
-              text: _busy ? 'Đang kích hoạt…' : 'Chấp nhận lời mời',
+              text: _busy ? 'Đang kích hoạt…' : 'Kích hoạt tài khoản',
               icon: Icons.verified_user_outlined,
               onPressed: _busy ? null : _activate,
             ),

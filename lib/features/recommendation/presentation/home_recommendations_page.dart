@@ -9,6 +9,7 @@ class HomeRecommendationsPage extends StatelessWidget {
   final RecommendationSource? source;
   @override
   Widget build(BuildContext context) => DashVisitorScaffold(
+    modern: true,
     background: 'app-soft-blue-portrait.png',
     appBar: AppBar(title: const Text('Gợi ý cho bạn')),
     body: SingleChildScrollView(

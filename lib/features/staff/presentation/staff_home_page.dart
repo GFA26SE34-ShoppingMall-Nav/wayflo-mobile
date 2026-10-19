@@ -265,6 +265,7 @@ class _StaffHomePageState extends State<StaffHomePage> {
     final ready =
         !_loading && building != null && _account?.role == 'BUILDING_STAFF';
     return DashVisitorTheme(
+      modern: true,
       child: DashVisitorScaffold(
         // Keep the backdrop tree stable so cached map controllers survive tab switches.
         background: 'atrium-light-landscape.png',

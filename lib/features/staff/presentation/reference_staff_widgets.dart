@@ -4,6 +4,7 @@ import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/core/widgets/app_feedback.dart';
 import 'package:wayflo_mobile/core/widgets/reference_ui.dart';
+import 'package:wayflo_mobile/core/widgets/app_design_widgets.dart';
 import '../data/staff_source.dart';
 
 class ReferenceStaffBuilding extends StatelessWidget {
@@ -19,17 +20,17 @@ class ReferenceStaffBuilding extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ReferenceSurface(
     radius: WfDashRadius.base,
-    featured: true,
+    featured: false,
     onTap: onTap,
     child: Padding(
       padding: const EdgeInsets.all(WfDashSpace.cardPadding),
       child: Row(
         children: [
-          ReferenceMedia(
+          AppImageThumbnail(
             url: imageUrl,
             icon: Icons.apartment_outlined,
-            width: 84,
-            height: 76,
+            width: 56,
+            height: 56,
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -38,19 +39,23 @@ class ReferenceStaffBuilding extends StatelessWidget {
               children: [
                 Text(
                   name,
-                  style: const WfDashTextStyle.cardTitle(color: Colors.white),
+                  style: const WfDashTextStyle.cardTitle(
+                    color: WfDashColors.text,
+                  ),
                 ),
                 const SizedBox(height: 6),
                 const Text(
                   'Tòa nhà đang phụ trách',
-                  style: WfDashTextStyle.caption(color: WfDashColors.tint100),
+                  style: WfDashTextStyle.caption(
+                    color: WfDashColors.textSecondary,
+                  ),
                 ),
               ],
             ),
           ),
           const Icon(
             Icons.chevron_right_rounded,
-            color: Colors.white,
+            color: WfDashColors.primary,
             size: 20,
           ),
         ],

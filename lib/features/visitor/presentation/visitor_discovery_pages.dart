@@ -8,6 +8,7 @@ import '../data/visitor_offer_source.dart';
 import '../data/visitor_event.dart';
 import 'offer_detail_page.dart';
 import 'visitor_widgets.dart';
+import 'package:wayflo_mobile/core/widgets/flow_ui.dart';
 
 class VisitorOffersPage extends StatefulWidget {
   const VisitorOffersPage({
@@ -138,7 +139,7 @@ class _VisitorOffersPageState extends State<VisitorOffersPage> {
               if (_warning != null) DiscoveryNotice(_warning!),
               const SizedBox(height: 16),
               if (_loading)
-                const Center(child: CircularProgressIndicator())
+                const FlowListSkeleton()
               else if (_error != null)
                 VisitorStateCard(
                   icon: Icons.cloud_off_outlined,
@@ -158,7 +159,7 @@ class _VisitorOffersPageState extends State<VisitorOffersPage> {
                 )
               else
                 for (final offer in offers)
-                  VisitorPlaceTile(
+                  FlowFeedCard(
                     title: offer.title,
                     subtitle: '${offer.merchantName} · ${offer.buildingName}',
                     imageUrl: offer.bannerUrl,

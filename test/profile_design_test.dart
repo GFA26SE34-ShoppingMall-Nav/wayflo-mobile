@@ -2,7 +2,6 @@ import 'dart:io';
 import 'dart:ui' as ui;
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
-import 'package:wayflo_mobile/app/theme/entry_mockup_theme.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -172,7 +171,7 @@ void main() {
           );
           expect(
             (box.decoration! as BoxDecoration).borderRadius,
-            WfDashRadius.all,
+            BorderRadius.circular(16),
           );
         }
         for (final button in t.widgetList<ElevatedButton>(
@@ -180,7 +179,7 @@ void main() {
         )) {
           expect(
             button.style!.shape!.resolve({}),
-            const RoundedRectangleBorder(borderRadius: EntryMockupTheme.radius),
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           );
         }
         if (scale == 1 && const bool.fromEnvironment('PROFILE_PREVIEWS')) {

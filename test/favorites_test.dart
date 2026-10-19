@@ -277,15 +277,15 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.ensureVisible(find.text('Lưu địa điểm'));
+      await tester.ensureVisible(find.byTooltip('Lưu địa điểm'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Lưu địa điểm'));
+      await tester.tap(find.byTooltip('Lưu địa điểm'));
       await tester.pumpAndSettle();
       expect((await favorites.ids()).poiIds, {'pho'});
 
-      await tester.ensureVisible(find.text('Bỏ lưu địa điểm'));
+      await tester.ensureVisible(find.byTooltip('Bỏ lưu địa điểm'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Bỏ lưu địa điểm'));
+      await tester.tap(find.byTooltip('Bỏ lưu địa điểm'));
       await tester.pumpAndSettle();
       expect((await favorites.ids()).poiIds, isEmpty);
     });
@@ -301,7 +301,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Bỏ lưu địa điểm'), findsOneWidget);
+      expect(find.byTooltip('Bỏ lưu địa điểm'), findsOneWidget);
     });
   });
 }

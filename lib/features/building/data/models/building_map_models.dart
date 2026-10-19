@@ -237,8 +237,10 @@ class PoiDetail {
       floorName: json['floorName']?.toString(),
       floorNumber: json['floorNumber']?.toString(),
       googleMapsUrl: json['googleMapsUrl']?.toString(),
-      googleRating: (json['googleRating'] as num?)?.toDouble(),
-      googleReviewCount: (json['googleReviewCount'] as num?)?.toInt(),
+      googleRating: double.tryParse(json['googleRating']?.toString() ?? ''),
+      googleReviewCount: num.tryParse(
+        json['googleReviewCount']?.toString() ?? '',
+      )?.toInt(),
       openingHours: hours,
       closure: json['closure'] is Map
           ? RouteNotice.fromJson(

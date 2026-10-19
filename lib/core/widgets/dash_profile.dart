@@ -24,7 +24,7 @@ class DashProfilePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = DashVisitorTheme.themeData(Theme.of(context));
+    final theme = DashVisitorTheme.themeData(Theme.of(context), modern: true);
     return Theme(
       data: theme,
       child: Scaffold(
@@ -37,13 +37,9 @@ class DashProfilePage extends StatelessWidget {
               right: 0,
               top: 0,
               height: MediaQuery.sizeOf(context).height,
-              child: ExcludeSemantics(
-                child: Image.asset(
-                  'assets/backgrounds/entry/$background',
-                  key: const ValueKey('profile-background'),
-                  fit: BoxFit.cover,
-                  alignment: backgroundAlignment,
-                ),
+              child: const RemainingUiBackdrop(
+                key: ValueKey('profile-background'),
+                child: SizedBox.expand(),
               ),
             ),
             SafeArea(
@@ -118,10 +114,9 @@ class DashProfileCard extends StatelessWidget {
     width: double.infinity,
     padding: padding,
     decoration: BoxDecoration(
-      color: WfDashColors.glass,
-      borderRadius: WfDashRadius.all,
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(16),
       border: Border.all(color: WfDashColors.cardBorder),
-      boxShadow: WfDashShadows.card,
     ),
     child: child,
   );
@@ -158,11 +153,11 @@ class DashProfileMenu extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Container(
-            width: 36,
-            height: 36,
-            decoration: const BoxDecoration(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
               color: WfDashColors.tint100,
-              borderRadius: WfDashRadius.all,
+              borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(icon, size: 20, color: WfDashColors.primary),
           ),

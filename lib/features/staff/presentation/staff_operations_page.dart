@@ -65,7 +65,9 @@ class _StaffOperationsPageState extends State<StaffOperationsPage> {
       context: context,
       isScrollControlled: true,
       backgroundColor: WfDashColors.glass,
-      shape: const RoundedRectangleBorder(borderRadius: WfDashRadius.all),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
       showDragHandle: true,
       builder: (_) => QuickBlockSheet(controller: _controller),
     );
@@ -400,7 +402,7 @@ class StaffBlockDetailPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final mine = controller.isMine(block);
     return StaffScaffold(
-      title: 'Chi tiết đoạn lối đi',
+      title: 'Chi tiết chặn',
       background: 'mall-navigation-portrait.png',
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(16),

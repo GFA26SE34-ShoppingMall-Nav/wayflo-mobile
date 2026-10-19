@@ -64,6 +64,7 @@ class _PoiPickerPageState extends State<PoiPickerPage> {
   Widget build(BuildContext context) {
     final shown = _shown;
     return DashVisitorTheme(
+      modern: true,
       background: 'glass-loop-landscape.png',
       child: DashVisitorScaffold(
         background: 'glass-loop-landscape.png',

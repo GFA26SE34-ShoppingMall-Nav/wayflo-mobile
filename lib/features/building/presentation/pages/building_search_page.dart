@@ -570,11 +570,7 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
                             padding: EdgeInsets.symmetric(vertical: 16),
                             child: Text(
                               'Tìm tên địa điểm hoặc chọn danh mục để bắt đầu.',
-                              style: TextStyle(
-                                fontSize: 14,
-                                height: 1.5,
-                                color: WfDashColors.textSecondary,
-                              ),
+                              style: MapLabelStyle.searchHint(),
                             ),
                           ),
                         if (_showRecent)
@@ -707,14 +703,7 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
   Widget _categoryShortcuts() => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      const Text(
-        'Khám phá theo danh mục',
-        style: TextStyle(
-          fontSize: 16,
-          fontWeight: FontWeight.w600,
-          color: WfDashColors.text,
-        ),
-      ),
+      const Text('Khám phá theo danh mục', style: MapLabelStyle.sectionLabel()),
       const SizedBox(height: 8),
       Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -757,14 +746,7 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
   Widget _resultsToolbar() => Row(
     children: [
       const Expanded(
-        child: Text(
-          'Kết quả tìm kiếm',
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w400,
-            color: WfDashColors.textSecondary,
-          ),
-        ),
+        child: Text('Kết quả tìm kiếm', style: MapLabelStyle.resultCaption()),
       ),
       Tooltip(
         message: 'Mở danh mục',
@@ -782,15 +764,7 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
     child: Row(
       children: [
         Expanded(
-          child: Text(
-            title,
-            style: const TextStyle(
-              fontSize: 16,
-              height: 1.4,
-              fontWeight: FontWeight.w600,
-              color: WfDashColors.text,
-            ),
-          ),
+          child: Text(title, style: const MapLabelStyle.resultSection()),
         ),
         Text(
           '$count',

@@ -1,12 +1,10 @@
 import 'package:wayflo_mobile/app/theme/map_experience_theme.dart';
-import 'package:wayflo_mobile/core/widgets/mockup_discovery_theme.dart';
+import 'package:wayflo_mobile/core/widgets/flow_ui.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/core/widgets/app_primary_button.dart';
-import 'package:wayflo_mobile/core/widgets/discovery_ui.dart';
-import 'package:wayflo_mobile/core/widgets/reference_ui.dart';
 import 'package:wayflo_mobile/features/building/data/datasources/building_poi_source.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
 import 'package:wayflo_mobile/features/staff/presentation/staff_poi_detail_page.dart';
@@ -308,341 +306,139 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
   }
 
   @override
-  Widget build(BuildContext context) => MockupDiscoveryTheme(
-    background: 'mall-cloud-landscape.png',
-    child: DashVisitorScaffold(
-      background: 'mall-cloud-landscape.png',
-      backgroundColor: widget.staff ? WfDashColors.background : Colors.white,
-      appBar: AppBar(
-        backgroundColor: widget.staff ? null : Colors.white,
-        surfaceTintColor: Colors.transparent,
-        title: Text(
-          widget.staff ? 'Quản lý POI' : 'Cửa hàng & tiện ích',
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: const MapText.cardTitle(),
-        ),
-      ),
-      body: _backdrop(
-        child: RefreshIndicator(
-          onRefresh: () => _load(),
-          child: ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.all(16),
+  Widget build(BuildContext context) => DashVisitorScaffold(
+    modern: true,
+    background: 'app-soft-blue-portrait.png',
+    appBar: AppBar(title: const Text('Cửa hàng & tiện ích')),
+    body: RefreshIndicator(
+      onRefresh: () => _load(),
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        padding: const EdgeInsets.all(16),
+        children: [
+          Text(
+            widget.building.name,
+            style: const MapText.button(color: WfDashColors.textSecondary),
+          ),
+          const SizedBox(height: 16),
+          TextField(
+            controller: _text,
+            onChanged: (_) => _search(),
+            onSubmitted: (_) {
+              _debounce?.cancel();
+              _load();
+            },
+            textInputAction: TextInputAction.search,
+            decoration: InputDecoration(
+              hintText: 'Tìm cửa hàng, dịch vụ…',
+              prefixIcon: const Icon(Icons.search_rounded),
+              suffixIcon: _text.text.isEmpty
+                  ? null
+                  : IconButton(
+                      tooltip: 'Xóa tìm kiếm',
+                      icon: const Icon(Icons.close, size: 20),
+                      onPressed: () {
+                        _text.clear();
+                        _search();
+                      },
+                    ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
             children: [
+              _filter(
+                'Tầng',
+                _floor,
+                _floors,
+                (v) => setState(() => _floor = v),
+              ),
+              _filter(
+                'Danh mục',
+                _category,
+                _categories,
+                (v) => setState(() => _category = v),
+              ),
               if (widget.staff)
-                ReferenceSurface(
-                  color: WfDashColors.tint100,
-                  radius: 16,
-                  child: Row(
-                    children: [
-                      ReferenceMedia(
-                        url:
-                            widget.building.images.firstOrNull ??
-                            widget.building.logoUrl,
-                        icon: Icons.apartment_outlined,
-                        width: 118,
-                        height: 100,
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.only(right: 12),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                widget.building.name,
-                                style: const MapText.cardTitle(),
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                widget.building.address,
-                                maxLines: 3,
-                                overflow: TextOverflow.ellipsis,
-                                style: const MapText.body(
-                                  color: WfDashColors.textSecondary,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              if (!widget.staff) ...[
-                Text(
-                  widget.building.name,
-                  style: const MapText.button(
-                    color: WfDashColors.textSecondary,
-                  ),
-                ),
-                const SizedBox(height: 18),
-              ],
-              if (widget.staff) const SizedBox(height: 16),
-              if (!widget.staff) ...[
-                TextField(
-                  controller: _text,
-                  onChanged: (_) => _search(),
-                  decoration: InputDecoration(
-                    hintText: 'Tìm cửa hàng, dịch vụ…',
-                    hintStyle: const MapText.body(
-                      color: WfDashColors.textSecondary,
-                    ),
-                    prefixIcon: const Icon(
-                      Icons.search,
-                      size: 21,
-                      color: WfDashColors.textSecondary,
-                    ),
-                    suffixIcon: _text.text.isEmpty
-                        ? null
-                        : IconButton(
-                            tooltip: 'Xóa tìm kiếm',
-                            icon: const Icon(Icons.close, size: 18),
-                            onPressed: () {
-                              _text.clear();
-                              _search();
-                            },
-                          ),
-                    filled: true,
-                    fillColor: WfDashColors.tint50,
-                    border: OutlineInputBorder(
-                      borderRadius: WfDashRadius.all,
-                      borderSide: BorderSide.none,
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: WfDashRadius.all,
-                      borderSide: BorderSide.none,
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: WfDashRadius.all,
-                      borderSide: const BorderSide(color: WfDashColors.primary),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _filter(
-                        'Tầng',
-                        _floor,
-                        _floors,
-                        (v) => setState(() => _floor = v),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: _filter(
-                        'Danh mục',
-                        _category,
-                        _categories,
-                        (v) => setState(() => _category = v),
-                      ),
-                    ),
-                  ],
-                ),
-                if (_floor != null || _category != null)
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: TextButton(
-                      onPressed: _resetFilters,
-                      child: const Text('Xóa bộ lọc'),
-                    ),
-                  ),
-                const SizedBox(height: 24),
-              ],
-              if (widget.staff) ...[
-                TextField(
-                  controller: _text,
-                  onChanged: (_) => _search(),
-                  onSubmitted: (_) {
-                    _debounce?.cancel();
-                    _load();
-                  },
-                  decoration: InputDecoration(
-                    hintText: 'Tìm tên cửa hàng, tiện ích',
-                    prefixIcon: const Icon(Icons.search_rounded),
-                    suffixIcon: _text.text.isEmpty
-                        ? null
-                        : IconButton(
-                            tooltip: 'Xóa tìm kiếm',
-                            icon: const Icon(Icons.close_rounded, size: 20),
-                            onPressed: () {
-                              _text.clear();
-                              _debounce?.cancel();
-                              _load();
-                            },
-                          ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    _filter(
-                      'Tầng',
-                      _floor,
-                      _floors,
-                      (v) => setState(() => _floor = v),
-                    ),
-                    _filter(
-                      'Danh mục',
-                      _category,
-                      _categories,
-                      (v) => setState(() => _category = v),
-                    ),
-                    _filter('Trạng thái', _status, const [
-                      PoiOption('VISIBLE', 'Đang hiển thị'),
-                      PoiOption('HIDDEN', 'Đã ẩn'),
-                      PoiOption('PENDING_REVIEW', 'Chờ xét duyệt'),
-                    ], (v) => setState(() => _status = v)),
-                  ],
-                ),
-                if (_floor != null ||
-                    _category != null ||
-                    _status != null ||
-                    _text.text.isNotEmpty)
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: TextButton(
-                      onPressed: _resetFilters,
-                      child: const Text('Xóa bộ lọc'),
-                    ),
-                  ),
-                const SizedBox(height: 16),
-              ],
-              if (_optionsError != null) ...[
-                StaffNotice('$_optionsError Danh sách POI vẫn tải độc lập.'),
-                TextButton(
-                  onPressed: _options,
-                  child: const Text('Tải lại tên tầng / danh mục'),
-                ),
-              ],
-              if (_loading)
-                const Padding(
-                  padding: EdgeInsets.all(16),
-                  child: Center(
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  ),
-                )
-              else ...[
-                Text('$_total địa điểm', style: const MapText.button()),
-                const SizedBox(height: 12),
-                if (_error != null) ...[
-                  StaffNotice(_error!, error: true),
-                  TextButton(
-                    onPressed: () => _load(more: _items.isNotEmpty && _hasMore),
-                    child: const Text('Thử lại'),
-                  ),
-                ],
-                if (_visibleItems.isEmpty && _error == null)
-                  const VisitorStateCard(
-                    icon: Icons.storefront_outlined,
-                    title: 'Chưa có địa điểm phù hợp',
-                    message:
-                        'Thử thay đổi bộ lọc hoặc quay lại sau khi tòa nhà cập nhật POI.',
-                  ),
-                for (final poi in _visibleItems)
-                  if (!widget.staff)
-                    _visitorTile(poi)
-                  else
-                    VisitorPlaceTile(
-                      title: poi.name,
-                      imageUrl: poi.metadata.images.firstOrNull,
-                      subtitle:
-                          '${poiLocation(poi, _floors)}${widget.staff ? '\n${poi.statusLabel} · ${poi.placed ? 'Đã gắn bản đồ' : 'Chưa gắn bản đồ'}' : ''}',
-                      onTap: () => _open(poi),
-                    ),
-                if (_hasMore)
-                  AppPrimaryButton(
-                    text: _moreLoading ? 'Đang tải…' : 'Xem thêm địa điểm',
-                    icon: Icons.expand_more,
-                    onPressed: _moreLoading ? null : () => _load(more: true),
-                  ),
-              ],
+                _filter('Trạng thái', _status, const [
+                  PoiOption('VISIBLE', 'Đang hiển thị'),
+                  PoiOption('HIDDEN', 'Đã ẩn'),
+                  PoiOption('PENDING_REVIEW', 'Chờ xét duyệt'),
+                ], (v) => setState(() => _status = v)),
             ],
           ),
-        ),
+          if (_floor != null ||
+              _category != null ||
+              _status != null ||
+              _text.text.isNotEmpty)
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: _resetFilters,
+                child: const Text('Xóa bộ lọc'),
+              ),
+            ),
+          const SizedBox(height: 20),
+          if (_optionsError != null) ...[
+            StaffNotice('$_optionsError Danh sách POI vẫn tải độc lập.'),
+            TextButton(
+              onPressed: _options,
+              child: const Text('Tải lại tên tầng / danh mục'),
+            ),
+          ],
+          if (_loading)
+            const FlowListSkeleton()
+          else ...[
+            Text('$_total địa điểm', style: const MapText.button()),
+            const SizedBox(height: 12),
+            if (_error != null) ...[
+              StaffNotice(_error!, error: true),
+              TextButton(
+                onPressed: () => _load(more: _items.isNotEmpty && _hasMore),
+                child: const Text('Thử lại'),
+              ),
+            ],
+            if (_visibleItems.isEmpty && _error == null)
+              const VisitorStateCard(
+                icon: Icons.storefront_outlined,
+                title: 'Chưa có địa điểm phù hợp',
+                message:
+                    'Thử thay đổi bộ lọc hoặc quay lại sau khi tòa nhà cập nhật POI.',
+              ),
+            for (final poi in _visibleItems)
+              FlowPoiRow(
+                title: poi.name,
+                subtitle: [
+                  _categories
+                      .where((c) => c.id == poi.categoryId)
+                      .firstOrNull
+                      ?.name,
+                  poiLocation(poi, _floors),
+                ].whereType<String>().join(' · '),
+                imageUrl: poi.metadata.images.firstOrNull,
+                badge: widget.staff
+                    ? '${poi.statusLabel} · ${poi.placed ? 'Đã gắn bản đồ' : 'Chưa gắn bản đồ'}'
+                    : null,
+                badgeColor: poi.status == 'VISIBLE'
+                    ? WfDashColors.success
+                    : WfDashColors.textSecondary,
+                onTap: () => _open(poi),
+              ),
+            if (_hasMore) ...[
+              const SizedBox(height: 16),
+              AppPrimaryButton(
+                text: _moreLoading ? 'Đang tải…' : 'Xem thêm địa điểm',
+                icon: Icons.expand_more,
+                onPressed: _moreLoading ? null : () => _load(more: true),
+              ),
+            ],
+          ],
+        ],
       ),
     ),
   );
-
   List<BuildingPoi> get _visibleItems => _items;
-
-  Widget _backdrop({required Widget child}) => widget.staff
-      ? DiscoveryBackdrop(child: child)
-      : ColoredBox(color: Colors.transparent, child: child);
-
-  Widget _visitorTile(BuildingPoi poi) {
-    final category = _categories
-        .where((c) => c.id == poi.categoryId)
-        .firstOrNull
-        ?.name;
-    return Material(
-      color: Colors.white,
-      child: InkWell(
-        onTap: () => _open(poi),
-        borderRadius: WfDashRadius.all,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 14),
-          child: Row(
-            children: [
-              ClipRRect(
-                borderRadius: WfDashRadius.all,
-                child: ReferenceMedia(
-                  url: poi.metadata.images.firstOrNull,
-                  icon: Icons.storefront_outlined,
-                  width: 84,
-                  height: 84,
-                ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      poi.name,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const MapText.cardTitle(color: WfDashColors.text),
-                    ),
-                    if (category != null) ...[
-                      const SizedBox(height: 5),
-                      Text(
-                        category,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const MapText.body(
-                          color: WfDashColors.textSecondary,
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: 4),
-                    Text(
-                      poiLocation(poi, _floors),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const MapText.caption(
-                        color: WfDashColors.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              const Icon(
-                Icons.chevron_right_rounded,
-                size: 20,
-                color: WfDashColors.textSecondary,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 }

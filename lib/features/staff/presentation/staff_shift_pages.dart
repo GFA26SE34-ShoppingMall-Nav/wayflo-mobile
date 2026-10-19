@@ -2,6 +2,7 @@ import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
+import 'package:wayflo_mobile/core/widgets/flow_ui.dart';
 import 'package:wayflo_mobile/core/widgets/app_primary_button.dart';
 import 'package:wayflo_mobile/features/staff/data/staff_source.dart';
 import 'package:wayflo_mobile/features/staff/presentation/staff_widgets.dart';
@@ -168,6 +169,53 @@ class _StaffShiftDetailPageState extends State<StaffShiftDetailPage> {
   Widget build(BuildContext context) => StaffScaffold(
     title: 'Chi tiết ca',
     background: 'soft-waves-portrait.png',
+    bottom: _shift.canStart || _shift.canComplete
+        ? FlowActionBar(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (_busy) const LinearProgressIndicator(minHeight: 2),
+                if (_shift.canStart)
+                  AppPrimaryButton(
+                    text: 'Bắt đầu ca',
+                    icon: Icons.play_arrow_rounded,
+                    onPressed:
+                        _busy ||
+                            _mutationDone ||
+                            _loadingDetails ||
+                            _detailFailed
+                        ? null
+                        : () => _action(true),
+                  ),
+                if (_shift.canComplete) ...[
+                  AppPrimaryButton(
+                    text: 'Tạo bàn giao cho ca sau',
+                    icon: Icons.assignment_outlined,
+                    onPressed:
+                        _busy ||
+                            _mutationDone ||
+                            _loadingDetails ||
+                            _detailFailed
+                        ? null
+                        : _create,
+                  ),
+                  const SizedBox(height: 12),
+                  OutlinedButton(
+                    onPressed:
+                        _busy ||
+                            _mutationDone ||
+                            _loadingDetails ||
+                            _detailFailed
+                        ? null
+                        : () => _action(false),
+                    child: const Text('Kết thúc ca'),
+                  ),
+                ],
+              ],
+            ),
+          )
+        : null,
     child: SingleChildScrollView(
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -252,34 +300,6 @@ class _StaffShiftDetailPageState extends State<StaffShiftDetailPage> {
           if (_error != null) ...[
             StaffNotice(_error!, error: true),
             const SizedBox(height: 12),
-          ],
-          if (_busy) const LinearProgressIndicator(minHeight: 2),
-          if (_shift.canStart)
-            AppPrimaryButton(
-              text: 'Bắt đầu ca',
-              icon: Icons.play_arrow_rounded,
-              onPressed:
-                  _busy || _mutationDone || _loadingDetails || _detailFailed
-                  ? null
-                  : () => _action(true),
-            ),
-          if (_shift.canComplete) ...[
-            AppPrimaryButton(
-              text: 'Tạo bàn giao cho ca sau',
-              icon: Icons.assignment_outlined,
-              onPressed:
-                  _busy || _mutationDone || _loadingDetails || _detailFailed
-                  ? null
-                  : _create,
-            ),
-            const SizedBox(height: 12),
-            OutlinedButton(
-              onPressed:
-                  _busy || _mutationDone || _loadingDetails || _detailFailed
-                  ? null
-                  : () => _action(false),
-              child: const Text('Kết thúc ca'),
-            ),
           ],
         ],
       ),
@@ -511,7 +531,7 @@ InputDecoration staffInput(String label) => InputDecoration(
   fillColor: Colors.white,
   alignLabelWithHint: true,
   border: OutlineInputBorder(
-    borderRadius: BorderRadius.circular(8),
+    borderRadius: BorderRadius.circular(12),
     borderSide: const BorderSide(color: WfDashColors.cardBorder),
   ),
 );
@@ -648,7 +668,25 @@ class _StaffCreateHandoverPageState extends State<StaffCreateHandoverPage> {
       if (!didPop) _leave();
     },
     child: StaffScaffold(
-      title: 'Tạo biên bản bàn giao',
+      title: 'Tạo bàn giao',
+      bottom: _sent
+          ? null
+          : FlowActionBar(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (_busy) const LinearProgressIndicator(minHeight: 2),
+                  AppPrimaryButton(
+                    text: _busy ? 'Đang gửi…' : 'Xác nhận gửi',
+                    icon: Icons.send_outlined,
+                    onPressed: _busy || _loading || _recipients.isEmpty
+                        ? null
+                        : _send,
+                  ),
+                ],
+              ),
+            ),
       background: 'glass-loop-landscape.png',
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
@@ -736,14 +774,6 @@ class _StaffCreateHandoverPageState extends State<StaffCreateHandoverPage> {
                           : null,
                     ),
                     const SizedBox(height: 20),
-                    if (_busy) const LinearProgressIndicator(minHeight: 2),
-                    AppPrimaryButton(
-                      text: _busy ? 'Đang gửi…' : 'Xác nhận gửi',
-                      icon: Icons.send_outlined,
-                      onPressed: _busy || _loading || _recipients.isEmpty
-                          ? null
-                          : _send,
-                    ),
                   ],
                 ),
               ),

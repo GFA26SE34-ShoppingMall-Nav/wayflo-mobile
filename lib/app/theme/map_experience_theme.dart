@@ -64,6 +64,45 @@ class MapText extends TextStyle {
       );
 }
 
+/// Exact label roles retained from the approved map/search layouts.
+/// Centralizing these does not change their rendered size, weight or color.
+class MapLabelStyle extends TextStyle {
+  const MapLabelStyle.buildingTitle()
+    : super(
+        fontSize: 22,
+        fontWeight: FontWeight.w700,
+        color: WfDashColors.text,
+      );
+  const MapLabelStyle.searchHint()
+    : super(fontSize: 14, height: 1.5, color: WfDashColors.textSecondary);
+  const MapLabelStyle.sectionLabel()
+    : super(
+        fontSize: 16,
+        fontWeight: FontWeight.w600,
+        color: WfDashColors.text,
+      );
+  const MapLabelStyle.resultCaption()
+    : super(
+        fontSize: 14,
+        fontWeight: FontWeight.w400,
+        color: WfDashColors.textSecondary,
+      );
+  const MapLabelStyle.resultSection()
+    : super(
+        fontSize: 16,
+        height: 1.4,
+        fontWeight: FontWeight.w600,
+        color: WfDashColors.text,
+      );
+  const MapLabelStyle.historyItem()
+    : super(
+        fontSize: 16,
+        height: 1.4,
+        fontWeight: FontWeight.w400,
+        color: WfDashColors.text,
+      );
+}
+
 /// Opaque surfaces and no backdrop filters keep map controls cheap to render.
 class MapExperienceTheme extends StatelessWidget {
   const MapExperienceTheme({super.key, required this.child});
