@@ -1,7 +1,9 @@
 import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'dart:async';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/core/errors/app_exception.dart';
 import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
@@ -14,15 +16,25 @@ import 'package:wayflo_mobile/features/assistant/presentation/markdown_text.dart
 import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
 import 'package:wayflo_mobile/features/building/presentation/pages/building_3d_page.dart';
 import 'package:wayflo_mobile/features/navigation/presentation/controllers/route_controller.dart';
+import 'package:wayflo_mobile/features/start_point/data/parse_start_point_code.dart';
+import 'package:wayflo_mobile/features/start_point/data/qr_image_decoder.dart';
 import '../data/visitor_poi_source.dart';
 import 'visitor_poi_detail_page.dart';
 
 enum _ChatChoice { fresh, earlier }
 
 class VisitorChatMessage {
-  const VisitorChatMessage(this.text, {required this.isUser, this.reply});
+  const VisitorChatMessage(
+    this.text, {
+    required this.isUser,
+    this.reply,
+    this.picture,
+  });
   final String text;
   final bool isUser;
+
+  /// The photo of a QR the visitor sent, kept for this session only.
+  final Uint8List? picture;
 
   /// The assistant's full answer (cards, buttons, follow-up questions) when it came from the service.
   final AssistantReply? reply;
@@ -32,15 +44,34 @@ class VisitorChatMessage {
 typedef VisitorChatSender =
     Future<String> Function(List<VisitorChatMessage> history);
 
+/// Takes (or picks) the photo of a QR; null when the visitor backs out.
+typedef QrPhotoPicker = Future<Uint8List?> Function({required bool camera});
+
+/// The text of the QR in a photo, null when there is none.
+typedef QrPhotoReader = Future<String?> Function(Uint8List bytes);
+
+Future<Uint8List?> _takeQrPhoto({required bool camera}) async {
+  final file = await ImagePicker().pickImage(
+    source: camera ? ImageSource.camera : ImageSource.gallery,
+  );
+  return file?.readAsBytes();
+}
+
+enum _QrWay { camera, gallery, typed }
+
 class VisitorAssistantPage extends StatefulWidget {
   const VisitorAssistantPage({
     super.key,
     this.sender,
     this.source,
     this.buildingId,
+    this.qrPhotoPicker = _takeQrPhoto,
+    this.qrPhotoReader = decodeQrFromImage,
   });
   final VisitorChatSender? sender;
   final AssistantSource? source;
+  final QrPhotoPicker qrPhotoPicker;
+  final QrPhotoReader qrPhotoReader;
 
   /// The building the visitor is looking at, read when a message is sent.
   final String? Function()? buildingId;
@@ -59,9 +90,11 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
     'Gợi ý chỗ ăn uống',
   ];
   final _text = TextEditingController();
+  final _focus = FocusNode();
   final _scroll = ScrollController();
   final List<VisitorChatMessage> _messages = [_welcome];
   bool _sending = false;
+  bool _typingCode = false;
   String? _error, _conversationId;
   int _generation = 0;
 
@@ -71,6 +104,7 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
   void dispose() {
     _generation++;
     _text.dispose();
+    _focus.dispose();
     _scroll.dispose();
     super.dispose();
   }
@@ -92,6 +126,7 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
   Future<VisitorChatMessage> _ask(
     List<VisitorChatMessage> conversation, {
     AssistantReplyTo? replyTo,
+    AssistantStartEvent? event,
   }) async {
     final sender = widget.sender;
     if (sender != null) {
@@ -103,40 +138,57 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
           AssistantTurn(fromVisitor: m.isUser, text: m.text),
     ];
     final answer = await _source.chat(
-      conversation.last.text,
+      event == null ? conversation.last.text : '',
       history: history,
       conversationId: _conversationId,
-      context: AssistantContext(buildingId: widget.buildingId?.call()),
+      context: AssistantContext(
+        buildingId: widget.buildingId?.call(),
+        capabilities: const [AssistantContext.qrStart],
+      ),
       replyTo: replyTo,
+      event: event,
     );
     _conversationId = answer.conversationId ?? _conversationId;
     return VisitorChatMessage(answer.reply, isUser: false, reply: answer);
   }
 
-  /// The option tapped for the message being sent; kept so that a retry answers the same question.
+  /// The option tapped, or the QR sent, for the message being sent; kept so that a retry sends the same thing.
   AssistantReplyTo? _replyTo;
+  AssistantStartEvent? _event;
 
   Future<void> _send({
     String? suggestion,
     bool retry = false,
     AssistantReplyTo? replyTo,
+    AssistantStartEvent? event,
+    Uint8List? picture,
   }) async {
     if (_sending) return;
-    final text = (suggestion ?? _text.text).trim();
+    final text = event != null
+        ? 'Mã QR · ${formatStartPointCode(event.code)}'
+        : (suggestion ?? _text.text).trim();
     if (!retry && text.isEmpty) return;
-    if (!retry) _replyTo = replyTo;
+    if (!retry) {
+      _replyTo = replyTo;
+      _event = event;
+    }
     final generation = ++_generation;
     setState(() {
-      if (!retry) _messages.add(VisitorChatMessage(text, isUser: true));
+      if (!retry) {
+        _messages.add(VisitorChatMessage(text, isUser: true, picture: picture));
+      }
       _sending = true;
       _error = null;
-      if (!retry) _text.clear();
+      _typingCode = false;
+      // A photo is not a message: what the visitor was typing stays.
+      if (!retry && event == null) _text.clear();
     });
     _scrollDown();
     try {
       final answer = await _ask(
         List.unmodifiable(_messages),
         replyTo: _replyTo,
+        event: _event,
       );
       if (!mounted || generation != _generation) return;
       if (answer.text.trim().isEmpty) throw StateError('empty response');
@@ -156,6 +208,76 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
     _scrollDown();
   }
 
+  /// Says where the visitor stands: a photo of the QR sticker (taken now or picked), or its code typed in the box.
+  Future<void> _openQrSheet() async {
+    if (_sending) return;
+    final way = await showModalBottomSheet<_QrWay>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_camera_outlined),
+              title: const Text('Chụp ảnh mã QR'),
+              subtitle: const Text('Mã QR WayFlo dán gần chỗ bạn đứng'),
+              onTap: () => Navigator.of(context).pop(_QrWay.camera),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: const Text('Chọn ảnh có sẵn'),
+              onTap: () => Navigator.of(context).pop(_QrWay.gallery),
+            ),
+            ListTile(
+              leading: const Icon(Icons.keyboard_outlined),
+              title: const Text('Nhập mã in dưới tem'),
+              subtitle: const Text('Ví dụ K7Q2-M9XP'),
+              onTap: () => Navigator.of(context).pop(_QrWay.typed),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (way == null || !mounted) return;
+    if (way == _QrWay.typed) {
+      setState(() => _typingCode = true);
+      _focus.requestFocus();
+      return;
+    }
+    await _sendQrPhoto(camera: way == _QrWay.camera);
+  }
+
+  /// Reads the QR on the phone and sends only its code: the photo itself never leaves the device.
+  Future<void> _sendQrPhoto({required bool camera}) async {
+    final Uint8List? bytes;
+    try {
+      bytes = await widget.qrPhotoPicker(camera: camera);
+    } catch (_) {
+      if (mounted) {
+        AppTopNotification.showError(context, 'Không mở được ảnh đã chọn.');
+      }
+      return;
+    }
+    if (bytes == null || !mounted) return;
+    final raw = await widget.qrPhotoReader(bytes);
+    if (!mounted) return;
+    final code = parseStartPointCode(raw);
+    if (code == null) {
+      AppTopNotification.showError(
+        context,
+        raw == null
+            ? 'Không tìm thấy mã QR trong ảnh. Chụp gần hơn, đủ sáng, hoặc gõ mã in dưới tem nhé.'
+            : 'Đây không phải mã QR điểm bắt đầu của WayFlo.',
+      );
+      return;
+    }
+    await _send(
+      event: AssistantStartEvent(code: code, via: camera ? 'PHOTO' : 'UPLOAD'),
+      picture: bytes,
+    );
+  }
+
   void _newChat() {
     _generation++;
     setState(() {
@@ -165,6 +287,9 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
       _sending = false;
       _error = null;
       _conversationId = null;
+      _replyTo = null;
+      _event = null;
+      _typingCode = false;
       _text.clear();
     });
   }
@@ -422,20 +547,28 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
                   border: Border.all(color: WfDashColors.cardBorder),
                 ),
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 6, 4),
+                  padding: const EdgeInsets.fromLTRB(6, 4, 6, 4),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
+                      IconButton(
+                        tooltip: 'Gửi ảnh mã QR',
+                        onPressed: _sending ? null : _openQrSheet,
+                        icon: const Icon(Icons.qr_code_scanner_rounded),
+                      ),
                       Expanded(
                         child: TextField(
                           controller: _text,
+                          focusNode: _focus,
                           minLines: 1,
                           maxLines: 3,
                           maxLength: 2000,
                           textInputAction: TextInputAction.send,
                           onSubmitted: (_) => _send(),
                           decoration: InputDecoration(
-                            hintText: 'Nhắn cho WayFlo…',
+                            hintText: _typingCode
+                                ? 'Gõ mã in dưới tem, ví dụ K7Q2-M9XP'
+                                : 'Nhắn cho WayFlo…',
                             border: InputBorder.none,
                             enabledBorder: InputBorder.none,
                             focusedBorder: InputBorder.none,
@@ -526,7 +659,28 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
                         : Border.all(color: WfDashColors.cardBorder),
                   ),
                   child: message.isUser
-                      ? Text(message.text, style: _bubbleStyle(true))
+                      ? Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (message.picture != null)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 8),
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(8),
+                                  child: Image.memory(
+                                    message.picture!,
+                                    width: 120,
+                                    height: 120,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, _, _) =>
+                                        const SizedBox.shrink(),
+                                  ),
+                                ),
+                              ),
+                            Text(message.text, style: _bubbleStyle(true)),
+                          ],
+                        )
                       : MarkdownText(message.text, style: _bubbleStyle(false)),
                 ),
                 if (reply != null) ...[
@@ -576,14 +730,28 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
                         children: [
                           for (final option in options)
                             FilledButton.tonal(
-                              onPressed: () => _send(
-                                suggestion: option.label,
-                                replyTo: AssistantReplyTo(
-                                  clarifyId: clarify.id,
-                                  value: option.value,
-                                ),
-                              ),
-                              child: Text(option.label),
+                              onPressed: option.opensQrSheet
+                                  ? _openQrSheet
+                                  : () => _send(
+                                      suggestion: option.label,
+                                      replyTo: AssistantReplyTo(
+                                        clarifyId: clarify.id,
+                                        value: option.value,
+                                      ),
+                                    ),
+                              child: option.opensQrSheet
+                                  ? Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        const Icon(
+                                          Icons.qr_code_scanner_rounded,
+                                          size: 18,
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Text(option.label),
+                                      ],
+                                    )
+                                  : Text(option.label),
                             ),
                         ],
                       ),

@@ -15,10 +15,36 @@ class AssistantTurn {
 
 /// What the app already knows about the visitor's situation.
 class AssistantContext {
-  const AssistantContext({this.buildingId, this.floorId});
+  const AssistantContext({
+    this.buildingId,
+    this.floorId,
+    this.capabilities = const [],
+  });
 
   final String? buildingId;
   final String? floorId;
+
+  /// What this app can do for the chat, such as [qrStart].
+  final List<String> capabilities;
+
+  /// The app reads a start-point QR from a photo and sends its code.
+  static const qrStart = 'QR_START';
+}
+
+/// The code of a start-point QR the visitor sent (read from a photo by the app) instead of words.
+class AssistantStartEvent {
+  const AssistantStartEvent({required this.code, this.via});
+
+  final String code;
+
+  /// PHOTO (taken just now) or UPLOAD (picked from the gallery).
+  final String? via;
+
+  Map<String, Object?> toJson() => {
+    'type': 'START_SET',
+    'code': code,
+    'via': ?via,
+  };
 }
 
 sealed class AssistantCard {
@@ -373,9 +399,20 @@ class AssistantItineraryCard extends AssistantCard {
 
 /// A choice the assistant offers in its question; [value] goes back with the answer.
 class AssistantClarifyOption {
-  const AssistantClarifyOption({required this.label, required this.value});
+  const AssistantClarifyOption({
+    required this.label,
+    required this.value,
+    this.action,
+  });
 
   final String label, value;
+
+  /// [sendQr]: the button opens the photo sheet instead of answering with [value].
+  final String? action;
+
+  static const sendQr = 'SEND_QR';
+
+  bool get opensQrSheet => action == sendQr;
 }
 
 /// The one question the assistant asks back (which building, where you stand, keep this in mind?).
@@ -411,6 +448,7 @@ class AssistantClarify {
               AssistantClarifyOption(
                 label: option['label'].toString(),
                 value: option['value'].toString(),
+                action: option['action']?.toString(),
               ),
       ],
       allowFreeText: json['allowFreeText'] != false,
