@@ -22,6 +22,9 @@ import 'package:wayflo_mobile/features/navigation/presentation/controllers/route
 import 'package:wayflo_mobile/features/navigation/presentation/pages/route_setup_page.dart';
 import 'package:wayflo_mobile/features/navigation/presentation/start_point_source.dart';
 import 'package:wayflo_mobile/features/navigation/presentation/widgets/poi_detail_sheet.dart';
+import 'package:wayflo_mobile/features/navigation/presentation/widgets/kiosk_sheet.dart';
+import 'package:wayflo_mobile/features/start_point/data/start_point_remote_data_source.dart';
+import 'package:wayflo_mobile/features/start_point/presentation/qr_scan_page.dart';
 import 'package:wayflo_mobile/features/navigation/presentation/widgets/route_panels.dart';
 import 'package:wayflo_mobile/features/personalization/domain/models/user_preferences.dart';
 import 'package:wayflo_mobile/features/recommendation/data/recommendation_models.dart';
@@ -58,6 +61,8 @@ class Building3DPage extends StatefulWidget {
     this.onBack,
     this.searchSource,
     this.recommendationSource,
+    this.startPointDataSource,
+    this.scannerBuilder,
   });
 
   final BuildingModel building;
@@ -78,6 +83,9 @@ class Building3DPage extends StatefulWidget {
   final RecommendationSource? recommendationSource;
 
   final RouteRemoteDataSource? routeDataSource;
+
+  final StartPointRemoteDataSource? startPointDataSource;
+  final ScannerBuilder? scannerBuilder;
 
   /// The route mode to start from; the visitor's saved preference when null.
   final RouteMode? defaultRouteMode;
@@ -213,8 +221,15 @@ class _Building3DPageState extends State<Building3DPage> {
   Future<void> _selectSpace(String spaceId) async {
     await _controller.selectSpace(spaceId);
     final space = _controller.selectedSpace;
-    if (space != null) unawaited(_controller.openPoi(space));
+    if (space == null) return;
+    if (space.hasKiosk) {
+      setState(() => _kioskSpace = space);
+      return;
+    }
+    unawaited(_controller.openPoi(space));
   }
+
+  MapSpace? _kioskSpace;
 
   bool get _routeActive =>
       _route?.result != null && _route!.phase != RoutePhase.setup;
@@ -223,6 +238,12 @@ class _Building3DPageState extends State<Building3DPage> {
     if (_routeActive) return;
     await _controller.selectSpace(spaceId, fly: false);
     final space = _controller.selectedSpace;
+    if (space != null && space.hasKiosk) {
+      if (_controller.detailPoiId != null) _controller.closePoi();
+      setState(() => _kioskSpace = space);
+      return;
+    }
+    if (_kioskSpace != null) setState(() => _kioskSpace = null);
     if (space != null && space.hasPoi) {
       unawaited(_controller.openPoi(space));
     } else if (_controller.detailPoiId != null) {
@@ -251,6 +272,50 @@ class _Building3DPageState extends State<Building3DPage> {
     setState(() => _attachRoute(route));
     if (widget.defaultRouteMode == null) unawaited(_applyPreferredMode(route));
     await _openSetup(route);
+  }
+
+  Future<void> _startKioskDirections() async {
+    final space = _kioskSpace;
+    if (space == null || !space.hasKiosk) return;
+    final floor = _controller.floorOf(space);
+    final route = _newRoute(
+      RouteDestination(
+        name: space.kioskName!,
+        floorTitle: floor?.title,
+        to: KioskEndpoint(space.kioskId!),
+      ),
+      widget.defaultRouteMode ?? RouteMode.fastest,
+    );
+    setState(() {
+      _kioskSpace = null;
+      _attachRoute(route);
+    });
+    if (widget.defaultRouteMode == null) unawaited(_applyPreferredMode(route));
+    await _openSetup(route);
+  }
+
+  Widget? _buildKioskSheet() {
+    final space = _kioskSpace;
+    if (_controller.status != Building3DStatus.ready ||
+        space == null ||
+        !space.hasKiosk ||
+        _routeActive) {
+      return null;
+    }
+    final floor = _controller.floorOf(space);
+    return Positioned.fill(
+      child: KioskSheet(
+        key: ValueKey(space.kioskId),
+        name: space.kioskName!,
+        floorTitle: floor?.title ?? '',
+        note: _controller.kiosks[space.kioskId]?.note,
+        onClose: () {
+          setState(() => _kioskSpace = null);
+          unawaited(_controller.selectSpace(null, fly: false));
+        },
+        onDirections: _startKioskDirections,
+      ),
+    );
   }
 
   /// Opens on the route the visitor asked for elsewhere: found and drawn at once, without the setup page.
@@ -319,7 +384,13 @@ class _Building3DPageState extends State<Building3DPage> {
               floors: _controller.floors,
               excludePoiId: route.destination.poiId,
             ),
-            const QrStartSource(),
+            QrStartSource(
+              buildingId: building.id,
+              dataSource:
+                  widget.startPointDataSource ??
+                  AppDependencies.startPointRemoteDataSource,
+              scannerBuilder: widget.scannerBuilder,
+            ),
           ],
         ),
       ),
@@ -634,6 +705,7 @@ class _Building3DPageState extends State<Building3DPage> {
                     },
                   ),
                   ?_buildPoiSheet(),
+                  ?_buildKioskSheet(),
                 ],
               ),
             ),

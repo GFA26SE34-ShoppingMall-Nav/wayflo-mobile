@@ -51,6 +51,15 @@ final class SpaceEndpoint extends RouteEndpoint {
   Map<String, dynamic> toJson() => {'spaceId': spaceId};
 }
 
+final class KioskEndpoint extends RouteEndpoint {
+  const KioskEndpoint(this.kioskId);
+
+  final String kioskId;
+
+  @override
+  Map<String, dynamic> toJson() => {'kioskId': kioskId};
+}
+
 /// A spot on a floor in the plan's frame (metres), e.g. a scanned marker.
 final class PointEndpoint extends RouteEndpoint {
   const PointEndpoint({

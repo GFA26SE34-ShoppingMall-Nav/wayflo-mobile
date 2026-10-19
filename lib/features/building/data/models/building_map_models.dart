@@ -130,6 +130,8 @@ class MapSpace {
     this.category,
     this.poiId,
     this.poiName,
+    this.kioskId,
+    this.kioskName,
   });
 
   final String spaceId;
@@ -146,10 +148,15 @@ class MapSpace {
   final String? poiId;
   final String? poiName;
 
+  final String? kioskId;
+  final String? kioskName;
+
   bool get hasPoi => poiId != null && (poiName ?? '').isNotEmpty;
+  bool get hasKiosk => kioskId != null && (kioskName ?? '').isNotEmpty;
 
   String get title {
     if (hasPoi) return poiName!;
+    if (hasKiosk) return kioskName!;
     if ((name ?? '').isNotEmpty) return name!;
     return 'Phòng ${engineKey.split(':').last}';
   }
@@ -169,6 +176,25 @@ class MapSpace {
       anchorY: (json['anchorY'] as num?)?.toDouble() ?? 0,
       poiId: json['poiId']?.toString(),
       poiName: json['poiName']?.toString(),
+      kioskId: json['kioskId']?.toString(),
+      kioskName: json['kioskName']?.toString(),
+    );
+  }
+}
+
+class MapKiosk {
+  const MapKiosk({required this.kioskId, required this.name, this.note});
+
+  final String kioskId;
+  final String name;
+  final String? note;
+
+  factory MapKiosk.fromJson(Map<String, dynamic> json) {
+    final note = json['note']?.toString().trim();
+    return MapKiosk(
+      kioskId: json['kioskId']?.toString() ?? '',
+      name: json['name']?.toString() ?? '',
+      note: note == null || note.isEmpty ? null : note,
     );
   }
 }
