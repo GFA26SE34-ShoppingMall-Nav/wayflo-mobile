@@ -95,6 +95,10 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
   final List<VisitorChatMessage> _messages = [_welcome];
   bool _sending = false;
   bool _typingCode = false;
+
+  /// The options picked so far in a question that allows several, and which question they belong to.
+  final List<String> _picked = [];
+  String? _pickedFor;
   String? _error, _conversationId;
   int _generation = 0;
 
@@ -126,7 +130,7 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
   Future<VisitorChatMessage> _ask(
     List<VisitorChatMessage> conversation, {
     AssistantReplyTo? replyTo,
-    AssistantStartEvent? event,
+    AssistantEvent? event,
   }) async {
     final sender = widget.sender;
     if (sender != null) {
@@ -138,7 +142,7 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
           AssistantTurn(fromVisitor: m.isUser, text: m.text),
     ];
     final answer = await _source.chat(
-      event == null ? conversation.last.text : '',
+      event is AssistantStartEvent ? '' : conversation.last.text,
       history: history,
       conversationId: _conversationId,
       context: AssistantContext(
@@ -154,17 +158,17 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
 
   /// The option tapped, or the QR sent, for the message being sent; kept so that a retry sends the same thing.
   AssistantReplyTo? _replyTo;
-  AssistantStartEvent? _event;
+  AssistantEvent? _event;
 
   Future<void> _send({
     String? suggestion,
     bool retry = false,
     AssistantReplyTo? replyTo,
-    AssistantStartEvent? event,
+    AssistantEvent? event,
     Uint8List? picture,
   }) async {
     if (_sending) return;
-    final text = event != null
+    final text = event is AssistantStartEvent
         ? 'Mã QR · ${formatStartPointCode(event.code)}'
         : (suggestion ?? _text.text).trim();
     if (!retry && text.isEmpty) return;
@@ -703,6 +707,13 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
                         onOpenStop: (stop) => unawaited(
                           _openMap(visit.buildingId!, poiId: stop.poiId),
                         ),
+                        // Only the latest card changes the plan; an older one shows how it was.
+                        onAction: latest && !_sending
+                            ? (action) => _send(
+                                suggestion: action.label,
+                                event: AssistantVisitAction(action.value),
+                              )
+                            : null,
                       ),
                     ),
                   if (places.isNotEmpty)
@@ -721,7 +732,12 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
                         ),
                       ),
                     ),
-                  if (clarify != null && options.isNotEmpty)
+                  if (clarify != null && clarify.multi && options.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: _multiChoice(clarify),
+                    ),
+                  if (clarify != null && !clarify.multi && options.isNotEmpty)
                     Padding(
                       padding: const EdgeInsets.only(top: 8),
                       child: Wrap(
@@ -732,6 +748,12 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
                             FilledButton.tonal(
                               onPressed: option.opensQrSheet
                                   ? _openQrSheet
+                                  : option.action ==
+                                        AssistantClarifyOption.visit
+                                  ? () => _send(
+                                      suggestion: option.label,
+                                      event: AssistantVisitAction(option.value),
+                                    )
                                   : () => _send(
                                       suggestion: option.label,
                                       replyTo: AssistantReplyTo(
@@ -765,6 +787,62 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
               ],
             ),
           ),
+        ),
+      ],
+    );
+  }
+
+  /// A question that takes several answers (what the visitor wants from a visit, how long): chips, then "Xong".
+  Widget _multiChoice(AssistantClarify clarify) {
+    if (_pickedFor != clarify.id) {
+      _pickedFor = clarify.id;
+      _picked.clear();
+    }
+    void toggle(AssistantClarifyOption option) => setState(() {
+      if (_picked.remove(option.value)) return;
+      // One answer per group, except for the wishes.
+      if (option.group != null && option.group != 'want') {
+        _picked.removeWhere(
+          (v) => clarify.options.any(
+            (o) => o.value == v && o.group == option.group,
+          ),
+        );
+      }
+      _picked.add(option.value);
+    });
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final option in clarify.options)
+              FilterChip(
+                label: Text(option.label),
+                selected: _picked.contains(option.value),
+                onSelected: (_) => toggle(option),
+              ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        FilledButton(
+          onPressed: _picked.isEmpty
+              ? null
+              : () {
+                  final picked = [
+                    for (final o in clarify.options)
+                      if (_picked.contains(o.value)) o,
+                  ];
+                  _send(
+                    suggestion: picked.map((o) => o.label).join(', '),
+                    replyTo: AssistantReplyTo(
+                      clarifyId: clarify.id,
+                      values: [for (final o in picked) o.value],
+                    ),
+                  );
+                },
+          child: const Text('Xong'),
         ),
       ],
     );

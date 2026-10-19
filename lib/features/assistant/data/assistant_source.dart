@@ -13,7 +13,7 @@ abstract class AssistantSource {
     String? conversationId,
     AssistantContext context = const AssistantContext(),
     AssistantReplyTo? replyTo,
-    AssistantStartEvent? event,
+    AssistantEvent? event,
   });
 
   /// The visitor's earlier conversations, the latest first.
@@ -43,7 +43,7 @@ class ApiAssistantSource implements AssistantSource {
     String? conversationId,
     AssistantContext context = const AssistantContext(),
     AssistantReplyTo? replyTo,
-    AssistantStartEvent? event,
+    AssistantEvent? event,
   }) async {
     final recent = history.length > _maxHistory
         ? history.sublist(history.length - _maxHistory)

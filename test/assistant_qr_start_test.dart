@@ -11,9 +11,10 @@ class _Assistant implements AssistantSource {
   _Assistant(this.answers);
   final List<AssistantReply> answers;
   final List<
-    ({String message, AssistantContext context, AssistantStartEvent? event})
+    ({String message, AssistantContext context, AssistantEvent? event})
   >
   turns = [];
+  final List<AssistantReplyTo?> replies = [];
 
   @override
   Future<AssistantReply> chat(
@@ -22,9 +23,10 @@ class _Assistant implements AssistantSource {
     String? conversationId,
     AssistantContext context = const AssistantContext(),
     AssistantReplyTo? replyTo,
-    AssistantStartEvent? event,
+    AssistantEvent? event,
   }) async {
     turns.add((message: message, context: context, event: event));
+    replies.add(replyTo);
     return answers[turns.length > answers.length
         ? answers.length - 1
         : turns.length - 1];
@@ -108,8 +110,8 @@ void main() {
       final turn = assistant.turns.single;
       expect(cameraUsed, isTrue);
       expect(turn.message, '');
-      expect(turn.event!.code, 'K7Q2M9XP');
-      expect(turn.event!.via, 'PHOTO');
+      expect((turn.event! as AssistantStartEvent).code, 'K7Q2M9XP');
+      expect((turn.event! as AssistantStartEvent).via, 'PHOTO');
       expect(turn.event!.toJson(), {
         'type': 'START_SET',
         'code': 'K7Q2M9XP',
@@ -141,7 +143,10 @@ void main() {
     );
     await _useSheet(tester, 'Chọn ảnh có sẵn');
     expect(cameraUsed, isFalse);
-    expect(assistant.turns.single.event!.via, 'UPLOAD');
+    expect(
+      (assistant.turns.single.event! as AssistantStartEvent).via,
+      'UPLOAD',
+    );
   });
 
   testWidgets('The photo button under the question opens the same sheet', (
@@ -162,7 +167,10 @@ void main() {
     await tester.tap(find.text('Chọn ảnh có sẵn'));
     await tester.pumpAndSettle();
     expect(assistant.turns, hasLength(2));
-    expect(assistant.turns.last.event!.code, 'K7Q2M9XP');
+    expect(
+      (assistant.turns.last.event! as AssistantStartEvent).code,
+      'K7Q2M9XP',
+    );
   });
 
   testWidgets('A photo without a QR is explained and nothing is sent', (
@@ -273,5 +281,169 @@ void main() {
     });
     final options = reply.clarify!.options;
     expect(options.map((o) => o.opensQrSheet), [false, true]);
+  });
+
+  testWidgets(
+    'A question with several answers is answered with all the picks at once',
+    (tester) async {
+      const ask = AssistantReply(
+        reply: 'Bạn có mong muốn gì cho buổi đi không?',
+        conversationId: 'c-1',
+        clarify: AssistantClarify(
+          id: 'c_v',
+          kind: 'VISIT_PREFS',
+          question: 'Bạn có mong muốn gì cho buổi đi không?',
+          multi: true,
+          options: [
+            AssistantClarifyOption(
+              label: 'Gợi ý giúp mình',
+              value: 'pref:auto',
+              group: 'want',
+            ),
+            AssistantClarifyOption(
+              label: 'Có bé đi cùng',
+              value: 'pref:kids',
+              group: 'want',
+            ),
+            AssistantClarifyOption(
+              label: '1–2 tiếng',
+              value: 'budget:120',
+              group: 'time',
+            ),
+            AssistantClarifyOption(
+              label: '3 tiếng',
+              value: 'budget:180',
+              group: 'time',
+            ),
+          ],
+        ),
+      );
+      final assistant = _Assistant([ask, _done]);
+      await _open(tester, assistant);
+      await tester.enterText(find.byType(TextField), 'Lên lộ trình cho mình');
+      await tester.tap(find.byTooltip('Gửi tin nhắn'));
+      await tester.pumpAndSettle();
+
+      final done = find.widgetWithText(FilledButton, 'Xong');
+      expect(tester.widget<FilledButton>(done).onPressed, isNull);
+      await tester.tap(find.widgetWithText(FilterChip, 'Có bé đi cùng'));
+      await tester.tap(find.widgetWithText(FilterChip, '1–2 tiếng'));
+      await tester.pump();
+      // One answer per group for the time: picking another replaces it.
+      await tester.tap(find.widgetWithText(FilterChip, '3 tiếng'));
+      await tester.pump();
+      await tester.tap(done);
+      await tester.pumpAndSettle();
+
+      final reply = assistant.replies.last!;
+      expect(reply.clarifyId, 'c_v');
+      expect(reply.values, ['pref:kids', 'budget:180']);
+      expect(reply.toJson()['values'], ['pref:kids', 'budget:180']);
+      expect(assistant.turns.last.message, 'Có bé đi cùng, 3 tiếng');
+    },
+  );
+
+  test('A question allowing several answers is read with its groups', () {
+    final clarify = AssistantClarify.fromJson({
+      'id': 'c',
+      'kind': 'VISIT_PREFS',
+      'question': 'Bạn muốn gì?',
+      'multi': true,
+      'options': [
+        {'label': 'Có bé đi cùng', 'value': 'pref:kids', 'group': 'want'},
+      ],
+    })!;
+    expect(clarify.multi, isTrue);
+    expect(clarify.options.single.group, 'want');
+    expect(
+      const AssistantReplyTo(
+        clarifyId: 'c',
+        value: 'x',
+      ).toJson().containsKey('values'),
+      isFalse,
+    );
+  });
+
+  testWidgets(
+    'The quick changes under the latest plan send their value as an event',
+    (tester) async {
+      const planned = AssistantReply(
+        reply: 'Lộ trình nè.',
+        conversationId: 'c-1',
+        cards: [
+          AssistantItineraryCard(
+            itineraryId: 'v1',
+            title: 'Lộ trình 2 điểm',
+            buildingId: 'b1',
+            stops: [
+              AssistantItineraryStop(poiId: 'p1', title: 'Kichi Kichi'),
+              AssistantItineraryStop(poiId: 'p2', title: 'Uniqlo'),
+            ],
+            actions: [
+              AssistantCardAction(label: 'Rút ngắn', value: 'visit:remove:2@1'),
+              AssistantCardAction(label: 'Thêm điểm', value: 'visit:add@1'),
+            ],
+          ),
+        ],
+      );
+      const ask = AssistantReply(
+        reply: 'Bạn muốn thêm loại nơi nào?',
+        conversationId: 'c-1',
+        clarify: AssistantClarify(
+          id: 'c_a',
+          kind: 'VISIT_ADD',
+          question: 'Bạn muốn thêm loại nơi nào?',
+          options: [
+            AssistantClarifyOption(
+              label: 'Cà phê',
+              value: 'visit:add:DRINK@1',
+              action: AssistantClarifyOption.visit,
+            ),
+          ],
+        ),
+      );
+      final assistant = _Assistant([planned, ask, _done]);
+      await _open(tester, assistant);
+      await tester.enterText(find.byType(TextField), 'Lên lộ trình');
+      await tester.tap(find.byTooltip('Gửi tin nhắn'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Thêm điểm'));
+      await tester.pumpAndSettle();
+      final tap = assistant.turns.last;
+      expect(tap.message, 'Thêm điểm');
+      expect(tap.event!.toJson(), {
+        'type': 'VISIT_ACTION',
+        'value': 'visit:add@1',
+      });
+      // The plan's card is no longer the latest answer: its buttons are gone.
+      expect(find.widgetWithText(OutlinedButton, 'Rút ngắn'), findsNothing);
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Cà phê'));
+      await tester.pumpAndSettle();
+      expect(assistant.turns.last.event!.toJson(), {
+        'type': 'VISIT_ACTION',
+        'value': 'visit:add:DRINK@1',
+      });
+      expect(assistant.replies.last, isNull);
+    },
+  );
+
+  test('A plan card reads its quick changes', () {
+    final card =
+        AssistantCard.fromJson({
+              'type': 'ITINERARY',
+              'itineraryId': 'v',
+              'title': 'Lộ trình',
+              'stops': [
+                {'poiId': 'p', 'title': 'Zara'},
+              ],
+              'actions': [
+                {'label': 'Hoàn tác', 'value': 'visit:undo@2'},
+                {'label': '', 'value': 'x'},
+              ],
+            })!
+            as AssistantItineraryCard;
+    expect(card.actions.map((a) => a.value), ['visit:undo@2']);
   });
 }
