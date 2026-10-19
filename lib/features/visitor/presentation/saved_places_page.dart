@@ -9,6 +9,7 @@ import 'package:wayflo_mobile/features/favorites/data/favorites_source.dart';
 import '../data/visitor_poi_source.dart';
 import 'visitor_poi_detail_page.dart';
 import 'visitor_widgets.dart';
+import 'package:wayflo_mobile/core/widgets/flow_ui.dart';
 
 class SavedPlacesPage extends StatefulWidget {
   const SavedPlacesPage({
@@ -146,13 +147,7 @@ class _SavedPlacesPageState extends State<SavedPlacesPage> {
                   'Những nơi đã lưu được giữ trong tài khoản của bạn và có thể xem lại trên các thiết bị.',
                 ),
                 const SizedBox(height: 16),
-                if (_loading)
-                  const Padding(
-                    padding: EdgeInsets.all(32),
-                    child: Center(
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    ),
-                  ),
+                if (_loading) const FlowListSkeleton(),
                 if (_error != null)
                   VisitorStateCard(
                     icon: Icons.wifi_off_rounded,

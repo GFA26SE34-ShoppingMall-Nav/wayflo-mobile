@@ -1,7 +1,28 @@
+import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wayflo_mobile/features/home/presentation/home_map_palette.dart';
 
 void main() {
+  test(
+    'Home keeps Goong provider colors instead of applying a custom palette',
+    () {
+      final source = File(
+        'lib/features/home/presentation/pages/home_page.dart',
+      ).readAsStringSync();
+      expect(source, contains('styleString: GoongConfig.mapStyleUrl'));
+      expect(source, isNot(contains('applyHomeMapPalette(')));
+      expect(
+        source,
+        isNot(
+          contains(
+            "import 'package:wayflo_mobile/features/home/presentation/home_map_palette.dart'",
+          ),
+        ),
+      );
+      expect(source, contains('_renderBuildingMarkers()'));
+      expect(source, contains('_drawRoute(route)'));
+    },
+  );
   test(
     'All map choices change actual colors and preserve route/label layers',
     () {
@@ -38,7 +59,7 @@ void main() {
           },
         );
       }
-      expect(water, ['#60C9F2', '#D7DEE5', '#D8E9F2']);
+      expect(water, ['#60C9F2', '#D7DEE5', '#B9DEF5']);
     },
   );
   test(
@@ -47,23 +68,23 @@ void main() {
       expect(homeBaseMapPaint('background', 'background'), {
         'background-color': '#F7F8FA',
       });
-      expect(homeBaseMapPaint('water', 'fill'), {'fill-color': '#D8E9F2'});
+      expect(homeBaseMapPaint('water', 'fill'), {'fill-color': '#B9DEF5'});
       expect(homeBaseMapPaint('water-shadow', 'fill'), {
-        'fill-color': '#D8E9F2',
+        'fill-color': '#B9DEF5',
       });
       expect(homeBaseMapPaint('landuse-park', 'fill'), {
-        'fill-color': '#DFE9DE',
+        'fill-color': '#D8EBD8',
       });
       expect(homeBaseMapPaint('landuser-park', 'fill'), {
-        'fill-color': '#DFE9DE',
+        'fill-color': '#D8EBD8',
       });
       expect(homeBaseMapPaint('landcover-grass', 'fill'), {
-        'fill-color': '#DFE9DE',
+        'fill-color': '#D8EBD8',
       });
       expect(homeBaseMapPaint('landuse-residential', 'fill'), {
         'fill-color': '#F2F3F3',
       });
-      expect(homeBaseMapPaint('building', 'fill'), {'fill-color': '#E6E8EB'});
+      expect(homeBaseMapPaint('building', 'fill'), {'fill-color': '#E8EBF0'});
       expect(homeBaseMapPaint('road-street', 'line'), {
         'line-color': '#FFFFFF',
       });

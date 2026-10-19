@@ -23,7 +23,7 @@ class StaffCard extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     width: double.infinity,
     padding: const EdgeInsets.all(16),
-    decoration: DashVisitorVisuals.surface(),
+    decoration: dashScopedSurface(context),
     child: child,
   );
 }
@@ -80,14 +80,21 @@ class StaffScaffold extends StatelessWidget {
     super.key,
     required this.title,
     required this.child,
+    this.bottom,
     this.background = 'ice-minimal-portrait.png',
   });
   final String title;
   final String background;
   final Widget child;
+  final Widget? bottom;
   @override
-  Widget build(BuildContext context) =>
-      DashVisitorPage(title: title, background: background, child: child);
+  Widget build(BuildContext context) => DashVisitorPage(
+    modern: true,
+    title: title,
+    background: background,
+    bottom: bottom,
+    child: child,
+  );
 }
 
 class StaffShiftTile extends StatelessWidget {
@@ -138,6 +145,7 @@ Future<bool> staffConfirm(
     await showDialog<bool>(
       context: context,
       builder: (ctx) => DashVisitorTheme(
+        modern: true,
         child: AlertDialog(
           backgroundColor: WfDashColors.cardBackground,
           surfaceTintColor: Colors.transparent,

@@ -129,7 +129,7 @@ function App() {
       <NativeCamera data={data} elevation={elevation} />
       {step?.points.length > 1 && <Line
         points={step.points.map(([x, y]: number[]) => [x, elevation + .95, -y])}
-        color="#123e8c" lineWidth={5} depthTest={false} renderOrder={1001} />}
+        color="#1664FF" lineWidth={5} depthTest={false} renderOrder={1001} />}
     </BuildingView3D>
   </SafeScene>;
 }

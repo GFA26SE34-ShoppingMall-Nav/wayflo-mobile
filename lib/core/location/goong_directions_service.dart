@@ -9,6 +9,7 @@ class RouteInfo {
   final int distanceMeters;
   final int durationSeconds;
   final List<LatLng> points;
+  final List<OutdoorRouteStep> steps;
 
   const RouteInfo({
     required this.distanceText,
@@ -16,24 +17,39 @@ class RouteInfo {
     required this.distanceMeters,
     required this.durationSeconds,
     required this.points,
+    this.steps = const [],
   });
+}
+
+class OutdoorRouteStep {
+  const OutdoorRouteStep({
+    required this.instruction,
+    required this.maneuver,
+    required this.points,
+    required this.distanceMeters,
+    required this.durationSeconds,
+  });
+  final String instruction, maneuver;
+  final List<LatLng> points;
+  final int distanceMeters, durationSeconds;
 }
 
 class GoongDirectionsService {
   final Dio _dio;
 
   GoongDirectionsService({Dio? dio})
-      : _dio = dio ??
-            Dio(
-              BaseOptions(
-                connectTimeout: const Duration(seconds: 10),
-                receiveTimeout: const Duration(seconds: 15),
-                headers: {
-                  'User-Agent':
-                      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-                },
-              ),
-            );
+    : _dio =
+          dio ??
+          Dio(
+            BaseOptions(
+              connectTimeout: const Duration(seconds: 10),
+              receiveTimeout: const Duration(seconds: 15),
+              headers: {
+                'User-Agent':
+                    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+              },
+            ),
+          );
 
   static String get _effectiveApiKey {
     if (GoongConfig.hasApiKey) return GoongConfig.apiKey;
@@ -46,12 +62,30 @@ class GoongDirectionsService {
     required LatLng destination,
     String vehicle = 'car',
   }) async {
+    // V2 contains street-level maneuvers. Keep an overview fallback when V2
+    // is unavailable; the UI must not invent instructions from a polyline.
+    final detailed = await _request(
+      origin,
+      destination,
+      vehicle,
+      '/v2/direction',
+    );
+    if (detailed != null) return detailed;
+    return _request(origin, destination, vehicle, '/Direction');
+  }
+
+  Future<RouteInfo?> _request(
+    LatLng origin,
+    LatLng destination,
+    String vehicle,
+    String path,
+  ) async {
     final apiKey = _effectiveApiKey;
     if (apiKey.trim().isEmpty) return null;
 
     try {
       final response = await _dio.get<dynamic>(
-        'https://rsapi.goong.io/Direction',
+        'https://rsapi.goong.io$path',
         queryParameters: {
           'origin': '${origin.latitude},${origin.longitude}',
           'destination': '${destination.latitude},${destination.longitude}',
@@ -102,18 +136,88 @@ class GoongDirectionsService {
         durationSeconds = (durationObj?['value'] as num?)?.toInt() ?? 0;
       }
 
-      final points = _decodePolyline(polylinePoints);
-
-      return RouteInfo(
+      return parseRoute(
+        route,
         distanceText: distanceText,
         durationText: durationText,
         distanceMeters: distanceMeters,
         durationSeconds: durationSeconds,
-        points: points,
       );
     } catch (_) {
       return null;
     }
+  }
+
+  /// Also used by contract tests; rejects incomplete step sequences rather
+  /// than silently skipping a turn and giving a misleading next instruction.
+  static RouteInfo parseRoute(
+    Map<String, dynamic> route, {
+    required String distanceText,
+    required String durationText,
+    required int distanceMeters,
+    required int durationSeconds,
+  }) {
+    final steps = <OutdoorRouteStep>[];
+    var complete = true;
+    final legs = route['legs'] as List? ?? const [];
+    for (final leg in legs) {
+      final rawSteps = leg['steps'] as List? ?? const [];
+      if (rawSteps.isEmpty) complete = false;
+      for (final step in rawSteps) {
+        try {
+          final instruction = (step['html_instructions']?.toString() ?? '')
+              .replaceAll(RegExp(r'<[^>]*>'), ' ')
+              .replaceAll('&nbsp;', ' ')
+              .replaceAll('&amp;', '&')
+              .replaceAll('&lt;', '<')
+              .replaceAll('&gt;', '>')
+              .replaceAll('&quot;', '"')
+              .replaceAll('&#39;', "'")
+              .replaceAll(RegExp(r'\s+'), ' ')
+              .trim();
+          final geometry = _decodePolyline(
+            step['polyline']['points'] as String,
+          );
+          final distance = (step['distance']['value'] as num).toInt();
+          final duration = (step['duration']['value'] as num).toInt();
+          // Goong's terminal "arrived" step may contain a single point.
+          // Arrival itself is confirmed by fresh GPS, not this zero-length step.
+          if (identical(step, rawSteps.last) &&
+              distance == 0 &&
+              duration == 0 &&
+              (instruction.toLowerCase().contains('đến điểm') ||
+                  instruction.toLowerCase().contains('arriv'))) {
+            continue;
+          }
+          if (instruction.isEmpty ||
+              geometry.length < 2 ||
+              distance < 0 ||
+              duration < 0) {
+            complete = false;
+            continue;
+          }
+          steps.add(
+            OutdoorRouteStep(
+              instruction: instruction,
+              maneuver: step['maneuver']?.toString() ?? '',
+              points: geometry,
+              distanceMeters: distance,
+              durationSeconds: duration,
+            ),
+          );
+        } catch (_) {
+          complete = false;
+        }
+      }
+    }
+    return RouteInfo(
+      distanceText: distanceText,
+      durationText: durationText,
+      distanceMeters: distanceMeters,
+      durationSeconds: durationSeconds,
+      points: _decodePolyline(route['overview_polyline']['points'] as String),
+      steps: complete ? List.unmodifiable(steps) : const [],
+    );
   }
 
   static List<LatLng> _decodePolyline(String encoded) {

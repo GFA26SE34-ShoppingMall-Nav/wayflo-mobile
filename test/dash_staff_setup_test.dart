@@ -134,7 +134,7 @@ void main() {
       ) async {
         await mount(t, entry.value(), large);
         final page = t.widget<DashEntryPage>(find.byType(DashEntryPage));
-        expect(page.padding, const EdgeInsets.all(16));
+        expect(page.padding, const EdgeInsets.all(24));
         final expectedBackgrounds = {
           '09-setup-intro': 'ice-minimal-portrait.png',
           '10-user-type': 'ice-minimal-portrait.png',
@@ -144,7 +144,7 @@ void main() {
           '14-profile-ready': 'ice-minimal-portrait.png',
         };
         expect(page.background, expectedBackgrounds[entry.key]);
-        expect(page.backgroundOpacity, .7);
+        expect(page.backgroundOpacity, 1);
         final centered =
             entry.key == '13-location-permission' ||
             entry.key == '14-profile-ready';
@@ -171,7 +171,7 @@ void main() {
         )) {
           final shape =
               button.style!.shape!.resolve({})! as RoundedRectangleBorder;
-          expect(shape.borderRadius, WfDashRadius.all);
+          expect(shape.borderRadius, EntryMockupTheme.radius);
           expect(
             button.style!.minimumSize!.resolve({})!.height,
             greaterThanOrEqualTo(44),
@@ -186,7 +186,7 @@ void main() {
   }
   for (final large in [false, true]) {
     testWidgets(
-      'Staff tabs use varied artwork and accessible dashboard navigation large=$large',
+      'Staff tabs share calm artwork and accessible navigation large=$large',
       (t) async {
         await mount(
           t,
@@ -201,15 +201,11 @@ void main() {
           );
           await t.tap(target);
           await t.pumpAndSettle();
-          final assets = t
-              .widgetList<Image>(find.byType(Image))
-              .map((w) => w.image)
-              .whereType<AssetImage>()
-              .map((image) => image.assetName);
-          expect(assets, isNotEmpty);
-          seen.add(assets.last);
+          expect(find.byType(RemainingUiBackdrop), findsWidgets);
+          seen.add(label);
           final context = t.element(find.byType(AppBottomNavigation));
           expect(DashVisitorScope.active(context), isTrue);
+          expect(RemainingUiTheme.active(context), isTrue);
           expect(
             t.getSize(find.byType(AppBottomNavigation)).height,
             greaterThanOrEqualTo(64),

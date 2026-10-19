@@ -134,6 +134,7 @@ void main() {
     ),
     'poi-detail': () => VisitorPoiDetailPage(
       poi: poi,
+      detailLoader: (item) async => item,
       favorites: FakeFavoritesSource(),
       hours: '08:00 – 22:00',
       categoryName: 'Cà phê',
@@ -184,8 +185,9 @@ void main() {
               for (final image in tester.widgetList<Image>(
                 find.byType(Image),
               )) {
-                if (image.image is AssetImage)
+                if (image.image is AssetImage) {
                   await precacheImage(image.image, context);
+                }
               }
             });
             await tester.pumpAndSettle();

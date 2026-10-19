@@ -7,7 +7,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
-import 'package:wayflo_mobile/core/widgets/sky_glass.dart';
 import 'package:wayflo_mobile/features/splash/presentation/pages/splash_page.dart';
 import 'package:wayflo_mobile/features/onboarding/presentation/pages/onboarding_page.dart';
 import 'package:wayflo_mobile/features/authentication/presentation/pages/login_page.dart';
@@ -254,6 +253,21 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('profile ready shows a completion mark above the heading', (
+    tester,
+  ) async {
+    await mount(tester, ProfileReadyPage(draft: draft()));
+    final mark = find.byIcon(Icons.check_rounded);
+    expect(mark, findsOneWidget);
+    expect(tester.widget<Icon>(mark).semanticLabel, 'Hoàn tất thiết lập');
+    expect(
+      tester.getBottomLeft(mark).dy,
+      lessThan(tester.getTopLeft(find.text('Hồ sơ của bạn\nđã sẵn sàng')).dy),
+    );
+    expect(find.text('Bắt đầu khám phá'), findsOneWidget);
+    expect(find.text('Sửa lại'), findsOneWidget);
+  });
+
   testWidgets('purpose choices update the same draft and can be deselected', (
     tester,
   ) async {
@@ -269,28 +283,42 @@ void main() {
     expect(value.visitPurposeCodes, contains('FOOD'));
   });
 
-  testWidgets('categories preserve backend IDs and selection count', (
-    tester,
-  ) async {
-    final value = draft();
-    await mount(tester, PreferencesPage(draft: value, options: catalog));
-    expect(
-      find.byWidgetPredicate(
-        (w) => w is Image && w.key != const ValueKey('entry-background-image'),
-      ),
-      findsNothing,
-    );
-    expect(
-      find.byKey(const ValueKey('entry-background-image')),
-      findsOneWidget,
-    );
-    expect(find.byIcon(Icons.local_cafe_outlined), findsOneWidget);
-    await tester.tap(find.widgetWithText(SetupOptionTile, 'Cà phê'));
-    await tester.pump();
-    expect(value.preferredCategoryIds, isNot(contains('coffee')));
-    expect(value.preferredCategoryNames.containsKey('coffee'), isFalse);
-    expect(find.text('Đã chọn 1 lĩnh vực'), findsOneWidget);
-  });
+  testWidgets(
+    'categories use purpose-style icon rows and preserve backend IDs',
+    (tester) async {
+      final value = draft();
+      await mount(tester, PreferencesPage(draft: value, options: catalog));
+      expect(
+        find.byWidgetPredicate(
+          (w) =>
+              w is Image && w.key != const ValueKey('entry-background-image'),
+        ),
+        findsNothing,
+      );
+      expect(
+        find.byKey(const ValueKey('entry-background-image')),
+        findsOneWidget,
+      );
+      for (final tile in tester.widgetList<SetupOptionTile>(
+        find.byType(SetupOptionTile),
+      )) {
+        expect(tile.art, isNull);
+        expect(tile.grid, isFalse);
+        expect(tile.compact, isTrue);
+        expect(tile.multiSelect, isTrue);
+      }
+      await tester.tap(find.widgetWithText(SetupOptionTile, 'Cà phê'));
+      await tester.pump();
+      expect(value.preferredCategoryIds, isNot(contains('coffee')));
+      expect(value.preferredCategoryNames.containsKey('coffee'), isFalse);
+      expect(value.preferredCategoryIds, ['food']);
+      expect(find.byType(InputChip), findsNothing);
+      await tester.tap(find.widgetWithText(SetupOptionTile, 'Cà phê'));
+      await tester.pump();
+      expect(value.preferredCategoryIds, contains('coffee'));
+      expect(value.preferredCategoryNames['coffee'], 'Cà phê');
+    },
+  );
 
   testWidgets('purpose icons match lunch, work, family and shopping content', (
     tester,
@@ -349,11 +377,11 @@ void main() {
   if (const bool.fromEnvironment('ENTRY_PREVIEWS')) {
     for (final entry in pages().entries) {
       testWidgets('render ${entry.key}', (tester) async {
-        final font = FontLoader('EntryPreview')
+        final font = FontLoader('Geist')
           ..addFont(
             Future.value(
               ByteData.sublistView(
-                File('C:/Windows/Fonts/arial.ttf').readAsBytesSync(),
+                File('assets/fonts/Geist-Regular.ttf').readAsBytesSync(),
               ),
             ),
           );

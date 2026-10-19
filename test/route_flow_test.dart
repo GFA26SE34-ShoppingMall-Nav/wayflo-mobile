@@ -124,12 +124,12 @@ void main() {
     expect(routes.asked, hasLength(1));
     await tester.tap(find.text('Bắt đầu'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Tiếp'));
+    await tester.tap(find.text('Bước tiếp theo'));
     await tester.pumpAndSettle();
     expect(map!.selectedFloorId, isNull);
     await tester.tap(find.byKey(const ValueKey('route-view-2d')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Tiếp'));
+    await tester.tap(find.text('Bước tiếp theo'));
     await tester.pumpAndSettle();
     expect(map!.selectedFloorId, original.floorIds.last);
     expect(routes.asked, hasLength(1));
@@ -234,8 +234,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('4 phút'), findsOneWidget);
-    expect(find.text('(120 m)'), findsOneWidget);
+    expect(find.textContaining('4 phút'), findsOneWidget);
+    expect(find.textContaining('120 m'), findsOneWidget);
     expect(find.text('· 1 lần đổi tầng'), findsOneWidget);
     expect(find.text('Đi 80 m tại Tầng 1'), findsOneWidget);
     expect(find.text('Dùng thang máy lên Tầng 2'), findsOneWidget);
@@ -245,12 +245,12 @@ void main() {
     expect(find.text('Bước 1/4 · Tầng 1'), findsOneWidget);
     expect(find.text('Trước'), findsNothing);
 
-    await tester.tap(find.text('Tiếp'));
+    await tester.tap(find.text('Bước tiếp theo'));
     await tester.pumpAndSettle();
     expect(find.text('Bước 2/4 · Tầng 1'), findsOneWidget);
     expect(find.text('Dùng thang máy lên Tầng 2'), findsOneWidget);
 
-    await tester.tap(find.text('Tiếp'));
+    await tester.tap(find.text('Bước tiếp theo'));
     await tester.pumpAndSettle();
     expect(find.text('Bước 3/4 · Tầng 2'), findsOneWidget);
 
@@ -258,9 +258,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Bước 2/4 · Tầng 1'), findsOneWidget);
 
-    await tester.tap(find.text('Tiếp'));
+    await tester.tap(find.text('Bước tiếp theo'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Tiếp'));
+    await tester.tap(find.text('Bước tiếp theo'));
     await tester.pumpAndSettle();
     expect(find.text('Đã đến nơi'), findsOneWidget);
     await tester.tap(find.text('Đã đến nơi'));
@@ -370,17 +370,17 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Bắt đầu'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Quay lại bản đồ'));
+    await tester.tap(find.byTooltip('Quay lại địa điểm'));
     await tester.pumpAndSettle();
     expect(find.text('Bắt đầu'), findsNothing);
     expect(find.text('Chỉ đường'), findsOneWidget); // the POI is still open
 
-    await tester.tap(find.byTooltip('Quay lại bản đồ'));
+    await tester.tap(find.byTooltip('Đóng thông tin địa điểm'));
     await tester.pumpAndSettle();
     expect(find.text('Chỉ đường'), findsNothing);
     expect(find.text('Tìm phòng, cửa hàng, tiện ích'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Quay lại bản đồ'));
+    await tester.tap(find.byTooltip('Quay lại tòa nhà'));
     await tester.pumpAndSettle();
     expect(find.byType(Building3DPage), findsNothing);
   });
@@ -393,11 +393,41 @@ void main() {
     await tester.tap(find.text('Chỉ đường'));
     await tester.pumpAndSettle();
 
-    await tester.pageBack();
+    await tester.tap(find.byTooltip('Quay lại'));
     await tester.pumpAndSettle();
 
     expect(find.text('Điểm đến'), findsNothing);
     expect(find.text('Chỉ đường'), findsOneWidget);
+  });
+
+  testWidgets('guidance back asks before stopping and keeps the POI context', (
+    tester,
+  ) async {
+    await _open(tester, _app(FakeMapSource(), FakeRouteSource()));
+    await _openPoi(tester, 'Haidilao');
+    await tester.tap(find.text('Chỉ đường'));
+    await tester.pumpAndSettle();
+    expect(find.text('Chỉ đường trong nhà'), findsOneWidget);
+    await _chooseStart(tester, 'Zara');
+    await tester.tap(find.text('Xem lộ trình'));
+    await tester.pumpAndSettle();
+    expect(find.text('Lộ trình trong nhà'), findsOneWidget);
+    await tester.tap(find.text('Bắt đầu'));
+    await tester.pumpAndSettle();
+    expect(find.text('Chỉ đường trong nhà'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Dừng chỉ đường?'), findsOneWidget);
+    await tester.tap(find.text('Tiếp tục đi'));
+    await tester.pumpAndSettle();
+    expect(find.text('Bước tiếp theo'), findsOneWidget);
+    await tester.tap(find.byTooltip('Quay lại địa điểm'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, 'Dừng chỉ đường'));
+    await tester.pumpAndSettle();
+    expect(find.text('Bước tiếp theo'), findsNothing);
+    expect(find.text('Chỉ đường'), findsOneWidget);
+    expect(find.byType(Building3DPage), findsOneWidget);
   });
 
   testWidgets('every screen fits a narrow phone', (tester) async {
@@ -422,9 +452,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     for (var i = 0; i < 4; i++) {
-      await tester.tap(find.text(i == 3 ? 'Đã đến nơi' : 'Tiếp'));
+      await tester.tap(find.text(i == 3 ? 'Đã đến nơi' : 'Bước tiếp theo'));
       await tester.pumpAndSettle();
-    expect(tester.takeException(), isNull);
+      expect(tester.takeException(), isNull);
     }
     expect(find.text('Bạn đã đến Haidilao'), findsOneWidget);
   });

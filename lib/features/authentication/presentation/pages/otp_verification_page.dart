@@ -268,7 +268,7 @@ class _OtpVerificationPageState extends State<OtpVerificationPage> {
   Widget build(BuildContext context) {
     return DashEntryPage(
       background: 'app-soft-blue-portrait.png',
-      backgroundOpacity: .3,
+      backgroundOpacity: 1,
       header: const DashAuthHeader(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -368,15 +368,15 @@ class _OtpVerificationPageState extends State<OtpVerificationPage> {
             fillColor: Colors.white,
             contentPadding: EdgeInsets.zero,
             border: OutlineInputBorder(
-              borderRadius: WfDashRadius.all,
+              borderRadius: EntryMockupTheme.radius,
               borderSide: const BorderSide(color: WfDashInput.border),
             ),
             enabledBorder: OutlineInputBorder(
-              borderRadius: WfDashRadius.all,
+              borderRadius: EntryMockupTheme.radius,
               borderSide: const BorderSide(color: WfDashInput.border),
             ),
             focusedBorder: OutlineInputBorder(
-              borderRadius: WfDashRadius.all,
+              borderRadius: EntryMockupTheme.radius,
               borderSide: const BorderSide(
                 color: WfDashColors.primary,
                 width: 2,

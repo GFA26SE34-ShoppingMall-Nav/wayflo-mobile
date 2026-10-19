@@ -1,6 +1,8 @@
 import 'dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
 export 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
+export 'package:wayflo_mobile/app/theme/entry_mockup_theme.dart';
+import 'package:wayflo_mobile/app/theme/entry_mockup_theme.dart';
 
 /// Scoped to the four pilot entry screens, never changes the global app theme.
 class DashEntryPage extends StatelessWidget {
@@ -9,7 +11,7 @@ class DashEntryPage extends StatelessWidget {
     required this.child,
     this.footer,
     this.background = 'app-soft-blue-portrait.png',
-    this.padding = const EdgeInsets.all(16),
+    this.padding = const EdgeInsets.all(24),
     this.backgroundOpacity = 1,
     this.backgroundAlignment = Alignment.topCenter,
     this.centerContent = false,
@@ -32,7 +34,9 @@ class DashEntryPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = DashVisitorTheme.themeData(Theme.of(context));
+    final theme = EntryMockupTheme.apply(
+      DashVisitorTheme.themeData(Theme.of(context)),
+    );
     return Theme(
       data: theme,
       child: Scaffold(
@@ -54,6 +58,11 @@ class DashEntryPage extends StatelessWidget {
                       'assets/backgrounds/entry/$background',
                       key: const ValueKey('entry-background-image'),
                       fit: BoxFit.cover,
+                      cacheWidth:
+                          (MediaQuery.sizeOf(context).width *
+                                  MediaQuery.devicePixelRatioOf(context))
+                              .round()
+                              .clamp(360, 1080),
                       alignment: backgroundAlignment,
                       filterQuality: FilterQuality.medium,
                     ),
@@ -65,7 +74,7 @@ class DashEntryPage extends StatelessWidget {
                 child: Column(
                   children: [
                     Padding(
-                      padding: const EdgeInsets.all(WfDashSpace.pageGutter),
+                      padding: const EdgeInsets.fromLTRB(16, 12, 24, 8),
                       child: header!,
                     ),
                     Expanded(
@@ -82,8 +91,11 @@ class DashEntryPage extends StatelessWidget {
                                 minHeight: box.maxHeight,
                               ),
                               child: Padding(
-                                padding: const EdgeInsets.all(
-                                  WfDashSpace.pageGutter,
+                                padding: const EdgeInsets.fromLTRB(
+                                  24,
+                                  24,
+                                  24,
+                                  24,
                                 ),
                                 child: Align(
                                   alignment: Alignment.topCenter,
@@ -136,7 +148,7 @@ class DashEntryPage extends StatelessWidget {
                     ),
                     if (footer != null)
                       Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                        padding: const EdgeInsets.fromLTRB(24, 12, 24, 16),
                         child: Center(
                           child: ConstrainedBox(
                             constraints: const BoxConstraints(maxWidth: 480),
@@ -185,51 +197,11 @@ class DashEntryButton extends StatelessWidget {
     return SizedBox(
       width: double.infinity,
       child: button(
-        style: ButtonStyle(
-          minimumSize: const WidgetStatePropertyAll(Size(44, 48)),
-          padding: const WidgetStatePropertyAll(
-            EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-          ),
-          shape: const WidgetStatePropertyAll(
-            RoundedRectangleBorder(borderRadius: WfDashRadius.all),
-          ),
-          side: WidgetStatePropertyAll(
-            BorderSide(
-              color: !enabled
-                  ? WfDashColors.cardBorder
-                  : outlined
-                  ? WfDashButtons.secondaryBorder
-                  : WfDashButtons.primaryBorder,
-            ),
-          ),
-          foregroundColor: WidgetStatePropertyAll(
-            !enabled
-                ? WfDashButtons.disabledText
-                : outlined
-                ? WfDashButtons.secondaryText
-                : Colors.white,
-          ),
-          backgroundColor: const WidgetStatePropertyAll(Colors.transparent),
-          elevation: const WidgetStatePropertyAll(0),
-          shadowColor: const WidgetStatePropertyAll(Colors.transparent),
-          surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
-          textStyle: WidgetStatePropertyAll(
-            WfDashType.button.copyWith(fontFamily: 'Geist'),
-          ),
-          backgroundBuilder: (context, states, child) => DecoratedBox(
-            decoration: BoxDecoration(
-              borderRadius: WfDashRadius.all,
-              color: enabled ? null : WfDashButtons.disabledBackground,
-              gradient: !enabled
-                  ? null
-                  : outlined
-                  ? WfDashButtons.secondary
-                  : WfDashButtons.primary,
-              boxShadow: enabled ? WfDashButtons.shadow : null,
-            ),
-            child: child,
-          ),
-        ),
+        style: RemainingUiTheme.active(context)
+            ? (outlined
+                  ? Theme.of(context).outlinedButtonTheme.style!
+                  : Theme.of(context).filledButtonTheme.style!)
+            : EntryMockupTheme.action(outlined: outlined),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
@@ -254,7 +226,7 @@ class DashEntryButton extends StatelessWidget {
 }
 
 class DashEntryBrand extends StatelessWidget {
-  const DashEntryBrand({super.key, this.size = 26});
+  const DashEntryBrand({super.key, this.size = 28});
   final double size;
   @override
   Widget build(BuildContext context) => Text(

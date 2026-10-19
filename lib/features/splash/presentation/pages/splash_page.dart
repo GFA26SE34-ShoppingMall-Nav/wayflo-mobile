@@ -107,7 +107,7 @@ class _SplashPageState extends State<SplashPage> {
           const SizedBox(height: 12),
           const Text(
             'Mọi điểm đến, trong tầm tay.',
-            style: WfDashType.body,
+            style: EntryText.body,
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 48),
@@ -122,15 +122,15 @@ class _SplashPageState extends State<SplashPage> {
             ),
           const SizedBox(height: 16),
           Text(
-            _restoreFailed ? 'Chưa thể mở WayFlo' : 'Đang mở WayFlo…',
-            style: WfDashType.caption,
+            _restoreFailed ? 'Chưa thể mở WayFlo' : 'Đang khởi động…',
+            style: EntryText.caption,
           ),
           if (_restoreFailed) ...[
             const SizedBox(height: 16),
             Text(
               _restoreFailureMessage,
               textAlign: TextAlign.center,
-              style: WfDashType.body,
+              style: EntryText.body,
             ),
             const SizedBox(height: 24),
             DashEntryButton(

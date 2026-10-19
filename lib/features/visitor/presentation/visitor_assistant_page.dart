@@ -303,6 +303,7 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
 
   @override
   Widget build(BuildContext context) => DashVisitorTheme(
+    modern: true,
     background: 'glass-loop-portrait.png',
     child: DiscoveryBackdrop(
       child: SafeArea(

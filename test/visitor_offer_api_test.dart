@@ -292,15 +292,12 @@ void main() {
         expect(page.poi.buildingId, 'b');
         expect(page.poi.floorName, 'L2');
         expect(page.poi.placed, placed);
-        final mapButton = find.widgetWithText(
-          FilledButton,
-          'Xem trên bản đồ 3D',
+        final mapButton = find.ancestor(
+          of: find.text('Xem trên bản đồ 3D'),
+          matching: find.byWidgetPredicate((widget) => widget is FilledButton),
         );
-        await t.scrollUntilVisible(
-          mapButton,
-          180,
-          scrollable: find.byType(Scrollable).first,
-        );
+        // The map action is pinned below the detail list.
+        expect(mapButton.hitTestable(), findsOneWidget);
         expect(
           t.widget<FilledButton>(mapButton).onPressed,
           placed ? isNotNull : isNull,

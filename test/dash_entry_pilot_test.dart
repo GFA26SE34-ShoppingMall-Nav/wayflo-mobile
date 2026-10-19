@@ -12,36 +12,35 @@ import 'package:wayflo_mobile/features/authentication/presentation/pages/login_p
 import 'package:wayflo_mobile/features/authentication/presentation/pages/register_page.dart';
 
 void main() {
-  testWidgets(
-    'login and register use the same original login artwork',
-    (t) async {
-      await t.pumpWidget(
-        MaterialApp(theme: AppTheme.light, home: const LoginPage()),
-      );
-      var page = t.widget<DashEntryPage>(find.byType(DashEntryPage));
-      expect(page.background, 'app-soft-blue-portrait.png');
-      expect(page.backgroundOpacity, .3);
-      expect(page.plainBackground, isFalse);
-      expect(page.centerContent, isFalse);
-      final loginBackTop = t.getTopLeft(find.byTooltip('Quay lại')).dy;
-      final loginBrandSize = t
-          .widget<DashEntryBrand>(find.byType(DashEntryBrand))
-          .size;
-      await t.pumpWidget(
-        MaterialApp(theme: AppTheme.light, home: const RegisterPage()),
-      );
-      page = t.widget<DashEntryPage>(find.byType(DashEntryPage));
-      expect(page.background, 'app-soft-blue-portrait.png');
-      expect(page.backgroundOpacity, .3);
-      expect(page.plainBackground, isFalse);
-      expect(page.centerContent, isFalse);
-      expect(t.getTopLeft(find.byTooltip('Quay lại')).dy, loginBackTop);
-      expect(
-        t.widget<DashEntryBrand>(find.byType(DashEntryBrand)).size,
-        loginBrandSize,
-      );
-    },
-  );
+  testWidgets('login and register use the same original login artwork', (
+    t,
+  ) async {
+    await t.pumpWidget(
+      MaterialApp(theme: AppTheme.light, home: const LoginPage()),
+    );
+    var page = t.widget<DashEntryPage>(find.byType(DashEntryPage));
+    expect(page.background, 'app-soft-blue-portrait.png');
+    expect(page.backgroundOpacity, 1);
+    expect(page.plainBackground, isFalse);
+    expect(page.centerContent, isFalse);
+    final loginBackTop = t.getTopLeft(find.byTooltip('Quay lại')).dy;
+    final loginBrandSize = t
+        .widget<DashEntryBrand>(find.byType(DashEntryBrand))
+        .size;
+    await t.pumpWidget(
+      MaterialApp(theme: AppTheme.light, home: const RegisterPage()),
+    );
+    page = t.widget<DashEntryPage>(find.byType(DashEntryPage));
+    expect(page.background, 'app-soft-blue-portrait.png');
+    expect(page.backgroundOpacity, 1);
+    expect(page.plainBackground, isFalse);
+    expect(page.centerContent, isFalse);
+    expect(t.getTopLeft(find.byTooltip('Quay lại')).dy, loginBackTop);
+    expect(
+      t.widget<DashEntryBrand>(find.byType(DashEntryBrand)).size,
+      loginBrandSize,
+    );
+  });
   setUpAll(() async {
     final font = FontLoader('Geist');
     for (final weight in ['Regular', 'Medium', 'SemiBold', 'Bold']) {
@@ -103,10 +102,7 @@ void main() {
                 .color,
             Colors.transparent,
           );
-          expect(
-            t.getTopLeft(find.byType(TextFormField).first).dx,
-            WfDashSpace.pageGutter,
-          );
+          expect(t.getTopLeft(find.byType(TextFormField).first).dx, 24);
         }
         expect(t.takeException(), isNull);
         for (final button in t.widgetList<ElevatedButton>(
@@ -114,7 +110,7 @@ void main() {
         )) {
           expect(
             button.style!.shape!.resolve({}),
-            const RoundedRectangleBorder(borderRadius: WfDashRadius.all),
+            const RoundedRectangleBorder(borderRadius: EntryMockupTheme.radius),
           );
         }
         if (const bool.fromEnvironment('DASH_ENTRY_PREVIEWS')) {

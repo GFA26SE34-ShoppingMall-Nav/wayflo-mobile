@@ -48,6 +48,7 @@ class VisitorPreviewSettingsPage extends StatelessWidget {
             ),
           ];
     return DashVisitorPage(
+      modern: true,
       background: notifications
           ? 'soft-waves-portrait.png'
           : 'ice-glass-landscape.png',

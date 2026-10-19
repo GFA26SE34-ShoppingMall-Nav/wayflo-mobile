@@ -21,11 +21,11 @@ class DashAuthHeading extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text(title, style: WfDashType.pageTitle),
+      Text(title, style: EntryText.pageTitle),
       const SizedBox(height: 8),
       Text(
         description,
-        style: WfDashType.body.copyWith(color: WfDashColors.textSecondary),
+        style: EntryText.body.copyWith(color: WfDashColors.textSecondary),
       ),
     ],
   );
@@ -40,7 +40,7 @@ class DashAuthEmail extends StatelessWidget {
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
       color: WfDashColors.cardBackground,
-      borderRadius: WfDashRadius.all,
+      borderRadius: EntryMockupTheme.radius,
       border: Border.all(color: WfDashColors.cardBorder),
     ),
     child: Row(
@@ -48,7 +48,7 @@ class DashAuthEmail extends StatelessWidget {
       children: [
         const Icon(Icons.mail_outline, size: 20, color: WfDashColors.primary),
         const SizedBox(width: 12),
-        Expanded(child: Text(email, style: WfDashType.body)),
+        Expanded(child: Text(email, style: EntryText.body)),
       ],
     ),
   );
@@ -83,7 +83,7 @@ class DashOtpResend extends StatelessWidget {
           children: [
             Text(
               locked ? 'Đã hết lượt gửi lại' : 'Chưa nhận được mã?',
-              style: WfDashType.caption.copyWith(
+              style: EntryText.caption.copyWith(
                 color: WfDashColors.textSecondary,
               ),
             ),
@@ -96,7 +96,7 @@ class DashOtpResend extends StatelessWidget {
                 minimumSize: const Size(44, 44),
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 shape: const RoundedRectangleBorder(
-                  borderRadius: WfDashRadius.all,
+                  borderRadius: EntryMockupTheme.radius,
                 ),
               ),
               child: Text(
@@ -105,14 +105,14 @@ class DashOtpResend extends StatelessWidget {
                     : waiting
                     ? 'Gửi lại sau $time'
                     : 'Gửi lại mã',
-                style: WfDashType.button,
+                style: EntryText.button,
               ),
             ),
           ],
         ),
         Text(
-          'Còn ${(maximum - count).clamp(0, maximum)} lượt gửi lại',
-          style: WfDashType.caption.copyWith(color: WfDashColors.textSecondary),
+          'Kiểm tra thư rác · Còn ${(maximum - count).clamp(0, maximum)} lượt gửi lại',
+          style: EntryText.caption.copyWith(color: WfDashColors.textSecondary),
         ),
       ],
     );
@@ -133,7 +133,7 @@ Future<void> showDashAuthDialog(
   builder: (dialogContext) => Dialog(
     backgroundColor: Colors.white,
     surfaceTintColor: Colors.transparent,
-    shape: const RoundedRectangleBorder(borderRadius: WfDashRadius.all),
+    shape: const RoundedRectangleBorder(borderRadius: EntryMockupTheme.radius),
     insetPadding: const EdgeInsets.all(16),
     child: ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 360),
@@ -151,12 +151,12 @@ Future<void> showDashAuthDialog(
             const SizedBox(height: 16),
             Text(
               title,
-              style: WfDashType.cardTitle.copyWith(fontFamily: 'Geist'),
+              style: EntryText.cardTitle.copyWith(fontFamily: 'Geist'),
             ),
             const SizedBox(height: 8),
             Text(
               description,
-              style: WfDashType.body.copyWith(
+              style: EntryText.body.copyWith(
                 fontFamily: 'Geist',
                 color: WfDashColors.textSecondary,
               ),

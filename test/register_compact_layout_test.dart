@@ -50,7 +50,7 @@ void main() {
         );
         expect(registerArt.background, 'app-soft-blue-portrait.png');
         final registerTitle = tester.widget<Text>(find.text('Tạo tài khoản'));
-        expect(registerTitle.style, WfDashType.pageTitle);
+        expect(registerTitle.style, EntryText.pageTitle);
         final fields = find.byType(TextFormField);
         final labels = ['Họ và tên', 'Email', 'Mật khẩu', 'Nhập lại mật khẩu'];
         for (var i = 0; i < labels.length; i++) {
@@ -69,8 +69,8 @@ void main() {
         }
         final rules = [
           'Tối thiểu 8 ký tự',
-          'Bao gồm cả chữ in hoa và in thường',
-          'Có ít nhất 1 chữ số hoặc ký tự đặc biệt',
+          'Có chữ hoa và chữ thường',
+          'Có số hoặc ký tự đặc biệt',
         ].map((text) => tester.getTopLeft(find.text(text))).toList();
         expect(rules[0].dx, rules[1].dx);
         expect(rules[1].dx, rules[2].dx);
@@ -103,7 +103,7 @@ void main() {
         await tester.pump();
         expect(
           tester.widget<DashEntryPage>(find.byType(DashEntryPage)).background,
-        'app-soft-blue-portrait.png',
+          'app-soft-blue-portrait.png',
         );
       },
     );

@@ -56,9 +56,11 @@ class VisitorPage extends StatelessWidget {
         ),
       ),
     );
-    return background == null
-        ? content
-        : DashVisitorTheme(background: background, child: content);
+    return DashVisitorTheme(
+      modern: true,
+      background: background ?? 'app-soft-blue-portrait.png',
+      child: content,
+    );
   }
 }
 
@@ -77,6 +79,7 @@ class VisitorStateCard extends StatelessWidget {
   final VoidCallback? onAction;
   @override
   Widget build(BuildContext context) => AppStatePanel(
+    icon: icon,
     title: title,
     message: message,
     action: action,
@@ -103,18 +106,18 @@ class VisitorPlaceTile extends StatelessWidget {
   final bool showThumbnail;
   @override
   Widget build(BuildContext context) => Container(
-    margin: const EdgeInsets.only(bottom: 12),
+    margin: const EdgeInsets.only(bottom: 10),
     decoration: dashScopedSurface(context),
     child: Material(
       color: WfDashColors.cardBackground,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(WfDashRadius.base),
+        borderRadius: BorderRadius.circular(16),
         side: const BorderSide(color: WfDashColors.cardBorder),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(WfDashRadius.base),
+        borderRadius: BorderRadius.circular(16),
         child: Padding(
           padding: const EdgeInsets.all(WfDashSpace.cardPadding),
           child: Row(
@@ -122,8 +125,8 @@ class VisitorPlaceTile extends StatelessWidget {
               if (showThumbnail) ...[
                 AppImageThumbnail(
                   url: imageUrl,
-                  width: MediaQuery.sizeOf(context).width < 350 ? 88 : 120,
-                  height: badge == null ? 104 : 130,
+                  width: 64,
+                  height: 64,
                   icon: icon,
                 ),
                 const SizedBox(width: 12),

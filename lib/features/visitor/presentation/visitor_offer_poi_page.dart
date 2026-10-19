@@ -45,6 +45,7 @@ class _VisitorOfferPoiPageState extends State<VisitorOfferPoiPage> {
         return VisitorPoiDetailPage(poi: poi, detailLoader: (_) async => poi);
       }
       return DashVisitorScaffold(
+        modern: true,
         background: 'soft-waves-portrait.png',
         appBar: AppBar(title: const Text('Nơi áp dụng ưu đãi')),
         body: Center(

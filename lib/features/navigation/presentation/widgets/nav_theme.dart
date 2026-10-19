@@ -1,14 +1,14 @@
+import 'package:wayflo_mobile/app/theme/map_experience_theme.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/core/widgets/app_sheet_handle.dart';
-import 'package:wayflo_mobile/core/widgets/discovery_ui.dart';
 import 'package:wayflo_mobile/features/navigation/data/models/route_models.dart';
 
 /// Colours of the way-finding screens: the same as the 3D page they sit on.
 abstract final class NavColors {
   static const blue = WfDashColors.primary;
   static const ink = WfDashColors.text;
-  static const muted = WfDashColors.textSecondary;
+  static const muted = Color(0xFF526481);
   static const line = WfDashColors.cardBorder;
   static const tint = WfDashColors.tint50;
   static const surface = WfDashColors.background;
@@ -26,7 +26,7 @@ class NavPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DiscoveryTheme(
+    return MapExperienceTheme(
       child: Container(
         width: double.infinity,
         constraints: BoxConstraints(
@@ -36,8 +36,8 @@ class NavPanel extends StatelessWidget {
         ),
         decoration: const BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(8)),
-          boxShadow: WfDashShadows.card,
+          borderRadius: MapGeometry.sheet,
+          boxShadow: MapGeometry.shadow,
         ),
         child: SafeArea(
           top: false,
@@ -77,7 +77,7 @@ class NavBadge extends StatelessWidget {
       height: size,
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.12),
-        borderRadius: WfDashRadius.all,
+        borderRadius: MapGeometry.control,
       ),
       child: Icon(icon, color: color, size: size * 0.55),
     );

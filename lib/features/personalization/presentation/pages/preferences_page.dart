@@ -1,5 +1,5 @@
 import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
-import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
+import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:wayflo_mobile/features/personalization/presentation/widgets/dash_setup_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
@@ -114,36 +114,6 @@ class _PreferencesPageState extends State<PreferencesPage> {
           const SizedBox(height: 16),
           _buildPoiCategories(),
           const SizedBox(height: 12),
-          if (widget.draft.preferredCategoryIds.isNotEmpty) ...[
-            DashVisitorCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Đã chọn ${widget.draft.preferredCategoryIds.length} lĩnh vực',
-                    style: WfDashType.cardTitle,
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final category in _poiCategories.where(
-                        (item) => widget.draft.preferredCategoryIds.contains(
-                          item.categoryId,
-                        ),
-                      ))
-                        InputChip(
-                          label: Text(category.name),
-                          onDeleted: () => _toggleInterest(category),
-                        ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-          ],
         ],
       ),
     );
@@ -228,6 +198,13 @@ class _PreferencesPageState extends State<PreferencesPage> {
       return Icons.restaurant_outlined;
     }
     if (name.contains('thời trang')) return Icons.checkroom_outlined;
+    if (name.contains('điện tử') || name.contains('công nghệ')) {
+      return Icons.devices_outlined;
+    }
+    if (name.contains('làm đẹp') || name.contains('mỹ phẩm')) {
+      return Icons.face_retouching_natural_outlined;
+    }
+    if (name.contains('giải trí')) return Icons.sports_esports_outlined;
     if (name.contains('điện ảnh') || name.contains('phim')) {
       return Icons.local_movies_outlined;
     }

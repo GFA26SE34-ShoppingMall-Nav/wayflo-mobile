@@ -104,8 +104,9 @@ void main() {
               for (final image in tester.widgetList<Image>(
                 find.byType(Image),
               )) {
-                if (image.image is AssetImage)
+                if (image.image is AssetImage) {
                   await precacheImage(image.image, context);
+                }
               }
             });
             await tester.pumpAndSettle();

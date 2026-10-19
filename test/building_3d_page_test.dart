@@ -39,7 +39,7 @@ void main() {
     expect(find.byTooltip('Nghiêng thêm'), findsNothing);
     expect(find.byTooltip('Quay về hướng bắc'), findsNothing);
     expect(find.byTooltip('Đặt lại góc nhìn 3D'), findsOneWidget);
-    expect(find.text('Xem toàn tòa nhà'), findsOneWidget);
+    expect(find.byTooltip('Xem toàn tòa nhà'), findsOneWidget);
     expect(find.text('1'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -80,7 +80,7 @@ void main() {
       expect(find.text(building.name), findsOneWidget);
       expect(find.text('map-surface'), findsOneWidget);
       // Floors come from the server, not from a fixed list.
-      expect(find.text('ALL'), findsOneWidget);
+      expect(find.text('Tất cả'), findsOneWidget);
       expect(find.text('1'), findsOneWidget);
       expect(find.text('2'), findsOneWidget);
       expect(find.text('B1'), findsNothing);
@@ -117,7 +117,7 @@ void main() {
     expect(find.text('1 địa điểm'), findsOneWidget);
     expect(find.text('Haidilao'), findsOneWidget);
 
-    await tester.tap(find.text('ALL'));
+    await tester.tap(find.text('Tất cả'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'zara');
     await tester.pump(const Duration(milliseconds: 400));
@@ -189,7 +189,7 @@ void main() {
       _app(FakeMapSource(failWith: const NetworkException())),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Không tải được bản đồ 3D'), findsOneWidget);
+    expect(find.text('Chưa thể tải bản đồ'), findsOneWidget);
     expect(find.text(const NetworkException().message), findsOneWidget);
     expect(find.text('Thử lại'), findsOneWidget);
   });
@@ -206,7 +206,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Xem bản đồ 3D'));
+    await tester.tap(find.text('Khám phá tòa nhà'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.byType(Building3DPage), findsOneWidget);
@@ -214,7 +214,7 @@ void main() {
       tester.widget<Building3DPage>(find.byType(Building3DPage)).building.id,
       building.id,
     );
-    await tester.tap(find.byTooltip('Quay lại bản đồ'));
+    await tester.tap(find.byTooltip('Quay lại tòa nhà'));
     await tester.pumpAndSettle();
     expect(find.byType(Building3DPage), findsNothing);
     expect(find.byType(BuildingDetailsSheet), findsOneWidget);

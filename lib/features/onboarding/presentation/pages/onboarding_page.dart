@@ -88,7 +88,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
     footer: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        DashEntryButton('Đăng ký ngay', onPressed: _openRegisterPage),
+        DashEntryButton('Đăng ký', onPressed: _openRegisterPage),
         const SizedBox(height: 12),
         DashEntryButton('Đăng nhập', outlined: true, onPressed: _openLoginPage),
       ],
@@ -104,8 +104,6 @@ class _OnboardingPageState extends State<OnboardingPage> {
           ],
         ),
         const SizedBox(height: 36),
-        const Text('KHÁM PHÁ WAYFLO', style: WfDashType.caption),
-        const SizedBox(height: 12),
         SizedBox(
           height: _slideHeight(context),
           child: PageView.builder(
@@ -115,9 +113,9 @@ class _OnboardingPageState extends State<OnboardingPage> {
             itemBuilder: (_, index) => Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(_slides[index].title, style: WfDashType.pageTitle),
+                Text(_slides[index].title, style: EntryText.pageTitle),
                 const SizedBox(height: 12),
-                Text(_slides[index].description, style: WfDashType.body),
+                Text(_slides[index].description, style: EntryText.body),
               ],
             ),
           ),
@@ -149,9 +147,9 @@ class _OnboardingPageState extends State<OnboardingPage> {
     return _slides
         .map(
           (slide) =>
-              measure(slide.title, WfDashType.pageTitle) +
+              measure(slide.title, EntryText.pageTitle) +
               12 +
-              measure(slide.description, WfDashType.body) +
+              measure(slide.description, EntryText.body) +
               24,
         )
         .reduce((a, b) => a > b ? a : b);
@@ -159,7 +157,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
 
   Widget _buildPageIndicator() {
     return Row(
-      mainAxisAlignment: MainAxisAlignment.start,
+      mainAxisAlignment: MainAxisAlignment.center,
       children: List.generate(_slides.length, (index) {
         final isSelected = index == _currentPage;
 
@@ -168,8 +166,8 @@ class _OnboardingPageState extends State<OnboardingPage> {
             WfDashMotion.normal,
             reduceMotion: MediaQuery.disableAnimationsOf(context),
           ),
-          width: isSelected ? 28 : 7,
-          height: 7,
+          width: 8,
+          height: 8,
           margin: const EdgeInsets.symmetric(horizontal: 4),
           decoration: BoxDecoration(
             color: isSelected ? WfDashColors.primary : WfDashColors.cardBorder,

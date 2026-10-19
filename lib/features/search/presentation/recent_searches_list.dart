@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/app/theme/map_experience_theme.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
 import 'package:flutter/material.dart';
@@ -11,6 +12,7 @@ class RecentSearchesList extends StatelessWidget {
     required this.onPick,
     required this.onRemove,
     required this.onClear,
+    this.compact = false,
     super.key,
   });
 
@@ -18,9 +20,11 @@ class RecentSearchesList extends StatelessWidget {
   final ValueChanged<RecentSearch> onPick;
   final ValueChanged<RecentSearch> onRemove;
   final VoidCallback onClear;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
+    if (compact) return _compactList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -66,4 +70,51 @@ class RecentSearchesList extends StatelessWidget {
       ],
     );
   }
+
+  Widget _compactList() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Row(
+        children: [
+          const Expanded(
+            child: Text('Gần đây', style: MapLabelStyle.sectionLabel()),
+          ),
+          TextButton(onPressed: onClear, child: const Text('Xóa tất cả')),
+        ],
+      ),
+      for (var index = 0; index < items.length; index++) ...[
+        Material(
+          color: Colors.transparent,
+          child: ListTile(
+            contentPadding: EdgeInsets.zero,
+            minTileHeight: 64,
+            horizontalTitleGap: 12,
+            leading: const Icon(
+              Icons.history_rounded,
+              size: 22,
+              color: WfDashColors.textSecondary,
+            ),
+            title: Text(
+              items[index].queryText,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const MapLabelStyle.historyItem(),
+            ),
+            onTap: () => onPick(items[index]),
+            trailing: IconButton(
+              tooltip: 'Xóa "${items[index].queryText}"',
+              onPressed: () => onRemove(items[index]),
+              icon: const Icon(
+                Icons.close_rounded,
+                size: 20,
+                color: WfDashColors.textSecondary,
+              ),
+            ),
+          ),
+        ),
+        if (index < items.length - 1)
+          const Divider(height: 1, color: WfDashColors.cardBorder),
+      ],
+    ],
+  );
 }

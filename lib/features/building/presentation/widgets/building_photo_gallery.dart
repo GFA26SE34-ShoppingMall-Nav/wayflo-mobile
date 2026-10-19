@@ -1,0 +1,253 @@
+import 'package:flutter/material.dart';
+import 'package:wayflo_mobile/app/theme/map_experience_theme.dart';
+import '../../data/models/building_review.dart';
+
+/// Bounded decoding keeps large BE uploads and local artwork off the full-size
+/// image cache on low-memory phones. No new network-image dependency.
+class BuildingPhotoImage extends StatelessWidget {
+  const BuildingPhotoImage({
+    super.key,
+    required this.photo,
+    this.decodeWidth = 900,
+    this.fit = BoxFit.cover,
+  });
+  final BuildingPhoto photo;
+  final int decodeWidth;
+  final BoxFit fit;
+  @override
+  Widget build(BuildContext context) {
+    Widget frame(BuildContext context, Widget child, int? frame, bool sync) =>
+        frame != null || sync
+        ? child
+        : const ColoredBox(
+            color: Color(0xFFEAF0F8),
+            child: Center(
+              child: Icon(Icons.photo_outlined, color: Color(0xFF99AAC4)),
+            ),
+          );
+    Widget error(BuildContext _, Object error, StackTrace? stack) =>
+        const ColoredBox(
+          color: Color(0xFFEAF0F8),
+          child: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.broken_image_outlined, color: Color(0xFF526481)),
+                SizedBox(height: 4),
+                Text(
+                  'Không tải được ảnh',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 12, color: Color(0xFF526481)),
+                ),
+              ],
+            ),
+          ),
+        );
+    if (photo.isAsset) {
+      return Image.asset(
+        photo.source,
+        fit: fit,
+        cacheWidth: decodeWidth,
+        errorBuilder: error,
+        excludeFromSemantics: true,
+        frameBuilder: frame,
+      );
+    }
+    return Image.network(
+      photo.source,
+      fit: fit,
+      cacheWidth: decodeWidth,
+      excludeFromSemantics: true,
+      errorBuilder: error,
+      frameBuilder: frame,
+    );
+  }
+}
+
+Future<void> openBuildingPhotos(
+  BuildContext context,
+  List<BuildingPhoto> photos, {
+  int initialIndex = 0,
+  String title = 'Ảnh tòa nhà',
+}) async {
+  if (photos.isEmpty) return;
+  await Navigator.of(context).push<void>(
+    MaterialPageRoute(
+      fullscreenDialog: true,
+      builder: (_) => _BuildingPhotoViewer(
+        photos: photos,
+        initialIndex: initialIndex,
+        title: title,
+      ),
+    ),
+  );
+}
+
+class BuildingPhotoGallery extends StatefulWidget {
+  const BuildingPhotoGallery({super.key, required this.photos});
+  final List<BuildingPhoto> photos;
+  @override
+  State<BuildingPhotoGallery> createState() => _BuildingPhotoGalleryState();
+}
+
+class _BuildingPhotoGalleryState extends State<BuildingPhotoGallery> {
+  final _pages = PageController(viewportFraction: .94);
+  int _index = 0;
+  @override
+  void dispose() {
+    _pages.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.photos.isEmpty) return const SizedBox.shrink();
+    final index = _index.clamp(0, widget.photos.length - 1);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          height: (MediaQuery.sizeOf(context).width * .43).clamp(136, 210),
+          child: Stack(
+            children: [
+              PageView.builder(
+                key: const ValueKey('building-photo-carousel'),
+                controller: _pages,
+                padEnds: false,
+                itemCount: widget.photos.length,
+                onPageChanged: (i) => setState(() => _index = i),
+                itemBuilder: (context, i) => Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: Semantics(
+                    button: true,
+                    label: 'Xem ảnh tòa nhà ${i + 1}',
+                    child: InkWell(
+                      onTap: () => openBuildingPhotos(
+                        context,
+                        widget.photos,
+                        initialIndex: i,
+                      ),
+                      borderRadius: BorderRadius.circular(12),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: BuildingPhotoImage(photo: widget.photos[i]),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                right: 24,
+                bottom: 10,
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: .65),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      child: Text(
+                        '${index + 1}/${widget.photos.length}',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (widget.photos.any((p) => p.isMock))
+          const Padding(
+            padding: EdgeInsets.only(top: 6),
+            child: Text(
+              'Ảnh minh họa',
+              style: TextStyle(fontSize: 12, color: Color(0xFF526481)),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _BuildingPhotoViewer extends StatefulWidget {
+  const _BuildingPhotoViewer({
+    required this.photos,
+    required this.initialIndex,
+    required this.title,
+  });
+  final List<BuildingPhoto> photos;
+  final int initialIndex;
+  final String title;
+  @override
+  State<_BuildingPhotoViewer> createState() => _BuildingPhotoViewerState();
+}
+
+class _BuildingPhotoViewerState extends State<_BuildingPhotoViewer> {
+  late final _pages = PageController(initialPage: widget.initialIndex);
+  late int _index = widget.initialIndex;
+  @override
+  void dispose() {
+    _pages.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => MapExperienceTheme(
+    child: Scaffold(
+      backgroundColor: const Color(0xFF101A2C),
+      appBar: AppBar(
+        backgroundColor: const Color(0xFF101A2C),
+        foregroundColor: Colors.white,
+        leading: IconButton(
+          tooltip: 'Đóng ảnh',
+          icon: const Icon(Icons.close_rounded),
+          onPressed: () => Navigator.pop(context),
+        ),
+        title: Text(widget.title),
+      ),
+      body: SafeArea(
+        child: Column(
+          children: [
+            Expanded(
+              child: PageView.builder(
+                controller: _pages,
+                itemCount: widget.photos.length,
+                onPageChanged: (i) => setState(() => _index = i),
+                itemBuilder: (_, i) => InteractiveViewer(
+                  minScale: 1,
+                  maxScale: 3,
+                  child: Center(
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: BuildingPhotoImage(
+                        photo: widget.photos[i],
+                        decodeWidth: 1200,
+                        fit: BoxFit.contain,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text(
+                '${_index + 1}/${widget.photos.length}${widget.photos[_index].isMock ? ' · Ảnh minh họa' : ''}',
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Colors.white, fontSize: 14),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}

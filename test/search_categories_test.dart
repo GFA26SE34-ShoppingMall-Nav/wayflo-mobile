@@ -225,16 +225,25 @@ void main() {
       expect(find.text('Ẩm thực'), findsOneWidget);
       expect(find.text('Mua sắm'), findsOneWidget);
       expect(find.byType(TextField), findsOneWidget);
-      expect(find.text('Tòa nhà, POI, sự kiện…'), findsOneWidget);
+      expect(find.text('Tòa nhà, cửa hàng…'), findsOneWidget);
       await tester.tap(find.text('Ẩm thực'));
       await tester.pumpAndSettle();
+      if (find.text('Quán ngon').evaluate().isEmpty) {
+        await tester.scrollUntilVisible(
+          find.text('Quán ngon'),
+          80,
+          scrollable: find.byType(Scrollable).last,
+        );
+      }
       expect(find.text('Quán ngon'), findsOneWidget);
       expect(find.byType(TextField), findsOneWidget);
       await tester.enterText(find.byType(TextField), 'Phở');
       await tester.pump(const Duration(milliseconds: 400));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-      await tester.tap(find.text('Tất cả'));
+      await tester.tap(find.byTooltip('Mở danh mục'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Bỏ lọc'));
       await tester.pumpAndSettle();
       expect(find.text('Phở Mall'), findsOneWidget);
       expect(find.text('Tòa nhà'), findsOneWidget);

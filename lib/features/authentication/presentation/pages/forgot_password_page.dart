@@ -73,7 +73,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
   Widget build(BuildContext context) {
     return DashEntryPage(
       background: 'app-soft-blue-portrait.png',
-      backgroundOpacity: .3,
+      backgroundOpacity: 1,
       header: const DashAuthHeader(),
       child: Form(
         key: _formKey,

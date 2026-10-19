@@ -208,7 +208,7 @@ class _LoginPageState extends State<LoginPage> {
   @override
   Widget build(BuildContext context) => DashEntryPage(
     background: 'app-soft-blue-portrait.png',
-    backgroundOpacity: .3,
+    backgroundOpacity: 1,
     header: Row(
       children: [
         dashEntryBack(context),
@@ -219,11 +219,11 @@ class _LoginPageState extends State<LoginPage> {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text('Đăng nhập', style: WfDashType.pageTitle),
+        const Text('Đăng nhập', style: EntryText.pageTitle),
         const SizedBox(height: 8),
         Text(
           'Chào mừng bạn quay lại',
-          style: WfDashType.body.copyWith(color: WfDashColors.textSecondary),
+          style: EntryText.body.copyWith(color: WfDashColors.textSecondary),
         ),
         const SizedBox(height: 24),
         Form(
@@ -232,28 +232,22 @@ class _LoginPageState extends State<LoginPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (widget.notice != null) ...[
-                Text(widget.notice!, style: WfDashType.caption),
+                Text(widget.notice!, style: EntryText.caption),
                 const SizedBox(height: 12),
               ],
               _buildLabel('Email'),
               _buildEmailField(),
               const SizedBox(height: 8),
-              SizedBox(
-                width: double.infinity,
-                child: Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    const Text('Mật khẩu', style: WfDashTypography.label),
-                    TextButton(
-                      onPressed: _openForgotPassword,
-                      child: const Text('Quên mật khẩu?'),
-                    ),
-                  ],
+              _buildLabel('Mật khẩu'),
+              _buildPasswordField(),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: _openForgotPassword,
+                  child: const Text('Quên mật khẩu?'),
                 ),
               ),
-              _buildPasswordField(),
-              const SizedBox(height: 12),
+              const SizedBox(height: 8),
               if (_requestError != null) ...[
                 AppInlineNotice(_requestError!, error: true),
                 const SizedBox(height: 12),
@@ -266,7 +260,7 @@ class _LoginPageState extends State<LoginPage> {
                     Expanded(child: Divider(color: WfDashColors.cardBorder)),
                     Padding(
                       padding: EdgeInsets.symmetric(horizontal: 12),
-                      child: Text('Hoặc', style: WfDashType.caption),
+                      child: Text('Hoặc', style: EntryText.caption),
                     ),
                     Expanded(child: Divider(color: WfDashColors.cardBorder)),
                   ],
@@ -371,7 +365,7 @@ class _LoginPageState extends State<LoginPage> {
     ).copyWith(
       constraints: const BoxConstraints(minHeight: 48),
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      hintStyle: WfDashType.input.copyWith(color: WfDashSemantic.placeholder),
+      hintStyle: EntryText.input.copyWith(color: WfDashSemantic.placeholder),
     );
   }
 
@@ -393,7 +387,7 @@ class _LoginPageState extends State<LoginPage> {
     alignment: WrapAlignment.center,
     crossAxisAlignment: WrapCrossAlignment.center,
     children: [
-      const Text('Chưa có tài khoản?', style: WfDashType.caption),
+      const Text('Chưa có tài khoản?', style: EntryText.caption),
       TextButton(
         onPressed: () => Navigator.of(
           context,

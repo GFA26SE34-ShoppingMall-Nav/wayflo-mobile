@@ -23,7 +23,7 @@ void main() {
     },
   );
 
-  testWidgets('State panel keeps real retry callback, without decoration', (
+  testWidgets('State panel keeps real retry callback and status icon', (
     t,
   ) async {
     var retries = 0;
@@ -42,7 +42,7 @@ void main() {
       ),
     );
     expect(find.byType(AppStatePanel), findsOneWidget);
-    expect(find.byIcon(Icons.wifi_off), findsNothing);
+    expect(find.byIcon(Icons.wifi_off), findsOneWidget);
     await t.tap(find.text('Thử lại'));
     expect(retries, 1);
   });

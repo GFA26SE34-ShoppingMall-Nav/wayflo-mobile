@@ -229,6 +229,7 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
       if (!didPop) _leave();
     },
     child: DashVisitorTheme(
+      modern: true,
       background: 'ice-minimal-portrait.png',
       child: DashVisitorScaffold(
         background: 'ice-minimal-portrait.png',

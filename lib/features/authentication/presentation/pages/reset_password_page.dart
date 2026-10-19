@@ -154,7 +154,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
   Widget build(BuildContext context) {
     return DashEntryPage(
       background: 'app-soft-blue-portrait.png',
-      backgroundOpacity: .3,
+      backgroundOpacity: 1,
       header: const DashAuthHeader(),
       child: Form(
         key: _formKey,
@@ -356,7 +356,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
       padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
       decoration: BoxDecoration(
         color: WfDashColors.tint50,
-        borderRadius: WfDashRadius.all,
+        borderRadius: EntryMockupTheme.radius,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

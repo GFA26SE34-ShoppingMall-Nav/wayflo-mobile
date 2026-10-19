@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:wayflo_mobile/app/theme/remaining_ui_theme.dart';
+export 'package:wayflo_mobile/app/theme/remaining_ui_theme.dart';
+import 'package:wayflo_mobile/app/theme/entry_mockup_theme.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 export 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 
 double dashVisitorNavigationHeight(BuildContext context) =>
     (44 + 18 * MediaQuery.textScalerOf(context).scale(1)).clamp(
       WfDashSize.bottomNavigation,
-      96.0,
+      double.infinity,
     );
 
 /// Shared opt-in dashboard boundary for Visitor, Staff and setup screens.
@@ -16,7 +19,10 @@ class DashVisitorScope extends InheritedWidget {
       context.dependOnInheritedWidgetOfExactType<DashVisitorScope>();
   static bool active(BuildContext context) => of(context) != null;
   static double radius(BuildContext context, double legacy) =>
-      WfDashRadius.base;
+      Theme.of(context).extension<MobileMockupGeometry>() != null ||
+          RemainingUiTheme.active(context)
+      ? 16
+      : WfDashRadius.base;
   @override
   bool updateShouldNotify(DashVisitorScope oldWidget) =>
       background != oldWidget.background;
@@ -104,20 +110,35 @@ BoxDecoration dashScopedSurface(
   Color? color,
   bool floating = false,
   bool featured = false,
-}) => DashVisitorVisuals.surface(
-  color: color,
-  floating: floating,
-  featured: featured,
-);
+}) =>
+    Theme.of(context).extension<MobileMockupGeometry>() != null ||
+        RemainingUiTheme.active(context)
+    ? BoxDecoration(
+        color: color ?? Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: WfDashColors.cardBorder),
+        boxShadow: floating ? WfDashShadows.card : null,
+      )
+    : DashVisitorVisuals.surface(
+        color: color,
+        floating: floating,
+        featured: featured,
+      );
 
 class DashVisitorTheme extends StatelessWidget {
-  const DashVisitorTheme({super.key, required this.child, this.background});
+  const DashVisitorTheme({
+    super.key,
+    required this.child,
+    this.background,
+    this.modern = false,
+  });
   final Widget child;
   final String? background;
+  final bool modern;
 
   /// Used by the root app theme as well as page scopes, so Navigator overlays
   /// opened from a State context cannot fall back to legacy geometry.
-  static ThemeData themeData(ThemeData base) {
+  static ThemeData themeData(ThemeData base, {bool modern = false}) {
     const shape = RoundedRectangleBorder(borderRadius: WfDashRadius.all);
     const inputBorder = OutlineInputBorder(
       borderRadius: WfDashRadius.all,
@@ -147,7 +168,7 @@ class DashVisitorTheme extends StatelessWidget {
           labelSmall: WfDashType.caption.copyWith(fontFamily: 'Geist'),
         );
 
-    return base.copyWith(
+    final themed = base.copyWith(
       materialTapTargetSize: MaterialTapTargetSize.padded,
       visualDensity: VisualDensity.standard,
       textTheme: text,
@@ -345,12 +366,18 @@ class DashVisitorTheme extends StatelessWidget {
         errorMaxLines: 4,
       ),
     );
+    return modern || base.extension<RemainingUiGeometry>() != null
+        ? RemainingUiTheme.apply(themed)
+        : themed;
   }
 
   @override
   Widget build(BuildContext context) => DashVisitorScope(
     background: background,
-    child: Theme(data: themeData(Theme.of(context)), child: child),
+    child: Theme(
+      data: themeData(Theme.of(context), modern: modern),
+      child: child,
+    ),
   );
 }
 
@@ -363,6 +390,9 @@ class DashVisitorBackdrop extends StatelessWidget {
     final asset = background ?? DashVisitorScope.of(context)?.background;
     if (asset == null) {
       return child; // Never replace map/viewer canvases with artwork.
+    }
+    if (RemainingUiTheme.active(context)) {
+      return RemainingUiBackdrop(child: child);
     }
     return Stack(
       fit: StackFit.expand,
@@ -397,6 +427,7 @@ class DashVisitorScaffold extends StatelessWidget {
     this.extendBodyBehindAppBar = false,
     this.floatingActionButton,
     this.floatingActionButtonLocation,
+    this.modern = false,
   });
   final String? background;
   final PreferredSizeWidget? appBar;
@@ -405,8 +436,10 @@ class DashVisitorScaffold extends StatelessWidget {
   final bool? resizeToAvoidBottomInset;
   final bool extendBody, extendBodyBehindAppBar;
   final FloatingActionButtonLocation? floatingActionButtonLocation;
+  final bool modern;
   @override
   Widget build(BuildContext context) => DashVisitorTheme(
+    modern: modern,
     background: background,
     child: Scaffold(
       backgroundColor: background == null
@@ -436,14 +469,17 @@ class DashVisitorPage extends StatelessWidget {
     this.action,
     this.bottom,
     this.largeHeader = false,
+    this.modern = false,
   });
   final String title, background;
   final String? subtitle;
   final Widget child;
   final Widget? action, bottom;
   final bool largeHeader;
+  final bool modern;
   @override
   Widget build(BuildContext context) => DashVisitorScaffold(
+    modern: modern,
     background: background,
     appBar: largeHeader
         ? null
@@ -504,7 +540,7 @@ class DashVisitorCard extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     width: double.infinity,
     padding: padding,
-    decoration: DashVisitorVisuals.surface(color: color),
+    decoration: dashScopedSurface(context, color: color),
     child: child,
   );
 }

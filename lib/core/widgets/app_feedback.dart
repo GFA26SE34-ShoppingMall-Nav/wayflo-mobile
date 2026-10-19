@@ -10,11 +10,13 @@ class AppStatePanel extends StatelessWidget {
     required this.message,
     this.action,
     this.onAction,
+    this.icon,
   });
 
   final String title, message;
   final String? action;
   final VoidCallback? onAction;
+  final IconData? icon;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -25,6 +27,18 @@ class AppStatePanel extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (icon != null) ...[
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: WfDashColors.tint100,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(icon, color: WfDashColors.primary, size: 26),
+          ),
+          const SizedBox(height: 16),
+        ],
         Text(
           title,
           style: DashVisitorScope.active(context)

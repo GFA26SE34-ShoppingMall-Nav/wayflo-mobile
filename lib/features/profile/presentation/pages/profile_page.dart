@@ -157,9 +157,9 @@ class _ProfilePageState extends State<ProfilePage> {
 
   @override
   Widget build(BuildContext context) => DashProfilePage(
-    title: 'Tài khoản & Hồ sơ',
+    title: 'Tài khoản',
     background: 'atrium-corner-portrait.png',
-    subtitle: 'Thông tin của bạn, trải nghiệm của bạn.',
+
     largeHeader: true,
     child: RefreshIndicator(
       onRefresh: _loadProfileData,

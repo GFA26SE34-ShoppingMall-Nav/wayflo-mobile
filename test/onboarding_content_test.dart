@@ -22,7 +22,7 @@ void main() {
       pageView.controller!.jumpToPage(2);
       await tester.pump();
       expect(find.text('Thêm điểm đến, thêm niềm vui'), findsOneWidget);
-      expect(find.text('Đăng ký ngay'), findsOneWidget);
+      expect(find.text('Đăng ký'), findsOneWidget);
       expect(find.text('Đăng nhập'), findsOneWidget);
       expect(find.text('Bỏ qua'), findsOneWidget);
       expect(tester.takeException(), isNull);

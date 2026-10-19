@@ -48,6 +48,7 @@ class _VisitorEventBuildingPageState extends State<VisitorEventBuildingPage> {
     builder: (_, snapshot) {
       if (snapshot.hasData) return Building3DPage(building: snapshot.data!);
       return DashVisitorScaffold(
+        modern: true,
         background: 'soft-waves-portrait.png',
         appBar: AppBar(title: const Text('Tòa nhà tổ chức')),
         body: Center(

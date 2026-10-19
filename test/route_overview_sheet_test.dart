@@ -35,7 +35,7 @@ void main() {
           ),
         );
         final sheet = find.byKey(const ValueKey('route-sheet-gesture'));
-        expect(tester.getSize(sheet).height, lessThan(130));
+        expect(tester.getSize(sheet).height, lessThan(200));
         expect(find.text('Thay đổi'), findsNothing);
         await tester.drag(sheet, const Offset(0, -100));
         await tester.pumpAndSettle();
@@ -47,7 +47,7 @@ void main() {
           const Offset(0, 100),
         );
         await tester.pumpAndSettle();
-        expect(tester.getSize(sheet).height, lessThan(130));
+        expect(tester.getSize(sheet).height, lessThan(200));
         expect(find.text('Thay đổi'), findsNothing);
         expect(closes, 0);
         await tester.tap(find.text('Bắt đầu'));

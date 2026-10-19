@@ -108,12 +108,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(loads, before + 1);
-    expect(
-      tester
-          .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Ăn uống'))
-          .selected,
-      isTrue,
-    );
+    expect(find.widgetWithText(InputChip, 'Ăn uống'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

@@ -171,7 +171,7 @@ void main() {
           );
           expect(
             (box.decoration! as BoxDecoration).borderRadius,
-            WfDashRadius.all,
+            BorderRadius.circular(16),
           );
         }
         for (final button in t.widgetList<ElevatedButton>(
@@ -179,7 +179,7 @@ void main() {
         )) {
           expect(
             button.style!.shape!.resolve({}),
-            const RoundedRectangleBorder(borderRadius: WfDashRadius.all),
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           );
         }
         if (scale == 1 && const bool.fromEnvironment('PROFILE_PREVIEWS')) {
