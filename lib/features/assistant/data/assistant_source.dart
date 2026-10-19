@@ -1,0 +1,136 @@
+import 'package:dio/dio.dart';
+import 'package:wayflo_mobile/core/errors/api_error_response_mapper.dart';
+import 'package:wayflo_mobile/core/errors/app_exception.dart';
+import 'package:wayflo_mobile/core/network/api_response_decoder.dart';
+import 'package:wayflo_mobile/features/assistant/data/assistant_models.dart';
+
+abstract class AssistantSource {
+  /// One turn: [message] is the visitor's new text, [history] what was said before it, [replyTo] the option of
+  /// the assistant's question the visitor tapped.
+  Future<AssistantReply> chat(
+    String message, {
+    List<AssistantTurn> history = const [],
+    String? conversationId,
+    AssistantContext context = const AssistantContext(),
+    AssistantReplyTo? replyTo,
+  });
+
+  /// The visitor's earlier conversations, the latest first.
+  Future<List<AssistantConversationSummary>> conversations({int limit = 20});
+
+  /// One earlier conversation with its messages.
+  Future<AssistantConversation> conversation(String conversationId);
+}
+
+class ApiAssistantSource implements AssistantSource {
+  const ApiAssistantSource(this._dio, {DateTime Function()? now})
+    : _now = now ?? DateTime.now;
+
+  final Dio _dio;
+  final DateTime Function() _now;
+
+  static const _path = '/api/v1/assistant/chat';
+
+  // The server stops after 20 seconds of model and tool calls; leave room for the network on top.
+  static const _patience = Duration(seconds: 50);
+  static const _maxHistory = 20;
+
+  @override
+  Future<AssistantReply> chat(
+    String message, {
+    List<AssistantTurn> history = const [],
+    String? conversationId,
+    AssistantContext context = const AssistantContext(),
+    AssistantReplyTo? replyTo,
+  }) async {
+    final recent = history.length > _maxHistory
+        ? history.sublist(history.length - _maxHistory)
+        : history;
+    try {
+      final response = await _dio.post<Object?>(
+        _path,
+        data: {
+          'conversationId': ?conversationId,
+          'message': message,
+          'history': [for (final turn in recent) turn.toJson()],
+          'context': {
+            'buildingId': ?context.buildingId,
+            'floorId': ?context.floorId,
+            'localTime': localTime(_now()),
+          },
+          'replyTo': ?replyTo?.toJson(),
+        },
+        options: Options(receiveTimeout: _patience, sendTimeout: _patience),
+      );
+      final body = ApiResponseDecoder.tryDecodeMap(response.data);
+      if (body?['success'] == false) {
+        throw const ServerException('Trợ lý chưa trả lời được lúc này.');
+      }
+      final data = ApiResponseDecoder.tryDecodeMap(body?['data']);
+      if (data == null) {
+        throw const ServerException(
+          'Câu trả lời của trợ lý không đúng định dạng.',
+        );
+      }
+      return AssistantReply.fromJson(data);
+    } on DioException catch (error) {
+      throw ApiErrorResponseMapper.toException(
+        error.response?.data,
+        statusCode: error.response?.statusCode,
+        fallbackMessage: 'Trợ lý chưa trả lời được. Bạn thử lại nhé.',
+      );
+    }
+  }
+
+  @override
+  Future<List<AssistantConversationSummary>> conversations({
+    int limit = 20,
+  }) async {
+    final data = await _get('$_conversations?limit=$limit');
+    return [
+      if (data is List)
+        for (final item in data) ?AssistantConversationSummary.fromJson(item),
+    ];
+  }
+
+  @override
+  Future<AssistantConversation> conversation(String conversationId) async {
+    final data = await _get(
+      '$_conversations/${Uri.encodeComponent(conversationId)}',
+    );
+    final conversation = AssistantConversation.fromJson(data);
+    if (conversation == null) {
+      throw const ServerException('Cuộc trò chuyện không đúng định dạng.');
+    }
+    return conversation;
+  }
+
+  static const _conversations = '/api/v1/assistant/conversations';
+
+  Future<Object?> _get(String path) async {
+    try {
+      final response = await _dio.get<Object?>(path);
+      final body = ApiResponseDecoder.tryDecodeMap(response.data);
+      if (body?['success'] == false) {
+        throw const ServerException('Chưa tải được cuộc trò chuyện.');
+      }
+      return body?['data'];
+    } on DioException catch (error) {
+      throw ApiErrorResponseMapper.toException(
+        error.response?.data,
+        statusCode: error.response?.statusCode,
+        fallbackMessage: 'Chưa tải được cuộc trò chuyện. Bạn thử lại nhé.',
+      );
+    }
+  }
+
+  /// ISO-8601 with the offset, so the server reads "now" in the visitor's own time zone.
+  static String localTime(DateTime time) {
+    final local = time.toLocal();
+    final minutes = local.timeZoneOffset.inMinutes.abs();
+    String two(int v) => v.toString().padLeft(2, '0');
+    final sign = local.timeZoneOffset.isNegative ? '-' : '+';
+    final base = local.toIso8601String().split('.').first;
+    return '$base$sign${two(minutes ~/ 60)}:${two(minutes % 60)}';
+  }
+}

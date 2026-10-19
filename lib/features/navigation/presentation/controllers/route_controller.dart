@@ -10,14 +10,35 @@ import 'package:wayflo_mobile/features/recommendation/data/recommendation_attrib
 
 class RouteDestination {
   const RouteDestination({
-    required this.poiId,
+    this.poiId,
     required this.name,
     this.floorTitle,
-  });
+    this.to,
+  }) : assert(poiId != null || to != null, 'A destination is a POI or a place');
 
-  final String poiId;
+  /// The POI gone to; null for a place that hosts none (a restroom, a lift's stop).
+  final String? poiId;
   final String name;
   final String? floorTitle;
+
+  /// Where the route ends when it is not the POI.
+  final RouteEndpoint? to;
+
+  RouteEndpoint get endpoint => to ?? PoiEndpoint(poiId!);
+}
+
+/// A way-finding the visitor does not have to set up: where they stand and where they go are known already
+/// (the assistant worked the route out in chat). The map opens on the route found.
+class PreparedRoute {
+  const PreparedRoute({
+    required this.destination,
+    required this.start,
+    this.mode = RouteMode.fastest,
+  });
+
+  final RouteDestination destination;
+  final StartPoint start;
+  final RouteMode mode;
 }
 
 /// Where the route starts and how to show it.
@@ -98,15 +119,17 @@ class RouteController extends ChangeNotifier {
 
   void _openLogFor(RouteResult route, StartPoint from) {
     final log = navigationLog;
-    if (log == null || _openLog != null) return;
+    final poiId = destination.poiId;
+    // The log is of way-findings to POIs: a walk to a restroom is not one.
+    if (log == null || _openLog != null || poiId == null) return;
     _openLog = log.start(
       buildingId,
       from: from.endpoint,
-      destinationPoiId: destination.poiId,
+      destinationPoiId: poiId,
       mode: mode,
       distanceM: route.distanceM,
       durationS: route.durationS,
-      recommendationId: recommendationAttribution?.take(destination.poiId),
+      recommendationId: recommendationAttribution?.take(poiId),
     );
   }
 
@@ -182,7 +205,7 @@ class RouteController extends ChangeNotifier {
       final found = await _dataSource.findRoute(
         buildingId,
         from: from.endpoint,
-        to: PoiEndpoint(destination.poiId),
+        to: destination.endpoint,
         mode: mode,
       );
       if (generation != _generation) return false;
@@ -234,7 +257,7 @@ class RouteController extends ChangeNotifier {
       final found = await _dataSource.findRoute(
         buildingId,
         from: start!.endpoint,
-        to: PoiEndpoint(destination.poiId),
+        to: destination.endpoint,
         mode: mode,
       );
       if (generation != _generation) return;

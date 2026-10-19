@@ -32,6 +32,7 @@ import 'package:wayflo_mobile/features/personalization/domain/usecases/update_pr
 import 'package:wayflo_mobile/features/profile/data/datasources/profile_remote_data_source.dart';
 import 'package:wayflo_mobile/features/navigation/data/datasources/navigation_log_source.dart';
 import 'package:wayflo_mobile/features/search/data/search_source.dart';
+import 'package:wayflo_mobile/features/assistant/data/assistant_source.dart';
 import 'package:wayflo_mobile/features/favorites/data/favorites_source.dart';
 import 'package:wayflo_mobile/features/recommendation/data/recommendation_attribution.dart';
 import 'package:wayflo_mobile/features/recommendation/data/recommendation_source.dart';
@@ -80,6 +81,9 @@ abstract final class AppDependencies {
   static final NavigationLogSource navigationLogSource = ApiNavigationLogSource(
     dioClient.dio,
   );
+
+  /// The chat assistant, reached through the backend like everything else.
+  static AssistantSource assistant = ApiAssistantSource(dioClient.dio);
 
   /// The visitor's saved buildings and POIs, kept on their account.
   static FavoritesSource favorites = ApiFavoritesSource(dioClient.dio);

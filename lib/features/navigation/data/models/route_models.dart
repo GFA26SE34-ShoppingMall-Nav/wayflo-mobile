@@ -41,6 +41,16 @@ final class PoiEndpoint extends RouteEndpoint {
   Map<String, dynamic> toJson() => {'poiId': poiId};
 }
 
+/// A room of the map that hosts no POI, e.g. a restroom.
+final class SpaceEndpoint extends RouteEndpoint {
+  const SpaceEndpoint(this.spaceId);
+
+  final String spaceId;
+
+  @override
+  Map<String, dynamic> toJson() => {'spaceId': spaceId};
+}
+
 /// A spot on a floor in the plan's frame (metres), e.g. a scanned marker.
 final class PointEndpoint extends RouteEndpoint {
   const PointEndpoint({

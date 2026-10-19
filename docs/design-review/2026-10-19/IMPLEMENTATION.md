@@ -56,3 +56,13 @@ callbacks, permissions, pagination and validation remain connected.
 
 Fixtures/design images are illustrative. Production sources are unchanged;
 this refresh does not seed fake shifts, assignments, offers or online chat.
+
+## Develop integration
+
+Merged `origin/develop` at `a7303c7`, prioritizing develop functionality.
+The assistant is now connected using the new develop source, cards, chat history,
+follow-up questions and prepared routes; its old disconnected placeholder is removed.
+The only UI-specific difference in the resolved assistant page is `modern: true`.
+Kept the lockfile from develop, without committing the local SDK's transient
+transitive-package downgrades. Tests ran using the installed Flutter SDK's resolved
+local package configuration: **730 passed, 3 skipped**; analyzer was clean.
