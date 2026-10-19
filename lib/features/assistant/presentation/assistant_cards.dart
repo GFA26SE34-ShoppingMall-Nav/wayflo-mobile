@@ -353,10 +353,14 @@ class AssistantItineraryTile extends StatelessWidget {
     super.key,
     required this.card,
     required this.onOpenStop,
+    this.onAction,
   });
 
   final AssistantItineraryCard card;
   final ValueChanged<AssistantItineraryStop> onOpenStop;
+
+  /// A quick change tapped; null hides them (an older card of the chat).
+  final ValueChanged<AssistantCardAction>? onAction;
 
   @override
   Widget build(BuildContext context) {
@@ -434,7 +438,7 @@ class AssistantItineraryTile extends StatelessWidget {
                         shape: BoxShape.circle,
                       ),
                       child: Text(
-                        '${i + 1}',
+                        '${stop.stage ?? i + 1}',
                         style: const TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
@@ -447,16 +451,31 @@ class AssistantItineraryTile extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            [
-                              stop.title,
-                              if (stop.floorName != null) stop.floorName!,
-                            ].join(' · '),
-                            style: const TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.textPrimary,
-                            ),
+                          Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  [
+                                    stop.title,
+                                    if (stop.floorName != null) stop.floorName!,
+                                  ].join(' · '),
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.textPrimary,
+                                  ),
+                                ),
+                              ),
+                              if (_badges[stop.badge] case final String badge)
+                                Padding(
+                                  padding: const EdgeInsets.only(left: 6),
+                                  child: _Pill(
+                                    badge,
+                                    AppColors.surfaceSoft,
+                                    AppColors.primary,
+                                  ),
+                                ),
+                            ],
                           ),
                           Text(
                             [
@@ -469,6 +488,18 @@ class AssistantItineraryTile extends StatelessWidget {
                               color: AppColors.textSecondary,
                             ),
                           ),
+                          if (stop.overlapsStage != null)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 3),
+                              child: Text(
+                                'Cùng lúc với điểm ${stop.overlapsStage}',
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.primary,
+                                ),
+                              ),
+                            ),
                         ],
                       ),
                     ),
@@ -481,11 +512,27 @@ class AssistantItineraryTile extends StatelessWidget {
                 ),
               ),
             ),
+          if (onAction != null && card.actions.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final action in card.actions)
+                  OutlinedButton(
+                    onPressed: () => onAction!(action),
+                    child: Text(action.label),
+                  ),
+              ],
+            ),
+          ],
         ],
       ),
     );
   }
 }
+
+const _badges = {'NEW': 'Mới', 'CHANGED': 'Đã đổi'};
 
 const _rideNames = {
   'elevator': 'Thang máy',

@@ -360,6 +360,81 @@ void main() {
       expect(opened!.poiId, 'p2');
     });
 
+    testWidgets(
+      'a stop that happens at the same time as another says so and keeps its number',
+      (tester) async {
+        const visit = AssistantItineraryCard(
+          itineraryId: 'v2',
+          title: 'Lộ trình 2 điểm',
+          buildingId: 'b1',
+          stops: [
+            AssistantItineraryStop(
+              poiId: 'p1',
+              title: 'Tiniworld',
+              stage: 2,
+              overlapsStage: 1,
+            ),
+            AssistantItineraryStop(
+              poiId: 'p2',
+              title: 'Highlands Coffee',
+              stage: 1,
+              overlapsStage: 2,
+            ),
+          ],
+        );
+        await tester.pumpWidget(
+          _scrollHost(AssistantItineraryTile(card: visit, onOpenStop: (_) {})),
+        );
+
+        // Time order on the card; the numbers are the ones the chat speaks of.
+        expect(find.text('2'), findsOneWidget);
+        expect(find.text('1'), findsOneWidget);
+        expect(find.text('Cùng lúc với điểm 1'), findsOneWidget);
+        expect(find.text('Cùng lúc với điểm 2'), findsOneWidget);
+      },
+    );
+
+    testWidgets('a stop just added or changed says so', (tester) async {
+      const visit = AssistantItineraryCard(
+        itineraryId: 'v3',
+        title: 'Lộ trình 2 điểm',
+        buildingId: 'b1',
+        stops: [
+          AssistantItineraryStop(
+            poiId: 'p1',
+            title: 'Kichi Kichi',
+            badge: 'CHANGED',
+          ),
+          AssistantItineraryStop(
+            poiId: 'p2',
+            title: 'Book Street',
+            badge: 'NEW',
+          ),
+        ],
+      );
+      await tester.pumpWidget(
+        _scrollHost(AssistantItineraryTile(card: visit, onOpenStop: (_) {})),
+      );
+      expect(find.text('Đã đổi'), findsOneWidget);
+      expect(find.text('Mới'), findsOneWidget);
+    });
+
+    test('a stop reads its number and the one it overlaps from the reply', () {
+      final stop = AssistantItineraryStop.fromJson({
+        'poiId': 'p',
+        'title': 'Tiniworld',
+        'stage': 3,
+        'overlapsStage': 2,
+      })!;
+      expect((stop.stage, stop.overlapsStage), (3, 2));
+      final plain = AssistantItineraryStop.fromJson({
+        'poiId': 'p',
+        'title': 'Zara',
+        'stage': 'x',
+      })!;
+      expect((plain.stage, plain.overlapsStage), (null, null));
+    });
+
     testWidgets('a restroom card says how far it is', (tester) async {
       const wc = AssistantAmenityCard(
         amenityId: 'wc',

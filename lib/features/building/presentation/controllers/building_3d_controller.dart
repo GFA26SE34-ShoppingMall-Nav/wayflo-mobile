@@ -149,6 +149,8 @@ class Building3DController extends ChangeNotifier {
   /// The route on the map; while set, one floor is shown at a time.
   RouteResult? route;
 
+  Map<String, MapKiosk> kiosks = const {};
+
   bool _disposed = false;
   int _generation = 0;
 
@@ -189,6 +191,7 @@ class Building3DController extends ChangeNotifier {
       await Future.wait([
         _loadStructures(_shownFloors),
         _loadColors(generation),
+        _dataSource.getKiosks(buildingId).then((found) => kiosks = found),
       ]);
       if (generation != _generation) return;
       status = Building3DStatus.ready;
@@ -257,7 +260,7 @@ class Building3DController extends ChangeNotifier {
     for (final floor in floors) {
       if (selectedFloorId != null && floor.floorId != selectedFloorId) continue;
       for (final space in _spaces[floor.floorId] ?? const <MapSpace>[]) {
-        if (!space.hasPoi) continue;
+        if (!space.hasPoi && !space.hasKiosk) continue;
         if (needle.isNotEmpty && !space.title.toLowerCase().contains(needle)) {
           continue;
         }

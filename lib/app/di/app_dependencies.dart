@@ -23,6 +23,7 @@ import 'package:wayflo_mobile/features/blocks/data/datasources/block_remote_data
 import 'package:wayflo_mobile/features/building/data/datasources/building_map_remote_data_source.dart';
 import 'package:wayflo_mobile/features/building/data/datasources/building_remote_data_source.dart';
 import 'package:wayflo_mobile/features/navigation/data/datasources/route_remote_data_source.dart';
+import 'package:wayflo_mobile/features/start_point/data/start_point_remote_data_source.dart';
 import 'package:wayflo_mobile/features/personalization/data/datasources/personalization_remote_data_source.dart';
 import 'package:wayflo_mobile/features/personalization/data/repositories/personalization_repository_impl.dart';
 import 'package:wayflo_mobile/features/personalization/domain/usecases/get_personalization_options_use_case.dart';
@@ -72,6 +73,9 @@ abstract final class AppDependencies {
 
   static final RouteRemoteDataSource routeRemoteDataSource =
       RouteRemoteDataSource(dioClient.dio);
+
+  static final StartPointRemoteDataSource startPointRemoteDataSource =
+      StartPointRemoteDataSource(dioClient.dio);
 
   static final BlockRemoteDataSource blockRemoteDataSource =
       BlockRemoteDataSource(dioClient.dio);
