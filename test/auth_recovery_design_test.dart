@@ -40,7 +40,7 @@ void main() {
         const ResetPasswordPage(email: 'huy@example.com', otpCode: '123456'),
   }.entries) {
     testWidgets(
-      '${entry.key} uses the shared login artwork at 30 percent',
+      '${entry.key} uses the shared login artwork at full artwork opacity',
       (t) async {
         t.view.physicalSize = const Size(780, 1688);
         t.view.devicePixelRatio = 2;
@@ -81,10 +81,7 @@ void main() {
                 .color,
             Colors.transparent,
           );
-          expect(
-            t.getTopLeft(find.byType(TextField).first).dx,
-            WfDashSpace.pageGutter,
-          );
+          expect(t.getTopLeft(find.byType(TextField).first).dx, 24);
         }
         expect(t.takeException(), isNull);
         for (final button in t.widgetList<ElevatedButton>(
@@ -92,7 +89,7 @@ void main() {
         )) {
           expect(
             button.style!.shape!.resolve({}),
-            const RoundedRectangleBorder(borderRadius: WfDashRadius.all),
+            const RoundedRectangleBorder(borderRadius: EntryMockupTheme.radius),
           );
         }
         if (const bool.fromEnvironment('DASH_ENTRY_PREVIEWS')) {
@@ -126,7 +123,7 @@ void main() {
       await t.pump();
       expect(find.text('Chưa nhận được mã?'), findsOneWidget);
       expect(find.text('Gửi lại sau 01:00'), findsOneWidget);
-      expect(find.text('Còn 3 lượt gửi lại'), findsOneWidget);
+      expect(find.textContaining('Còn 3 lượt gửi lại'), findsOneWidget);
       await t.enterText(find.byType(TextField).first, '12345');
       await t.tap(find.text('Xác nhận'));
       await t.pump(const Duration(milliseconds: 150));
@@ -134,7 +131,7 @@ void main() {
       expect(find.text('Vui lòng nhập đầy đủ 6 số'), findsOneWidget);
       expect(
         t.widget<Dialog>(find.byType(Dialog)).shape,
-        const RoundedRectangleBorder(borderRadius: WfDashRadius.all),
+        const RoundedRectangleBorder(borderRadius: EntryMockupTheme.radius),
       );
       await t.tap(find.text('Nhập lại'));
       await t.pump(const Duration(milliseconds: 250));

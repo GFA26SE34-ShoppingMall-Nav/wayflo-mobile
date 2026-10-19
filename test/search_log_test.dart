@@ -244,7 +244,7 @@ void main() {
         recent: [const RecentSearch('Cà phê', 'ca phe')],
       );
       await _open(tester, source);
-      expect(find.text('Tìm kiếm gần đây'), findsOneWidget);
+      expect(find.text('Gần đây'), findsOneWidget);
 
       await tester.tap(find.text('Cà phê'));
       await tester.pumpAndSettle();
@@ -294,8 +294,11 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(source.cleared, isTrue);
-      expect(find.text('Tìm kiếm gần đây'), findsNothing);
-      expect(find.text('Tìm một nơi bạn muốn đến'), findsOneWidget);
+      expect(find.text('Gần đây'), findsNothing);
+      expect(
+        find.text('Tìm tên địa điểm hoặc chọn danh mục để bắt đầu.'),
+        findsOneWidget,
+      );
     });
   });
 

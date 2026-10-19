@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:wayflo_mobile/app/theme/entry_mockup_theme.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 export 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 
 double dashVisitorNavigationHeight(BuildContext context) =>
     (44 + 18 * MediaQuery.textScalerOf(context).scale(1)).clamp(
       WfDashSize.bottomNavigation,
-      96.0,
+      double.infinity,
     );
 
 /// Shared opt-in dashboard boundary for Visitor, Staff and setup screens.
@@ -16,7 +17,9 @@ class DashVisitorScope extends InheritedWidget {
       context.dependOnInheritedWidgetOfExactType<DashVisitorScope>();
   static bool active(BuildContext context) => of(context) != null;
   static double radius(BuildContext context, double legacy) =>
-      WfDashRadius.base;
+      Theme.of(context).extension<MobileMockupGeometry>() != null
+      ? 16
+      : WfDashRadius.base;
   @override
   bool updateShouldNotify(DashVisitorScope oldWidget) =>
       background != oldWidget.background;
@@ -104,11 +107,18 @@ BoxDecoration dashScopedSurface(
   Color? color,
   bool floating = false,
   bool featured = false,
-}) => DashVisitorVisuals.surface(
-  color: color,
-  floating: floating,
-  featured: featured,
-);
+}) => Theme.of(context).extension<MobileMockupGeometry>() != null
+    ? BoxDecoration(
+        color: color ?? Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: WfDashColors.cardBorder),
+        boxShadow: floating ? WfDashShadows.card : null,
+      )
+    : DashVisitorVisuals.surface(
+        color: color,
+        floating: floating,
+        featured: featured,
+      );
 
 class DashVisitorTheme extends StatelessWidget {
   const DashVisitorTheme({super.key, required this.child, this.background});
@@ -504,7 +514,7 @@ class DashVisitorCard extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     width: double.infinity,
     padding: padding,
-    decoration: DashVisitorVisuals.surface(color: color),
+    decoration: dashScopedSurface(context, color: color),
     child: child,
   );
 }

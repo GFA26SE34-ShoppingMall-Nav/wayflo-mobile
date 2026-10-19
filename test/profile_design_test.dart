@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:wayflo_mobile/app/theme/entry_mockup_theme.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -179,7 +180,7 @@ void main() {
         )) {
           expect(
             button.style!.shape!.resolve({}),
-            const RoundedRectangleBorder(borderRadius: WfDashRadius.all),
+            const RoundedRectangleBorder(borderRadius: EntryMockupTheme.radius),
           );
         }
         if (scale == 1 && const bool.fromEnvironment('PROFILE_PREVIEWS')) {

@@ -110,7 +110,7 @@ void main() {
       expect(source, isNot(contains('StadiumBorder(')));
     });
   }
-  testWidgets('Compact selection preserves 16px padding and 8px geometry', (
+  testWidgets('Compact selection preserves 16px padding and mobile geometry', (
     t,
   ) async {
     await t.pumpWidget(
@@ -135,7 +135,10 @@ void main() {
           .first,
     );
     expect(card.padding, const EdgeInsets.all(WfDashSpace.cardPadding));
-    expect((card.decoration! as BoxDecoration).borderRadius, WfDashRadius.all);
+    expect(
+      (card.decoration! as BoxDecoration).borderRadius,
+      BorderRadius.circular(16),
+    );
     expect(
       t.getSize(find.byType(SetupOptionTile)).height,
       greaterThanOrEqualTo(WfDashSize.touchTarget),

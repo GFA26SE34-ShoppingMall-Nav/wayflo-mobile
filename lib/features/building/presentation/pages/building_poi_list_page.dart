@@ -1,4 +1,5 @@
-import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
+import 'package:wayflo_mobile/app/theme/map_experience_theme.dart';
+import 'package:wayflo_mobile/core/widgets/mockup_discovery_theme.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
@@ -279,7 +280,7 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
               options.where((o) => o.id == selected).firstOrNull?.name ?? label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: WfDashTextStyle.button(
+              style: MapText.button(
                 color: selected == null
                     ? WfDashColors.textSecondary
                     : WfDashColors.primary,
@@ -307,7 +308,7 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
   }
 
   @override
-  Widget build(BuildContext context) => DashVisitorTheme(
+  Widget build(BuildContext context) => MockupDiscoveryTheme(
     background: 'mall-cloud-landscape.png',
     child: DashVisitorScaffold(
       background: 'mall-cloud-landscape.png',
@@ -319,7 +320,7 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
           widget.staff ? 'Quản lý POI' : 'Cửa hàng & tiện ích',
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: const WfDashTextStyle.cardTitle(),
+          style: const MapText.cardTitle(),
         ),
       ),
       body: _backdrop(
@@ -352,14 +353,14 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
                             children: [
                               Text(
                                 widget.building.name,
-                                style: const WfDashTextStyle.cardTitle(),
+                                style: const MapText.cardTitle(),
                               ),
                               const SizedBox(height: 8),
                               Text(
                                 widget.building.address,
                                 maxLines: 3,
                                 overflow: TextOverflow.ellipsis,
-                                style: const WfDashTextStyle.body(
+                                style: const MapText.body(
                                   color: WfDashColors.textSecondary,
                                 ),
                               ),
@@ -373,7 +374,7 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
               if (!widget.staff) ...[
                 Text(
                   widget.building.name,
-                  style: const WfDashTextStyle.button(
+                  style: const MapText.button(
                     color: WfDashColors.textSecondary,
                   ),
                 ),
@@ -386,7 +387,7 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
                   onChanged: (_) => _search(),
                   decoration: InputDecoration(
                     hintText: 'Tìm cửa hàng, dịch vụ…',
-                    hintStyle: const WfDashTextStyle.body(
+                    hintStyle: const MapText.body(
                       color: WfDashColors.textSecondary,
                     ),
                     prefixIcon: const Icon(
@@ -528,7 +529,7 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
                   ),
                 )
               else ...[
-                Text('$_total địa điểm', style: const WfDashTextStyle.button()),
+                Text('$_total địa điểm', style: const MapText.button()),
                 const SizedBox(height: 12),
                 if (_error != null) ...[
                   StaffNotice(_error!, error: true),
@@ -607,9 +608,7 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
                       poi.name,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const WfDashTextStyle.cardTitle(
-                        color: WfDashColors.text,
-                      ),
+                      style: const MapText.cardTitle(color: WfDashColors.text),
                     ),
                     if (category != null) ...[
                       const SizedBox(height: 5),
@@ -617,7 +616,7 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
                         category,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const WfDashTextStyle.body(
+                        style: const MapText.body(
                           color: WfDashColors.textSecondary,
                         ),
                       ),
@@ -627,7 +626,7 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
                       poiLocation(poi, _floors),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const WfDashTextStyle.caption(
+                      style: const MapText.caption(
                         color: WfDashColors.textSecondary,
                       ),
                     ),

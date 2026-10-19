@@ -56,7 +56,7 @@ Map<String, dynamic> homeBaseMapPaint(
           ? '#D7DEE5'
           : vivid
           ? '#60C9F2'
-          : '#D8E9F2',
+          : '#B9DEF5',
     };
   }
   if (RegExp(r'^(landcover|landuse|landuser)(?:[-_]|$)').hasMatch(name)) {
@@ -70,7 +70,7 @@ Map<String, dynamic> homeBaseMapPaint(
                 ? '#E3E8E3'
                 : vivid
                 ? '#8DD8A0'
-                : '#DFE9DE')
+                : '#D8EBD8')
           : (minimal
                 ? '#F1F1F1'
                 : vivid
@@ -84,7 +84,7 @@ Map<String, dynamic> homeBaseMapPaint(
           ? '#E0E0E0'
           : vivid
           ? '#E4BFA5'
-          : '#E6E8EB',
+          : '#E8EBF0',
     };
   }
   return const {};

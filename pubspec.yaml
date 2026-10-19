@@ -52,6 +52,7 @@ flutter:
     - assets/backgrounds/entry/
     - assets/fonts/OFL.txt
     - assets/images/
+    - assets/images/brands/
     - assets/images/sky_glass/
     - assets/animations/
     - assets/owner_map3d/

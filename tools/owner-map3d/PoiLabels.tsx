@@ -4,6 +4,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { fitLabelText, labelBudget, canShowLabel } from "./label-layout.mjs";
+import { brandAssetUrl } from "./brand-assets.mjs";
 
 export type PoiLabel = {
   id: string;
@@ -20,14 +21,16 @@ const SCALE = 3;
 const TALL = 25;
 const GAP = 6;
 
-function draw(text: string, chosen: boolean, dot: string) {
+function draw(text: string, chosen: boolean, dot: string, invalidate: () => void) {
   const canvas = document.createElement("canvas");
   const context = canvas.getContext("2d");
   if (!context) return null;
   const font = `600 ${11.5 * SCALE}px "Inter Tight", Inter, system-ui, sans-serif`;
   context.font = font;
   text = fitLabelText(text, (value: string) => context.measureText(value).width, 118 * SCALE);
-  const width = Math.ceil(context.measureText(text).width) + 30 * SCALE;
+  const logo = brandAssetUrl(text);
+  const inset = logo ? 37 : 21;
+  const width = Math.ceil(context.measureText(text).width) + (logo ? 46 : 30) * SCALE;
   const tall = TALL * SCALE;
   canvas.width = width;
   canvas.height = tall;
@@ -45,17 +48,31 @@ function draw(text: string, chosen: boolean, dot: string) {
   context.fill();
   context.fillStyle = chosen ? "#ffffff" : "#334155";
   context.textBaseline = "middle";
-  context.fillText(text, 21 * SCALE, tall / 2 + SCALE / 2);
+  context.fillText(text, inset * SCALE, tall / 2 + SCALE / 2);
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 4;
-  return { texture, aspect: width / tall };
+  let image: HTMLImageElement | null = null;
+  if (logo) {
+    image = new Image();
+    image.onload = () => {
+      context.fillStyle = '#ffffff';
+      context.fillRect(5 * SCALE, 3 * SCALE, 25 * SCALE, 19 * SCALE);
+      const ratio = Math.min(23 * SCALE / image!.naturalWidth, 17 * SCALE / image!.naturalHeight);
+      const w = image!.naturalWidth * ratio, h = image!.naturalHeight * ratio;
+      context.drawImage(image!, 17.5 * SCALE - w / 2, tall / 2 - h / 2, w, h);
+      texture.needsUpdate = true;
+      invalidate();
+    };
+    image.src = logo;
+  }
+  return { texture, aspect: width / tall, dispose: () => { if (image) image.onload = null; texture.dispose(); } };
 }
 
 // Nhãn tên gian hàng trong cảnh 3D: viên thuốc trắng có chấm màu, cỡ cố định trên màn hình (không to nhỏ theo khoảng cách)
 // nên luôn đọc được. Mỗi khung hình, nhãn nào đè lên nhãn ưu tiên cao hơn thì ẩn đi; nhãn của phòng đang chọn luôn hiện.
 export default function PoiLabels({ labels, selectedId, dot }: { labels: PoiLabel[]; selectedId: string | null; dot: string }) {
-  const { camera, size } = useThree();
+  const { camera, size, invalidate } = useThree();
   const sprites = useRef(new Map<string, THREE.Sprite>());
   // Hover/camera state must not recreate every label's GPU texture.
   const labelKey = JSON.stringify(labels);
@@ -65,12 +82,12 @@ export default function PoiLabels({ labels, selectedId, dot }: { labels: PoiLabe
       (JSON.parse(labelKey) as PoiLabel[])
         .sort((a, b) => Number(b.id === selectedId) - Number(a.id === selectedId) || b.priority - a.priority)
         .flatMap((label) => {
-          const made = draw(label.text, label.id === selectedId, label.dot ?? dot);
+          const made = draw(label.text, label.id === selectedId, label.dot ?? dot, invalidate);
           return made ? [{ ...label, ...made }] : [];
         }),
-    [labelKey, selectedId, dot],
+    [labelKey, selectedId, dot, invalidate],
   );
-  useEffect(() => () => drawn.forEach((item) => item.texture.dispose()), [drawn]);
+  useEffect(() => () => drawn.forEach((item) => item.dispose()), [drawn]);
 
   // Sprite không co theo khoảng cách: scale 1 ứng với chiều cao khung nhìn ở cách camera 1 đơn vị.
   const fov = (camera as THREE.PerspectiveCamera).fov ?? 42;

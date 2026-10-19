@@ -16,11 +16,13 @@ class AppBottomNavigation extends StatelessWidget {
     required this.selectedIndex,
     required this.onSelected,
     this.highlightBackground = true,
+    this.mapStyle = false,
   });
   final List<AppNavItem> items;
   final int selectedIndex;
   final ValueChanged<int> onSelected;
   final bool highlightBackground;
+  final bool mapStyle;
 
   @override
   Widget build(BuildContext context) => Material(
@@ -44,24 +46,33 @@ class AppBottomNavigation extends StatelessWidget {
                   child: InkWell(
                     onTap: () => onSelected(index),
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: 7,
+                      padding: EdgeInsets.symmetric(
+                        vertical: mapStyle ? 6 : 7,
                         horizontal: 2,
                       ),
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
+                          if (mapStyle)
+                            Container(
+                              width: 28,
+                              height: 2,
+                              margin: const EdgeInsets.only(bottom: 2),
+                              color: selected
+                                  ? WfDashColors.primary
+                                  : Colors.transparent,
+                            ),
                           AnimatedContainer(
                             duration: MediaQuery.disableAnimationsOf(context)
                                 ? Duration.zero
                                 : const Duration(milliseconds: 180),
                             curve: Curves.easeOut,
-                            padding: const EdgeInsets.symmetric(
+                            padding: EdgeInsets.symmetric(
                               horizontal: 12,
-                              vertical: 4,
+                              vertical: mapStyle ? 0 : 2,
                             ),
                             decoration: BoxDecoration(
-                              color: selected
+                              color: selected && !mapStyle
                                   ? WfDashColors.selectedBackground
                                   : Colors.transparent,
                               borderRadius: BorderRadius.circular(
@@ -69,7 +80,9 @@ class AppBottomNavigation extends StatelessWidget {
                               ),
                             ),
                             child: Icon(
-                              item.icon,
+                              selected
+                                  ? item.activeIcon ?? item.icon
+                                  : item.icon,
                               size: 23,
                               color: selected
                                   ? WfDashColors.primary
@@ -77,16 +90,19 @@ class AppBottomNavigation extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(height: 3),
-                          Flexible(
-                            child: Text(
-                              item.label,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: WfDashTypography.navigationLabel.copyWith(
-                                color: selected
-                                    ? WfDashColors.primary
-                                    : WfDashColors.textSecondary,
-                              ),
+                          Text(
+                            item.label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: WfDashTypography.navigationLabel.copyWith(
+                              fontSize: mapStyle ? 13 : 12,
+                              height: mapStyle ? 18 / 13 : 1.5,
+                              fontWeight: selected
+                                  ? FontWeight.w600
+                                  : FontWeight.w400,
+                              color: selected
+                                  ? WfDashColors.primary
+                                  : WfDashColors.textSecondary,
                             ),
                           ),
                         ],

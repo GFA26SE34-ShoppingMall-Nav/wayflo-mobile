@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+export 'package:wayflo_mobile/app/theme/entry_mockup_theme.dart';
 import 'package:wayflo_mobile/core/widgets/dash_entry.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 
@@ -14,7 +15,9 @@ class DashSetupBack extends StatelessWidget {
         minimumSize: const Size(44, 44),
         foregroundColor: WfDashColors.text,
         backgroundColor: WfDashColors.glass,
-        shape: const RoundedRectangleBorder(borderRadius: WfDashRadius.all),
+        shape: const RoundedRectangleBorder(
+          borderRadius: EntryMockupTheme.card,
+        ),
       ),
       icon: const Icon(Icons.arrow_back_rounded),
     ),
@@ -42,7 +45,7 @@ class DashSetupPage extends StatelessWidget {
       background: background,
       plainBackground: plainBackground,
       centerContent: centerContent,
-      backgroundOpacity: .7,
+      backgroundOpacity: 1,
       footer: footer,
       child: child,
     ),
@@ -64,7 +67,7 @@ class DashSetupEmblem extends StatelessWidget {
           height: 72,
           decoration: const BoxDecoration(
             gradient: WfDashButtons.primary,
-            borderRadius: WfDashRadius.all,
+            borderRadius: EntryMockupTheme.card,
             boxShadow: WfDashShadows.card,
           ),
           child: Icon(icon, size: 34, color: Colors.white),
@@ -91,13 +94,13 @@ class DashSetupHeading extends StatelessWidget {
     children: [
       Text(
         title,
-        style: WfDashType.pageTitle,
+        style: EntryText.pageTitle,
         textAlign: center ? TextAlign.center : TextAlign.start,
       ),
       const SizedBox(height: 8),
       Text(
         description,
-        style: WfDashType.body.copyWith(color: WfDashColors.textSecondary),
+        style: EntryText.body.copyWith(color: WfDashColors.textSecondary),
         textAlign: center ? TextAlign.center : TextAlign.start,
       ),
     ],
@@ -116,43 +119,11 @@ class DashSetupButton extends StatelessWidget {
   final VoidCallback? onPressed;
   final bool outlined, loading;
   @override
-  Widget build(BuildContext context) => SizedBox(
-    width: double.infinity,
-    child: outlined
-        ? OutlinedButton(
-            onPressed: loading ? null : onPressed,
-            style: DashVisitorVisuals.actionStyle(secondary: true),
-            child: Text(text, textAlign: TextAlign.center),
-          )
-        : ElevatedButton(
-            onPressed: loading ? null : onPressed,
-            style: DashVisitorVisuals.actionStyle().copyWith(
-              foregroundColor: const WidgetStatePropertyAll(Colors.white),
-              side: const WidgetStatePropertyAll(BorderSide.none),
-              backgroundBuilder: (context, states, child) => DecoratedBox(
-                decoration: BoxDecoration(
-                  borderRadius: WfDashRadius.all,
-                  color: states.contains(WidgetState.disabled)
-                      ? WfDashColors.primary.withValues(alpha: .65)
-                      : null,
-                  gradient: states.contains(WidgetState.disabled)
-                      ? null
-                      : WfDashButtons.primary,
-                ),
-                child: child,
-              ),
-            ),
-            child: loading
-                ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: Colors.white,
-                    ),
-                  )
-                : Text(text, textAlign: TextAlign.center),
-          ),
+  Widget build(BuildContext context) => DashEntryButton(
+    text,
+    onPressed: onPressed,
+    outlined: outlined,
+    loading: loading,
   );
 }
 
@@ -174,7 +145,7 @@ class DashSetupInfoRow extends StatelessWidget {
         height: 44,
         decoration: const BoxDecoration(
           color: WfDashColors.tint100,
-          borderRadius: WfDashRadius.all,
+          borderRadius: EntryMockupTheme.card,
         ),
         child: Icon(icon, size: 22, color: WfDashColors.primary),
       ),
@@ -183,13 +154,11 @@ class DashSetupInfoRow extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(title, style: WfDashType.cardTitle),
+            Text(title, style: EntryText.cardTitle),
             const SizedBox(height: 4),
             Text(
               description,
-              style: WfDashType.body.copyWith(
-                color: WfDashColors.textSecondary,
-              ),
+              style: EntryText.body.copyWith(color: WfDashColors.textSecondary),
             ),
           ],
         ),

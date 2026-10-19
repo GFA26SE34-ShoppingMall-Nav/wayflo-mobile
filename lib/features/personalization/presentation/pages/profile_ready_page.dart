@@ -81,6 +81,22 @@ class _ProfileReadyPageState extends State<ProfileReadyPage> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          Container(
+            width: 72,
+            height: 72,
+            decoration: BoxDecoration(
+              color: WfDashColors.tint100,
+              shape: BoxShape.circle,
+              border: Border.all(color: WfDashColors.cardBorder),
+            ),
+            child: const Icon(
+              Icons.check_rounded,
+              size: 42,
+              color: WfDashColors.primary,
+              semanticLabel: 'Hoàn tất thiết lập',
+            ),
+          ),
+          const SizedBox(height: 20),
           const DashSetupHeading(
             'Hồ sơ của bạn\nđã sẵn sàng',
             'Cảm ơn bạn đã hoàn tất thiết lập. WayFlo sẽ mang đến những gợi ý phù hợp với sở thích của bạn.',

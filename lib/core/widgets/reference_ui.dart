@@ -41,7 +41,9 @@ class ReferenceSurface extends StatelessWidget {
       ),
       child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(WfDashRadius.base),
+        borderRadius: BorderRadius.circular(
+          DashVisitorScope.radius(context, radius),
+        ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(onTap: onTap, child: child),
       ),

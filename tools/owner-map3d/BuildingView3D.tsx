@@ -535,13 +535,13 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
         {chrome && climbs.map((climb, index) => (
           // Toạ độ mặt bằng rất lớn (hàng trăm nghìn mét) làm nét vẽ mất chính xác, nên vẽ tương đối so với điểm đầu.
           <group key={index} position={climb[0]}>
-            <Line points={climb.map((point) => point.clone().sub(climb[0]))} color="#f97316" lineWidth={5} depthTest={false} renderOrder={8} />
+            <Line points={climb.map((point) => point.clone().sub(climb[0]))} color="#1664FF" lineWidth={5} depthTest={false} renderOrder={8} />
           </group>
         ))}
         {!chrome && mobilePaths.filter((path) => path.length > 1).map((path, index) => (
           <group key={index} position={path[0]}>
             <Line points={path.map((p) => p.clone().sub(path[0]))} color="#ffffff" lineWidth={10} depthTest={false} renderOrder={1000} />
-            <Line points={path.map((p) => p.clone().sub(path[0]))} color="#f97316" lineWidth={6} depthTest={false} renderOrder={1001} />
+            <Line points={path.map((p) => p.clone().sub(path[0]))} color="#1664FF" lineWidth={6} depthTest={false} renderOrder={1001} />
             {[path[0], path[path.length - 1]].map((p, i) => (
               <mesh key={i} position={p.clone().sub(path[0])} renderOrder={1002}>
                 <sphereGeometry args={[Math.max(reach * 0.005, 0.35), 12, 12]} />

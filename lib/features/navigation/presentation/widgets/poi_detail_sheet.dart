@@ -1,7 +1,10 @@
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
-import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
+import 'package:wayflo_mobile/app/theme/map_experience_theme.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
+import 'package:wayflo_mobile/features/favorites/data/favorites_source.dart';
+import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
+import 'package:wayflo_mobile/core/widgets/map_poi_identity.dart';
 import 'package:wayflo_mobile/core/widgets/app_sheet_handle.dart';
 import 'package:wayflo_mobile/core/errors/route_notice.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_map_models.dart';
@@ -24,6 +27,8 @@ class PoiDetailSheet extends StatefulWidget {
     this.onRetry,
     this.onOpenMaps,
     this.onReport,
+    this.poiId,
+    this.favorites,
   });
 
   final String name;
@@ -37,6 +42,8 @@ class PoiDetailSheet extends StatefulWidget {
   final VoidCallback? onRetry;
   final ValueChanged<String>? onOpenMaps;
   final VoidCallback? onReport;
+  final String? poiId;
+  final FavoritesSource? favorites;
 
   @override
   State<PoiDetailSheet> createState() => _PoiDetailSheetState();
@@ -84,6 +91,13 @@ class _PoiDetailSheetState extends State<PoiDetailSheet> {
                 onRetry: widget.onRetry,
                 onOpenMaps: widget.onOpenMaps,
                 onReport: widget.onReport,
+                savedAction: widget.poiId != null && widget.favorites != null
+                    ? _PoiSavedButton(
+                        key: ValueKey(widget.poiId),
+                        poiId: widget.poiId!,
+                        source: widget.favorites!,
+                      )
+                    : null,
               ),
             ),
           ),
@@ -106,6 +120,7 @@ class _Sheet extends StatelessWidget {
     required this.onRetry,
     required this.onOpenMaps,
     required this.onReport,
+    this.savedAction,
   });
 
   final ScrollController scroll;
@@ -119,6 +134,7 @@ class _Sheet extends StatelessWidget {
   final VoidCallback? onRetry;
   final ValueChanged<String>? onOpenMaps;
   final VoidCallback? onReport;
+  final Widget? savedAction;
 
   @override
   Widget build(BuildContext context) {
@@ -129,7 +145,7 @@ class _Sheet extends StatelessWidget {
     return Container(
       decoration: const BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(8)),
+        borderRadius: MapGeometry.sheet,
         boxShadow: WfDashShadows.card,
       ),
       child: ListView(
@@ -146,6 +162,8 @@ class _Sheet extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              MapPoiIdentity(name: name, size: 56),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -154,22 +172,19 @@ class _Sheet extends StatelessWidget {
                       name,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const WfDashTextStyle.pageTitle(
-                        color: NavColors.ink,
-                      ),
+                      style: const MapText.pageTitle(color: NavColors.ink),
                     ),
                     Text(
                       [
                         if ((category ?? '').isNotEmpty) category!,
                         if (floorTitle.isNotEmpty) floorTitle,
                       ].join(' · '),
-                      style: const WfDashTextStyle.caption(
-                        color: NavColors.muted,
-                      ),
+                      style: const MapText.caption(color: NavColors.muted),
                     ),
                   ],
                 ),
               ),
+              ?savedAction,
             ],
           ),
           if (loading)
@@ -183,9 +198,7 @@ class _Sheet extends StatelessWidget {
                 Expanded(
                   child: Text(
                     error!,
-                    style: const WfDashTextStyle.caption(
-                      color: NavColors.muted,
-                    ),
+                    style: const MapText.caption(color: NavColors.muted),
                   ),
                 ),
                 if (onRetry != null)
@@ -204,14 +217,11 @@ class _Sheet extends StatelessWidget {
                     backgroundColor: NavColors.blue,
                     minimumSize: const Size.fromHeight(48),
                     shape: RoundedRectangleBorder(
-                      borderRadius: WfDashRadius.all,
+                      borderRadius: MapGeometry.control,
                     ),
                   ),
                   icon: const Icon(Icons.directions_rounded, size: 20),
-                  label: const Text(
-                    'Chỉ đường',
-                    style: WfDashTextStyle.button(),
-                  ),
+                  label: const Text('Chỉ đường', style: MapText.button()),
                 ),
               ),
               if ((mapsUrl ?? '').isNotEmpty && onOpenMaps != null) ...[
@@ -223,7 +233,7 @@ class _Sheet extends StatelessWidget {
                     foregroundColor: NavColors.blue,
                     side: const BorderSide(color: NavColors.line),
                     shape: RoundedRectangleBorder(
-                      borderRadius: WfDashRadius.all,
+                      borderRadius: MapGeometry.control,
                     ),
                   ),
                   child: const Text('Google Maps'),
@@ -231,19 +241,28 @@ class _Sheet extends StatelessWidget {
               ],
             ],
           ),
+          const SizedBox(height: 8),
+          _PoiInfoRow(
+            icon: Icons.location_on_outlined,
+            title: 'Vị trí',
+            value: floorTitle.isEmpty ? 'Chưa cập nhật vị trí' : floorTitle,
+          ),
+          if ((category ?? '').isNotEmpty)
+            _PoiInfoRow(
+              icon: Icons.storefront_outlined,
+              title: 'Danh mục',
+              value: category!,
+            ),
           if (detail != null && detail.googleRating != null)
             _Rating(detail: detail),
           if (description.isNotEmpty) ...[
             const SizedBox(height: 14),
             const Text(
               'Giới thiệu',
-              style: WfDashTextStyle.cardTitle(color: NavColors.ink),
+              style: MapText.cardTitle(color: NavColors.ink),
             ),
             const SizedBox(height: 4),
-            Text(
-              description,
-              style: const WfDashTextStyle.body(color: NavColors.ink),
-            ),
+            Text(description, style: const MapText.body(color: NavColors.ink)),
           ],
           if (detail != null && detail.openingHours.isNotEmpty)
             _WeekHours(detail: detail, today: now.weekday),
@@ -255,6 +274,114 @@ class _Sheet extends StatelessWidget {
       ),
     );
   }
+}
+
+class _PoiInfoRow extends StatelessWidget {
+  const _PoiInfoRow({
+    required this.icon,
+    required this.title,
+    required this.value,
+  });
+  final IconData icon;
+  final String title, value;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 8),
+    child: Row(
+      children: [
+        NavBadge(icon, size: 40),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: const MapText.button(color: NavColors.ink)),
+              Text(value, style: const MapText.caption(color: NavColors.muted)),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// No optimistic save: the bookmark changes only after the API succeeds.
+class _PoiSavedButton extends StatefulWidget {
+  const _PoiSavedButton({super.key, required this.poiId, required this.source});
+  final String poiId;
+  final FavoritesSource source;
+  @override
+  State<_PoiSavedButton> createState() => _PoiSavedButtonState();
+}
+
+class _PoiSavedButtonState extends State<_PoiSavedButton> {
+  bool? _saved;
+  bool _busy = false, _failed = false;
+  @override
+  void initState() {
+    super.initState();
+    _read();
+  }
+
+  Future<void> _read() async {
+    setState(() {
+      _busy = true;
+      _failed = false;
+    });
+    try {
+      final ids = await widget.source.ids();
+      if (mounted) setState(() => _saved = ids.poiIds.contains(widget.poiId));
+    } catch (_) {
+      if (mounted) setState(() => _failed = true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _toggle() async {
+    if (_busy) return;
+    if (_saved == null) {
+      await _read();
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      await widget.source.setPoi(widget.poiId, !_saved!);
+      if (mounted) setState(() => _saved = !_saved!);
+    } catch (_) {
+      if (mounted) {
+        AppTopNotification.showError(
+          context,
+          'Không thể cập nhật địa điểm đã lưu. Vui lòng thử lại.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => IconButton.outlined(
+    tooltip: _failed
+        ? 'Thử lại trạng thái đã lưu'
+        : _saved == true
+        ? 'Bỏ lưu địa điểm'
+        : 'Lưu địa điểm',
+    onPressed: _busy ? null : _toggle,
+    icon: _busy
+        ? const SizedBox(
+            width: 18,
+            height: 18,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          )
+        : Icon(
+            _failed
+                ? Icons.refresh
+                : _saved == true
+                ? Icons.bookmark
+                : Icons.bookmark_border,
+          ),
+  );
 }
 
 /// "Tạm đóng · đang bảo trì, dự kiến mở lại lúc 15:30".
@@ -276,13 +403,10 @@ class _Closure extends StatelessWidget {
         spacing: 6,
         children: [
           const Icon(Icons.block_rounded, size: 16, color: NavColors.red),
-          const Text(
-            'Tạm đóng',
-            style: WfDashTextStyle.button(color: NavColors.red),
-          ),
+          const Text('Tạm đóng', style: MapText.button(color: NavColors.red)),
           Text(
             '· ${RouteNotice.reasonText(notice.reasonCode)}$clock',
-            style: const WfDashTextStyle.body(color: NavColors.ink),
+            style: const MapText.body(color: NavColors.ink),
           ),
         ],
       ),
@@ -312,15 +436,12 @@ class _Hours extends StatelessWidget {
           if (open != null)
             Text(
               open ? 'Đang mở cửa' : 'Đã đóng cửa',
-              style: WfDashTextStyle.button(color: color),
+              style: MapText.button(color: color),
             ),
           if (open != null && text.isNotEmpty)
-            const Text(
-              '·',
-              style: WfDashTextStyle.body(color: NavColors.muted),
-            ),
+            const Text('·', style: MapText.body(color: NavColors.muted)),
           if (text.isNotEmpty)
-            Text(text, style: const WfDashTextStyle.body(color: NavColors.ink)),
+            Text(text, style: const MapText.body(color: NavColors.ink)),
         ],
       ),
     );
@@ -344,12 +465,12 @@ class _Rating extends StatelessWidget {
           const Icon(Icons.star_rounded, size: 18, color: Color(0xFFF59E0B)),
           Text(
             detail.googleRating!.toStringAsFixed(1),
-            style: const WfDashTextStyle.button(color: NavColors.ink),
+            style: const MapText.button(color: NavColors.ink),
           ),
           if (count != null)
             Text(
               '($count đánh giá trên Google)',
-              style: const WfDashTextStyle.caption(color: NavColors.muted),
+              style: const MapText.caption(color: NavColors.muted),
             ),
         ],
       ),
@@ -382,7 +503,7 @@ class _WeekHours extends StatelessWidget {
       final text = periods.isEmpty
           ? 'Đóng cửa'
           : periods.map((p) => '${p[0]} – ${p[1]}').join(', ');
-      final style = WfDashTextStyle.button(color: NavColors.ink);
+      final style = MapText.button(color: NavColors.ink);
       rows.add(
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 2),
@@ -403,7 +524,7 @@ class _WeekHours extends StatelessWidget {
         children: [
           const Text(
             'Giờ mở cửa',
-            style: WfDashTextStyle.caption(color: NavColors.muted),
+            style: MapText.caption(color: NavColors.muted),
           ),
           const SizedBox(height: 4),
           ...rows,

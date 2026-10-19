@@ -1,4 +1,6 @@
-import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
+import 'package:wayflo_mobile/app/theme/map_experience_theme.dart';
+import 'package:wayflo_mobile/features/home/presentation/widgets/home_map_toolbar.dart';
+import 'package:wayflo_mobile/features/building/presentation/widgets/map_building_preview.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'dart:async';
 import 'dart:math';
@@ -6,6 +8,8 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:wayflo_mobile/core/widgets/map_flow_ui.dart';
+import 'package:wayflo_mobile/core/widgets/map_load_state.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/core/constants/goong_config.dart';
@@ -14,6 +18,8 @@ import 'package:wayflo_mobile/core/location/device_location.dart';
 import 'package:wayflo_mobile/core/location/goong_directions_service.dart';
 import 'package:wayflo_mobile/core/location/location_request_result.dart';
 import 'package:wayflo_mobile/core/location/route_tracking.dart';
+import 'package:wayflo_mobile/core/location/outdoor_guidance.dart';
+import 'package:wayflo_mobile/core/widgets/outdoor_guidance_banner.dart';
 import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
 import 'package:wayflo_mobile/core/widgets/app_bottom_navigation.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/saved_places_page.dart';
@@ -23,12 +29,44 @@ import 'package:wayflo_mobile/features/building/data/models/building_model.dart'
 import 'package:wayflo_mobile/features/building/presentation/pages/building_search_page.dart';
 import 'package:wayflo_mobile/features/building/presentation/widgets/building_details_sheet.dart';
 import 'package:wayflo_mobile/features/profile/presentation/pages/profile_page.dart';
-import 'package:wayflo_mobile/features/home/presentation/home_map_palette.dart';
 import 'package:wayflo_mobile/features/home/presentation/home_map_layers.dart';
 import 'package:wayflo_mobile/features/recommendation/presentation/home_recommendations_page.dart';
 
 class HomePage extends StatefulWidget {
-  const HomePage({super.key});
+  const HomePage({super.key})
+    : searchBuilding = null,
+      searchQuery = null,
+      previewBackLabel = null,
+      startDirections = false,
+      mapBuilder = null;
+
+  const HomePage.searchPreview({
+    super.key,
+    required BuildingModel building,
+    required String query,
+    this.mapBuilder,
+  }) : searchBuilding = building,
+       startDirections = false,
+       previewBackLabel = 'Về kết quả tìm kiếm',
+       searchQuery = query;
+
+  const HomePage.buildingPreview({
+    super.key,
+    required BuildingModel building,
+    this.previewBackLabel = 'Quay lại bản đồ',
+    this.mapBuilder,
+    this.startDirections = false,
+  }) : searchBuilding = building,
+       searchQuery = null;
+
+  final BuildingModel? searchBuilding;
+  final String? searchQuery;
+  final String? previewBackLabel;
+  final bool startDirections;
+
+  /// Supplies a lightweight map surface for widget tests and visual previews.
+  @visibleForTesting
+  final WidgetBuilder? mapBuilder;
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -51,6 +89,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   RouteInfo? _activeRouteInfo;
   BuildingModel? _routeDestination;
   final _routeTracking = RouteTracking();
+  OutdoorGuidance? _guidance;
+  Timer? _guidanceFreshnessTimer;
+  EdgeInsets _outdoorMapInsets = EdgeInsets.zero;
   int _routeGeneration = 0;
   bool _isRerouting = false;
   bool _followLocation = false;
@@ -70,6 +111,59 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   DateTime? _liveLocationTimestamp;
   bool _isLoadingBuildings = true;
   bool _buildingsLoadFailed = false;
+  final _sheetNavigation = BuildingDetailsSheetController();
+  bool _handlingPreviewBack = false;
+  bool _confirmingStop = false;
+  bool _routeAttemptStarted = false;
+  String? _routeError;
+  bool get _isSearchPreview => widget.searchBuilding != null;
+  bool get _inBuildingFlow =>
+      _isSearchPreview || _selectedBuilding != null || _activeRouteInfo != null;
+
+  Future<void> _stopOutdoorRoute() async {
+    if (_confirmingStop) return;
+    _confirmingStop = true;
+    try {
+      if (await confirmStopDirections(context) && mounted) {
+        final building = _routeDestination;
+        await _clearDirections();
+        if (widget.startDirections && mounted) {
+          Navigator.of(context).pop();
+          return;
+        }
+        if (mounted && building != null) {
+          await _selectBuildingFromSearch(building);
+        }
+      }
+    } finally {
+      _confirmingStop = false;
+    }
+  }
+
+  Future<void> _backToSearch() async {
+    if (_handlingPreviewBack) return;
+    _handlingPreviewBack = true;
+    try {
+      if (_isCalculatingRoute) {
+        await _clearDirections();
+        if (widget.startDirections && mounted) Navigator.of(context).pop();
+        return;
+      }
+      if (_activeRouteInfo != null) {
+        await _stopOutdoorRoute();
+        return;
+      }
+      if (await _sheetNavigation.collapseDetails()) return;
+      if (!mounted) return;
+      if (_isSearchPreview) {
+        Navigator.of(context).pop();
+      } else {
+        setState(() => _selectedBuilding = null);
+      }
+    } finally {
+      _handlingPreviewBack = false;
+    }
+  }
 
   Future<void> _selectBuildingFromSearch(BuildingModel building) async {
     if (_activeRouteInfo != null || _activeRouteLine != null) {
@@ -80,7 +174,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     setState(() {
       _selectedNavigationIndex = 0;
       _selectedBuilding = building;
-      _buildingExpanded = true;
+      _buildingExpanded = false;
     });
 
     if (building.hasCoordinates) {
@@ -106,6 +200,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               isLoading: _isLoadingBuildings,
               hasLoadError: _buildingsLoadFailed,
               distanceForBuilding: _calculateDistanceTo,
+              onOpenBuilding: (building, query) => _openBuildingDetails(
+                building,
+                backLabel: 'Về kết quả tìm kiếm',
+              ),
             ),
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
           final offsetAnimation = Tween<Offset>(
@@ -126,9 +224,22 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    if (_isSearchPreview) {
+      _selectedBuilding = widget.searchBuilding;
+      _buildings = [widget.searchBuilding!];
+      _isLoadingBuildings = false;
+    }
     _startMapLoadTimeout();
-    unawaited(_loadBuildings());
-    unawaited(_restoreAndRefreshLocation());
+    if (!_isSearchPreview) unawaited(_loadBuildings());
+    if (widget.startDirections) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _routeAttemptStarted = true;
+        unawaited(_startDirectionsTo(widget.searchBuilding!));
+      });
+    } else {
+      unawaited(_restoreAndRefreshLocation());
+    }
   }
 
   @override
@@ -139,6 +250,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _guidanceFreshnessTimer?.cancel();
     _routeGeneration++;
     WidgetsBinding.instance.removeObserver(this);
     _mapLoadTimer?.cancel();
@@ -150,6 +262,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _foreground = state == AppLifecycleState.resumed;
+    _guidance?.suspend();
     if (state == AppLifecycleState.resumed) {
       unawaited(_refreshLocationPermission());
     }
@@ -166,6 +279,16 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   void _onUserLocationUpdated(UserLocation location) {
     final age = DateTime.now().difference(location.timestamp);
     final accuracy = location.horizontalAccuracy;
+    if (mounted && _foreground && _guidance != null) {
+      setState(
+        () => _guidance!.update(
+          position: location.position,
+          accuracy: accuracy ?? double.infinity,
+          timestamp: location.timestamp,
+          now: DateTime.now(),
+        ),
+      );
+    }
     if (!mounted ||
         !_foreground ||
         age.isNegative ||
@@ -223,14 +346,20 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     final route = _activeRouteInfo;
     if (route != null) {
       unawaited(
-        _drawRoute(route).catchError((Object error) {
-          if (mounted) {
-            AppTopNotification.showError(
-              context,
-              'Chưa thể hiển thị tuyến trên bản đồ.',
-            );
-          }
-        }),
+        _drawRoute(route)
+            .then(
+              (_) => _followLocation && _locationTarget != null
+                  ? _centerMapOn(_locationTarget!)
+                  : _fitOutdoorRoute(route),
+            )
+            .catchError((Object error) {
+              if (mounted) {
+                AppTopNotification.showError(
+                  context,
+                  'Chưa thể hiển thị tuyến trên bản đồ.',
+                );
+              }
+            }),
       );
     }
   }
@@ -238,13 +367,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   Future<void> _styleHomeMap() async {
     final controller = _mapController;
     if (controller == null) return;
-    await applyHomeMapPalette(
-      getLayerIds: controller.getLayerIds,
-      getProperties: controller.getLayerProperties,
-      setPaint: (id, paint) async {
-        await controller.setLayerProperties(id, paint);
-      },
-    );
+    // Preserve Goong's original paint expressions and zoom-dependent colors.
+    // Only POI visibility is filtered; WayFlo markers/routes are separate layers.
     await hideHomeBasePoiLayers(
       getLayerIds: controller.getLayerIds,
       setVisibility: (id, visible) async {
@@ -300,7 +424,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     );
     if (!mounted || result.status != LocationRequestStatus.success) return;
 
-    await _useLocation(result.location!, updatePermission: true);
+    await _useLocation(
+      result.location!,
+      updatePermission: true,
+      centerMap: !_isSearchPreview,
+    );
   }
 
   Future<void> _moveToCurrentArea() async {
@@ -397,6 +525,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       return;
     }
     _pendingLocationCenter = null;
+    if (_activeRouteInfo != null) await _applyOutdoorMapInsets();
     await _mapController?.animateCamera(
       CameraUpdate.newCameraPosition(CameraPosition(target: target, zoom: 16)),
       duration: const Duration(milliseconds: 350),
@@ -411,7 +540,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     _buildingsBySymbolId.clear();
     controller.onSymbolTapped.add(_onBuildingSymbolTapped);
     final target = _locationTarget;
-    if (_locationPermissionGranted && target != null) {
+    if (_locationPermissionGranted && target != null && !_isSearchPreview) {
       unawaited(_centerMapOn(target));
     }
   }
@@ -532,6 +661,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       '${building.latitude!.toStringAsFixed(6)},${building.longitude!.toStringAsFixed(6)}';
 
   void _onBuildingSymbolTapped(Symbol symbol) {
+    if (_inBuildingFlow) return;
     final building = _buildingsBySymbolId[symbol.id];
     if (building == null || !mounted) return;
     unawaited(_openBuildingDetails(building));
@@ -539,19 +669,28 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   bool _buildingDetailsOpen = false;
 
-  Future<void> _openBuildingDetails(BuildingModel building) async {
+  Future<void> _openBuildingDetails(
+    BuildingModel building, {
+    String backLabel = 'Quay lại bản đồ',
+  }) async {
     if (_buildingDetailsOpen) return;
     _buildingDetailsOpen = true;
     try {
       await Navigator.of(context).push<void>(
         MaterialPageRoute(
-          builder: (detailContext) => BuildingDetailsPage(
+          builder: (_) => BuildingDetailsPage(
             building: building,
             distanceMeters: _calculateDistanceTo(building),
-            onStartDirections: () {
-              Navigator.of(detailContext).pop();
-              if (mounted) unawaited(_startDirectionsTo(building));
-            },
+            backLabel: backLabel,
+            onStartDirections: () => Navigator.of(context).push<void>(
+              MaterialPageRoute(
+                builder: (_) => HomePage.buildingPreview(
+                  building: building,
+                  startDirections: true,
+                  previewBackLabel: 'Quay lại chi tiết',
+                ),
+              ),
+            ),
           ),
         ),
       );
@@ -568,7 +707,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         // Refresh device bookmarks when returning from a building or POI.
         _tabPages[3] = SavedPlacesPage(
           key: UniqueKey(),
-          onBuilding: (building) => _selectBuildingFromSearch(building),
+          onBuilding: (building) =>
+              _openBuildingDetails(building, backLabel: 'Quay lại đã lưu'),
           onExplore: () => _selectTab(0),
         );
       } else if (index != 0) {
@@ -623,18 +763,40 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         dashVisitorNavigationHeight(context) +
         MediaQuery.paddingOf(context).bottom;
     return PopScope(
-      canPop: _selectedNavigationIndex == 0 && _selectedBuilding == null,
+      canPop:
+          !_inBuildingFlow &&
+          _selectedNavigationIndex == 0 &&
+          _selectedBuilding == null,
       onPopInvokedWithResult: (didPop, result) {
         if (didPop) return;
+        if (_inBuildingFlow) {
+          unawaited(_backToSearch());
+          return;
+        }
         if (_selectedNavigationIndex != 0) {
           _selectTab(0);
         } else {
           setState(() => _selectedBuilding = null);
         }
       },
-      child: DashVisitorTheme(
-        child: DashVisitorScaffold(
+      child: MapExperienceTheme(
+        child: Scaffold(
           backgroundColor: WfDashColors.background,
+          appBar: _inBuildingFlow && _activeRouteInfo == null
+              ? MapFlowAppBar(
+                  height: MapFlowAppBar.heightFor(context),
+                  title: _activeRouteInfo != null || widget.startDirections
+                      ? 'Chỉ đường ngoài trời'
+                      : 'Tòa nhà',
+                  subtitle: _routeDestination?.name ?? _selectedBuilding?.name,
+                  backLabel: _activeRouteInfo != null && !widget.startDirections
+                      ? 'Quay lại tòa nhà'
+                      : _isSearchPreview
+                      ? widget.previewBackLabel!
+                      : 'Quay lại bản đồ',
+                  onBack: _backToSearch,
+                )
+              : null,
           body: Stack(
             children: [
               Positioned.fill(
@@ -644,19 +806,129 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                     enabled: _selectedNavigationIndex == 0,
                     child: Stack(
                       children: [
-                        Positioned.fill(child: _buildMap()),
+                        Positioned.fill(
+                          child: LayoutBuilder(
+                            builder: (context, box) {
+                              // Center the building in the visible map, not behind
+                              // the persistent sheet covering the lower viewport.
+                              final sheetHeight =
+                                  (buildingPreviewRestingHeight(context) +
+                                          MediaQuery.paddingOf(context).bottom)
+                                      .clamp(
+                                        box.maxHeight * .2,
+                                        box.maxHeight * .88,
+                                      );
+                              _scheduleOutdoorMapInsets(
+                                _activeRouteInfo == null
+                                    ? EdgeInsets.zero
+                                    : EdgeInsets.fromLTRB(
+                                        box.maxWidth > box.maxHeight
+                                            ? min(384, box.maxWidth * .6)
+                                            : 12,
+                                        MediaQuery.paddingOf(context).top +
+                                            12 +
+                                            (box.maxWidth > box.maxHeight
+                                                ? 0
+                                                : outdoorBannerHeight(
+                                                    context,
+                                                    box.maxHeight,
+                                                  )),
+                                        box.maxWidth > box.maxHeight ? 80 : 12,
+                                        outdoorRoutePanelHeight(
+                                              context,
+                                              box.maxHeight,
+                                            ) +
+                                            8,
+                                      ),
+                              );
+                              return Padding(
+                                padding: EdgeInsets.only(
+                                  bottom: _activeRouteInfo != null
+                                      ? 0
+                                      : _inBuildingFlow
+                                      ? (sheetHeight - 24).clamp(
+                                          0.0,
+                                          box.maxHeight,
+                                        )
+                                      : 0,
+                                ),
+                                child: _buildMap(),
+                              );
+                            },
+                          ),
+                        ),
                         if (_mapLoadFailed)
                           Positioned.fill(child: _buildMapError()),
-                        _buildTopContent(),
+                        if (!_inBuildingFlow) _buildTopContent(),
                         _buildMapControls(),
                         if (_activeRouteInfo != null)
+                          Positioned.fill(
+                            child: LayoutBuilder(
+                              builder: (context, box) => Padding(
+                                padding: EdgeInsets.fromLTRB(
+                                  12,
+                                  MediaQuery.paddingOf(context).top + 12,
+                                  box.maxWidth > box.maxHeight
+                                      ? max(88, box.maxWidth - 372)
+                                      : 12,
+                                  0,
+                                ),
+                                child: Align(
+                                  alignment: Alignment.topLeft,
+                                  child: SizedBox(
+                                    width: double.infinity,
+                                    height: outdoorBannerHeight(
+                                      context,
+                                      box.maxHeight,
+                                    ),
+                                    child: OutdoorGuidanceBanner(
+                                      guidance: _guidance,
+                                      destination:
+                                          _routeDestination?.name ?? 'Tòa nhà',
+                                      rerouting: _isRerouting,
+                                      onBack: _backToSearch,
+                                      backLabel: widget.startDirections
+                                          ? widget.previewBackLabel ??
+                                                'Quay lại chi tiết'
+                                          : 'Quay lại tòa nhà',
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        if (_activeRouteInfo != null)
                           _buildActiveRouteCard()
+                        else if (widget.startDirections)
+                          Positioned.fill(
+                            child: MapLoadState(
+                              title:
+                                  _isCalculatingRoute || !_routeAttemptStarted
+                                  ? 'Đang tìm đường đến tòa nhà'
+                                  : 'Chưa thể tạo lộ trình',
+                              message:
+                                  _isCalculatingRoute || !_routeAttemptStarted
+                                  ? 'Đang lấy vị trí và tính tuyến đường…'
+                                  : _routeError ??
+                                        'Vui lòng kiểm tra GPS hoặc kết nối rồi thử lại.',
+                              icon: _isCalculatingRoute || !_routeAttemptStarted
+                                  ? null
+                                  : Icons.route_outlined,
+                              onRetry: _isCalculatingRoute
+                                  ? null
+                                  : () => _startDirectionsTo(
+                                      widget.searchBuilding!,
+                                    ),
+                            ),
+                          )
                         else if (_selectedBuilding != null)
                           BuildingDetailsSheet(
                             key: ValueKey(
                               '${_selectedBuilding!.id}:$_buildingExpanded',
                             ),
                             building: _selectedBuilding!,
+                            navigationController: _sheetNavigation,
+                            dismissible: false,
                             initiallyExpanded: _buildingExpanded,
                             distanceMeters: _calculateDistanceTo(
                               _selectedBuilding!,
@@ -666,9 +938,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                             onStartDirections: () =>
                                 _startDirectionsTo(_selectedBuilding!),
                             isRouting: _isCalculatingRoute,
-                            bottomInset:
-                                dashVisitorNavigationHeight(context) +
-                                MediaQuery.paddingOf(context).bottom,
+                            bottomInset: MediaQuery.paddingOf(context).bottom,
                           ),
                       ],
                     ),
@@ -686,7 +956,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                     ),
                   ),
                 ),
-              if (!keyboardOpen) _buildBottomNavigation(),
+              if (!keyboardOpen && !_inBuildingFlow) _buildBottomNavigation(),
             ],
           ),
         ),
@@ -695,6 +965,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   }
 
   Widget _buildMap() {
+    if (widget.mapBuilder != null) return widget.mapBuilder!(context);
     if (!GoongConfig.hasMaptilesKey) {
       return const _MissingMapKeyBackground();
     }
@@ -702,7 +973,16 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     return MapLibreMap(
       key: _mapKey,
       styleString: GoongConfig.mapStyleUrl,
-      initialCameraPosition: _initialPosition,
+      initialCameraPosition:
+          _isSearchPreview && widget.searchBuilding!.hasCoordinates
+          ? CameraPosition(
+              target: LatLng(
+                widget.searchBuilding!.latitude!,
+                widget.searchBuilding!.longitude!,
+              ),
+              zoom: 17,
+            )
+          : _initialPosition,
       onMapCreated: _onMapCreated,
       onStyleLoadedCallback: _onMapStyleLoaded,
       myLocationEnabled: _locationPermissionGranted,
@@ -718,13 +998,15 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           ? MyLocationRenderMode.compass
           : MyLocationRenderMode.normal,
       myLocationTrackingMode: _locationPermissionGranted && _followLocation
-          ? MyLocationTrackingMode.tracking
+          ? (_activeRouteInfo != null
+                ? MyLocationTrackingMode.trackingGps
+                : MyLocationTrackingMode.tracking)
           : MyLocationTrackingMode.none,
       onCameraTrackingDismissed: () {
         if (mounted && _followLocation) setState(() => _followLocation = false);
       },
       compassEnabled: false,
-      rotateGesturesEnabled: false,
+      rotateGesturesEnabled: _activeRouteInfo != null,
       tiltGesturesEnabled: false,
       attributionButtonMargins: Point(8, 120),
       attributionButtonPosition: AttributionButtonPosition.bottomLeft,
@@ -746,7 +1028,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 color: Colors.white,
-                borderRadius: WfDashRadius.all,
+                borderRadius: MapGeometry.control,
                 boxShadow: const [
                   BoxShadow(
                     color: Color(0x1F102A56),
@@ -759,17 +1041,15 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   const Text(
-                    'Không tải được bản đồ Goong',
+                    'Chưa thể tải bản đồ',
                     textAlign: TextAlign.center,
-                    style: WfDashTextStyle.button(color: WfDashColors.text),
+                    style: MapText.button(color: WfDashColors.text),
                   ),
                   const SizedBox(height: 5),
                   const Text(
-                    'Vui lòng kiểm tra Maptiles Key hoặc giới hạn sử dụng key.',
+                    'Kiểm tra kết nối rồi thử lại. Nếu lỗi tiếp diễn, hãy liên hệ quản trị.',
                     textAlign: TextAlign.center,
-                    style: WfDashTextStyle.caption(
-                      color: WfDashColors.textSecondary,
-                    ),
+                    style: MapText.caption(color: WfDashColors.textSecondary),
                   ),
                   const SizedBox(height: 10),
                   TextButton(
@@ -790,133 +1070,78 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       top: 0,
       left: 0,
       right: 0,
-      child: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            Container(
-              constraints: const BoxConstraints(minHeight: 52),
-              margin: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              decoration: DashVisitorVisuals.surface(
-                radius: 20,
-                floating: true,
-              ),
-              child: Row(
-                children: [
-                  const Icon(Icons.search_rounded, color: _primary, size: 23),
-                  const SizedBox(width: 9),
-                  Expanded(
-                    child: TextField(
-                      readOnly: true,
-                      onTap: _openBuildingSearch,
-                      style: const WfDashTextStyle.button(
-                        color: WfDashColors.text,
-                      ),
-                      decoration: const InputDecoration(
-                        hintText: 'Tìm tòa nhà, POI, sự kiện…',
-                        hintStyle: WfDashTextStyle.button(
-                          color: WfDashColors.textSecondary,
-                        ),
-                        border: InputBorder.none,
-                        enabledBorder: InputBorder.none,
-                        focusedBorder: InputBorder.none,
-                        filled: false,
-                        isDense: true,
-                        contentPadding: EdgeInsets.zero,
-                      ),
-                    ),
-                  ),
-                  IconButton(
-                    onPressed: () => _showComingSoon('Tìm kiếm bằng giọng nói'),
-                    visualDensity: VisualDensity.compact,
-                    icon: const Icon(
-                      Icons.mic_none_rounded,
-                      color: WfDashColors.primary,
-                      size: 21,
-                    ),
-                  ),
-                  Container(
-                    width: 1,
-                    height: 22,
-                    color: WfDashColors.cardBorder,
-                  ),
-                  IconButton(
-                    onPressed: () => _showComingSoon('Quét mã'),
-                    visualDensity: VisualDensity.compact,
-                    icon: const Icon(
-                      Icons.qr_code_scanner_rounded,
-                      color: WfDashColors.primary,
-                      size: 21,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 9),
-            SizedBox(
-              height: 48,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                children: [
-                  _HomeChip(
-                    icon: Icons.apartment_rounded,
-                    label: 'Tòa nhà 3D',
-                    selected: true,
-                    onTap: _fitBuildingsInView,
-                  ),
-                  _HomeChip(
-                    icon: Icons.near_me_outlined,
-                    label: 'Gần tôi',
-                    onTap: _moveToCurrentArea,
-                  ),
-                  _HomeChip(
-                    icon: Icons.event_outlined,
-                    label: 'Sự kiện',
-                    iconColor: WfDashColors.primary,
-                    onTap: () => Navigator.of(context).push<void>(
-                      MaterialPageRoute(
-                        builder: (_) => VisitorEventsPage(
-                          buildings: _buildings,
-                          live: true,
-                        ),
-                      ),
-                    ),
-                  ),
-                  _HomeChip(
-                    icon: Icons.auto_awesome_outlined,
-                    label: 'Gợi ý',
-                    onTap: () => Navigator.of(context).push<void>(
-                      MaterialPageRoute(
-                        builder: (_) => const HomeRecommendationsPage(),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
+      child: HomeMapToolbar(
+        onSearch: _openBuildingSearch,
+        onVoice: () => _showComingSoon('Tìm kiếm bằng giọng nói'),
+        onScan: () => _showComingSoon('Quét mã'),
+        onBuildings: _fitBuildingsInView,
+        onNearby: _moveToCurrentArea,
+        onEvents: () => Navigator.of(context).push<void>(
+          MaterialPageRoute(
+            builder: (_) =>
+                VisitorEventsPage(buildings: _buildings, live: true),
+          ),
+        ),
+        onRecommendations: () => Navigator.of(context).push<void>(
+          MaterialPageRoute(builder: (_) => const HomeRecommendationsPage()),
         ),
       ),
     );
   }
 
   Widget _buildMapControls() {
-    return Positioned(
-      right: 16,
-      bottom:
-          (_activeRouteInfo == null && _selectedBuilding != null ? 270 : 92) +
-          MediaQuery.paddingOf(context).bottom,
-      child: Column(
-        children: [
-          _RoundMapButton(
-            icon: Icons.my_location_rounded,
-            iconColor: _primary,
-            isLoading: false,
-            onTap: _moveToCurrentArea,
-          ),
-        ],
+    return Positioned.fill(
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final bottom = _activeRouteInfo != null
+              ? outdoorRoutePanelHeight(context, box.maxHeight) + 16
+              : _selectedBuilding != null
+              ? (buildingPreviewRestingHeight(context) +
+                            MediaQuery.paddingOf(context).bottom)
+                        .clamp(box.maxHeight * .2, box.maxHeight * .88) +
+                    16
+              : 92 + MediaQuery.paddingOf(context).bottom;
+          return Stack(
+            children: [
+              Positioned(
+                right: 16,
+                top: _activeRouteInfo != null && box.maxWidth > box.maxHeight
+                    ? MediaQuery.paddingOf(context).top + 12
+                    : null,
+                bottom: _activeRouteInfo != null && box.maxWidth > box.maxHeight
+                    ? null
+                    : bottom,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (_activeRouteInfo != null) ...[
+                      Tooltip(
+                        message: 'Xem toàn tuyến',
+                        child: _RoundMapButton(
+                          icon: Icons.route_rounded,
+                          onTap: () {
+                            setState(() => _followLocation = false);
+                            unawaited(_fitOutdoorRoute(_activeRouteInfo!));
+                          },
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                    ],
+                    Tooltip(
+                      message: 'Theo vị trí của tôi',
+                      child: _RoundMapButton(
+                        icon: Icons.my_location_rounded,
+                        iconColor: _primary,
+                        isLoading: false,
+                        onTap: _moveToCurrentArea,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -934,21 +1159,28 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     return 12742000 * asin(sqrt(a));
   }
 
+  void _showDirectionsError(String message) {
+    if (!mounted) return;
+    setState(() => _routeError = message);
+    if (!widget.startDirections) AppTopNotification.showError(context, message);
+  }
+
   Future<void> _startDirectionsTo(BuildingModel building) async {
     if (!building.hasCoordinates) {
-      AppTopNotification.showInfo(
-        context,
-        'Tòa nhà chưa có tọa độ vị trí để chỉ đường.',
-      );
+      _showDirectionsError('Tòa nhà chưa có tọa độ vị trí để chỉ đường.');
       return;
     }
 
     if (_isCalculatingRoute) return;
-    setState(() => _isCalculatingRoute = true);
+    setState(() {
+      _isCalculatingRoute = true;
+      _routeError = null;
+    });
+    var generation = _routeGeneration;
 
     try {
-      await _clearDirections();
-      final generation = _routeGeneration;
+      await _clearDirections(resetCalculating: false);
+      generation = _routeGeneration;
       if (!mounted || generation != _routeGeneration) return;
       final locationResult = await AppDependencies.locationService
           .getCurrentLocation(requestPermission: true, forRouting: true);
@@ -964,7 +1196,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           _ =>
             'Chưa lấy được GPS đủ chính xác. Hãy đến nơi thoáng hơn và thử lại.',
         };
-        AppTopNotification.showError(context, message);
+        _showDirectionsError(message);
         return;
       }
       final origin = LatLng(
@@ -986,10 +1218,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       if (!mounted || generation != _routeGeneration) return;
 
       if (route == null || route.points.isEmpty) {
-        AppTopNotification.showError(
-          context,
-          'Không thể tìm thấy tuyến đường đến tòa nhà này.',
-        );
+        _showDirectionsError('Không thể tìm thấy tuyến đường đến tòa nhà này.');
         return;
       }
 
@@ -997,28 +1226,35 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       if (!mounted || generation != _routeGeneration) return;
       setState(() {
         _activeRouteInfo = route;
+        _setGuidance(route);
         _routeDestination = building;
         _followLocation = true;
         _selectedBuilding = building;
       });
-      await _centerMapOn(origin);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && generation == _routeGeneration) {
+          unawaited(_centerMapOn(origin));
+        }
+      });
     } catch (_) {
-      if (mounted) {
-        AppTopNotification.showError(
-          context,
-          'Đã xảy ra lỗi khi tính toán tuyến đường.',
-        );
+      if (mounted && generation == _routeGeneration) {
+        _showDirectionsError('Đã xảy ra lỗi khi tính toán tuyến đường.');
       }
     } finally {
-      if (mounted) {
+      if (mounted && generation == _routeGeneration) {
         setState(() => _isCalculatingRoute = false);
       }
     }
   }
 
-  Future<void> _clearDirections() async {
+  Future<void> _clearDirections({bool resetCalculating = true}) async {
     _routeGeneration++;
     _routeTracking.reset();
+    _guidanceFreshnessTimer?.cancel();
+    _guidanceFreshnessTimer = null;
+    _guidance = null;
+    _outdoorMapInsets = EdgeInsets.zero;
+    unawaited(_applyOutdoorMapInsets());
     _routeDestination = null;
     _isRerouting = false;
     _followLocation = false;
@@ -1032,7 +1268,33 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     if (mounted) {
       setState(() {
         _activeRouteInfo = null;
+        if (resetCalculating) _isCalculatingRoute = false;
       });
+    }
+  }
+
+  Future<void> _fitOutdoorRoute(RouteInfo route) async {
+    final controller = _mapController;
+    if (controller == null || !_mapStyleReady || route.points.isEmpty) return;
+    await _applyOutdoorMapInsets();
+    final lat = route.points.map((p) => p.latitude);
+    final lng = route.points.map((p) => p.longitude);
+    try {
+      await controller.animateCamera(
+        CameraUpdate.newLatLngBounds(
+          LatLngBounds(
+            southwest: LatLng(lat.reduce(min), lng.reduce(min)),
+            northeast: LatLng(lat.reduce(max), lng.reduce(max)),
+          ),
+          left: 36,
+          right: 36,
+          top: 36,
+          bottom: 36,
+        ),
+        duration: const Duration(milliseconds: 350),
+      );
+    } catch (_) {
+      // Camera failure must not discard a valid route or hide the stop action.
     }
   }
 
@@ -1084,7 +1346,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       }
       await _drawRoute(route);
       if (mounted && generation == _routeGeneration) {
-        setState(() => _activeRouteInfo = route);
+        setState(() {
+          _activeRouteInfo = route;
+          _setGuidance(route);
+        });
       }
     } catch (_) {
       if (mounted && generation == _routeGeneration && _foreground) {
@@ -1102,109 +1367,66 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   Widget _buildActiveRouteCard() {
     final route = _activeRouteInfo!;
-    final building = _routeDestination;
-
-    return Positioned(
-      left: 16,
-      right: 16,
-      bottom: 84 + MediaQuery.paddingOf(context).bottom,
-      child: Material(
-        color: Colors.white,
-        elevation: 10,
-        shadowColor: const Color(0x33102A56),
-        borderRadius: WfDashRadius.all,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          child: Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: WfDashColors.primary,
-                  borderRadius: WfDashRadius.all,
-                ),
-                child: _isRerouting
-                    ? const Padding(
-                        padding: EdgeInsets.all(WfDashSpace.cardPadding),
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
-                        ),
-                      )
-                    : const Icon(
-                        Icons.navigation_rounded,
-                        color: Colors.white,
-                        size: 24,
-                      ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      'Tới ${building?.name ?? 'tòa nhà'}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const WfDashTextStyle.button(
-                        color: WfDashColors.text,
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    Row(
-                      children: [
-                        if (route.distanceText.isNotEmpty) ...[
-                          Text(
-                            route.distanceText,
-                            style: const WfDashTextStyle.button(
-                              color: WfDashColors.primary,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                        ],
-                        if (route.durationText.isNotEmpty) ...[
-                          Container(
-                            width: 4,
-                            height: 4,
-                            decoration: const BoxDecoration(
-                              color: WfDashColors.textSecondary,
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            route.durationText,
-                            style: const WfDashTextStyle.button(
-                              color: WfDashColors.textSecondary,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              TextButton.icon(
-                onPressed: _clearDirections,
-                style: TextButton.styleFrom(
-                  foregroundColor: WfDashColors.danger,
-                  backgroundColor: WfDashColors.dangerBackground,
-                  shape: RoundedRectangleBorder(borderRadius: WfDashRadius.all),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 8,
-                  ),
-                ),
-                icon: const Icon(Icons.close_rounded, size: 18),
-                label: const Text('Dừng', style: WfDashTextStyle.button()),
-              ),
-            ],
+    final progress = _guidance?.progress;
+    final fresh =
+        _guidance?.state == OutdoorFixState.tracking ||
+        _guidance?.state == OutdoorFixState.arrived;
+    return Positioned.fill(
+      child: LayoutBuilder(
+        builder: (context, box) => Align(
+          alignment: Alignment.bottomCenter,
+          child: SizedBox(
+            width: double.infinity,
+            height: outdoorRoutePanelHeight(context, box.maxHeight),
+            child: OutdoorRoutePanel(
+              destination: _routeDestination?.name ?? 'Tòa nhà',
+              distance: progress != null && fresh
+                  ? outdoorDistance(progress.remainingMeters)
+                  : route.distanceText,
+              duration: progress != null && fresh
+                  ? outdoorDuration(progress.remainingSeconds)
+                  : route.durationText,
+              status: progress != null && fresh
+                  ? 'Thời gian ước tính'
+                  : 'Đang chờ vị trí chính xác',
+              remaining: progress != null && fresh,
+              rerouting: _isRerouting,
+              onStop: _stopOutdoorRoute,
+            ),
           ),
         ),
       ),
     );
+  }
+
+  void _setGuidance(RouteInfo route) {
+    _guidance = OutdoorGuidance(route);
+    _guidanceFreshnessTimer?.cancel();
+    _guidanceFreshnessTimer = Timer.periodic(const Duration(seconds: 3), (_) {
+      if (!mounted || !_foreground || _guidance == null) return;
+      final previous = _guidance!.state;
+      _guidance!.expire(DateTime.now());
+      if (previous != _guidance!.state) setState(() {});
+    });
+  }
+
+  void _scheduleOutdoorMapInsets(EdgeInsets insets) {
+    if (_outdoorMapInsets == insets) return;
+    _outdoorMapInsets = insets;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(_applyOutdoorMapInsets());
+    });
+  }
+
+  Future<void> _applyOutdoorMapInsets() async {
+    final controller = _mapController;
+    if (controller == null || !_mapStyleReady) return;
+    try {
+      // Keep map tiles edge-to-edge, but camera targets in the unobscured area.
+      await controller.updateContentInsets(_outdoorMapInsets);
+    } catch (_) {
+      // A platform camera failure must not remove GPS instructions or Back.
+    }
   }
 
   Widget _buildBottomNavigation() {
@@ -1234,6 +1456,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       bottom: 0,
       child: AppBottomNavigation(
         highlightBackground: true,
+        mapStyle: true,
         items: items,
         selectedIndex: _selectedNavigationIndex,
         onSelected: _selectTab,
@@ -1256,7 +1479,7 @@ class _MissingMapKeyBackground extends StatelessWidget {
             padding: EdgeInsets.only(bottom: 80),
             child: Text(
               'Chưa cấu hình GOONG_MAPTILES_KEY',
-              style: WfDashTextStyle.caption(color: WfDashColors.textSecondary),
+              style: MapText.caption(color: WfDashColors.textSecondary),
             ),
           ),
         ),
@@ -1331,70 +1554,6 @@ class _MapGridPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-class _HomeChip extends StatelessWidget {
-  const _HomeChip({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-    this.selected = false,
-    this.iconColor,
-  });
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-  final bool selected;
-  final Color? iconColor;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(right: 8),
-      child: Material(
-        color: selected ? WfDashColors.tint50 : Colors.white,
-        borderRadius: WfDashRadius.all,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: WfDashRadius.all,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            decoration: BoxDecoration(
-              borderRadius: WfDashRadius.all,
-              border: Border.all(
-                color: selected
-                    ? WfDashColors.tint300
-                    : WfDashColors.cardBorder,
-              ),
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  icon,
-                  size: 17,
-                  color:
-                      iconColor ??
-                      (selected
-                          ? WfDashColors.primary
-                          : WfDashColors.textSecondary),
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  label,
-                  style: WfDashTextStyle.caption(
-                    color: selected
-                        ? WfDashColors.primary
-                        : WfDashColors.textSecondary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _RoundMapButton extends StatelessWidget {
   const _RoundMapButton({
     required this.icon,
@@ -1411,12 +1570,15 @@ class _RoundMapButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: Colors.white,
-      shape: RoundedRectangleBorder(borderRadius: WfDashRadius.all),
-      elevation: 2,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: const BorderSide(color: WfDashColors.cardBorder),
+      ),
+      elevation: 1,
       shadowColor: const Color(0x33102A56),
       child: InkWell(
         onTap: isLoading ? null : onTap,
-        borderRadius: WfDashRadius.all,
+        borderRadius: BorderRadius.circular(12),
         child: SizedBox(
           width: 48,
           height: 48,

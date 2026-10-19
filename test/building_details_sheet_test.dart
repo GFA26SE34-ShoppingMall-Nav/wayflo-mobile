@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
 import 'package:wayflo_mobile/features/building/presentation/widgets/building_details_sheet.dart';
 import 'support/fake_favorites_source.dart';
+import 'support/fake_recommendation_source.dart';
 
 const building = BuildingModel(
   id: 'building-1',
@@ -58,7 +59,7 @@ void main() {
 
   for (final width in [320.0, 390.0]) {
     testWidgets(
-      'Sheet expands, scrolls and collapses without a close icon at width $width',
+      'Sheet expands, scrolls and collapses with compact identity at width $width',
       (tester) async {
         tester.view.physicalSize = Size(width, 740);
         tester.view.devicePixelRatio = 1;
@@ -80,7 +81,7 @@ void main() {
           find.byType(DraggableScrollableSheet),
         );
         final initialSize = sheet.controller!.size;
-        expect(initialSize, lessThan(0.5));
+        expect(initialSize, lessThan(0.65));
         await tester.drag(
           find.byKey(const ValueKey('building-details-scroll')),
           const Offset(0, -520),
@@ -111,7 +112,110 @@ void main() {
         await tester.pumpAndSettle();
         expect(sheet.controller!.size, closeTo(initialSize, 0.01));
         expect(find.text(building.name).hitTestable(), findsOneWidget);
-        expect(find.byIcon(Icons.close_rounded), findsNothing);
+        expect(find.byTooltip('Đóng tòa nhà'), findsOneWidget);
+      },
+    );
+  }
+
+  for (final scale in [1.0, 2.0]) {
+    testWidgets(
+      'Details expands in place and contacts stay inside, text=$scale',
+      (tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        var directions = 0, closed = 0;
+        await tester.pumpWidget(
+          MaterialApp(
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(
+                context,
+              ).copyWith(textScaler: TextScaler.linear(scale)),
+              child: child!,
+            ),
+            home: Scaffold(
+              body: Stack(
+                children: [
+                  BuildingDetailsSheet(
+                    building: building,
+                    onClose: () => closed++,
+                    bottomInset: 64,
+                    favorites: FakeFavoritesSource(),
+                    recommendationSource: FakeRecommendationSource(),
+                    onStartDirections: () => directions++,
+                  ),
+                  const Positioned(
+                    bottom: 0,
+                    left: 0,
+                    right: 0,
+                    child: SizedBox(
+                      height: 64,
+                      child: ColoredBox(color: Colors.white),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final sheet = tester.widget<DraggableScrollableSheet>(
+          find.byType(DraggableScrollableSheet),
+        );
+        final initial = sheet.controller!.size;
+        expect(find.text('Website'), findsNothing);
+        expect(find.text('Giới thiệu'), findsNothing);
+        await tester.ensureVisible(find.byTooltip('Xem chi tiết tòa nhà'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byTooltip('Xem chi tiết tòa nhà'));
+        await tester.pumpAndSettle();
+        expect(sheet.controller!.size, greaterThan(initial));
+        await tester.scrollUntilVisible(
+          find.text('Thông tin liên hệ'),
+          140,
+          scrollable: find
+              .descendant(
+                of: find.byKey(const ValueKey('building-details-scroll')),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        );
+        expect(find.text('Thông tin liên hệ'), findsOneWidget);
+        await tester.scrollUntilVisible(
+          find.text('Chưa cập nhật website'),
+          100,
+          scrollable: find
+              .descendant(
+                of: find.byKey(const ValueKey('building-details-scroll')),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        );
+        expect(find.text('Chưa cập nhật website'), findsOneWidget);
+        expect(
+          tester
+              .widget<ListTile>(
+                find.widgetWithText(ListTile, 'Chưa cập nhật website'),
+              )
+              .onTap,
+          isNull,
+        );
+        await tester.tap(
+          find.bySemanticsLabel('Mở rộng hoặc thu gọn chi tiết tòa nhà'),
+        );
+        await tester.pumpAndSettle();
+        expect(sheet.controller!.size, closeTo(initial, .01));
+        await tester.ensureVisible(find.byTooltip('Chỉ đường'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byTooltip('Chỉ đường'));
+        await tester.pumpAndSettle();
+        expect(directions, 1);
+        await tester.ensureVisible(find.byTooltip('Đóng tòa nhà'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byTooltip('Đóng tòa nhà'));
+        expect(closed, 1);
+        expect(tester.takeException(), isNull);
       },
     );
   }

@@ -1,4 +1,5 @@
-import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
+import 'package:wayflo_mobile/app/theme/map_experience_theme.dart';
+import 'package:wayflo_mobile/core/widgets/mockup_discovery_theme.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
@@ -115,7 +116,7 @@ class _PoiSearchPageState extends State<PoiSearchPage> {
 
   @override
   Widget build(BuildContext context) => widget.showHeader
-      ? DashVisitorTheme(
+      ? MockupDiscoveryTheme(
           background: 'ice-glass-landscape.png',
           child: DashVisitorScaffold(
             background: 'ice-glass-landscape.png',
@@ -125,13 +126,11 @@ class _PoiSearchPageState extends State<PoiSearchPage> {
               title: const Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Tìm địa điểm', style: WfDashTextStyle.pageTitle()),
+                  Text('Tìm địa điểm', style: MapText.pageTitle()),
                   SizedBox(height: 4),
                   Text(
                     'Cửa hàng và tiện ích',
-                    style: WfDashTextStyle.body(
-                      color: WfDashColors.textSecondary,
-                    ),
+                    style: MapText.body(color: WfDashColors.textSecondary),
                   ),
                 ],
               ),
@@ -204,7 +203,7 @@ class _PoiSearchPageState extends State<PoiSearchPage> {
                     'Nhập ít nhất 2 ký tự để tìm địa điểm trên nhiều tòa nhà. Tìm tên tòa nhà tại ô tìm kiếm trên bản đồ.',
               ),
               const SizedBox(height: 20),
-              const Text('Gợi ý từ khóa', style: WfDashTextStyle.button()),
+              const Text('Gợi ý từ khóa', style: MapText.button()),
               const SizedBox(height: 10),
               Wrap(
                 spacing: 8,
@@ -228,9 +227,7 @@ class _PoiSearchPageState extends State<PoiSearchPage> {
                   padding: const EdgeInsets.only(bottom: 14),
                   child: Text(
                     '${_items.length} địa điểm${_more ? ' · Còn kết quả' : ''}',
-                    style: const WfDashTextStyle.pageTitle(
-                      color: WfDashColors.text,
-                    ),
+                    style: const MapText.pageTitle(color: WfDashColors.text),
                   ),
                 ),
               for (final poi in _items)

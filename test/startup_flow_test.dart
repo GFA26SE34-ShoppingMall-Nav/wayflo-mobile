@@ -17,7 +17,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
       expect(find.byType(OnboardingPage), findsOneWidget);
-      expect(find.text('Đăng ký ngay'), findsOneWidget);
+      expect(find.text('Đăng ký'), findsOneWidget);
       await tester.pumpWidget(const SizedBox.shrink());
     },
   );

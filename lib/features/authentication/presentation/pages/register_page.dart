@@ -267,7 +267,7 @@ class _RegisterPageState extends State<RegisterPage> {
   @override
   Widget build(BuildContext context) => DashEntryPage(
     background: 'app-soft-blue-portrait.png',
-    backgroundOpacity: .3,
+    backgroundOpacity: 1,
 
     header: Row(
       children: [
@@ -281,7 +281,7 @@ class _RegisterPageState extends State<RegisterPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Tạo tài khoản', style: WfDashType.pageTitle),
+          const Text('Tạo tài khoản', style: EntryText.pageTitle),
           if (_requestError != null) ...[
             const SizedBox(height: 12),
             AppInlineNotice(_requestError!, error: true),
@@ -289,7 +289,7 @@ class _RegisterPageState extends State<RegisterPage> {
           const SizedBox(height: 4),
           const Text(
             'Khám phá và lưu địa điểm yêu thích với WayFlo.',
-            style: WfDashType.caption,
+            style: EntryText.caption,
           ),
           const SizedBox(height: 12),
           _buildLabel('Họ và tên'),
@@ -434,7 +434,7 @@ class _RegisterPageState extends State<RegisterPage> {
                 Expanded(child: Divider(color: WfDashColors.cardBorder)),
                 Padding(
                   padding: EdgeInsets.symmetric(horizontal: 12),
-                  child: Text('Hoặc', style: WfDashType.caption),
+                  child: Text('Hoặc', style: EntryText.caption),
                 ),
                 Expanded(child: Divider(color: WfDashColors.cardBorder)),
               ],
@@ -546,37 +546,29 @@ class _RegisterPageState extends State<RegisterPage> {
     ).copyWith(
       constraints: const BoxConstraints(minHeight: 48),
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      hintStyle: WfDashType.input.copyWith(color: WfDashSemantic.placeholder),
+      hintStyle: EntryText.input.copyWith(color: WfDashSemantic.placeholder),
     );
   }
 
   Widget _buildPasswordRules() => Container(
     width: double.infinity,
-    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-    decoration: BoxDecoration(
-      color: WfDashColors.tint50,
-      borderRadius: BorderRadius.circular(8),
-    ),
+    padding: const EdgeInsets.symmetric(vertical: 4),
+
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Mật khẩu cần có:',
-          style: WfDashTextStyle.caption(color: WfDashColors.textSecondary),
-        ),
-        const SizedBox(height: 4),
         _PasswordRule(
           text: 'Tối thiểu 8 ký tự',
           isCompleted: _hasMinimumLength,
         ),
         const SizedBox(height: 4),
         _PasswordRule(
-          text: 'Bao gồm cả chữ in hoa và in thường',
+          text: 'Có chữ hoa và chữ thường',
           isCompleted: _hasUpperAndLowercase,
         ),
         const SizedBox(height: 4),
         _PasswordRule(
-          text: 'Có ít nhất 1 chữ số hoặc ký tự đặc biệt',
+          text: 'Có số hoặc ký tự đặc biệt',
           isCompleted: _hasNumberOrSpecialCharacter,
         ),
       ],
@@ -594,7 +586,9 @@ class _RegisterPageState extends State<RegisterPage> {
             value: _agreedToTerms,
             activeColor: WfDashColors.primary,
             side: const BorderSide(color: WfDashSemantic.placeholder),
-            shape: RoundedRectangleBorder(borderRadius: WfDashRadius.all),
+            shape: RoundedRectangleBorder(
+              borderRadius: EntryMockupTheme.radius,
+            ),
             onChanged: (value) {
               setState(() {
                 _agreedToTerms = value ?? false;
@@ -654,7 +648,7 @@ class _RegisterPageState extends State<RegisterPage> {
     alignment: WrapAlignment.center,
     crossAxisAlignment: WrapCrossAlignment.center,
     children: [
-      const Text('Đã có tài khoản?', style: WfDashType.caption),
+      const Text('Đã có tài khoản?', style: EntryText.caption),
       TextButton(onPressed: _openLoginPage, child: const Text('Đăng nhập')),
     ],
   );

@@ -124,7 +124,7 @@ class _ExperienceSetupIntroPageState extends State<ExperienceSetupIntroPage> {
           const SizedBox(height: 20),
           const Text(
             'Chỉ vài bước ngắn để thiết lập hồ sơ sở thích.',
-            style: WfDashType.caption,
+            style: EntryText.caption,
           ),
           const SizedBox(height: 20),
         ],
