@@ -19,6 +19,7 @@ import 'package:wayflo_mobile/features/staff/presentation/staff_password_change_
 import 'package:wayflo_mobile/features/staff/presentation/staff_poi_detail_page.dart';
 import 'package:wayflo_mobile/features/staff/presentation/staff_operations_page.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_preview_settings_page.dart';
+import 'support/fake_notification_source.dart';
 import 'staff_ui_test.dart' show FakeStaff, today, testBuilding, shift;
 import 'building_poi_ui_test.dart' show FakePois;
 import 'support/fake_block_source.dart';
@@ -108,8 +109,10 @@ void main() {
     'preferences': () => const EditPreferencesPage(),
     'personalization': () => const PersonalizationSummaryPage(),
     'map-settings': () => const VisitorPreviewSettingsPage(),
-    'notifications': () =>
-        const VisitorPreviewSettingsPage(notifications: true),
+    'notifications': () => VisitorPreviewSettingsPage(
+      notifications: true,
+      notificationSource: FakeNotificationSource(),
+    ),
     'staff-home': () => StaffHomePage(source: staffed(), clock: () => today),
     'staff-shift': () => StaffShiftDetailPage(
       shift: shift('a'),

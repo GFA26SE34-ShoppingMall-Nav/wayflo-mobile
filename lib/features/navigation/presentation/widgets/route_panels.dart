@@ -16,129 +16,44 @@ class RouteTripSummary extends StatelessWidget {
   final RouteController controller;
   final VoidCallback onChange;
   @override
-  Widget build(BuildContext context) =>
-      MediaQuery.sizeOf(context).height < 740 ||
-          MediaQuery.textScalerOf(context).scale(14) > 18
-      ? Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: TextButton.icon(
-            onPressed: onChange,
-            icon: const Icon(Icons.edit_location_alt_outlined),
-            label: Text(
-              '${controller.start?.title ?? ''} → ${controller.destination.name}',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-        )
-      : Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Material(
-                color: Colors.white,
-                borderRadius: MapGeometry.card,
-                child: InkWell(
-                  onTap: onChange,
-                  borderRadius: MapGeometry.card,
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            children: [
-                              _point(
-                                Icons.trip_origin,
-                                NavColors.green,
-                                'Điểm bắt đầu',
-                                controller.start?.title ??
-                                    controller.result?.from ??
-                                    '',
-                              ),
-                              const Divider(height: 16),
-                              _point(
-                                Icons.location_on,
-                                NavColors.blue,
-                                'Điểm đến',
-                                controller.destination.name,
-                              ),
-                            ],
-                          ),
-                        ),
-                        IconButton(
-                          tooltip: 'Đổi điểm bắt đầu',
-                          onPressed: onChange,
-                          icon: const Icon(
-                            Icons.edit_outlined,
-                            color: NavColors.blue,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 8),
-              SizedBox(
-                height: 48,
-                child: ListView(
-                  scrollDirection: Axis.horizontal,
-                  children: [
-                    for (final mode in RouteMode.values)
-                      Padding(
-                        padding: const EdgeInsets.only(right: 6),
-                        child: TextButton.icon(
-                          onPressed: () {
-                            controller.setMode(mode);
-                            onChange();
-                          },
-                          style: TextButton.styleFrom(
-                            backgroundColor: mode == controller.mode
-                                ? NavColors.blue
-                                : Colors.white,
-                            foregroundColor: mode == controller.mode
-                                ? Colors.white
-                                : NavColors.muted,
-                          ),
-                          icon: Icon(switch (mode) {
-                            RouteMode.fastest => Icons.directions_walk,
-                            RouteMode.accessible => Icons.accessible,
-                            RouteMode.fewestTransfers => Icons.stairs_outlined,
-                          }, size: 20),
-                          label: Text(
-                            mode == RouteMode.accessible
-                                ? 'Dễ tiếp cận'
-                                : mode.label,
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        );
-  Widget _point(IconData icon, Color color, String label, String value) => Row(
-    children: [
-      Icon(icon, color: color, size: 22),
-      const SizedBox(width: 10),
-      Expanded(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+  Widget build(BuildContext context) => Material(
+    color: Colors.white,
+    child: InkWell(
+      onTap: onChange,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 7, 10, 7),
+        child: Row(
           children: [
-            Text(label, style: const MapText.caption(color: NavColors.muted)),
-            Text(
-              value,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: const MapText.button(color: NavColors.ink),
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${controller.start?.title ?? controller.result?.from ?? ''}  →  ${controller.destination.name}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const MapText.button(color: NavColors.ink),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    controller.mode.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const MapText.caption(color: NavColors.muted),
+                  ),
+                ],
+              ),
+            ),
+            IconButton(
+              tooltip: 'Thay đổi lộ trình',
+              onPressed: onChange,
+              icon: const Icon(Icons.edit_outlined, color: NavColors.blue),
             ),
           ],
         ),
       ),
-    ],
+    ),
   );
 }
 
@@ -197,65 +112,47 @@ class _RouteOverviewPanelState extends State<RouteOverviewPanel> {
           );
         }
       },
-      child: AnimatedSize(
-        duration: const Duration(milliseconds: 180),
-        curve: Curves.easeOutCubic,
-        alignment: Alignment.bottomCenter,
-        child: _expanded
-            ? _RouteOverviewDetails(
-                route: widget.route,
-                floorTitles: widget.floorTitles,
-                shownFloorId: widget.shownFloorId,
-                onFloor: widget.onFloor,
-                onStart: widget.onStart,
-                onChange: widget.onChange,
-                onClose: widget.onClose,
-              )
-            : NavPanel(
-                maxHeight: 188,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Flexible(
-                      child: SingleChildScrollView(
-                        physics: const NeverScrollableScrollPhysics(),
-                        child: InkWell(
-                          key: const ValueKey('route-sheet-expand'),
-                          onTap: () => setState(() => _expanded = true),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 4),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  '${widget.route.distanceLabel} · ${widget.route.durationLabel}',
-                                  style: const MapText.pageTitle(
-                                    color: NavColors.ink,
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  '${widget.route.transitions.length} lần đổi tầng · Chi tiết',
-                                  style: const MapText.caption(
-                                    color: NavColors.muted,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
+      // Switch immediately between the compact and detailed sheets. Animating
+      // their height constrained the larger child to an in-between height and
+      // could briefly overflow on narrow phones.
+      child: _expanded
+          ? _RouteOverviewDetails(
+              route: widget.route,
+              floorTitles: widget.floorTitles,
+              shownFloorId: widget.shownFloorId,
+              onFloor: widget.onFloor,
+              onStart: widget.onStart,
+              onChange: widget.onChange,
+              onClose: widget.onClose,
+            )
+          : NavPanel(
+              maxHeight: 126,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: InkWell(
+                      key: const ValueKey('route-sheet-expand'),
+                      onTap: () => setState(() => _expanded = true),
+                      child: Text(
+                        '${widget.route.distanceLabel} · ${widget.route.durationLabel}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const MapText.pageTitle(color: NavColors.ink),
                       ),
                     ),
-                    const SizedBox(height: 12),
-                    FilledButton(
+                  ),
+                  const SizedBox(width: 12),
+                  SizedBox(
+                    width: 132,
+                    child: FilledButton.icon(
                       onPressed: widget.onStart,
-                      child: const Text('Bắt đầu'),
+                      icon: const Icon(Icons.play_arrow_rounded),
+                      label: const Text('Bắt đầu'),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-      ),
+            ),
     ),
   );
 }
@@ -407,18 +304,16 @@ class RouteInstructionBanner extends StatelessWidget {
     return Semantics(
       liveRegion: true,
       child: Container(
-        margin: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-        padding: const EdgeInsets.all(16),
+        margin: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
         decoration: MapGeometry.surface(),
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.sizeOf(context).height * .25,
-        ),
+        constraints: BoxConstraints(maxHeight: 78),
         child: SingleChildScrollView(
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(stepIcon(step), color: NavColors.blue, size: 40),
-              const SizedBox(width: 16),
+              Icon(stepIcon(step), color: NavColors.blue, size: 30),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -427,10 +322,12 @@ class RouteInstructionBanner extends StatelessWidget {
                       'Bước ${controller.stepIndex + 1}/${controller.stepCount}',
                       style: const MapText.caption(color: NavColors.muted),
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 1),
                     Text(
                       step.text,
-                      style: const MapText.pageTitle(color: NavColors.ink),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const MapText.cardTitle(color: NavColors.ink),
                     ),
                   ],
                 ),
@@ -466,7 +363,7 @@ class RouteGuidancePanel extends StatelessWidget {
     if (step == null) return const SizedBox.shrink();
     final last = controller.onLastStep;
     return NavPanel(
-      maxHeight: showInstruction ? 380 : 290,
+      maxHeight: showInstruction ? 250 : 190,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -482,20 +379,25 @@ class RouteGuidancePanel extends StatelessWidget {
                       children: [
                         MapPoiIdentity(
                           name: controller.destination.name,
-                          size: 48,
+                          size: 36,
                         ),
-                        const SizedBox(width: 12),
+                        const SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             controller.destination.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: const MapText.cardTitle(
                               color: NavColors.ink,
                             ),
                           ),
                         ),
+                        TextButton(
+                          onPressed: controller.backToOverview,
+                          child: const Text('Xem lộ trình'),
+                        ),
                       ],
                     ),
-                    const SizedBox(height: 6),
                   ],
                   Wrap(
                     spacing: 8,
@@ -505,10 +407,11 @@ class RouteGuidancePanel extends StatelessWidget {
                         'Bước ${index + 1}/$count${floorTitle.isEmpty ? '' : ' · $floorTitle'}',
                         style: const MapText.caption(color: NavColors.muted),
                       ),
-                      TextButton(
-                        onPressed: controller.backToOverview,
-                        child: const Text('Xem cả lộ trình'),
-                      ),
+                      if (showInstruction)
+                        TextButton(
+                          onPressed: controller.backToOverview,
+                          child: const Text('Xem lộ trình'),
+                        ),
                       if (showInstruction)
                         IconButton(
                           tooltip: 'Dừng chỉ đường',
@@ -527,7 +430,7 @@ class RouteGuidancePanel extends StatelessWidget {
                     backgroundColor: NavColors.line,
                     color: NavColors.blue,
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 8),
                   if (showInstruction)
                     Row(
                       children: [
@@ -547,7 +450,7 @@ class RouteGuidancePanel extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 8),
           Row(
             children: [
               if (index > 0) ...[
@@ -584,16 +487,13 @@ class RouteGuidancePanel extends StatelessWidget {
             ],
           ),
           if (!showInstruction) ...[
-            const SizedBox(height: 8),
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton(
+            Align(
+              alignment: Alignment.center,
+              child: TextButton.icon(
                 onPressed: onClose,
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: NavColors.red,
-                  minimumSize: const Size.fromHeight(48),
-                ),
-                child: const Text('Dừng chỉ đường'),
+                style: TextButton.styleFrom(foregroundColor: NavColors.red),
+                icon: const Icon(Icons.stop_circle_outlined, size: 18),
+                label: const Text('Dừng chỉ đường'),
               ),
             ),
           ],
@@ -603,7 +503,7 @@ class RouteGuidancePanel extends StatelessWidget {
   }
 }
 
-class RouteArrivalPanel extends StatelessWidget {
+class RouteArrivalPanel extends StatefulWidget {
   const RouteArrivalPanel({
     super.key,
     required this.destination,
@@ -616,13 +516,20 @@ class RouteArrivalPanel extends StatelessWidget {
   final String destination;
   final bool endsBeside;
   final VoidCallback onDone;
-  final VoidCallback onReview;
+  final ValueChanged<int> onReview;
   final Widget? next;
+
+  @override
+  State<RouteArrivalPanel> createState() => _RouteArrivalPanelState();
+}
+
+class _RouteArrivalPanelState extends State<RouteArrivalPanel> {
+  int _rating = 0;
 
   @override
   Widget build(BuildContext context) {
     return NavPanel(
-      maxHeight: next == null ? 280 : 460,
+      maxHeight: widget.next == null ? 390 : 560,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -631,20 +538,27 @@ class RouteArrivalPanel extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const NavBadge(
-                    Icons.check_circle_rounded,
-                    color: NavColors.blue,
-                    size: 76,
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(
+                        Icons.check_circle_rounded,
+                        color: Color(0xFF16A765),
+                        size: 28,
+                      ),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          widget.endsBeside
+                              ? 'Bạn đã đến gần ${widget.destination}'
+                              : 'Bạn đã đến ${widget.destination}',
+                          textAlign: TextAlign.center,
+                          style: const MapText.pageTitle(color: NavColors.ink),
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 10),
-                  Text(
-                    endsBeside
-                        ? 'Bạn đã đến gần $destination'
-                        : 'Bạn đã đến $destination',
-                    textAlign: TextAlign.center,
-                    style: const MapText.pageTitle(color: NavColors.ink),
-                  ),
-                  if (endsBeside)
+                  if (widget.endsBeside)
                     const Padding(
                       padding: EdgeInsets.only(top: 4),
                       child: Text(
@@ -653,12 +567,46 @@ class RouteArrivalPanel extends StatelessWidget {
                         style: MapText.caption(color: NavColors.muted),
                       ),
                     ),
-                  if (next != null)
+                  const SizedBox(height: 12),
+                  const Text(
+                    'Trải nghiệm của bạn tại đây thế nào?',
+                    textAlign: TextAlign.center,
+                    style: MapText.body(color: NavColors.muted),
+                  ),
+                  const SizedBox(height: 10),
+                  Semantics(
+                    label: _rating == 0
+                        ? 'Chưa chọn số sao'
+                        : 'Đã chọn $_rating sao',
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        for (var value = 1; value <= 5; value++)
+                          IconButton(
+                            tooltip: '$value sao',
+                            onPressed: () => setState(() => _rating = value),
+                            icon: Icon(
+                              value <= _rating
+                                  ? Icons.star_rounded
+                                  : Icons.star_border_rounded,
+                              color: const Color(0xFFFFA800),
+                              size: 34,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  const Text(
+                    'Đánh giá của bạn giúp những người ghé sau.',
+                    textAlign: TextAlign.center,
+                    style: MapText.caption(color: NavColors.muted),
+                  ),
+                  if (widget.next != null)
                     Padding(
                       padding: const EdgeInsets.only(top: 14),
                       child: Align(
                         alignment: Alignment.centerLeft,
-                        child: next,
+                        child: widget.next,
                       ),
                     ),
                 ],
@@ -666,36 +614,21 @@ class RouteArrivalPanel extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 14),
-          Row(
-            children: [
-              OutlinedButton(
-                onPressed: onReview,
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size(0, 46),
-                  foregroundColor: NavColors.blue,
-                  side: const BorderSide(color: NavColors.line),
-                  shape: const RoundedRectangleBorder(
-                    borderRadius: MapGeometry.control,
-                  ),
-                ),
-                child: const Text('Xem lại'),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: FilledButton(
-                  onPressed: onDone,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: NavColors.blue,
-                    minimumSize: const Size.fromHeight(46),
-                    shape: const RoundedRectangleBorder(
-                      borderRadius: MapGeometry.control,
-                    ),
-                  ),
-                  child: const Text('Xong', style: MapText.button()),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              onPressed: _rating == 0 ? null : () => widget.onReview(_rating),
+              style: FilledButton.styleFrom(
+                backgroundColor: NavColors.blue,
+                minimumSize: const Size.fromHeight(48),
+                shape: const RoundedRectangleBorder(
+                  borderRadius: MapGeometry.control,
                 ),
               ),
-            ],
+              child: const Text('Đánh giá ngay', style: MapText.button()),
+            ),
           ),
+          TextButton(onPressed: widget.onDone, child: const Text('Để sau')),
         ],
       ),
     );

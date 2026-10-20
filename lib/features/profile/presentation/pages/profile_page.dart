@@ -11,6 +11,7 @@ import 'package:wayflo_mobile/features/profile/presentation/pages/edit_preferenc
 import 'package:wayflo_mobile/features/profile/presentation/pages/edit_profile_page.dart';
 import 'package:wayflo_mobile/features/profile/presentation/pages/personalization_summary_page.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_preview_settings_page.dart';
+import 'package:wayflo_mobile/features/reviews/presentation/visitor_review_pages.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -100,6 +101,12 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
+  void _openMyReviews() {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(builder: (_) => const VisitorMyReviewsPage()),
+    );
+  }
+
   void _openPreviewSettings({bool notifications = false}) {
     Navigator.of(context).push<void>(
       MaterialPageRoute(
@@ -158,14 +165,15 @@ class _ProfilePageState extends State<ProfilePage> {
   @override
   Widget build(BuildContext context) => DashProfilePage(
     title: 'Tài khoản',
-    background: 'atrium-corner-portrait.png',
+    background: 'app-soft-blue-portrait.png',
 
     largeHeader: true,
+    calm: true,
     child: RefreshIndicator(
       onRefresh: _loadProfileData,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
         children: [
           if (_isLoading && _account == null)
             const DashProfileCard(
@@ -173,12 +181,13 @@ class _ProfilePageState extends State<ProfilePage> {
             )
           else if (_account != null)
             DashProfileCard(
+              padding: const EdgeInsets.all(16),
               child: Row(
                 children: [
                   DashProfileAvatar(
                     url: _account!.avatarUrl,
                     initials: _initials,
-                    onEdit: _openEditProfile,
+                    size: 64,
                   ),
                   const SizedBox(width: 16),
                   Expanded(
@@ -194,13 +203,29 @@ class _ProfilePageState extends State<ProfilePage> {
                         const SizedBox(height: 6),
                         Text(_account!.email, style: WfDashType.caption),
                         const SizedBox(height: 4),
-                        Text(
-                          _account!.phoneNumber?.isNotEmpty == true
-                              ? _account!.phoneNumber!
-                              : 'Chưa thêm số điện thoại',
-                          style: WfDashType.caption,
+                        InkWell(
+                          onTap: _openEditProfile,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 4),
+                            child: Text(
+                              _account!.phoneNumber?.isNotEmpty == true
+                                  ? _account!.phoneNumber!
+                                  : 'Thêm số điện thoại',
+                              style: WfDashType.caption.copyWith(
+                                color: WfDashColors.primary,
+                              ),
+                            ),
+                          ),
                         ),
                       ],
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Chỉnh sửa hồ sơ',
+                    onPressed: _openEditProfile,
+                    icon: const Icon(
+                      Icons.edit_outlined,
+                      color: WfDashColors.primary,
                     ),
                   ),
                 ],
@@ -221,6 +246,7 @@ class _ProfilePageState extends State<ProfilePage> {
               children: [
                 DashProfileMenu(
                   icon: Icons.person_outline,
+                  compact: true,
                   title: 'Thông tin cá nhân',
                   subtitle: 'Họ tên, liên hệ và ảnh đại diện',
                   onTap: _openEditProfile,
@@ -228,6 +254,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 const Divider(height: 1),
                 DashProfileMenu(
                   icon: Icons.favorite_border,
+                  compact: true,
                   title: 'Sở thích & phong cách',
                   subtitle: _preferencesSubtitle,
                   onTap: _openEditPreferences,
@@ -235,8 +262,9 @@ class _ProfilePageState extends State<ProfilePage> {
                 const Divider(height: 1),
                 DashProfileMenu(
                   icon: Icons.auto_awesome_outlined,
+                  compact: true,
                   title: 'AI hiểu gì về bạn',
-                  subtitle: 'Xem dữ liệu cá nhân hóa đã cung cấp',
+                  subtitle: 'Xem dữ liệu cá nhân hóa',
                   onTap: _openPersonalizationSummary,
                 ),
               ],
@@ -257,33 +285,46 @@ class _ProfilePageState extends State<ProfilePage> {
               children: [
                 DashProfileMenu(
                   icon: Icons.map_outlined,
+                  compact: true,
                   title: 'Bản đồ & điều hướng 3D',
-                  subtitle: 'Thông tin về hiển thị và điều hướng',
+                  subtitle: 'Thông tin và hướng dẫn',
                   onTap: () => _openPreviewSettings(),
                 ),
                 const Divider(height: 1),
                 DashProfileMenu(
                   icon: Icons.notifications_outlined,
+                  compact: true,
                   title: 'Thông báo & khuyến mãi',
-                  subtitle: 'Thông tin về khả năng nhận thông báo',
+                  subtitle: 'Thông tin về thông báo',
                   onTap: () => _openPreviewSettings(notifications: true),
+                ),
+                const Divider(height: 1),
+                DashProfileMenu(
+                  icon: Icons.star_outline_rounded,
+                  compact: true,
+                  title: 'Đánh giá của tôi',
+                  subtitle: 'Xem đánh giá và phản hồi từ cửa hàng',
+                  onTap: _openMyReviews,
                 ),
               ],
             ),
           ),
           const SizedBox(height: 24),
-          TextButton.icon(
-            style: TextButton.styleFrom(
-              minimumSize: const Size(double.infinity, 48),
-              backgroundColor: WfDashColors.dangerBackground,
-              foregroundColor: WfDashColors.danger,
-              shape: const RoundedRectangleBorder(
-                borderRadius: WfDashRadius.all,
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              style: TextButton.styleFrom(
+                minimumSize: const Size(0, 48),
+                backgroundColor: Colors.transparent,
+                foregroundColor: WfDashColors.danger,
+                shape: const RoundedRectangleBorder(
+                  borderRadius: WfDashRadius.all,
+                ),
               ),
+              onPressed: _loggingOut ? null : _handleLogout,
+              icon: const Icon(Icons.logout_rounded, size: 18),
+              label: Text(_loggingOut ? 'Đang đăng xuất…' : 'Đăng xuất'),
             ),
-            onPressed: _loggingOut ? null : _handleLogout,
-            icon: const Icon(Icons.logout_rounded, size: 18),
-            label: Text(_loggingOut ? 'Đang đăng xuất…' : 'Đăng xuất'),
           ),
         ],
       ),

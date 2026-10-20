@@ -87,6 +87,7 @@ void main() {
       final page = await source.list(
         'b',
         page: 1,
+        size: 8,
         keyword: ' Cửa hàng ',
         floorId: 'f',
         categoryId: 'c',
@@ -95,7 +96,7 @@ void main() {
       expect(calls.single.path, '/api/v1/buildings/b/pois');
       expect(calls.single.queryParameters, {
         'page': 1,
-        'size': 20,
+        'size': 8,
         'keyword': 'Cửa hàng',
         'floorId': 'f',
         'categoryId': 'c',

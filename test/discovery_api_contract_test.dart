@@ -173,8 +173,9 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('Tên mới'), findsOneWidget);
     expect(find.text('Tên cũ'), findsNothing);
-    expect(find.text('Mô tả đầy đủ'), findsOneWidget);
     await t.scrollUntilVisible(find.text('Thứ Hai: 09:00 – 22:00'), 200);
     expect(find.text('Thứ Hai: 09:00 – 22:00'), findsOneWidget);
+    await t.scrollUntilVisible(find.text('Mô tả đầy đủ'), 150);
+    expect(find.text('Mô tả đầy đủ'), findsOneWidget);
   });
 }

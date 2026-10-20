@@ -3,6 +3,7 @@ import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'dart:async';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import 'package:wayflo_mobile/core/widgets/visitor_tab_ui.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/core/errors/app_exception.dart';
@@ -433,14 +434,15 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
   @override
   Widget build(BuildContext context) => DashVisitorTheme(
     modern: true,
-    background: 'glass-loop-portrait.png',
-    child: DiscoveryBackdrop(
+    background: 'app-soft-blue-portrait.png',
+    child: DashAssetBackdrop(
+      background: 'app-soft-blue-portrait.png',
       child: SafeArea(
         bottom: false,
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
               child: Row(
                 children: [
                   const Icon(
@@ -459,7 +461,7 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
                         ),
                         const SizedBox(height: 3),
                         Text(
-                          'Hỏi về cửa hàng, sự kiện, đường đi',
+                          'Tìm địa điểm, sự kiện và đường đi',
                           style: WfDashTextStyle.caption(
                             color: WfDashColors.textSecondary,
                           ),
@@ -501,15 +503,15 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
                 controller: _scroll,
                 keyboardDismissBehavior:
                     ScrollViewKeyboardDismissBehavior.onDrag,
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
                 children: [
+                  if (_messages.length == 1 &&
+                      identical(_messages.first, _welcome) &&
+                      !_sending)
+                    _welcomePanel(),
                   for (var i = 0; i < _messages.length; i++)
-                    _bubble(_messages[i], latest: i == _messages.length - 1),
-                  if (_messages.length == 1 && !_sending)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 10),
-                      child: _chips(_starters),
-                    ),
+                    if (!identical(_messages[i], _welcome))
+                      _bubble(_messages[i], latest: i == _messages.length - 1),
                   if (_sending)
                     const Align(
                       alignment: Alignment.centerLeft,
@@ -543,7 +545,7 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   color: Colors.white,
@@ -603,6 +605,73 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
         ),
       ),
     ),
+  );
+
+  Widget _welcomePanel() => Column(
+    children: [
+      const SizedBox(height: 28),
+      const VisitorTabArtwork(kind: VisitorArtworkKind.assistant, width: 120),
+      const SizedBox(height: 20),
+      const Text(
+        'Bạn muốn khám phá gì?',
+        textAlign: TextAlign.center,
+        style: WfDashTextStyle.pageTitle(),
+      ),
+      const SizedBox(height: 10),
+      ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 290),
+        child: const Text(
+          'Mình giúp bạn tìm địa điểm và đường đi trong tòa nhà.',
+          textAlign: TextAlign.center,
+          style: WfDashTextStyle.body(color: WfDashColors.textSecondary),
+        ),
+      ),
+      const SizedBox(height: 28),
+      const Align(
+        alignment: Alignment.centerLeft,
+        child: Text(
+          'Gợi ý để bắt đầu',
+          style: WfDashTextStyle.cardTitle(color: WfDashColors.textSecondary),
+        ),
+      ),
+      const SizedBox(height: 12),
+      for (final (index, icon, label) in [
+        (0, Icons.local_cafe_outlined, 'Tìm quán cà phê'),
+        (2, Icons.restaurant_rounded, 'Gợi ý chỗ ăn uống'),
+        (1, Icons.calendar_month_outlined, 'Hôm nay có sự kiện gì?'),
+      ])
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Material(
+            color: Colors.white,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+              side: const BorderSide(color: WfDashColors.cardBorder),
+            ),
+            child: ListTile(
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 2,
+              ),
+              leading: Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: WfDashColors.tint50,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(icon, color: WfDashColors.primary, size: 23),
+              ),
+              title: Text(label, style: const WfDashTextStyle.body()),
+              trailing: const Icon(
+                Icons.chevron_right,
+                color: WfDashColors.textSecondary,
+              ),
+              onTap: () => _send(suggestion: _starters[index]),
+            ),
+          ),
+        ),
+    ],
   );
 
   Widget _chips(List<String> labels) => Wrap(

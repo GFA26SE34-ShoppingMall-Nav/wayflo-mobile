@@ -75,8 +75,11 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Khám phá tòa nhà'));
-    await tester.drag(find.text('Khám phá tòa nhà'), const Offset(0, 250));
+    await tester.ensureVisible(find.text('Địa điểm trong tòa nhà'));
+    await tester.drag(
+      find.text('Địa điểm trong tòa nhà'),
+      const Offset(0, 250),
+    );
     await tester.pumpAndSettle();
     expect(
       find.byKey(const ValueKey('building-3d-explore-sheet')),
@@ -108,10 +111,16 @@ void main() {
     await tester.pumpAndSettle();
     final panel = find.byKey(const ValueKey('building-3d-explore-sheet'));
     final collapsed = tester.getSize(panel).height;
-    await tester.drag(find.text('Khám phá tòa nhà'), const Offset(0, -220));
+    await tester.drag(
+      find.text('Địa điểm trong tòa nhà'),
+      const Offset(0, -220),
+    );
     await tester.pumpAndSettle();
     expect(tester.getSize(panel).height, greaterThan(collapsed));
-    await tester.drag(find.text('Khám phá tòa nhà'), const Offset(0, 220));
+    await tester.drag(
+      find.text('Địa điểm trong tòa nhà'),
+      const Offset(0, 220),
+    );
     await tester.pumpAndSettle();
     expect(panel, findsOneWidget);
     expect(tester.getSize(panel).height, closeTo(collapsed, 1));

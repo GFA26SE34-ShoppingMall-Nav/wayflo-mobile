@@ -47,6 +47,7 @@ class FilterAwarePois extends FakePois {
   Future<BuildingPoiPage> list(
     String buildingId, {
     int page = 0,
+    int size = 20,
     String keyword = '',
     String? floorId,
     String? categoryId,

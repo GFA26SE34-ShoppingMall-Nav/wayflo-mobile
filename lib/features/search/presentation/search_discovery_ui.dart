@@ -2,53 +2,27 @@ import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:wayflo_mobile/features/personalization/data/models/poi_category_model.dart';
 
-/// Lightweight edge artwork: no photograph, bitmap decode or backdrop blur.
+/// Shared non-map artwork. Search pages use the same background as Splash.
 class SearchDiscoveryBackground extends StatelessWidget {
   const SearchDiscoveryBackground({super.key, required this.child});
   final Widget child;
   @override
-  Widget build(BuildContext context) => ColoredBox(
-    color: const Color(0xFFF8FAFD),
-    child: CustomPaint(painter: _EdgeArtwork(), child: child),
+  Widget build(BuildContext context) => Stack(
+    fit: StackFit.expand,
+    children: [
+      Positioned.fill(
+        child: ExcludeSemantics(
+          child: Image.asset(
+            'assets/backgrounds/entry/app-soft-blue-portrait.png',
+            fit: BoxFit.cover,
+            alignment: Alignment.topCenter,
+            filterQuality: FilterQuality.medium,
+          ),
+        ),
+      ),
+      child,
+    ],
   );
-}
-
-class _EdgeArtwork extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final path = Path()
-      ..moveTo(0, size.height * .86)
-      ..cubicTo(
-        size.width * .5,
-        size.height * .95,
-        size.width * .85,
-        size.height * .98,
-        size.width,
-        size.height * .68,
-      )
-      ..lineTo(size.width, size.height)
-      ..lineTo(0, size.height)
-      ..close();
-    canvas.drawPath(path, Paint()..color = const Color(0xFFEAF2FF));
-    final line = Path()
-      ..moveTo(size.width * .35, size.height * .95)
-      ..quadraticBezierTo(
-        size.width * .88,
-        size.height,
-        size.width,
-        size.height * .8,
-      );
-    canvas.drawPath(
-      line,
-      Paint()
-        ..color = const Color(0xFFDDEAFF)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _EdgeArtwork oldDelegate) => false;
 }
 
 IconData searchCategoryIcon(String name) {
@@ -227,6 +201,8 @@ class SearchBuildingResult extends StatelessWidget {
     padding: const EdgeInsets.only(bottom: 12),
     child: Material(
       color: Colors.white,
+      elevation: 2,
+      shadowColor: const Color(0x16214E8A),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
         side: const BorderSide(color: WfDashColors.cardBorder),

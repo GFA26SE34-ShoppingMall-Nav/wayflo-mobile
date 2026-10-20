@@ -3,6 +3,7 @@ import 'package:wayflo_mobile/app/theme/app_colors.dart';
 import 'package:wayflo_mobile/core/errors/app_exception.dart';
 import 'package:wayflo_mobile/features/assistant/data/assistant_models.dart';
 import 'package:wayflo_mobile/features/assistant/data/assistant_source.dart';
+import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 
 /// "Hôm nay 14:05", "Hôm qua 09:30", "16/10 18:20".
 String conversationTimeText(DateTime when, DateTime now) {
@@ -41,7 +42,9 @@ class _AssistantHistoryPageState extends State<AssistantHistoryPage> {
   @override
   Widget build(BuildContext context) {
     final now = (widget.now ?? DateTime.now)();
-    return Scaffold(
+    return DashVisitorScaffold(
+      modern: true,
+      background: 'app-soft-blue-portrait.png',
       appBar: AppBar(title: const Text('Cuộc trò chuyện cũ')),
       body: FutureBuilder<List<AssistantConversationSummary>>(
         future: _list,

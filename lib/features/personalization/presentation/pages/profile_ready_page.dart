@@ -82,17 +82,25 @@ class _ProfileReadyPageState extends State<ProfileReadyPage> {
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
+            key: const ValueKey('profile-ready-success-mark'),
             width: 72,
             height: 72,
             decoration: BoxDecoration(
-              color: WfDashColors.tint100,
+              color: const Color(0xFFE9F8EF),
               shape: BoxShape.circle,
-              border: Border.all(color: WfDashColors.cardBorder),
+              border: Border.all(color: const Color(0xFFB7E8C9)),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x2416A060),
+                  blurRadius: 18,
+                  spreadRadius: 2,
+                ),
+              ],
             ),
             child: const Icon(
               Icons.check_rounded,
               size: 42,
-              color: WfDashColors.primary,
+              color: Color(0xFF16A060),
               semanticLabel: 'Hoàn tất thiết lập',
             ),
           ),

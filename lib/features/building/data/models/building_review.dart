@@ -17,6 +17,7 @@ const buildingPreviewPhotos = [
 
 class BuildingReview {
   const BuildingReview({
+    this.id,
     required this.name,
     required this.initials,
     required this.dateLabel,
@@ -24,6 +25,7 @@ class BuildingReview {
     required this.comment,
     this.photos = const [],
   });
+  final String? id;
   final String name, initials, dateLabel, comment;
   final int stars;
   final List<BuildingPhoto> photos;
