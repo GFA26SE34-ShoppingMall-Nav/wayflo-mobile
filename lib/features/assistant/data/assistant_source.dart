@@ -5,14 +5,15 @@ import 'package:wayflo_mobile/core/network/api_response_decoder.dart';
 import 'package:wayflo_mobile/features/assistant/data/assistant_models.dart';
 
 abstract class AssistantSource {
-  /// One turn: [message] is the visitor's new text, [history] what was said before it, [replyTo] the option of
-  /// the assistant's question the visitor tapped.
+  /// One turn: [message] is the visitor's new text (empty when [event] is the turn), [history] what was said before
+  /// it, [replyTo] the option of the assistant's question the visitor tapped, [event] the start-point QR they sent.
   Future<AssistantReply> chat(
     String message, {
     List<AssistantTurn> history = const [],
     String? conversationId,
     AssistantContext context = const AssistantContext(),
     AssistantReplyTo? replyTo,
+    AssistantEvent? event,
   });
 
   /// The visitor's earlier conversations, the latest first.
@@ -57,6 +58,7 @@ class ApiAssistantSource implements AssistantSource {
     String? conversationId,
     AssistantContext context = const AssistantContext(),
     AssistantReplyTo? replyTo,
+    AssistantEvent? event,
   }) async {
     final recent = history.length > _maxHistory
         ? history.sublist(history.length - _maxHistory)
@@ -72,8 +74,11 @@ class ApiAssistantSource implements AssistantSource {
             'buildingId': ?context.buildingId,
             'floorId': ?context.floorId,
             'localTime': localTime(_now()),
+            if (context.capabilities.isNotEmpty)
+              'capabilities': context.capabilities,
           },
           'replyTo': ?replyTo?.toJson(),
+          'event': ?event?.toJson(),
         },
         options: Options(receiveTimeout: _patience, sendTimeout: _patience),
       );

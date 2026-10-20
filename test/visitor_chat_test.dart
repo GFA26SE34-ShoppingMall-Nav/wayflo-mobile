@@ -13,6 +13,7 @@ class _FakeAssistant implements AssistantSource {
   String? conversationId;
   AssistantContext? context;
   AssistantReplyTo? replyTo;
+  AssistantEvent? event;
 
   @override
   Future<AssistantReply> chat(
@@ -21,8 +22,10 @@ class _FakeAssistant implements AssistantSource {
     String? conversationId,
     AssistantContext context = const AssistantContext(),
     AssistantReplyTo? replyTo,
+    AssistantEvent? event,
   }) async {
     this.message = message;
+    this.event = event;
     this.replyTo = replyTo;
     this.history = history;
     this.conversationId = conversationId;

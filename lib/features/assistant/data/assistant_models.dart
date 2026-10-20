@@ -15,10 +15,69 @@ class AssistantTurn {
 
 /// What the app already knows about the visitor's situation.
 class AssistantContext {
-  const AssistantContext({this.buildingId, this.floorId});
+  const AssistantContext({
+    this.buildingId,
+    this.floorId,
+    this.capabilities = const [],
+  });
 
   final String? buildingId;
   final String? floorId;
+
+  /// What this app can do for the chat, such as [qrStart].
+  final List<String> capabilities;
+
+  /// The app reads a start-point QR from a photo and sends its code.
+  static const qrStart = 'QR_START';
+}
+
+/// Something the visitor did instead of (or as well as) typing, sent with the turn.
+sealed class AssistantEvent {
+  const AssistantEvent();
+
+  Map<String, Object?> toJson();
+}
+
+/// A quick change of a planned visit the visitor tapped ("Rút ngắn"): its fixed value is done by code on the server.
+class AssistantVisitAction extends AssistantEvent {
+  const AssistantVisitAction(this.value);
+
+  final String value;
+
+  @override
+  Map<String, Object?> toJson() => {'type': 'VISIT_ACTION', 'value': value};
+}
+
+/// A button under a card: its label, and the value sent back as an [AssistantVisitAction].
+class AssistantCardAction {
+  const AssistantCardAction({required this.label, required this.value});
+
+  final String label, value;
+
+  static AssistantCardAction? fromJson(Object? json) {
+    if (json is! Map) return null;
+    final label = json['label']?.toString() ?? '';
+    final value = json['value']?.toString() ?? '';
+    if (label.isEmpty || value.isEmpty) return null;
+    return AssistantCardAction(label: label, value: value);
+  }
+}
+
+/// The code of a start-point QR the visitor sent (read from a photo by the app) instead of words.
+class AssistantStartEvent extends AssistantEvent {
+  const AssistantStartEvent({required this.code, this.via});
+
+  final String code;
+
+  /// PHOTO (taken just now) or UPLOAD (picked from the gallery).
+  final String? via;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'START_SET',
+    'code': code,
+    'via': ?via,
+  };
 }
 
 sealed class AssistantCard {
@@ -107,6 +166,11 @@ sealed class AssistantCard {
           totalMinutes: (json['totalMinutes'] as num?)?.round(),
           walkMinutes: (json['walkMinutes'] as num?)?.round(),
           stops: stops,
+          actions: [
+            if (json['actions'] case final List actions)
+              for (final action in actions)
+                ?AssistantCardAction.fromJson(action),
+          ],
         );
       case 'BUILDING':
         final id = json['buildingId']?.toString() ?? '';
@@ -333,10 +397,20 @@ class AssistantItineraryStop {
     this.purpose,
     this.arriveAt,
     this.leaveAt,
+    this.stage,
+    this.overlapsStage,
+    this.badge,
   });
 
   final String poiId, title;
   final String? floorName, purpose, arriveAt, leaveAt;
+
+  /// The number of this stop in the plan, and the stop it happens at the same time as (a child plays while the
+  /// visitor has a coffee). Stops are listed in time order, so the number is not always the position.
+  final int? stage, overlapsStage;
+
+  /// NEW or CHANGED in the plan just changed.
+  final String? badge;
 
   static AssistantItineraryStop? fromJson(Object? json) {
     if (json is! Map) return null;
@@ -350,6 +424,11 @@ class AssistantItineraryStop {
       purpose: AssistantCard._text(json['purpose']),
       arriveAt: AssistantCard._text(json['arriveAt']),
       leaveAt: AssistantCard._text(json['leaveAt']),
+      stage: json['stage'] is int ? json['stage'] as int : null,
+      overlapsStage: json['overlapsStage'] is int
+          ? json['overlapsStage'] as int
+          : null,
+      badge: AssistantCard._text(json['badge']),
     );
   }
 }
@@ -364,18 +443,39 @@ class AssistantItineraryCard extends AssistantCard {
     this.totalMinutes,
     this.walkMinutes,
     this.stops = const [],
+    this.actions = const [],
   });
 
   final String itineraryId;
   final int? totalMinutes, walkMinutes;
   final List<AssistantItineraryStop> stops;
+
+  /// Quick changes of the plan ("Thêm điểm", "Rút ngắn", "Hoàn tác").
+  final List<AssistantCardAction> actions;
 }
 
 /// A choice the assistant offers in its question; [value] goes back with the answer.
 class AssistantClarifyOption {
-  const AssistantClarifyOption({required this.label, required this.value});
+  const AssistantClarifyOption({
+    required this.label,
+    required this.value,
+    this.action,
+    this.group,
+  });
 
   final String label, value;
+
+  /// Options of a question that allows several answers come in groups; one answer per group except "want".
+  final String? group;
+
+  /// [sendQr]: the button opens the photo sheet instead of answering with [value]. [visit]: it sends [value] as an
+  /// [AssistantVisitAction].
+  final String? action;
+
+  static const sendQr = 'SEND_QR';
+  static const visit = 'VISIT';
+
+  bool get opensQrSheet => action == sendQr;
 }
 
 /// The one question the assistant asks back (which building, where you stand, keep this in mind?).
@@ -386,11 +486,15 @@ class AssistantClarify {
     required this.question,
     this.options = const [],
     this.allowFreeText = true,
+    this.multi = false,
   });
 
   final String id, kind, question;
   final List<AssistantClarifyOption> options;
   final bool allowFreeText;
+
+  /// Several options may be picked, then sent together.
+  final bool multi;
 
   static AssistantClarify? fromJson(Object? json) {
     if (json is! Map) return null;
@@ -411,20 +515,34 @@ class AssistantClarify {
               AssistantClarifyOption(
                 label: option['label'].toString(),
                 value: option['value'].toString(),
+                action: option['action']?.toString(),
+                group: option['group']?.toString(),
               ),
       ],
       allowFreeText: json['allowFreeText'] != false,
+      multi: json['multi'] == true,
     );
   }
 }
 
 /// The option the visitor tapped, sent with their next message.
 class AssistantReplyTo {
-  const AssistantReplyTo({required this.clarifyId, required this.value});
+  const AssistantReplyTo({
+    required this.clarifyId,
+    this.value = '',
+    this.values = const [],
+  });
 
   final String clarifyId, value;
 
-  Map<String, Object?> toJson() => {'clarifyId': clarifyId, 'value': value};
+  /// The options picked at once, for a question that allows several.
+  final List<String> values;
+
+  Map<String, Object?> toJson() => {
+    'clarifyId': clarifyId,
+    'value': value,
+    if (values.isNotEmpty) 'values': values,
+  };
 }
 
 /// One earlier conversation, as the list of old chats shows it.

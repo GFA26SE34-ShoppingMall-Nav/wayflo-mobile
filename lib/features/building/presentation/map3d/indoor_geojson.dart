@@ -96,6 +96,7 @@ String roomColor(MapSpace space, {Map<String, String> poiColors = const {}}) {
   if (space.poiId != null && poiColors[space.poiId] != null) {
     return poiColors[space.poiId]!;
   }
+  if (space.hasKiosk) return '#7dd3fc';
   switch (space.category ?? space.spaceType) {
     case 'corridor':
     case 'lobby':

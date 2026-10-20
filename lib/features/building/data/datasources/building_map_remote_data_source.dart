@@ -106,6 +106,20 @@ class BuildingMapRemoteDataSource {
         .toList(growable: false);
   }
 
+  Future<Map<String, MapKiosk>> getKiosks(String buildingId) async {
+    try {
+      final data = await _get(_path(buildingId, '/kiosks'));
+      if (data is! List) return const {};
+      final kiosks = [
+        for (final item in data.whereType<Map>())
+          MapKiosk.fromJson(Map<String, dynamic>.from(item)),
+      ];
+      return {for (final kiosk in kiosks) kiosk.kioskId: kiosk};
+    } on Object {
+      return const {};
+    }
+  }
+
   /// A POI of the published map; a 404 means it was hidden, deleted or moved.
   Future<PoiDetail> getPoi(String buildingId, String poiId) async {
     final data = await _getPublished(

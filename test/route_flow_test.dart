@@ -336,7 +336,7 @@ void main() {
     expect(find.text('Bắt đầu'), findsOneWidget);
   });
 
-  testWidgets('scanning a QR code is announced but not available yet', (
+  testWidgets('scanning a QR code is offered, and opens the scanner', (
     tester,
   ) async {
     await _open(tester, _app(FakeMapSource(), FakeRouteSource()));
@@ -344,15 +344,8 @@ void main() {
     await tester.tap(find.text('Chỉ đường'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Sắp có'), findsOneWidget);
-    await tester.tap(find.text('Quét mã QR tại tòa nhà'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-
-    expect(find.text('Quét mã QR sẽ có ở bản cập nhật sau.'), findsOneWidget);
-    expect(find.text('Bạn đang ở'), findsNothing);
-    await tester.pump(const Duration(seconds: 6));
-    await tester.pumpAndSettle();
+    expect(find.text('Sắp có'), findsNothing);
+    expect(find.text('Quét mã QR tại tòa nhà'), findsOneWidget);
   });
 
   testWidgets('Back leaves the route, then the POI, then the page', (
