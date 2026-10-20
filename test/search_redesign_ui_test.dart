@@ -183,7 +183,11 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
       await tester.pumpWidget(page(scale: scale));
       await tester.pumpAndSettle();
-      expect(find.byType(Image), findsNothing);
+      final background = tester.widget<Image>(find.byType(Image));
+      expect(
+        (background.image as AssetImage).assetName,
+        'assets/backgrounds/entry/app-soft-blue-portrait.png',
+      );
       expect(find.byType(BackdropFilter), findsNothing);
       expect(tester.takeException(), isNull);
       if (scale == 1) await capture(tester, 'search');

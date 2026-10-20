@@ -75,46 +75,20 @@ class SkyBackdrop extends StatelessWidget {
   const SkyBackdrop({super.key, required this.child});
   final Widget child;
   @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: const BoxDecoration(gradient: SkyVisuals.pageGradient),
-    child: CustomPaint(painter: const _SkyContours(), child: child),
-  );
-}
-
-class _SkyContours extends CustomPainter {
-  const _SkyContours();
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.save();
-    canvas.clipRect(Offset.zero & size);
-    final glow = Rect.fromCircle(
-      center: Offset(size.width * .95, size.height * .12),
-      radius: size.width * .9,
-    );
-    canvas.drawRect(
-      Offset.zero & size,
-      Paint()
-        ..shader = const RadialGradient(
-          colors: [Color(0x99B7DEFF), Color(0x00B7DEFF)],
-        ).createShader(glow),
-    );
-    final stroke = Paint()
-      ..color = const Color(0x24FFFFFF)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.5;
-    for (var i = 0; i < 3; i++) {
-      canvas.drawOval(
-        Rect.fromCenter(
-          center: Offset(size.width * 1.04, size.height * .12),
-          width: size.width * (1.2 + i * .25),
-          height: size.width * (1.5 + i * .25),
+  Widget build(BuildContext context) => Stack(
+    fit: StackFit.expand,
+    children: [
+      Positioned.fill(
+        child: ExcludeSemantics(
+          child: Image.asset(
+            'assets/backgrounds/entry/app-soft-blue-portrait.png',
+            fit: BoxFit.cover,
+            alignment: Alignment.topCenter,
+            filterQuality: FilterQuality.medium,
+          ),
         ),
-        stroke,
-      );
-    }
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(covariant _SkyContours oldDelegate) => false;
+      ),
+      child,
+    ],
+  );
 }

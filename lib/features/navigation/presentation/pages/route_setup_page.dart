@@ -53,54 +53,57 @@ class RouteSetupPage extends StatelessWidget {
               height: MapFlowAppBar.heightFor(context),
               onBack: () => Navigator.maybePop(context),
             ),
-            body: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-              children: [
-                const Text('Thiết lập lộ trình', style: WfDashType.cardTitle),
-                const SizedBox(height: 4),
-                const Text(
-                  'Chọn điểm đi, điểm đến và cách di chuyển',
-                  style: WfDashType.body,
-                ),
-                const SizedBox(height: 16),
-                const _Caption('Điểm bắt đầu'),
-                if (start != null)
-                  _PlaceCard(
-                    icon: Icons.my_location_rounded,
-                    color: NavColors.blue,
-                    caption: 'Bạn đang ở',
-                    title: start.title,
-                    subtitle: start.subtitle,
-                    trailing: TextButton(
-                      onPressed: loading
-                          ? null
-                          : () => controller.setStart(null),
-                      child: const Text('Đổi'),
+            body: DashAssetBackdrop(
+              background: 'app-soft-blue-portrait.png',
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                children: [
+                  const Text('Thiết lập lộ trình', style: WfDashType.cardTitle),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Chọn điểm đi, điểm đến và cách di chuyển',
+                    style: WfDashType.body,
+                  ),
+                  const SizedBox(height: 16),
+                  const _Caption('Điểm bắt đầu'),
+                  if (start != null)
+                    _PlaceCard(
+                      icon: Icons.my_location_rounded,
+                      color: NavColors.blue,
+                      caption: 'Bạn đang ở',
+                      title: start.title,
+                      subtitle: start.subtitle,
+                      trailing: TextButton(
+                        onPressed: loading
+                            ? null
+                            : () => controller.setStart(null),
+                        child: const Text('Đổi'),
+                      ),
                     ),
+                  const SizedBox(height: 14),
+                  _PlaceCard(
+                    icon: Icons.location_on_outlined,
+                    color: NavColors.blue,
+                    caption: 'Điểm đến',
+                    title: controller.destination.name,
+                    subtitle: controller.destination.floorTitle,
                   ),
-                const SizedBox(height: 14),
-                _PlaceCard(
-                  icon: Icons.location_on_outlined,
-                  color: NavColors.blue,
-                  caption: 'Điểm đến',
-                  title: controller.destination.name,
-                  subtitle: controller.destination.floorTitle,
-                ),
-                const SizedBox(height: 14),
-                for (final source in sources)
-                  _SourceTile(
-                    source: source,
-                    onTap: () => _choose(context, source),
-                  ),
-                const SizedBox(height: 20),
-                const _Caption('Cách đi'),
-                for (final mode in RouteMode.values)
-                  _ModeTile(
-                    mode: mode,
-                    selected: mode == controller.mode,
-                    onTap: loading ? null : () => controller.setMode(mode),
-                  ),
-              ],
+                  const SizedBox(height: 14),
+                  for (final source in sources)
+                    _SourceTile(
+                      source: source,
+                      onTap: () => _choose(context, source),
+                    ),
+                  const SizedBox(height: 20),
+                  const _Caption('Cách đi'),
+                  for (final mode in RouteMode.values)
+                    _ModeTile(
+                      mode: mode,
+                      selected: mode == controller.mode,
+                      onTap: loading ? null : () => controller.setMode(mode),
+                    ),
+                ],
+              ),
             ),
             bottomNavigationBar: SafeArea(
               child: Padding(
@@ -207,7 +210,8 @@ class _PlaceCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: NavColors.surface,
         borderRadius: MapGeometry.control,
-        border: Border.all(color: NavColors.line),
+        border: Border.all(color: WfDashColors.cardBorder),
+        boxShadow: WfDashShadows.card,
       ),
       child: Row(
         children: [
@@ -261,8 +265,10 @@ class _SourceTile extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.all(WfDashSpace.cardPadding),
             decoration: BoxDecoration(
+              color: Colors.white,
               borderRadius: MapGeometry.control,
-              border: Border.all(color: NavColors.line),
+              border: Border.all(color: WfDashColors.cardBorder),
+              boxShadow: WfDashShadows.card,
             ),
             child: Row(
               children: [
@@ -336,9 +342,10 @@ class _ModeTile extends StatelessWidget {
             color: selected ? NavColors.tint : Colors.white,
             borderRadius: MapGeometry.control,
             border: Border.all(
-              color: selected ? NavColors.blue : NavColors.line,
+              color: selected ? NavColors.blue : WfDashColors.cardBorder,
               width: selected ? 1.5 : 1,
             ),
+            boxShadow: WfDashShadows.card,
           ),
           child: Row(
             children: [

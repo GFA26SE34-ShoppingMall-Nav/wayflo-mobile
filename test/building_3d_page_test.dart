@@ -38,7 +38,7 @@ void main() {
     expect(find.byTooltip('Xoay phải'), findsNothing);
     expect(find.byTooltip('Nghiêng thêm'), findsNothing);
     expect(find.byTooltip('Quay về hướng bắc'), findsNothing);
-    expect(find.byTooltip('Đặt lại góc nhìn 3D'), findsOneWidget);
+    expect(find.byTooltip('Vừa màn hình'), findsOneWidget);
     expect(find.byTooltip('Xem toàn tòa nhà'), findsOneWidget);
     expect(find.text('1'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -87,7 +87,9 @@ void main() {
       // A room without a POI is not a search result.
       expect(find.text('3 địa điểm'), findsOneWidget);
       expect(tester.takeException(), isNull);
-      await tester.tap(find.byTooltip('Hướng dẫn xem 3D'));
+      await tester.tap(find.byTooltip('Tùy chọn bản đồ'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Hướng dẫn xem 3D'));
       await tester.pumpAndSettle();
       expect(find.text('Khám phá không gian 3D'), findsOneWidget);
       expect(tester.takeException(), isNull);

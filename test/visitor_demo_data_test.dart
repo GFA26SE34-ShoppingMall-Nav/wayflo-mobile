@@ -4,6 +4,7 @@ import 'package:wayflo_mobile/features/visitor/data/visitor_offer.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_discovery_pages.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/offer_detail_page.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_preview_settings_page.dart';
+import 'support/fake_notification_source.dart';
 
 void main() {
   test('Every demo offer has details and an explicit demo flag', () {
@@ -31,7 +32,7 @@ void main() {
       180,
       scrollable: find
           .descendant(
-            of: find.byType(ListView),
+            of: find.byType(CustomScrollView),
             matching: find.byType(Scrollable),
           )
           .first,
@@ -58,18 +59,21 @@ void main() {
         addTearDown(tester.view.resetDevicePixelRatio);
         await tester.pumpWidget(
           MaterialApp(
-            home: VisitorPreviewSettingsPage(notifications: notifications),
+            home: VisitorPreviewSettingsPage(
+              notifications: notifications,
+              notificationSource: FakeNotificationSource(),
+            ),
           ),
         );
         await tester.pumpAndSettle();
         expect(
-          find.textContaining(
-            notifications ? 'API hộp thư' : 'chưa được kết nối',
-          ),
-          findsOneWidget,
+          find.byType(Switch),
+          notifications ? findsNWidgets(3) : findsNothing,
         );
-        expect(find.byType(Switch), findsNothing);
-        expect(find.text('Chưa hỗ trợ'), findsWidgets);
+        expect(
+          find.text('Chưa hỗ trợ'),
+          notifications ? findsNothing : findsWidgets,
+        );
         expect(tester.takeException(), isNull);
       },
     );

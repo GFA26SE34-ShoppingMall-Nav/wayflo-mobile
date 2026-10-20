@@ -267,7 +267,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Bạn đã đến Haidilao'), findsOneWidget);
-    await tester.tap(find.text('Xong'));
+    await tester.tap(find.text('Để sau'));
     await tester.pumpAndSettle();
 
     expect(find.text('Chỉ đường'), findsOneWidget);
@@ -378,7 +378,7 @@ void main() {
     await tester.tap(find.byTooltip('Đóng thông tin địa điểm'));
     await tester.pumpAndSettle();
     expect(find.text('Chỉ đường'), findsNothing);
-    expect(find.text('Tìm phòng, cửa hàng, tiện ích'), findsOneWidget);
+    expect(find.text('Tìm cửa hàng, tiện ích'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Quay lại tòa nhà'));
     await tester.pumpAndSettle();

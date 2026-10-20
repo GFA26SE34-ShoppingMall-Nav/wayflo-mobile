@@ -82,6 +82,7 @@ abstract class BuildingPoiSource {
   Future<BuildingPoiPage> list(
     String buildingId, {
     int page = 0,
+    int size = 20,
     String keyword = '',
     String? floorId,
     String? categoryId,
@@ -171,6 +172,7 @@ class ApiBuildingPoiSource implements BuildingPoiSource {
   Future<BuildingPoiPage> list(
     String buildingId, {
     int page = 0,
+    int size = 20,
     String keyword = '',
     String? floorId,
     String? categoryId,
@@ -180,7 +182,7 @@ class ApiBuildingPoiSource implements BuildingPoiSource {
       _path(buildingId),
       query: {
         'page': page,
-        'size': 20,
+        'size': size,
         if (keyword.trim().isNotEmpty) 'keyword': keyword.trim(),
         'floorId': ?floorId,
         'categoryId': ?categoryId,

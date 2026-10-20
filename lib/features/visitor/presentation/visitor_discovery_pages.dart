@@ -9,6 +9,7 @@ import '../data/visitor_event.dart';
 import 'offer_detail_page.dart';
 import 'visitor_widgets.dart';
 import 'package:wayflo_mobile/core/widgets/flow_ui.dart';
+import 'package:wayflo_mobile/core/widgets/visitor_tab_ui.dart';
 
 class VisitorOffersPage extends StatefulWidget {
   const VisitorOffersPage({
@@ -60,10 +61,11 @@ class _VisitorOffersPageState extends State<VisitorOffersPage> {
         for (final b in buildings)
           if (b.id.isNotEmpty) b.id: b,
       }.values.toList();
-      final feed = await loadVisitorOfferFeed(
-        widget.source ?? ApiVisitorOfferSource(AppDependencies.dioClient.dio),
-        unique,
-      );
+      final source =
+          widget.source ?? ApiVisitorOfferSource(AppDependencies.dioClient.dio);
+      final feed = source is ApiVisitorOfferSource
+          ? await source.feed(unique)
+          : await loadVisitorOfferFeed(source, unique);
       if (unique.isNotEmpty && feed.failedBuildings.length == unique.length) {
         throw StateError('All promotion feeds failed');
       }
@@ -94,87 +96,111 @@ class _VisitorOffersPageState extends State<VisitorOffersPage> {
               ).contains(normalizeEventQuery(_query)),
         )
         .toList();
-    return VisitorPage(
-      background: 'bag-ice-portrait.png',
+    return VisitorTabPage(
       title: 'Ưu đãi',
-      subtitle: 'Các chương trình được cửa hàng công bố',
+      subtitle: 'Khám phá ưu đãi từ cửa hàng',
+      action: _live
+          ? IconButton(
+              tooltip: 'Tải lại ưu đãi',
+              onPressed: _loading ? null : _load,
+              icon: const Icon(Icons.refresh_rounded),
+            )
+          : null,
       child: Material(
         type: MaterialType.transparency,
         child: RefreshIndicator(
           onRefresh: _live ? _load : () async {},
-          child: ListView(
+          child: CustomScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-            children: [
-              TextField(
-                onChanged: (value) => setState(() => _query = value),
-                decoration: const InputDecoration(
-                  hintText: 'Tìm ưu đãi, cửa hàng, tòa nhà…',
-                  prefixIcon: Icon(Icons.search_rounded),
+            slivers: [
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                sliver: SliverToBoxAdapter(
+                  child: Column(
+                    children: [
+                      TextField(
+                        onChanged: (value) => setState(() => _query = value),
+                        decoration: const InputDecoration(
+                          hintText: 'Tìm ưu đãi, cửa hàng…',
+                          prefixIcon: Icon(Icons.search_rounded),
+                          filled: true,
+                          fillColor: Colors.white,
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.all(Radius.circular(12)),
+                            borderSide: BorderSide(color: Color(0xFFE6ECF3)),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      VisitorTextTabs(
+                        labels: const ['Tất cả', 'Đang diễn ra', 'Sắp diễn ra'],
+                        selected: _filter,
+                        onSelected: (index) => setState(() => _filter = index),
+                      ),
+                      if (_warning != null) DiscoveryNotice(_warning!),
+                      const SizedBox(height: 16),
+                    ],
+                  ),
                 ),
               ),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 8,
-                runSpacing: 6,
-                children: [
-                  for (final (index, label) in [
-                    'Tất cả',
-                    'Đang diễn ra',
-                    'Sắp diễn ra',
-                  ].indexed)
-                    ChoiceChip(
-                      label: Text(label),
-                      selected: _filter == index,
-                      onSelected: (_) => setState(() => _filter = index),
-                    ),
-                ],
-              ),
-              if (_live)
-                TextButton.icon(
-                  onPressed: _loading ? null : _load,
-                  icon: const Icon(Icons.refresh),
-                  label: const Text('Tải lại ưu đãi'),
-                ),
-              if (_warning != null) DiscoveryNotice(_warning!),
-              const SizedBox(height: 16),
               if (_loading)
-                const FlowListSkeleton()
+                const SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 20),
+                    child: FlowListSkeleton(),
+                  ),
+                )
               else if (_error != null)
-                VisitorStateCard(
-                  icon: Icons.cloud_off_outlined,
-                  title: 'Không thể tải ưu đãi',
-                  message: _error!,
-                  action: 'Thử lại',
-                  onAction: _load,
+                SliverToBoxAdapter(
+                  child: VisitorStateCard(
+                    icon: Icons.cloud_off_outlined,
+                    title: 'Không thể tải ưu đãi',
+                    message: _error!,
+                    action: 'Thử lại',
+                    onAction: _load,
+                  ),
                 )
               else if (offers.isEmpty)
-                VisitorStateCard(
-                  icon: Icons.confirmation_number_outlined,
-                  title: 'Chưa có ưu đãi',
-                  message:
-                      'Thử bộ lọc khác hoặc quay lại khi cửa hàng công bố chương trình mới.',
-                  action: 'Khám phá tòa nhà',
-                  onAction: widget.onExplore,
-                )
-              else
-                for (final offer in offers)
-                  FlowFeedCard(
-                    title: offer.title,
-                    subtitle: '${offer.merchantName} · ${offer.buildingName}',
-                    imageUrl: offer.bannerUrl,
-                    icon: Icons.confirmation_number_outlined,
-                    badge: offer.isDemo
-                        ? 'DỮ LIỆU XEM TRƯỚC'
-                        : offer.isOngoing
-                        ? 'Đang diễn ra'
-                        : 'Sắp diễn ra',
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => OfferDetailPage(offer: offer),
-                      ),
+                VisitorFillSpace(
+                  child: Center(
+                    child: VisitorEmptyState(
+                      kind: VisitorArtworkKind.offers,
+                      title: 'Chưa có ưu đãi',
+                      message: _query.isNotEmpty || _filter != 0
+                          ? 'Thử từ khóa hoặc bộ lọc khác để tìm ưu đãi phù hợp.'
+                          : 'Ưu đãi từ cửa hàng sẽ xuất hiện tại đây.',
+                      action: 'Khám phá tòa nhà',
+                      onAction: widget.onExplore,
                     ),
                   ),
+                )
+              else
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+                  sliver: SliverList.builder(
+                    itemCount: offers.length,
+                    itemBuilder: (context, index) {
+                      final offer = offers[index];
+                      return FlowFeedCard(
+                        title: offer.title,
+                        subtitle:
+                            '${offer.merchantName} · ${offer.buildingName}',
+                        imageUrl: offer.bannerUrl,
+                        icon: Icons.confirmation_number_outlined,
+                        badge: offer.isDemo
+                            ? 'DỮ LIỆU XEM TRƯỚC'
+                            : offer.isOngoing
+                            ? 'Đang diễn ra'
+                            : 'Sắp diễn ra',
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => OfferDetailPage(offer: offer),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
             ],
           ),
         ),

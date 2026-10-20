@@ -259,7 +259,16 @@ void main() {
     await mount(tester, ProfileReadyPage(draft: draft()));
     final mark = find.byIcon(Icons.check_rounded);
     expect(mark, findsOneWidget);
-    expect(tester.widget<Icon>(mark).semanticLabel, 'Hoàn tất thiết lập');
+    final icon = tester.widget<Icon>(mark);
+    expect(icon.semanticLabel, 'Hoàn tất thiết lập');
+    expect(icon.color, const Color(0xFF16A060));
+    final badge = tester.widget<Container>(
+      find.byKey(const ValueKey('profile-ready-success-mark')),
+    );
+    final decoration = badge.decoration! as BoxDecoration;
+    expect(decoration.color, const Color(0xFFE9F8EF));
+    expect(decoration.border, isNotNull);
+    expect(decoration.boxShadow, isNotEmpty);
     expect(
       tester.getBottomLeft(mark).dy,
       lessThan(tester.getTopLeft(find.text('Hồ sơ của bạn\nđã sẵn sàng')).dy),

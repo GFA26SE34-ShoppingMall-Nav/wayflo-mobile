@@ -44,6 +44,24 @@ class _FakeAssistant implements AssistantSource {
     openedId = conversationId;
     return opened!;
   }
+
+  @override
+  Future<List<Map<String, dynamic>>> visitedPlaces({
+    String? buildingId,
+    int limit = 5,
+  }) async => const [];
+
+  @override
+  Future<Map<String, dynamic>> nearest(
+    String buildingId,
+    Map<String, dynamic> request,
+  ) async => const {};
+
+  @override
+  Future<Map<String, dynamic>> costs(
+    String buildingId,
+    Map<String, dynamic> request,
+  ) async => const {};
 }
 
 void main() {
@@ -69,7 +87,7 @@ void main() {
     expect(sent!.last.text, 'Chào bạn');
     expect(find.text('Phản hồi kiểm thử'), findsOneWidget);
     expect(find.text('Tìm địa điểm'), findsNothing);
-    expect(find.text('Hỏi về cửa hàng, sự kiện, đường đi'), findsOneWidget);
+    expect(find.text('Tìm địa điểm, sự kiện và đường đi'), findsOneWidget);
   });
 
   testWidgets(
@@ -151,7 +169,7 @@ void main() {
         ),
       ),
     );
-    await tester.tap(find.text('Có quán cà phê nào không?'));
+    await tester.tap(find.text('Tìm quán cà phê'));
     await tester.pumpAndSettle();
     expect(assistant.message, 'Có quán cà phê nào không?');
     expect(assistant.history, isEmpty);

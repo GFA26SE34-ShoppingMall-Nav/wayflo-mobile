@@ -112,7 +112,7 @@ void main() {
     'summary': () => const PersonalizationSummaryPage(),
   };
   const backgrounds = {
-    'profile': 'atrium-corner-portrait.png',
+    'profile': 'app-soft-blue-portrait.png',
     'edit-profile': 'ice-glass-landscape.png',
     'preferences': 'bag-ice-portrait.png',
     'summary': 'glass-loop-portrait.png',

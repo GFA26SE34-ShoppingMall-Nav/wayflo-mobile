@@ -13,6 +13,7 @@ class DashProfilePage extends StatelessWidget {
     this.subtitle,
     this.bottom,
     this.largeHeader = false,
+    this.calm = false,
     this.backgroundAlignment = Alignment.topCenter,
   });
   final String title, background;
@@ -21,6 +22,7 @@ class DashProfilePage extends StatelessWidget {
   final Widget child;
   final Widget? bottom;
   final bool largeHeader;
+  final bool calm;
 
   @override
   Widget build(BuildContext context) {
@@ -28,18 +30,21 @@ class DashProfilePage extends StatelessWidget {
     return Theme(
       data: theme,
       child: Scaffold(
-        backgroundColor: WfDashColors.background,
+        backgroundColor: calm
+            ? const Color(0xFFF7F9FC)
+            : WfDashColors.background,
         body: Stack(
           fit: StackFit.expand,
           children: [
             Positioned(
+              key: const ValueKey('profile-background'),
               left: 0,
               right: 0,
               top: 0,
               height: MediaQuery.sizeOf(context).height,
-              child: const RemainingUiBackdrop(
-                key: ValueKey('profile-background'),
-                child: SizedBox.expand(),
+              child: DashAssetBackdrop(
+                background: background,
+                child: const SizedBox.expand(),
               ),
             ),
             SafeArea(
@@ -48,7 +53,7 @@ class DashProfilePage extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Padding(
-                    padding: const EdgeInsets.all(16),
+                    padding: EdgeInsets.all(calm ? 20 : 16),
                     child: Row(
                       children: [
                         if (!largeHeader) ...[
@@ -114,9 +119,10 @@ class DashProfileCard extends StatelessWidget {
     width: double.infinity,
     padding: padding,
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: const Color(0xFCFFFFFF),
       borderRadius: BorderRadius.circular(16),
       border: Border.all(color: WfDashColors.cardBorder),
+      boxShadow: WfDashShadows.card,
     ),
     child: child,
   );
@@ -139,22 +145,24 @@ class DashProfileMenu extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.onTap,
+    this.compact = false,
   });
   final IconData icon;
   final String title, subtitle;
   final VoidCallback? onTap;
+  final bool compact;
   @override
   Widget build(BuildContext context) => InkWell(
     onTap: onTap,
     borderRadius: WfDashRadius.all,
     child: Padding(
-      padding: const EdgeInsets.symmetric(vertical: 16),
+      padding: EdgeInsets.symmetric(vertical: compact ? 10 : 16),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Container(
-            width: 44,
-            height: 44,
+            width: compact ? 36 : 44,
+            height: compact ? 36 : 44,
             decoration: BoxDecoration(
               color: WfDashColors.tint100,
               borderRadius: BorderRadius.circular(12),

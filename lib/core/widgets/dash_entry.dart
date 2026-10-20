@@ -55,7 +55,7 @@ class DashEntryPage extends StatelessWidget {
                   child: Opacity(
                     opacity: backgroundOpacity,
                     child: Image.asset(
-                      'assets/backgrounds/entry/$background',
+                      'assets/backgrounds/entry/app-soft-blue-portrait.png',
                       key: const ValueKey('entry-background-image'),
                       fit: BoxFit.cover,
                       cacheWidth:

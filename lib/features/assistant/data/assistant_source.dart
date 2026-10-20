@@ -20,6 +20,21 @@ abstract class AssistantSource {
 
   /// One earlier conversation with its messages.
   Future<AssistantConversation> conversation(String conversationId);
+
+  Future<List<Map<String, dynamic>>> visitedPlaces({
+    String? buildingId,
+    int limit = 5,
+  }) => throw UnsupportedError('Visited places are not supported.');
+
+  Future<Map<String, dynamic>> nearest(
+    String buildingId,
+    Map<String, dynamic> request,
+  ) => throw UnsupportedError('Nearest-place lookup is not supported.');
+
+  Future<Map<String, dynamic>> costs(
+    String buildingId,
+    Map<String, dynamic> request,
+  ) => throw UnsupportedError('Cost lookup is not supported.');
 }
 
 class ApiAssistantSource implements AssistantSource {
@@ -105,11 +120,51 @@ class ApiAssistantSource implements AssistantSource {
     return conversation;
   }
 
+  @override
+  Future<List<Map<String, dynamic>>> visitedPlaces({
+    String? buildingId,
+    int limit = 5,
+  }) async {
+    final data = await _get(
+      '/api/v1/assistant/me/visited-places',
+      queryParameters: {'buildingId': ?buildingId, 'limit': limit},
+    );
+    final list = data is List ? data : const [];
+    return [
+      for (final item in list)
+        if (item is Map) Map<String, dynamic>.from(item),
+    ];
+  }
+
+  @override
+  Future<Map<String, dynamic>> nearest(
+    String buildingId,
+    Map<String, dynamic> request,
+  ) => _postMap(
+    '/api/v1/assistant/buildings/${Uri.encodeComponent(buildingId)}/nearest',
+    request,
+  );
+
+  @override
+  Future<Map<String, dynamic>> costs(
+    String buildingId,
+    Map<String, dynamic> request,
+  ) => _postMap(
+    '/api/v1/assistant/buildings/${Uri.encodeComponent(buildingId)}/costs',
+    request,
+  );
+
   static const _conversations = '/api/v1/assistant/conversations';
 
-  Future<Object?> _get(String path) async {
+  Future<Object?> _get(
+    String path, {
+    Map<String, dynamic>? queryParameters,
+  }) async {
     try {
-      final response = await _dio.get<Object?>(path);
+      final response = await _dio.get<Object?>(
+        path,
+        queryParameters: queryParameters,
+      );
       final body = ApiResponseDecoder.tryDecodeMap(response.data);
       if (body?['success'] == false) {
         throw const ServerException('Chưa tải được cuộc trò chuyện.');
@@ -120,6 +175,27 @@ class ApiAssistantSource implements AssistantSource {
         error.response?.data,
         statusCode: error.response?.statusCode,
         fallbackMessage: 'Chưa tải được cuộc trò chuyện. Bạn thử lại nhé.',
+      );
+    }
+  }
+
+  Future<Map<String, dynamic>> _postMap(
+    String path,
+    Map<String, dynamic> request,
+  ) async {
+    try {
+      final response = await _dio.post<Object?>(path, data: request);
+      final body = ApiResponseDecoder.tryDecodeMap(response.data);
+      final data = ApiResponseDecoder.tryDecodeMap(body?['data']);
+      if (body?['success'] == false || data == null) {
+        throw const ServerException('Dữ liệu trợ lý không đúng định dạng.');
+      }
+      return data;
+    } on DioException catch (error) {
+      throw ApiErrorResponseMapper.toException(
+        error.response?.data,
+        statusCode: error.response?.statusCode,
+        fallbackMessage: 'Trợ lý chưa tính được kết quả. Bạn thử lại nhé.',
       );
     }
   }

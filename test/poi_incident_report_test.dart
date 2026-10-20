@@ -30,7 +30,11 @@ Future<void> tapVisible(WidgetTester tester, Finder finder) async {
     await tester.scrollUntilVisible(
       finder,
       120,
-      scrollable: find.byType(Scrollable).last,
+      scrollable: find
+          .byWidgetPredicate(
+            (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+          )
+          .last,
     );
   } else {
     await tester.ensureVisible(finder);
@@ -38,6 +42,11 @@ Future<void> tapVisible(WidgetTester tester, Finder finder) async {
   await tester.pumpAndSettle();
   await tester.tap(finder);
   await tester.pumpAndSettle();
+}
+
+Future<void> pickPhoto(WidgetTester tester, String source) async {
+  await tapVisible(tester, find.text('Thêm ảnh hiện trường'));
+  await tapVisible(tester, find.text(source));
 }
 
 void main() {
@@ -70,16 +79,15 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(AppPrimaryButton), findsOneWidget);
       await tapVisible(tester, find.text('Lối đi bị cản / khó tiếp cận'));
-      final chip = tester.widget<ChoiceChip>(
-        find.widgetWithText(ChoiceChip, 'Lối đi bị cản / khó tiếp cận'),
+      final selected = tester.widget<Icon>(
+        find.byIcon(Icons.radio_button_checked),
       );
-      expect(chip.selected, isTrue);
-      expect(chip.selectedColor, WfDashColors.primary);
-      await tapVisible(tester, find.text('Thư viện'));
+      expect(selected.color, WfDashColors.primary);
+      await pickPhoto(tester, 'Thư viện');
       expect(tester.takeException(), isNull);
     });
   }
-  testWidgets('Report is disabled when the backend API is unavailable', (
+  testWidgets('Report is disabled when building context is unavailable', (
     tester,
   ) async {
     await tester.pumpWidget(app());
@@ -92,7 +100,7 @@ void main() {
       find.widgetWithText(AppPrimaryButton, 'Chưa thể gửi báo cáo'),
     );
     expect(button.onPressed, isNull);
-    expect(find.textContaining('API báo sự cố'), findsOneWidget);
+    expect(find.textContaining('Thiếu thông tin tòa nhà'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -116,11 +124,11 @@ void main() {
     );
     await tapVisible(tester, find.text('Cửa hàng đóng cửa'));
     await tester.enterText(find.byType(TextFormField), 'Cửa bị khóa');
-    await tapVisible(tester, find.text('Thư viện'));
+    await pickPhoto(tester, 'Thư viện');
     await tapVisible(tester, find.text('Gửi báo cáo'));
     expect(find.textContaining('Nội dung và ảnh vẫn được giữ'), findsOneWidget);
     expect(find.text('Cửa bị khóa'), findsOneWidget);
-    expect(find.text('Hình ảnh (1/3)'), findsOneWidget);
+    expect(find.text('Ảnh đính kèm (1/3)'), findsOneWidget);
     await tapVisible(tester, find.text('Thử gửi lại'));
     expect(find.text('Đã gửi báo cáo'), findsOneWidget);
     expect(calls, 2);
@@ -138,8 +146,8 @@ void main() {
             List.generate(4, (i) => XFile.fromData(bytes, name: 'photo$i.png')),
       ),
     );
-    await tapVisible(tester, find.text('Thư viện'));
-    expect(find.text('Hình ảnh (3/3)'), findsOneWidget);
+    await pickPhoto(tester, 'Thư viện');
+    expect(find.text('Ảnh đính kèm (3/3)'), findsOneWidget);
     final photos = find.byWidgetPredicate(
       (widget) => widget is Image && widget.image is! AssetImage,
     );
@@ -149,7 +157,7 @@ void main() {
     await tester.tap(find.text('Đóng'));
     await tester.pumpAndSettle();
     await tapVisible(tester, find.byTooltip('Xóa ảnh 1'));
-    expect(find.text('Hình ảnh (2/3)'), findsOneWidget);
+    expect(find.text('Ảnh đính kèm (2/3)'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -166,10 +174,10 @@ void main() {
       ),
     );
     await tester.enterText(find.byType(TextFormField), 'Bản nháp');
-    await tapVisible(tester, find.text('Thư viện'));
-    expect(find.text('Hình ảnh (0/3)'), findsOneWidget);
+    await pickPhoto(tester, 'Thư viện');
+    expect(find.text('Ảnh đính kèm (0/3)'), findsOneWidget);
     fail = true;
-    await tapVisible(tester, find.text('Chụp ảnh'));
+    await pickPhoto(tester, 'Chụp ảnh');
     expect(find.textContaining('Kiểm tra quyền truy cập'), findsOneWidget);
     expect(find.text('Bản nháp'), findsOneWidget);
   });
@@ -226,7 +234,11 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tapVisible(tester, find.text('Báo cáo sự cố'));
+    expect(find.text('Báo cáo sự cố'), findsNothing);
+    await tester.tap(find.byTooltip('Tùy chọn địa điểm'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Báo cáo sự cố địa điểm'));
+    await tester.pumpAndSettle();
     expect(find.byType(PoiIncidentReportPage), findsOneWidget);
     expect(find.text('Tòa nhà A · Tầng 2'), findsOneWidget);
   });

@@ -38,7 +38,7 @@ abstract final class DashVisitorVisuals {
     bool floating = false,
     bool featured = false,
   }) => BoxDecoration(
-    color: featured ? null : color ?? WfDashColors.glass,
+    color: featured ? null : color ?? WfDashColors.cardBackground,
     gradient: featured ? primaryGradient : null,
     borderRadius: WfDashRadius.all,
     border: Border.all(color: WfDashColors.cardBorder),
@@ -117,7 +117,7 @@ BoxDecoration dashScopedSurface(
         color: color ?? Colors.white,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: WfDashColors.cardBorder),
-        boxShadow: floating ? WfDashShadows.card : null,
+        boxShadow: WfDashShadows.card,
       )
     : DashVisitorVisuals.surface(
         color: color,
@@ -175,7 +175,8 @@ class DashVisitorTheme extends StatelessWidget {
       cardTheme: const CardThemeData(
         shape: shape,
         color: Colors.white,
-        elevation: 0,
+        elevation: 2,
+        shadowColor: Color(0x16214E8A),
         margin: EdgeInsets.zero,
       ),
       tooltipTheme: TooltipThemeData(
@@ -387,10 +388,12 @@ class DashVisitorBackdrop extends StatelessWidget {
   final String? background;
   @override
   Widget build(BuildContext context) {
-    final asset = background ?? DashVisitorScope.of(context)?.background;
-    if (asset == null) {
+    final requestedAsset =
+        background ?? DashVisitorScope.of(context)?.background;
+    if (requestedAsset == null) {
       return child; // Never replace map/viewer canvases with artwork.
     }
+    const asset = 'app-soft-blue-portrait.png';
     if (RemainingUiTheme.active(context)) {
       return RemainingUiBackdrop(child: child);
     }
@@ -411,6 +414,37 @@ class DashVisitorBackdrop extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Uses a requested artwork even inside the modern Remaining UI theme.
+/// Intended for non-map pages that explicitly share an entry background.
+class DashAssetBackdrop extends StatelessWidget {
+  const DashAssetBackdrop({
+    super.key,
+    required this.background,
+    required this.child,
+  });
+
+  final String background;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    fit: StackFit.expand,
+    children: [
+      Positioned.fill(
+        child: ExcludeSemantics(
+          child: Image.asset(
+            'assets/backgrounds/entry/app-soft-blue-portrait.png',
+            fit: BoxFit.cover,
+            alignment: Alignment.topCenter,
+            filterQuality: FilterQuality.medium,
+          ),
+        ),
+      ),
+      child,
+    ],
+  );
 }
 
 /// Scaffold adapter keeps all existing controllers/actions with their callers.

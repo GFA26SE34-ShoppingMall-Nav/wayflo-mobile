@@ -160,9 +160,14 @@ class RemainingUiBackdrop extends StatelessWidget {
   Widget build(BuildContext context) => Stack(
     fit: StackFit.expand,
     children: [
-      const Positioned.fill(
+      Positioned.fill(
         child: ExcludeSemantics(
-          child: RepaintBoundary(child: CustomPaint(painter: _BrandCurves())),
+          child: Image.asset(
+            'assets/backgrounds/entry/app-soft-blue-portrait.png',
+            fit: BoxFit.cover,
+            alignment: Alignment.topCenter,
+            filterQuality: FilterQuality.medium,
+          ),
         ),
       ),
       child,
@@ -170,35 +175,3 @@ class RemainingUiBackdrop extends StatelessWidget {
   );
 }
 
-class _BrandCurves extends CustomPainter {
-  const _BrandCurves();
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.drawColor(const Color(0xfff7f8fc), BlendMode.src);
-    final w = size.width, h = size.height;
-    final bottom = Path()
-      ..moveTo(0, h * .86)
-      ..cubicTo(w * .45, h, w * .80, h * .98, w, h * .65)
-      ..lineTo(w, h)
-      ..lineTo(0, h)
-      ..close();
-    canvas.drawPath(bottom, Paint()..color = const Color(0xffeaf1ff));
-    final ribbon = Path()
-      ..moveTo(w * .65, 0)
-      ..lineTo(w, 0)
-      ..lineTo(w, h * .23)
-      ..quadraticBezierTo(w * .9, h * .06, w * .65, 0);
-    canvas.drawPath(ribbon, Paint()..color = const Color(0xffeff5ff));
-    canvas.drawPath(
-      Path()
-        ..moveTo(w * .4, h * .98)
-        ..quadraticBezierTo(w * .94, h * 1.05, w, h * .80),
-      Paint()
-        ..color = const Color(0xffdce7fc)
-        ..style = PaintingStyle.stroke,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_BrandCurves oldDelegate) => false;
-}

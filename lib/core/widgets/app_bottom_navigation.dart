@@ -17,19 +17,41 @@ class AppBottomNavigation extends StatelessWidget {
     required this.onSelected,
     this.highlightBackground = true,
     this.mapStyle = false,
+    this.visitorStyle = false,
   });
   final List<AppNavItem> items;
   final int selectedIndex;
   final ValueChanged<int> onSelected;
   final bool highlightBackground;
   final bool mapStyle;
+  final bool visitorStyle;
 
   @override
   Widget build(BuildContext context) => Material(
-    color: WfDashColors.cardBackground,
+    color: Colors.transparent,
     child: DecoratedBox(
       decoration: BoxDecoration(
+        color: visitorStyle ? null : WfDashColors.cardBackground,
+        gradient: visitorStyle
+            ? const LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color(0xF7F4F9FF), Color(0xFAFFFFFF)],
+              )
+            : null,
+        borderRadius: visitorStyle
+            ? const BorderRadius.vertical(top: Radius.circular(22))
+            : null,
         border: Border(top: BorderSide(color: WfDashColors.cardBorder)),
+        boxShadow: visitorStyle
+            ? const [
+                BoxShadow(
+                  color: Color(0x18102A56),
+                  blurRadius: 18,
+                  offset: Offset(0, -5),
+                ),
+              ]
+            : null,
       ),
       child: SafeArea(
         top: false,
@@ -47,13 +69,17 @@ class AppBottomNavigation extends StatelessWidget {
                     onTap: () => onSelected(index),
                     child: Padding(
                       padding: EdgeInsets.symmetric(
-                        vertical: mapStyle ? 6 : 7,
+                        vertical: visitorStyle
+                            ? 2
+                            : mapStyle
+                            ? 6
+                            : 7,
                         horizontal: 2,
                       ),
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          if (mapStyle)
+                          if (mapStyle && !visitorStyle)
                             Container(
                               width: 28,
                               height: 2,
@@ -67,29 +93,40 @@ class AppBottomNavigation extends StatelessWidget {
                                 ? Duration.zero
                                 : const Duration(milliseconds: 180),
                             curve: Curves.easeOut,
-                            padding: EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: mapStyle ? 0 : 2,
-                            ),
+                            padding: visitorStyle
+                                ? EdgeInsets.all(selected ? 6 : 4)
+                                : EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: mapStyle ? 0 : 2,
+                                  ),
                             decoration: BoxDecoration(
-                              color: selected && !mapStyle
-                                  ? WfDashColors.selectedBackground
+                              color: selected && (!mapStyle || visitorStyle)
+                                  ? visitorStyle
+                                        ? WfDashColors.primary
+                                        : WfDashColors.selectedBackground
                                   : Colors.transparent,
                               borderRadius: BorderRadius.circular(
-                                WfDashRadius.base,
+                                visitorStyle ? 10 : WfDashRadius.base,
                               ),
                             ),
-                            child: Icon(
-                              selected
-                                  ? item.activeIcon ?? item.icon
-                                  : item.icon,
-                              size: 23,
-                              color: selected
-                                  ? WfDashColors.primary
-                                  : WfDashColors.textSecondary,
-                            ),
+                            child: visitorStyle
+                                ? _VisitorNavGlyph(
+                                    index: index,
+                                    color: selected
+                                        ? Colors.white
+                                        : const Color(0xFF18365F),
+                                  )
+                                : Icon(
+                                    selected
+                                        ? item.activeIcon ?? item.icon
+                                        : item.icon,
+                                    size: 23,
+                                    color: selected
+                                        ? WfDashColors.primary
+                                        : WfDashColors.textSecondary,
+                                  ),
                           ),
-                          const SizedBox(height: 3),
+                          SizedBox(height: visitorStyle ? 2 : 3),
                           Text(
                             item.label,
                             maxLines: 1,
@@ -98,10 +135,14 @@ class AppBottomNavigation extends StatelessWidget {
                               fontSize: mapStyle ? 13 : 12,
                               height: mapStyle ? 18 / 13 : 1.5,
                               fontWeight: selected
-                                  ? FontWeight.w600
+                                  ? FontWeight.w700
+                                  : visitorStyle
+                                  ? FontWeight.w500
                                   : FontWeight.w400,
                               color: selected
                                   ? WfDashColors.primary
+                                  : visitorStyle
+                                  ? const Color(0xFF49617F)
                                   : WfDashColors.textSecondary,
                             ),
                           ),
@@ -117,4 +158,22 @@ class AppBottomNavigation extends StatelessWidget {
       ),
     ),
   );
+}
+
+class _VisitorNavGlyph extends StatelessWidget {
+  const _VisitorNavGlyph({required this.index, required this.color});
+  final int index;
+  final Color color;
+
+  static const _icons = <IconData>[
+    Icons.map_outlined,
+    Icons.chat_bubble_outline_rounded,
+    Icons.sell_outlined,
+    Icons.favorite_border_rounded,
+    Icons.person_outline_rounded,
+  ];
+
+  @override
+  Widget build(BuildContext context) =>
+      Icon(_icons[index.clamp(0, _icons.length - 1)], size: 24, color: color);
 }

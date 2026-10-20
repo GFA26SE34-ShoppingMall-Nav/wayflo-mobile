@@ -38,8 +38,8 @@ void main() {
       ),
     );
     expect(find.byType(RemainingUiBackdrop), findsOneWidget);
-    // Brand artwork is code-painted, not a full-screen decoded photograph.
-    expect(find.byType(Image), findsNothing);
+    // Modern screens intentionally reuse the same full-screen Splash artwork.
+    expect(find.byType(Image), findsOneWidget);
   });
 
   for (final large in [false, true]) {

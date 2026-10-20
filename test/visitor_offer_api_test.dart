@@ -46,6 +46,8 @@ Map<String, Object?> payload() => {
     'poiName': 'Cửa hàng',
     'floorId': 'f',
     'floorName': 'L2',
+    'buildingId': 'b',
+    'buildingName': 'Tòa nhà',
   },
 };
 
@@ -104,6 +106,46 @@ void main() {
       expect(p.benefitLabel, isNull);
     },
   );
+
+  test('global offer feed and counts use optimized endpoints', () async {
+    final calls = <RequestOptions>[];
+    final dio = Dio()
+      ..interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (r, h) {
+            calls.add(r);
+            final data = r.path.endsWith('/counts')
+                ? {'p': 3, 'p2': 0}
+                : {
+                    'content': [payload()],
+                    'totalElements': 1,
+                  };
+            h.resolve(
+              Response(
+                requestOptions: r,
+                data: {'success': true, 'data': data},
+              ),
+            );
+          },
+        ),
+      );
+    final source = ApiVisitorOfferSource(dio);
+    final feed = await source.feed(
+      [building],
+      query: 'ca phe',
+      page: 1,
+      size: 8,
+    );
+    final counts = await source.counts(['p', 'p2']);
+    expect(feed.offers.single.buildingId, 'b');
+    expect(calls.first.path, '/api/v1/promotions/live');
+    expect(calls.first.queryParameters['q'], 'ca phe');
+    expect(calls.first.queryParameters['page'], 1);
+    expect(calls.first.queryParameters['size'], 8);
+    expect(calls.last.path, '/api/v1/promotions/counts');
+    expect(calls.last.queryParameters['poiIds'], 'p,p2');
+    expect(counts, {'p': 3, 'p2': 0});
+  });
 
   for (final data in <Object?>[
     null,
@@ -214,6 +256,7 @@ void main() {
       MaterialApp(
         home: VisitorOffersPage(
           live: true,
+          source: FakeOffers(),
           buildingLoader: () async => [],
           onExplore: () {},
         ),

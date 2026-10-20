@@ -17,9 +17,7 @@ import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
 import 'package:wayflo_mobile/features/building/presentation/pages/building_3d_page.dart';
 import 'package:wayflo_mobile/features/building/presentation/pages/building_poi_list_page.dart';
-import 'package:wayflo_mobile/features/recommendation/data/recommendation_models.dart';
 import 'package:wayflo_mobile/features/recommendation/data/recommendation_source.dart';
-import 'package:wayflo_mobile/features/recommendation/presentation/recommendation_block.dart';
 
 /// Standalone details route; the map remains mounted underneath it.
 class BuildingDetailsPage extends StatelessWidget {
@@ -169,6 +167,7 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
   bool _savedReady = false;
   bool _closing = false;
   int _photoIndex = 0;
+  late BuildingReviewCollection _reviews = widget.reviews;
 
   void _handleClose() {
     if (_closing) return;
@@ -180,6 +179,7 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
   void initState() {
     super.initState();
     unawaited(_readSaved());
+    if (widget.reviews.isMock) unawaited(_loadReviews());
   }
 
   @override
@@ -191,6 +191,17 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
 
   FavoritesSource get _favorites =>
       widget.favorites ?? AppDependencies.favorites;
+
+  Future<void> _loadReviews() async {
+    try {
+      final reviews = await AppDependencies.reviews.buildingReviews(
+        widget.building.id,
+      );
+      if (mounted) setState(() => _reviews = reviews);
+    } catch (_) {
+      // Details remain usable if reviews are temporarily unavailable.
+    }
+  }
 
   Future<void> _readSaved() async {
     try {
@@ -324,7 +335,10 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
 
   void _openShops() => Navigator.of(context).push<void>(
     MaterialPageRoute(
-      builder: (_) => BuildingPoiListPage(building: widget.building),
+      builder: (_) => BuildingPoiListPage(
+        building: widget.building,
+        recommendationSource: widget.recommendationSource,
+      ),
     ),
   );
 
@@ -565,15 +579,6 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
                                               ? null
                                               : () => _open(_directions!),
                                         ),
-                                        RecommendationBlock(
-                                          key: ValueKey('reco:${building.id}'),
-                                          surface:
-                                              RecommendationSurface.building,
-                                          buildingId: building.id,
-                                          building: building,
-                                          source: widget.recommendationSource,
-                                          layout: RecommendationLayout.list,
-                                        ),
                                       ],
                                     ),
                                   ),
@@ -645,7 +650,7 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
               ),
               BuildingRatingSummary(
                 buildingName: building.name,
-                reviews: widget.reviews,
+                reviews: _reviews,
               ),
               const SizedBox(height: 10),
               Row(
@@ -733,7 +738,7 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
               BuildingReviewsSection(
                 key: const ValueKey('building-reviews-section'),
                 buildingName: building.name,
-                reviews: widget.reviews,
+                reviews: _reviews,
               ),
               if ((hotline != null && hotline.isNotEmpty) ||
                   _website != null) ...[
@@ -753,14 +758,6 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
                     () => _open(_website!),
                   ),
               ],
-              RecommendationBlock(
-                key: ValueKey('reco:${building.id}'),
-                surface: RecommendationSurface.building,
-                buildingId: building.id,
-                building: building,
-                source: widget.recommendationSource,
-                layout: RecommendationLayout.list,
-              ),
             ],
           ),
         ),

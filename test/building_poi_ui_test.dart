@@ -34,6 +34,7 @@ class FakePois extends BuildingPoiSource {
   Future<BuildingPoiPage> list(
     String buildingId, {
     int page = 0,
+    int size = 20,
     String keyword = '',
     String? floorId,
     String? categoryId,
@@ -123,6 +124,7 @@ class DelayedPois extends FakePois {
   Future<BuildingPoiPage> list(
     String buildingId, {
     int page = 0,
+    int size = 20,
     String keyword = '',
     String? floorId,
     String? categoryId,
@@ -347,7 +349,7 @@ void main() {
     );
     await t.pumpAndSettle();
     expect(find.byType(DropdownButtonFormField<String>), findsNothing);
-    await t.tap(find.text('Tầng'));
+    await t.tap(find.byTooltip('Lọc theo tầng'));
     await t.pumpAndSettle();
     await t.tap(
       find.byWidgetPredicate(

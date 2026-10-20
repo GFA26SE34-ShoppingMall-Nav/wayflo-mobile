@@ -11,7 +11,7 @@ abstract final class WfDashColors {
   static const primary = Color(0xFF1664FF);
   static const background = Color(0xFFF5F8FC);
   static const cardBackground = Color(0xFFFFFFFF);
-  static const cardBorder = Color(0xFFE3EAF3);
+  static const cardBorder = Color(0xFFD3E0F1);
 
   static const hoverBackground = Color(0xFFEEF4FF); // trạng thái nhấn / rê
   static const selectedBackground = Color(0xFFE4EEFF);
@@ -167,9 +167,14 @@ abstract final class WfDashType {
 abstract final class WfDashShadows {
   static const card = <BoxShadow>[
     BoxShadow(
-      color: Color(0x0F101B3B),
-      blurRadius: 12.0,
-      offset: Offset(0.0, 4.0),
+      color: Color(0x16214E8A),
+      blurRadius: 18.0,
+      offset: Offset(0.0, 6.0),
+    ),
+    BoxShadow(
+      color: Color(0x0A1664FF),
+      blurRadius: 4.0,
+      offset: Offset(0.0, 1.0),
     ),
   ];
 }

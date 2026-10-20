@@ -13,6 +13,67 @@ class ApiVisitorOfferSource implements VisitorOfferSource {
   const ApiVisitorOfferSource(this.dio);
   final Dio dio;
 
+  Future<VisitorOfferFeed> feed(
+    List<BuildingModel> buildings, {
+    String? query,
+    int page = 0,
+    int size = 100,
+  }) async {
+    try {
+      final response = await dio.get<Object?>(
+        '/api/v1/promotions/live',
+        queryParameters: {
+          'q': ?query,
+          'sort': 'NEWEST',
+          'page': page,
+          'size': size,
+        },
+      );
+      final body = ApiResponseDecoder.tryDecodeMap(response.data);
+      final data = ApiResponseDecoder.tryDecodeMap(body?['data']);
+      final content = data?['content'];
+      if (body?['success'] != true || content is! List) {
+        throw const ServerException('Dữ liệu ưu đãi chưa hợp lệ.');
+      }
+      return VisitorOfferFeed([
+        for (final raw in content)
+          if (raw is Map)
+            _offer(Map<String, dynamic>.from(raw), fallback: null),
+      ], const []);
+    } on DioException catch (error) {
+      throw ApiErrorResponseMapper.toException(
+        error.response?.data,
+        statusCode: error.response?.statusCode,
+        fallbackMessage: 'Chưa tải được ưu đãi. Vui lòng thử lại.',
+      );
+    }
+  }
+
+  Future<Map<String, int>> counts(List<String> poiIds) async {
+    if (poiIds.isEmpty) return const {};
+    try {
+      final response = await dio.get<Object?>(
+        '/api/v1/promotions/counts',
+        queryParameters: {'poiIds': poiIds.join(',')},
+      );
+      final body = ApiResponseDecoder.tryDecodeMap(response.data);
+      final data = ApiResponseDecoder.tryDecodeMap(body?['data']);
+      if (body?['success'] != true || data == null) {
+        throw const ServerException('Dữ liệu số ưu đãi chưa hợp lệ.');
+      }
+      return {
+        for (final entry in data.entries)
+          if (entry.value is num) entry.key: (entry.value as num).toInt(),
+      };
+    } on DioException catch (error) {
+      throw ApiErrorResponseMapper.toException(
+        error.response?.data,
+        statusCode: error.response?.statusCode,
+        fallbackMessage: 'Chưa tải được số ưu đãi.',
+      );
+    }
+  }
+
   @override
   Future<List<VisitorOffer>> live(
     BuildingModel building, {
@@ -32,53 +93,9 @@ class ApiVisitorOfferSource implements VisitorOfferSource {
         if (raw is! Map) {
           throw const ServerException('Dữ liệu ưu đãi chưa hợp lệ.');
         }
-        final phase = raw['phase'];
-        if (phase == 'ENDED') continue;
-        if (phase != 'ONGOING' && phase != 'UPCOMING') {
-          throw const ServerException('Trạng thái ưu đãi chưa hợp lệ.');
-        }
-        final poi = raw['poi'];
-        final id = raw['promotionId'];
-        final title = raw['title'];
-        final start = DateTime.tryParse(
-          raw['startTime']?.toString() ?? '',
-        )?.toLocal();
-        final end = DateTime.tryParse(
-          raw['endTime']?.toString() ?? '',
-        )?.toLocal();
-        if (id is! String ||
-            id.isEmpty ||
-            title is! String ||
-            title.trim().isEmpty ||
-            poi is! Map ||
-            poi['poiId'] is! String ||
-            (poi['poiId'] as String).isEmpty ||
-            start == null ||
-            end == null ||
-            !end.isAfter(start)) {
-          throw const ServerException('Dữ liệu ưu đãi chưa hợp lệ.');
-        }
-        String date(DateTime d) =>
-            '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year} · ${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
-        offers.add(
-          VisitorOffer(
-            id: id,
-            title: title,
-            description: raw['description']?.toString() ?? '',
-            merchantName: poi['poiName']?.toString() ?? 'Cửa hàng',
-            buildingName: building.name,
-            buildingId: building.id,
-            poiId: poi['poiId'] as String,
-            floorName: poi['floorName']?.toString(),
-            bannerUrl: raw['bannerUrl']?.toString(),
-            startTime: start,
-            endTime: end,
-            isOngoing: phase == 'ONGOING',
-            validityLabel: '${date(start)} – ${date(end)}',
-            // BE currently provides description, not separate redemption/terms fields.
-            terms: '',
-          ),
-        );
+        final map = Map<String, dynamic>.from(raw);
+        if (map['phase'] == 'ENDED') continue;
+        offers.add(_offer(map, fallback: building));
       }
       return offers;
     } on DioException catch (error) {
@@ -88,6 +105,52 @@ class ApiVisitorOfferSource implements VisitorOfferSource {
         fallbackMessage: 'Chưa tải được ưu đãi. Vui lòng thử lại.',
       );
     }
+  }
+
+  VisitorOffer _offer(
+    Map<String, dynamic> raw, {
+    required BuildingModel? fallback,
+  }) {
+    final phase = raw['phase'];
+    final poi = raw['poi'];
+    final start = DateTime.tryParse(
+      raw['startTime']?.toString() ?? '',
+    )?.toLocal();
+    final end = DateTime.tryParse(raw['endTime']?.toString() ?? '')?.toLocal();
+    if ((phase != 'ONGOING' && phase != 'UPCOMING') ||
+        raw['promotionId'] is! String ||
+        raw['title'] is! String ||
+        poi is! Map ||
+        poi['poiId'] is! String ||
+        start == null ||
+        end == null ||
+        !end.isAfter(start)) {
+      throw const ServerException('Dữ liệu ưu đãi chưa hợp lệ.');
+    }
+    final buildingId = poi['buildingId']?.toString() ?? fallback?.id ?? '';
+    final buildingName =
+        poi['buildingName']?.toString() ?? fallback?.name ?? '';
+    if (buildingId.isEmpty || buildingName.isEmpty) {
+      throw const ServerException('Ưu đãi chưa có thông tin tòa nhà.');
+    }
+    String date(DateTime d) =>
+        '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year} · ${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
+    return VisitorOffer(
+      id: raw['promotionId'] as String,
+      title: raw['title'] as String,
+      description: raw['description']?.toString() ?? '',
+      merchantName: poi['poiName']?.toString() ?? 'Cửa hàng',
+      buildingName: buildingName,
+      buildingId: buildingId,
+      poiId: poi['poiId'] as String,
+      floorName: poi['floorName']?.toString(),
+      bannerUrl: raw['bannerUrl']?.toString(),
+      startTime: start,
+      endTime: end,
+      isOngoing: phase == 'ONGOING',
+      validityLabel: '${date(start)} – ${date(end)}',
+      terms: '',
+    );
   }
 }
 

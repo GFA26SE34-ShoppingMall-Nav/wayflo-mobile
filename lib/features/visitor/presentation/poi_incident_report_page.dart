@@ -3,7 +3,12 @@ import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:wayflo_mobile/app/di/app_dependencies.dart';
+import 'package:wayflo_mobile/features/incidents/data/incident_source.dart';
 import 'package:wayflo_mobile/core/widgets/app_primary_button.dart';
+import '../../building/presentation/widgets/store_catalog_backdrop.dart';
+import '../../building/presentation/pages/building_poi_list_page.dart'
+    show catalogFloorLabel;
 
 typedef IncidentPhotoPicker = Future<List<XFile>> Function(ImageSource source);
 typedef IncidentReportSender = Future<void> Function(IncidentReportDraft draft);
@@ -21,7 +26,6 @@ class IncidentReportDraft {
   final List<Uint8List> photos;
 }
 
-/// A report draft only: no backend incident endpoint exists yet.
 class PoiIncidentReportPage extends StatefulWidget {
   const PoiIncidentReportPage({
     super.key,
@@ -37,7 +41,7 @@ class PoiIncidentReportPage extends StatefulWidget {
   final String? buildingId, buildingName, floorName;
   final IncidentPhotoPicker? photoPicker;
 
-  /// Test seam for an injected sender. Production has no incident API yet.
+  /// Test seam; production submits through [AppDependencies.incidents].
   final IncidentReportSender? demoSender;
   @override
   State<PoiIncidentReportPage> createState() => _PoiIncidentReportPageState();
@@ -207,8 +211,27 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
     });
     try {
       final sender = widget.demoSender;
-      if (sender == null) throw StateError('incident API unavailable');
-      await sender(draft);
+      if (sender != null) {
+        await sender(draft);
+      } else {
+        final buildingId = widget.buildingId;
+        if (buildingId == null || buildingId.isEmpty) {
+          throw StateError('missing building id');
+        }
+        await AppDependencies.incidents.create(
+          buildingId,
+          IncidentCreateInput(
+            category: _category(draft.type),
+            description: draft.description,
+            poiId: draft.poiId,
+            locationNote: [widget.floorName, widget.poiName]
+                .whereType<String>()
+                .where((value) => value.isNotEmpty)
+                .join(' · '),
+            photos: draft.photos,
+          ),
+        );
+      }
       if (mounted) setState(() => _sent = true);
     } catch (_) {
       if (mounted) {
@@ -222,427 +245,589 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
     }
   }
 
+  String _category(String type) {
+    final normalized = type.toLowerCase();
+    if (normalized.contains('bản đồ') || normalized.contains('thông tin')) {
+      return 'MAP_WRONG';
+    }
+    if (normalized.contains('cản') || normalized.contains('tiếp cận')) {
+      return 'SAFETY';
+    }
+    if (normalized.contains('đóng cửa')) return 'OTHER';
+    if (normalized.contains('hỏng')) return 'FACILITY_BROKEN';
+    if (normalized.contains('vệ sinh')) return 'CLEANLINESS';
+    if (normalized.contains('thất lạc')) return 'LOST_AND_FOUND';
+    return 'OTHER';
+  }
+
+  Future<void> _choosePhotoSource() async {
+    if (_picking || _sending || _photos.length >= 3) return;
+    FocusScope.of(context).unfocus();
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      showDragHandle: true,
+      builder: (sheetContext) => SingleChildScrollView(
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(8, 0, 8, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Padding(
+                  padding: EdgeInsets.only(bottom: 8),
+                  child: Text(
+                    'Thêm ảnh hiện trường',
+                    style: WfDashTextStyle.cardTitle(),
+                  ),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.camera_alt_outlined),
+                  title: const Text('Chụp ảnh'),
+                  onTap: () => Navigator.pop(sheetContext, ImageSource.camera),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.photo_library_outlined),
+                  title: const Text('Thư viện'),
+                  onTap: () => Navigator.pop(sheetContext, ImageSource.gallery),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    if (mounted && source != null) await _pick(source);
+  }
+
   @override
   Widget build(BuildContext context) => PopScope(
     canPop: _allowLeave || _sent || (!_dirty && !_picking && !_sending),
     onPopInvokedWithResult: (didPop, _) {
       if (!didPop) _leave();
     },
-    child: DashVisitorTheme(
+    child: DashVisitorScaffold(
       modern: true,
-      background: 'ice-minimal-portrait.png',
-      child: DashVisitorScaffold(
-        background: 'ice-minimal-portrait.png',
-        backgroundColor: WfDashColors.background,
-        appBar: AppBar(
-          backgroundColor: WfDashColors.background,
-          foregroundColor: WfDashColors.text,
-          elevation: 0,
-          scrolledUnderElevation: 0,
-          centerTitle: false,
-          title: const Text(
-            'Báo cáo sự cố',
-            style: WfDashTextStyle.pageTitle(),
-          ),
-          leading: IconButton(
-            onPressed: _leave,
-            icon: const Icon(Icons.arrow_back_rounded),
-          ),
+      backgroundColor: Colors.white,
+      appBar: AppBar(
+        backgroundColor: Colors.white,
+        foregroundColor: WfDashColors.text,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        toolbarHeight: MediaQuery.textScalerOf(context).scale(14) > 20
+            ? 90
+            : 56,
+        title: const Text('Báo cáo sự cố', style: WfDashTextStyle.pageTitle()),
+        leading: IconButton(
+          tooltip: 'Quay lại',
+          onPressed: _leave,
+          icon: const Icon(Icons.arrow_back_rounded),
         ),
-        body: _sent
-            ? _successView()
-            : AbsorbPointer(
+      ),
+      bottomNavigationBar: _sent ? null : _actions(),
+      body: _sent
+          ? _successView()
+          : StoreCatalogBackdrop(
+              child: AbsorbPointer(
                 absorbing: _sending,
                 child: Form(
                   key: _form,
                   child: SingleChildScrollView(
                     key: const ValueKey('incident-report-scroll'),
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.onDrag,
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Container(
-                          padding: const EdgeInsets.all(
-                            WfDashSpace.cardPadding,
-                          ),
-                          decoration: BoxDecoration(
-                            color: WfDashColors.tint50,
-                            borderRadius: WfDashRadius.all,
-                          ),
-                          child: const Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Icon(
-                                Icons.info_outline_rounded,
-                                color: WfDashColors.primary,
-                                size: 18,
-                              ),
-                              SizedBox(width: 10),
-                              Expanded(
-                                child: Text(
-                                  'API báo sự cố và tải ảnh chưa khả dụng. Bạn có thể nhập nội dung để chuẩn bị, nhưng ứng dụng sẽ không gửi hoặc báo thành công giả.',
-                                  style: WfDashTextStyle.caption(
-                                    color: WfDashColors.primary,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        _card(
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.all(
-                                  WfDashSpace.cardPadding,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: WfDashColors.tint50,
-                                  borderRadius: WfDashRadius.all,
-                                ),
-                                child: const Icon(
-                                  Icons.storefront_rounded,
-                                  color: WfDashColors.primary,
-                                  size: 24,
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    const Text(
-                                      'ĐỊA ĐIỂM BÁO CÁO',
-                                      style: WfDashTextStyle.caption(
-                                        color: WfDashColors.textSecondary,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 5),
-                                    Text(
-                                      widget.poiName,
-                                      style: const WfDashTextStyle.cardTitle(
-                                        color: WfDashColors.text,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 5),
-                                    Text(
-                                      [widget.buildingName, widget.floorName]
-                                          .whereType<String>()
-                                          .where(
-                                            (text) => text.trim().isNotEmpty,
-                                          )
-                                          .join(' · '),
-                                      style: const WfDashTextStyle.caption(
-                                        color: WfDashColors.textSecondary,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        _section(
-                          'Loại sự cố *',
-                          'Chọn vấn đề bạn gặp tại địa điểm này.',
-                          [
-                            FormField<String>(
-                              validator: (_) => _type == null
-                                  ? 'Vui lòng chọn loại sự cố.'
-                                  : null,
-                              builder: (field) => Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Wrap(
-                                    spacing: 8,
-                                    runSpacing: 8,
-                                    children: [
-                                      for (final type in [
-                                        'Thông tin địa điểm không đúng',
-                                        'Cửa hàng đóng cửa',
-                                        'Lối đi bị cản / khó tiếp cận',
-                                        'Sự cố khác',
-                                      ])
-                                        ChoiceChip(
-                                          label: Text(type),
-                                          selected: _type == type,
-                                          selectedColor: WfDashColors.primary,
-                                          backgroundColor: WfDashColors.tint50,
-                                          checkmarkColor: Colors.white,
-                                          labelStyle: WfDashTextStyle.caption(
-                                            color: _type == type
-                                                ? Colors.white
-                                                : WfDashColors.textSecondary,
-                                          ),
-                                          side: BorderSide(
-                                            color: _type == type
-                                                ? WfDashColors.primary
-                                                : WfDashColors.cardBorder,
-                                          ),
-                                          shape: RoundedRectangleBorder(
-                                            borderRadius: WfDashRadius.all,
-                                          ),
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 8,
-                                            vertical: 6,
-                                          ),
-                                          onSelected: (_) {
-                                            setState(() => _type = type);
-                                            field.didChange(type);
-                                          },
-                                        ),
-                                    ],
-                                  ),
-                                  if (field.hasError)
-                                    Padding(
-                                      padding: const EdgeInsets.only(top: 8),
-                                      child: Text(
-                                        field.errorText!,
-                                        style: const WfDashTextStyle.caption(
-                                          color: WfDashColors.danger,
-                                        ),
-                                      ),
-                                    ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 16),
-                        _section(
-                          'Mô tả sự cố *',
-                          'Thông tin cụ thể giúp nhân viên hiểu rõ vấn đề.',
-                          [
-                            TextFormField(
-                              controller: _description,
-                              minLines: 4,
-                              maxLines: 7,
-                              maxLength: 1000,
-                              style: const WfDashTextStyle.body(
-                                color: WfDashColors.text,
-                              ),
-                              onChanged: (_) => setState(() {}),
-                              validator: (value) => (value ?? '').trim().isEmpty
-                                  ? 'Vui lòng mô tả sự cố bạn gặp.'
-                                  : null,
-                              decoration: InputDecoration(
-                                hintText:
-                                    'Điều gì đang xảy ra tại địa điểm này?',
-                                hintStyle: const WfDashTextStyle.body(
-                                  color: WfDashInput.placeholder,
-                                ),
-                                filled: true,
-                                fillColor: WfDashColors.background,
-                                contentPadding: const EdgeInsets.all(14),
-                                border: _inputBorder(WfDashColors.cardBorder),
-                                enabledBorder: _inputBorder(
-                                  WfDashColors.cardBorder,
-                                ),
-                                focusedBorder: _inputBorder(
-                                  WfDashColors.primary,
-                                  width: 1.5,
-                                ),
-                                errorBorder: _inputBorder(WfDashColors.danger),
-                                focusedErrorBorder: _inputBorder(
-                                  WfDashColors.danger,
-                                  width: 1.5,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 16),
-                        _section(
-                          'Hình ảnh (${_photos.length}/3)',
-                          'Không bắt buộc · Tối đa 3 ảnh, mỗi ảnh không quá 5 MB.',
-                          [
-                            if (_photos.isEmpty)
-                              Container(
-                                width: double.infinity,
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 24,
-                                  horizontal: 12,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: WfDashColors.background,
-                                  borderRadius: WfDashRadius.all,
-                                  border: Border.all(
-                                    color: WfDashColors.cardBorder,
-                                  ),
-                                ),
-                                child: const Column(
-                                  children: [
-                                    Icon(
-                                      Icons.add_photo_alternate_outlined,
-                                      size: 30,
-                                      color: WfDashColors.primary,
-                                    ),
-                                    SizedBox(height: 8),
-                                    Text(
-                                      'Thêm ảnh minh họa sự cố',
-                                      style: WfDashTextStyle.caption(
-                                        color: WfDashColors.textSecondary,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            Wrap(
-                              spacing: 10,
-                              runSpacing: 10,
-                              children: [
-                                for (var i = 0; i < _photos.length; i++)
-                                  SizedBox(
-                                    width: 100,
-                                    height: 110,
-                                    child: Stack(
-                                      children: [
-                                        Positioned.fill(
-                                          child: ClipRRect(
-                                            borderRadius: WfDashRadius.all,
-                                            child: InkWell(
-                                              onTap: () => _preview(_photos[i]),
-                                              child: Image.memory(
-                                                _photos[i],
-                                                fit: BoxFit.cover,
-                                                cacheWidth: 300,
-                                                errorBuilder:
-                                                    (
-                                                      _,
-                                                      error,
-                                                      stack,
-                                                    ) => const Center(
-                                                      child: Icon(
-                                                        Icons
-                                                            .broken_image_outlined,
-                                                      ),
-                                                    ),
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                        Positioned(
-                                          top: 0,
-                                          right: 0,
-                                          child: IconButton.filled(
-                                            tooltip: 'Xóa ảnh ${i + 1}',
-                                            style: IconButton.styleFrom(
-                                              backgroundColor:
-                                                  WfDashColors.cardBackground,
-                                              foregroundColor:
-                                                  WfDashColors.text,
-                                            ),
-                                            onPressed: _picking
-                                                ? null
-                                                : () => setState(
-                                                    () => _photos.removeAt(i),
-                                                  ),
-                                            icon: const Icon(
-                                              Icons.close,
-                                              size: 16,
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                              ],
-                            ),
-                            const SizedBox(height: 12),
-                            Wrap(
-                              spacing: 8,
-                              runSpacing: 8,
-                              children: [
-                                _photoButton(
-                                  'Chụp ảnh',
-                                  Icons.camera_alt_outlined,
-                                  ImageSource.camera,
-                                ),
-                                _photoButton(
-                                  'Thư viện',
-                                  Icons.photo_library_outlined,
-                                  ImageSource.gallery,
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 10),
-                            const Text(
-                              'Tránh chụp thông tin cá nhân của người khác.',
-                              style: WfDashTextStyle.caption(
-                                color: WfDashColors.textSecondary,
-                              ),
-                            ),
-                            if (_picking)
-                              const Padding(
-                                padding: EdgeInsets.only(top: 10),
-                                child: LinearProgressIndicator(
-                                  minHeight: 2,
-                                  color: WfDashColors.primary,
-                                ),
-                              ),
-                            if (_photoError != null)
-                              Padding(
-                                padding: const EdgeInsets.only(top: 8),
-                                child: Text(
-                                  _photoError!,
-                                  style: const WfDashTextStyle.caption(
-                                    color: WfDashColors.danger,
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
-                        const SizedBox(height: 24),
-                        if (_sendError != null) ...[
-                          _card(
-                            Text(
-                              _sendError!,
-                              style: const WfDashTextStyle.body(
-                                color: WfDashColors.danger,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                        ],
-                        if (_sending)
-                          const Padding(
-                            padding: EdgeInsets.only(bottom: 12),
-                            child: LinearProgressIndicator(
-                              minHeight: 2,
-                              color: WfDashColors.primary,
-                            ),
-                          ),
-                        AppPrimaryButton(
-                          text: _sending
-                              ? 'Đang gửi…'
-                              : _sendError != null
-                              ? 'Thử gửi lại'
-                              : widget.demoSender == null
-                              ? 'Chưa thể gửi báo cáo'
-                              : 'Gửi báo cáo',
-                          icon: Icons.flag_outlined,
-                          onPressed:
-                              _picking || _sending || widget.demoSender == null
-                              ? null
-                              : _submit,
-                        ),
-                        const SizedBox(height: 12),
+                        _placeContext(),
+                        const Divider(height: 28),
                         const Text(
-                          'Bản nháp chỉ giữ khi trang còn mở, chưa lưu vào thiết bị.',
-                          textAlign: TextAlign.center,
+                          'Bạn gặp vấn đề gì? *',
+                          style: WfDashTextStyle.cardTitle(),
+                        ),
+                        const SizedBox(height: 10),
+                        FormField<String>(
+                          validator: (_) => _type == null
+                              ? 'Vui lòng chọn loại sự cố.'
+                              : null,
+                          builder: (field) => Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              for (final (type, icon) in const [
+                                (
+                                  'Thông tin địa điểm không đúng',
+                                  Icons.info_outline,
+                                ),
+                                (
+                                  'Cửa hàng đóng cửa',
+                                  Icons.storefront_outlined,
+                                ),
+                                (
+                                  'Lối đi bị cản / khó tiếp cận',
+                                  Icons.accessible_outlined,
+                                ),
+                                ('Sự cố khác', Icons.more_horiz),
+                              ])
+                                _typeOption(type, icon, field),
+                              if (field.hasError)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 8),
+                                  child: Text(
+                                    field.errorText!,
+                                    style: const WfDashTextStyle.caption(
+                                      color: WfDashColors.danger,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                        const Text(
+                          'Mô tả sự cố *',
+                          style: WfDashTextStyle.cardTitle(),
+                        ),
+                        const SizedBox(height: 6),
+                        const Text(
+                          'Cho chúng tôi biết điều bạn gặp phải.',
                           style: WfDashTextStyle.caption(
                             color: WfDashColors.textSecondary,
                           ),
                         ),
-                        SizedBox(height: MediaQuery.paddingOf(context).bottom),
+                        const SizedBox(height: 10),
+                        Container(
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFAFBFE),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: WfDashColors.cardBorder),
+                          ),
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              TextFormField(
+                                controller: _description,
+                                minLines: 3,
+                                maxLines: 6,
+                                maxLength: 1000,
+                                style: const WfDashTextStyle.body(
+                                  color: WfDashColors.text,
+                                ),
+                                onChanged: (_) => setState(() {}),
+                                validator: (value) =>
+                                    (value ?? '').trim().isEmpty
+                                    ? 'Vui lòng mô tả sự cố bạn gặp.'
+                                    : null,
+                                decoration: const InputDecoration(
+                                  hintText:
+                                      'Ví dụ: Thông tin tầng của cửa hàng chưa đúng…',
+                                  hintStyle: WfDashTextStyle.body(
+                                    color: WfDashInput.placeholder,
+                                  ),
+                                  counterText: '',
+                                  filled: false,
+                                  contentPadding: EdgeInsets.all(12),
+                                  border: InputBorder.none,
+                                  enabledBorder: InputBorder.none,
+                                  focusedBorder: InputBorder.none,
+                                  errorBorder: InputBorder.none,
+                                  focusedErrorBorder: InputBorder.none,
+                                ),
+                              ),
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                ),
+                                child: Text(
+                                  '${_description.text.characters.length}/1000',
+                                  textAlign: TextAlign.right,
+                                  style: const WfDashTextStyle.caption(
+                                    color: WfDashColors.textSecondary,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                        Wrap(
+                          spacing: 6,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Text(
+                              'Ảnh đính kèm (${_photos.length}/3)',
+                              style: const WfDashTextStyle.cardTitle(),
+                            ),
+                            const Text(
+                              '(không bắt buộc)',
+                              style: WfDashTextStyle.caption(
+                                color: WfDashColors.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        if (_photos.isNotEmpty) ...[
+                          _photoPreviews(),
+                          const SizedBox(height: 10),
+                        ],
+                        _addPhotoAction(),
+                        const SizedBox(height: 10),
+                        const Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Icon(
+                              Icons.privacy_tip_outlined,
+                              size: 18,
+                              color: WfDashColors.textSecondary,
+                            ),
+                            SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'Tránh chụp thông tin cá nhân của người khác.',
+                                style: WfDashTextStyle.caption(
+                                  color: WfDashColors.textSecondary,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        if (_picking)
+                          const Padding(
+                            padding: EdgeInsets.only(top: 10),
+                            child: LinearProgressIndicator(minHeight: 2),
+                          ),
+                        if (_photoError != null)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 8),
+                            child: Text(
+                              _photoError!,
+                              style: const WfDashTextStyle.caption(
+                                color: WfDashColors.danger,
+                              ),
+                            ),
+                          ),
+                        if (_compactActions) ...[
+                          const SizedBox(height: 16),
+                          const SizedBox(height: 8),
+                          const Text(
+                            'Nội dung chỉ giữ khi trang còn mở.',
+                            style: WfDashTextStyle.caption(
+                              color: WfDashColors.textSecondary,
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),
                 ),
               ),
+            ),
+    ),
+  );
+
+  Widget _placeContext() => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Container(
+        width: 44,
+        height: 44,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: WfDashColors.tint50,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: const Icon(
+          Icons.storefront_outlined,
+          color: WfDashColors.primary,
+          size: 25,
+        ),
+      ),
+      const SizedBox(width: 12),
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(widget.poiName, style: const WfDashTextStyle.cardTitle()),
+            const SizedBox(height: 4),
+            Text(
+              [
+                    widget.buildingName,
+                    if (widget.floorName != null)
+                      catalogFloorLabel(widget.floorName!),
+                  ]
+                  .whereType<String>()
+                  .where((text) => text.trim().isNotEmpty)
+                  .join(' · '),
+              style: const WfDashTextStyle.body(
+                color: WfDashColors.textSecondary,
+              ),
+            ),
+          ],
+        ),
+      ),
+    ],
+  );
+
+  Widget _typeOption(String type, IconData icon, FormFieldState<String> field) {
+    final selected = _type == type;
+    return Semantics(
+      checked: selected,
+      inMutuallyExclusiveGroup: true,
+      button: true,
+      child: Material(
+        color: selected ? WfDashColors.tint50 : Colors.transparent,
+        borderRadius: BorderRadius.circular(10),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(10),
+          onTap: () {
+            setState(() => _type = type);
+            field.didChange(type);
+          },
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 44),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+            decoration: selected
+                ? null
+                : const BoxDecoration(
+                    border: Border(
+                      bottom: BorderSide(color: WfDashColors.cardBorder),
+                    ),
+                  ),
+            child: Row(
+              children: [
+                Icon(
+                  icon,
+                  size: 21,
+                  color: selected
+                      ? WfDashColors.primary
+                      : WfDashColors.textSecondary,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(type, style: const WfDashTextStyle.body()),
+                ),
+                const SizedBox(width: 10),
+                Icon(
+                  selected
+                      ? Icons.radio_button_checked
+                      : Icons.radio_button_off,
+                  size: 22,
+                  color: selected
+                      ? WfDashColors.primary
+                      : WfDashColors.textSecondary,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _photoPreviews() => Wrap(
+    spacing: 8,
+    runSpacing: 8,
+    children: [
+      for (var i = 0; i < _photos.length; i++)
+        SizedBox(
+          width: 96,
+          height: 96,
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: Semantics(
+                    label: 'Xem ảnh ${i + 1}',
+                    button: true,
+                    child: InkWell(
+                      onTap: () => _preview(_photos[i]),
+                      child: Image.memory(
+                        _photos[i],
+                        fit: BoxFit.cover,
+                        cacheWidth: 288,
+                        errorBuilder: (_, error, stack) => const Center(
+                          child: Icon(Icons.broken_image_outlined),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                top: 0,
+                right: 0,
+                child: IconButton.filled(
+                  tooltip: 'Xóa ảnh ${i + 1}',
+                  style: IconButton.styleFrom(
+                    backgroundColor: Colors.white,
+                    foregroundColor: WfDashColors.text,
+                  ),
+                  onPressed: _picking
+                      ? null
+                      : () => setState(() => _photos.removeAt(i)),
+                  icon: const Icon(Icons.close, size: 16),
+                ),
+              ),
+            ],
+          ),
+        ),
+    ],
+  );
+
+  Widget _addPhotoAction() => Material(
+    color: Colors.white,
+    borderRadius: BorderRadius.circular(10),
+    child: InkWell(
+      onTap: _picking || _photos.length >= 3 ? null : _choosePhotoSource,
+      borderRadius: BorderRadius.circular(10),
+      child: Container(
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: WfDashColors.cardBorder),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 52,
+              height: 52,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: WfDashColors.tint50,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: WfDashColors.primary.withValues(alpha: .3),
+                ),
+              ),
+              child: Icon(
+                _photos.length >= 3
+                    ? Icons.check
+                    : Icons.add_photo_alternate_outlined,
+                size: 28,
+                color: WfDashColors.primary,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    _photos.length >= 3
+                        ? 'Đã đủ 3 ảnh'
+                        : 'Thêm ảnh hiện trường',
+                    style: const WfDashTextStyle.button(),
+                  ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Tối đa 3 ảnh · 5 MB/ảnh',
+                    style: WfDashTextStyle.caption(
+                      color: WfDashColors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 6),
+            const Icon(
+              Icons.chevron_right,
+              color: WfDashColors.textSecondary,
+              size: 22,
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+
+  bool get _compactActions =>
+      MediaQuery.sizeOf(context).height < 500 ||
+      MediaQuery.textScalerOf(context).scale(14) > 22 ||
+      MediaQuery.viewInsetsOf(context).bottom > 0;
+
+  bool get _canSubmit =>
+      widget.demoSender != null || widget.buildingId?.isNotEmpty == true;
+
+  Widget _missingContextNotice() => Container(
+    padding: const EdgeInsets.all(10),
+    decoration: BoxDecoration(
+      color: WfDashColors.tint50,
+      borderRadius: BorderRadius.circular(10),
+    ),
+    child: const Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(Icons.info_outline, color: WfDashColors.primary, size: 20),
+        SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            'Thiếu thông tin tòa nhà nên chưa thể gửi báo cáo.',
+            style: WfDashTextStyle.caption(color: WfDashColors.textSecondary),
+          ),
+        ),
+      ],
+    ),
+  );
+
+  Widget _actions() => Container(
+    decoration: const BoxDecoration(
+      color: Colors.white,
+      border: Border(top: BorderSide(color: WfDashColors.cardBorder)),
+    ),
+    child: SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (!_canSubmit && !_compactActions) ...[
+              _missingContextNotice(),
+              const SizedBox(height: 10),
+            ],
+            if (_sendError != null) ...[
+              Text(
+                _sendError!,
+                style: const WfDashTextStyle.caption(
+                  color: WfDashColors.danger,
+                ),
+              ),
+              const SizedBox(height: 8),
+            ],
+            if (_sending)
+              const Padding(
+                padding: EdgeInsets.only(bottom: 8),
+                child: LinearProgressIndicator(minHeight: 2),
+              ),
+            AppPrimaryButton(
+              text: _sending
+                  ? 'Đang gửi…'
+                  : _sendError != null
+                  ? 'Thử gửi lại'
+                  : _canSubmit
+                  ? 'Gửi báo cáo'
+                  : 'Chưa thể gửi báo cáo',
+              icon: Icons.flag_outlined,
+              onPressed: _picking || _sending || !_canSubmit ? null : _submit,
+            ),
+            if (!_compactActions) ...[
+              const SizedBox(height: 6),
+              const Text(
+                'Nội dung chỉ giữ khi trang còn mở.',
+                textAlign: TextAlign.center,
+                style: WfDashTextStyle.caption(
+                  color: WfDashColors.textSecondary,
+                ),
+              ),
+            ],
+          ],
+        ),
       ),
     ),
   );
@@ -697,47 +882,6 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
       ),
     ),
   );
-
-  OutlineInputBorder _inputBorder(Color color, {double width = 1}) =>
-      OutlineInputBorder(
-        borderRadius: WfDashRadius.all,
-        borderSide: BorderSide(color: color, width: width),
-      );
-
-  Widget _photoButton(String label, IconData icon, ImageSource source) =>
-      OutlinedButton.icon(
-        onPressed: _picking || _photos.length >= 3 ? null : () => _pick(source),
-        style: OutlinedButton.styleFrom(
-          foregroundColor: WfDashColors.primary,
-          minimumSize: const Size(0, 44),
-          side: const BorderSide(color: WfDashColors.cardBorder),
-          shape: RoundedRectangleBorder(borderRadius: WfDashRadius.all),
-        ),
-        icon: Icon(icon, size: 19),
-        label: Text(label, style: const WfDashTextStyle.button()),
-      );
-
-  Widget _section(String title, String subtitle, List<Widget> children) =>
-      _card(
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              title,
-              style: const WfDashTextStyle.button(color: WfDashColors.text),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              subtitle,
-              style: const WfDashTextStyle.caption(
-                color: WfDashColors.textSecondary,
-              ),
-            ),
-            const SizedBox(height: 14),
-            ...children,
-          ],
-        ),
-      );
 
   Widget _card(Widget child) => Container(
     width: double.infinity,

@@ -49,9 +49,11 @@ class AppImageThumbnail extends StatelessWidget {
     this.height = 72,
     this.icon = Icons.storefront_outlined,
     this.radius = 12,
+    this.decodeWidth = 400,
   });
   final String? url;
   final double width, height, radius;
+  final int decodeWidth;
   final IconData icon;
   @override
   Widget build(BuildContext context) {
@@ -81,7 +83,7 @@ class AppImageThumbnail extends StatelessWidget {
             ? Image.network(
                 uri.toString(),
                 fit: BoxFit.cover,
-                cacheWidth: 400,
+                cacheWidth: decodeWidth,
                 errorBuilder: (_, error, stack) => fallback,
                 loadingBuilder: (_, child, progress) =>
                     progress == null ? child : fallback,

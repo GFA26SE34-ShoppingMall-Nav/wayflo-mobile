@@ -5,6 +5,7 @@ import 'package:wayflo_mobile/core/widgets/app_primary_button.dart';
 import 'package:wayflo_mobile/core/widgets/app_bottom_navigation.dart';
 import 'package:wayflo_mobile/core/widgets/reference_ui.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_preview_settings_page.dart';
+import 'support/fake_notification_source.dart';
 
 void main() {
   testWidgets(
@@ -90,12 +91,21 @@ void main() {
       (t) async {
         await t.pumpWidget(
           MaterialApp(
-            home: VisitorPreviewSettingsPage(notifications: notifications),
+            home: VisitorPreviewSettingsPage(
+              notifications: notifications,
+              notificationSource: FakeNotificationSource(),
+            ),
           ),
         );
         await t.pumpAndSettle();
-        expect(find.byType(Switch), findsNothing);
-        expect(find.text('Chưa hỗ trợ'), findsNWidgets(3));
+        expect(
+          find.byType(Switch),
+          notifications ? findsNWidgets(3) : findsNothing,
+        );
+        expect(
+          find.text('Chưa hỗ trợ'),
+          notifications ? findsNothing : findsNWidgets(3),
+        );
         expect(find.byType(DashVisitorPage), findsOneWidget);
         expect(t.takeException(), isNull);
       },

@@ -14,27 +14,38 @@ class FlowPoiRow extends StatelessWidget {
     this.badge,
     this.badgeColor,
     this.icon = Icons.storefront_outlined,
+    this.catalog = false,
   });
   final String title, subtitle;
   final String? imageUrl, badge;
   final Color? badgeColor;
   final IconData icon;
+
+  /// Continuous store directory layout; other discovery rows keep their style.
+  final bool catalog;
   final VoidCallback onTap;
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 1),
+    padding: EdgeInsets.only(bottom: catalog ? 0 : 1),
     child: Material(
       color: Colors.white,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(catalog ? 0 : 12),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+          padding: EdgeInsets.symmetric(
+            horizontal: catalog ? 0 : 12,
+            vertical: 14,
+          ),
           child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: catalog
+                ? CrossAxisAlignment.center
+                : CrossAxisAlignment.start,
             children: [
-              if (imageUrl?.trim().isNotEmpty == true)
+              if (catalog)
+                _CatalogIdentity(name: title, imageUrl: imageUrl)
+              else if (imageUrl?.trim().isNotEmpty == true)
                 AppImageThumbnail(url: imageUrl, width: 56, height: 56)
               else if (mapBrandAsset(title) != null)
                 MapPoiIdentity(name: title, size: 56)
@@ -65,7 +76,11 @@ class FlowPoiRow extends StatelessWidget {
                       style: WfDashType.caption.copyWith(
                         color: WfDashColors.textSecondary,
                       ),
-                      maxLines: 3,
+                      maxLines:
+                          catalog &&
+                              MediaQuery.textScalerOf(context).scale(14) <= 18
+                          ? 1
+                          : 3,
                       overflow: TextOverflow.ellipsis,
                     ),
                     if (badge != null) ...[
@@ -92,8 +107,8 @@ class FlowPoiRow extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 4),
-              const Padding(
-                padding: EdgeInsets.only(top: 16),
+              Padding(
+                padding: EdgeInsets.only(top: catalog ? 0 : 16),
                 child: Icon(
                   Icons.chevron_right,
                   color: WfDashColors.primary,
@@ -106,6 +121,68 @@ class FlowPoiRow extends StatelessWidget {
       ),
     ),
   );
+}
+
+class _CatalogIdentity extends StatelessWidget {
+  const _CatalogIdentity({required this.name, this.imageUrl});
+  final String name;
+  final String? imageUrl;
+
+  String get _initials {
+    if (name.trim().toLowerCase() == '% arabica') return '%';
+    final words = name
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((w) => w.isNotEmpty)
+        .toList();
+    if (words.isEmpty) return 'WF';
+    return words
+        .take(2)
+        .map((word) => word.characters.first)
+        .join()
+        .toUpperCase();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final asset = mapBrandAsset(name);
+    final fallback = Center(
+      child: Text(
+        _initials,
+        style: WfDashType.cardTitle.copyWith(color: WfDashColors.primary),
+      ),
+    );
+    return ExcludeSemantics(
+      child: Container(
+        width: 64,
+        height: 64,
+        decoration: BoxDecoration(
+          color: const Color(0xffeef4ff),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: imageUrl?.trim().isNotEmpty == true
+            ? AppImageThumbnail(
+                url: imageUrl,
+                width: 64,
+                height: 64,
+                radius: 10,
+                decodeWidth: 192,
+              )
+            : asset != null
+            ? Padding(
+                padding: const EdgeInsets.all(5),
+                child: Image.asset(
+                  asset,
+                  fit: BoxFit.contain,
+                  cacheWidth: 132,
+                  errorBuilder: (_, _, _) => fallback,
+                ),
+              )
+            : fallback,
+      ),
+    );
+  }
 }
 
 /// Bounded photos for offers/events; text always has a solid reading surface.

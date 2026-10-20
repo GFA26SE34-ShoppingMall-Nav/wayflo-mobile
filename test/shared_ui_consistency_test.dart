@@ -10,6 +10,7 @@ import 'package:wayflo_mobile/core/widgets/sky_mobile_page.dart';
 import 'package:wayflo_mobile/features/staff/data/staff_source.dart';
 import 'package:wayflo_mobile/features/staff/presentation/reference_staff_widgets.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_preview_settings_page.dart';
+import 'support/fake_notification_source.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_widgets.dart';
 
 void main() {
@@ -137,16 +138,24 @@ void main() {
               ).copyWith(textScaler: TextScaler.linear(scale)),
               child: child!,
             ),
-            home: VisitorPreviewSettingsPage(notifications: notifications),
+            home: VisitorPreviewSettingsPage(
+              notifications: notifications,
+              notificationSource: FakeNotificationSource(),
+            ),
           ),
         );
         await t.pumpAndSettle();
-        expect(find.byType(Switch), findsNothing);
-        await t.scrollUntilVisible(
-          find.byKey(const ValueKey('capability-state-0')),
-          160,
+        expect(
+          find.byType(Switch),
+          notifications ? findsNWidgets(3) : findsNothing,
         );
-        expect(find.text('Chưa hỗ trợ'), findsWidgets);
+        if (!notifications) {
+          await t.scrollUntilVisible(
+            find.byKey(const ValueKey('capability-state-0')),
+            160,
+          );
+          expect(find.text('Chưa hỗ trợ'), findsWidgets);
+        }
         expect(t.takeException(), isNull);
       });
     }

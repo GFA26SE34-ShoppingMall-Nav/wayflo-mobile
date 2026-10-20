@@ -504,6 +504,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     }
   }
 
+  void _followMyHeading() {
+    if (mounted) setState(() => _followLocation = true);
+    unawaited(_moveToCurrentArea());
+  }
+
   Future<void> _useLocation(
     DeviceLocation location, {
     required bool updatePermission,
@@ -1136,6 +1141,17 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                         onTap: _moveToCurrentArea,
                       ),
                     ),
+                    if (_activeRouteInfo == null) ...[
+                      const SizedBox(height: 10),
+                      Tooltip(
+                        message: 'Theo hướng di chuyển',
+                        child: _RoundMapButton(
+                          icon: Icons.navigation_rounded,
+                          iconColor: const Color(0xFF29446F),
+                          onTap: _followMyHeading,
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -1455,6 +1471,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       right: 0,
       bottom: 0,
       child: AppBottomNavigation(
+        visitorStyle: true,
         highlightBackground: true,
         mapStyle: true,
         items: items,

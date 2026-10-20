@@ -34,6 +34,10 @@ import 'package:wayflo_mobile/features/navigation/data/datasources/navigation_lo
 import 'package:wayflo_mobile/features/search/data/search_source.dart';
 import 'package:wayflo_mobile/features/assistant/data/assistant_source.dart';
 import 'package:wayflo_mobile/features/favorites/data/favorites_source.dart';
+import 'package:wayflo_mobile/features/incidents/data/incident_source.dart';
+import 'package:wayflo_mobile/features/notifications/data/notification_source.dart';
+import 'package:wayflo_mobile/features/reviews/data/review_source.dart';
+import 'package:wayflo_mobile/features/navigation/data/datasources/start_point_remote_data_source.dart';
 import 'package:wayflo_mobile/features/recommendation/data/recommendation_attribution.dart';
 import 'package:wayflo_mobile/features/recommendation/data/recommendation_source.dart';
 import 'package:wayflo_mobile/features/profile/data/repositories/profile_repository_impl.dart';
@@ -87,6 +91,13 @@ abstract final class AppDependencies {
 
   /// The visitor's saved buildings and POIs, kept on their account.
   static FavoritesSource favorites = ApiFavoritesSource(dioClient.dio);
+  static IncidentSource incidents = ApiIncidentSource(dioClient.dio);
+  static ReviewSource reviews = ApiReviewSource(dioClient.dio);
+  static NotificationSource notifications = ApiNotificationSource(
+    dioClient.dio,
+  );
+  static final StartPointRemoteDataSource startPoints =
+      StartPointRemoteDataSource(dioClient.dio);
   static RecommendationSource recommendations = ApiRecommendationSource(
     dioClient.dio,
     locate: locationService.lastKnownLocation,
