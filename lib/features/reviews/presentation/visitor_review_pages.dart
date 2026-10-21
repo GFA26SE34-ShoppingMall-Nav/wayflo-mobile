@@ -269,15 +269,18 @@ class _VisitorMyReviewsPageState extends State<VisitorMyReviewsPage> {
             for (final review in _items) ...[
               _ReviewListCard(
                 review: review,
-                onTap: () => Navigator.of(context).push<void>(
-                  MaterialPageRoute(
-                    builder: (_) => VisitorReviewDetailPage(
-                      reviewId: review['reviewId']?.toString() ?? '',
-                      source: _source,
-                      initialReview: review,
+                onTap: () async {
+                  final changed = await Navigator.of(context).push<bool>(
+                    MaterialPageRoute(
+                      builder: (_) => VisitorReviewDetailPage(
+                        reviewId: review['reviewId']?.toString() ?? '',
+                        source: _source,
+                        initialReview: review,
+                      ),
                     ),
-                  ),
-                ),
+                  );
+                  if (changed == true) await _load();
+                },
               ),
               const SizedBox(height: 12),
             ],
@@ -308,6 +311,7 @@ class _VisitorReviewDetailPageState extends State<VisitorReviewDetailPage> {
   bool _loading = true;
   String? _error;
   Map<String, dynamic>? _review;
+  bool _deleting = false;
 
   ReviewSource get _source => widget.source ?? AppDependencies.reviews;
 
@@ -339,6 +343,67 @@ class _VisitorReviewDetailPageState extends State<VisitorReviewDetailPage> {
       }
     } finally {
       if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _edit() async {
+    final review = _review;
+    if (review == null) return;
+    final buildingId = review['buildingId']?.toString() ?? '';
+    final poiId = review['poiId']?.toString() ?? '';
+    if (buildingId.isEmpty || poiId.isEmpty) return;
+    final changed = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => VisitorReviewComposerPage(
+          buildingId: buildingId,
+          poiId: poiId,
+          placeName: _target(review),
+          initialRating: (review['rating'] as num?)?.toInt() ?? 5,
+          source: _source,
+        ),
+      ),
+    );
+    if (changed == true) await _load();
+  }
+
+  Future<void> _delete() async {
+    if (_deleting || widget.reviewId.isEmpty) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Xóa đánh giá?'),
+        content: const Text(
+          'Đánh giá này sẽ bị xóa vĩnh viễn và không thể hoàn tác.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Hủy'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Xóa đánh giá'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _deleting = true);
+    try {
+      await _source.delete(widget.reviewId);
+      if (!mounted) return;
+      AppTopNotification.showSuccess(context, 'Đã xóa đánh giá.');
+      Navigator.of(context).pop(true);
+    } catch (_) {
+      if (mounted) {
+        AppTopNotification.showError(
+          context,
+          'Chưa xóa được đánh giá. Vui lòng thử lại.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _deleting = false);
     }
   }
 
@@ -413,6 +478,31 @@ class _VisitorReviewDetailPageState extends State<VisitorReviewDetailPage> {
                 ],
               ),
             ),
+            if (review['poiId']?.toString().isNotEmpty == true) ...[
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: _deleting ? null : _edit,
+                      icon: const Icon(Icons.edit_outlined),
+                      label: const Text('Sửa đánh giá'),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: _deleting ? null : _delete,
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: WfDashColors.danger,
+                      ),
+                      icon: const Icon(Icons.delete_outline),
+                      label: Text(_deleting ? 'Đang xóa…' : 'Xóa đánh giá'),
+                    ),
+                  ),
+                ],
+              ),
+            ],
             if (review['reply'] is Map) ...[
               const ReferenceSection('Phản hồi chính thức'),
               _ReplyCard(

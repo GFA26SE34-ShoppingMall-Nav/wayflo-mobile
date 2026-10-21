@@ -10,7 +10,7 @@ export function OwnerOrbitControls({ target, maxPolarAngle, onGestureChange, dra
   dragMode?: 'pan' | 'rotate';
   flat?: boolean;
 }) {
-  const { camera, gl, get, set, invalidate } = useThree();
+  const { camera, gl, get, set, invalidate, setDpr } = useThree();
   const controls = useMemo(() => new TouchOrbitControls(camera), [camera]);
   const [x, y, z] = target;
   useEffect(() => {
@@ -36,18 +36,33 @@ export function OwnerOrbitControls({ target, maxPolarAngle, onGestureChange, dra
       onGestureChange?.(controls.gestureMoved);
       invalidate();
     };
-    const onStart = () => onGestureChange?.(controls.gestureMoved);
+    let sharpTimer: ReturnType<typeof setTimeout> | undefined;
+    const onStart = () => {
+      clearTimeout(sharpTimer);
+      setDpr(1);
+      onGestureChange?.(controls.gestureMoved);
+    };
+    const onEnd = () => {
+      clearTimeout(sharpTimer);
+      sharpTimer = setTimeout(() => {
+        setDpr(Math.min(window.devicePixelRatio || 1, 2));
+        invalidate();
+      }, 300);
+    };
     controls.connect(gl.domElement);
     controls.addEventListener('change', onChange);
     controls.addEventListener('start', onStart);
+    controls.addEventListener('end', onEnd);
     set({ controls });
     return () => {
       controls.removeEventListener('change', onChange);
       controls.removeEventListener('start', onStart);
+      controls.removeEventListener('end', onEnd);
+      clearTimeout(sharpTimer);
       controls.dispose();
       if (get().controls === controls) set({ controls: previous });
     };
-  }, [controls, gl, get, set, invalidate, onGestureChange]);
+  }, [controls, gl, get, set, invalidate, onGestureChange, setDpr]);
   useFrame((_, delta) => {
     if (controls.enabled) controls.update(delta);
   }, -1);

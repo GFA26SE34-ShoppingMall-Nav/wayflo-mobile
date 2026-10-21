@@ -1,9 +1,15 @@
 {
   "private": true,
-  "scripts": { "build": "esbuild entry.tsx --bundle --minify --format=iife --jsx=automatic --define:process.env.NODE_ENV=\"'production'\" --outfile=../../assets/owner_map3d/scene.js" },
+  "scripts": {
+    "build": "esbuild entry.tsx --bundle --minify --format=iife --jsx=automatic --define:process.env.NODE_ENV=\"'production'\" --outfile=../../assets/owner_map3d/scene.js"
+  },
   "dependencies": {
-    "react": "19.2.8", "react-dom": "19.2.8", "three": "0.186.1",
-    "@react-three/fiber": "9.8.1", "@react-three/drei": "10.7.9",
-    "esbuild": "0.25.12"
+    "@react-three/drei": "10.7.9",
+    "@react-three/fiber": "9.8.1",
+    "esbuild": "0.25.12",
+    "polygon-clipping": "^0.15.7",
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
+    "three": "0.186.1"
   }
 }

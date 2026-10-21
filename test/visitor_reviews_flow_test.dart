@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_review.dart';
+import 'package:wayflo_mobile/features/building/presentation/widgets/building_reviews_section.dart';
 import 'package:wayflo_mobile/features/notifications/data/notification_source.dart';
 import 'package:wayflo_mobile/features/reviews/data/review_source.dart';
 import 'package:wayflo_mobile/features/reviews/presentation/visitor_review_pages.dart';
@@ -32,6 +33,7 @@ const review = <String, dynamic>{
 class FakeReviews implements ReviewSource {
   ReviewWriteInput? submitted;
   String? updatedId;
+  String? deletedId;
 
   @override
   Future<Map<String, dynamic>> detail(String reviewId) async => review;
@@ -84,7 +86,7 @@ class FakeReviews implements ReviewSource {
   }
 
   @override
-  Future<void> delete(String reviewId) async {}
+  Future<void> delete(String reviewId) async => deletedId = reviewId;
   @override
   Future<void> report(
     String reviewId, {
@@ -132,6 +134,71 @@ void main() {
     expect(find.byType(VisitorReviewDetailPage), findsOneWidget);
     expect(find.text('Phản hồi từ cửa hàng'), findsOneWidget);
     expect(find.text('Cảm ơn bạn đã ghé cửa hàng.'), findsOneWidget);
+    expect(find.text('Sửa đánh giá'), findsOneWidget);
+    expect(find.text('Xóa đánh giá'), findsOneWidget);
+  });
+
+  testWidgets('own POI review exposes compact edit and delete menu', (
+    tester,
+  ) async {
+    var edited = false;
+    var deleted = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: BuildingReviewsSection(
+            buildingName: 'Cộng Cà Phê',
+            reviews: const BuildingReviewCollection(
+              isMock: false,
+              items: [
+                BuildingReview(
+                  id: 'r1',
+                  name: 'Gia Gia',
+                  initials: 'GG',
+                  dateLabel: 'Hôm nay',
+                  stars: 5,
+                  comment: 'Không gian đẹp.',
+                ),
+              ],
+            ),
+            myReviewId: 'r1',
+            onEditMyReview: () => edited = true,
+            onDeleteMyReview: () => deleted = true,
+          ),
+        ),
+      ),
+    );
+    expect(find.text('Đánh giá của bạn'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('my-review-menu')));
+    await tester.pumpAndSettle();
+    expect(find.text('Sửa đánh giá'), findsOneWidget);
+    expect(find.text('Xóa đánh giá'), findsOneWidget);
+    await tester.tap(find.text('Sửa đánh giá'));
+    await tester.pumpAndSettle();
+    expect(edited, isTrue);
+    expect(deleted, isFalse);
+  });
+
+  testWidgets('own review deletion asks for confirmation and calls API', (
+    tester,
+  ) async {
+    final source = FakeReviews();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: VisitorReviewDetailPage(
+          reviewId: 'r1',
+          source: source,
+          initialReview: review,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Xóa đánh giá'));
+    await tester.pumpAndSettle();
+    expect(find.text('Xóa đánh giá?'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Xóa đánh giá'));
+    await tester.pumpAndSettle();
+    expect(source.deletedId, 'r1');
   });
 
   testWidgets('review notification exposes navigation affordance', (

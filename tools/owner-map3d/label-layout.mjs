@@ -6,7 +6,7 @@ export function fitLabelText(text, measure, maxWidth) {
 }
 
 export function labelBudget(width, height) {
-  return Math.max(6, Math.min(18, Math.floor(width * height / 18000)));
+  return Math.max(3, Math.min(10, Math.floor(width * height / 42000)));
 }
 
 export function canShowLabel(box, kept, width, height, limit, selected) {

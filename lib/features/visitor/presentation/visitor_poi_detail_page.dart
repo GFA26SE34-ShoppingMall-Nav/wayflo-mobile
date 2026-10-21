@@ -17,6 +17,7 @@ import 'poi_incident_report_page.dart';
 import 'poi_preview_content.dart';
 import '../../building/data/models/building_review.dart';
 import '../../building/presentation/widgets/building_reviews_section.dart';
+import '../../reviews/presentation/visitor_review_pages.dart';
 
 class VisitorPoiDetailPage extends StatefulWidget {
   const VisitorPoiDetailPage({
@@ -54,6 +55,8 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
     items: [],
     isMock: false,
   );
+  String? _myReviewId;
+  bool _deletingReview = false;
   VisitorPoi get _poi => _detail ?? widget.poi;
   @override
   void initState() {
@@ -71,13 +74,94 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
     final buildingId = widget.poi.buildingId;
     if (buildingId == null || buildingId.isEmpty) return;
     try {
-      final reviews = await AppDependencies.reviews.poiReviews(
-        buildingId,
-        widget.poi.id,
-      );
-      if (mounted) setState(() => _reviews = reviews);
+      final source = AppDependencies.reviews;
+      final reviews = await source.poiReviews(buildingId, widget.poi.id);
+      Map<String, dynamic>? summary;
+      try {
+        summary = await source.poiSummary(buildingId, widget.poi.id);
+      } catch (_) {
+        // Public reviews still render when the signed-in summary is unavailable.
+      }
+      final rawMine = summary?['myReview'];
+      final myReviewId = rawMine is Map
+          ? rawMine['reviewId']?.toString()
+          : null;
+      final ordered = myReviewId == null
+          ? reviews.items
+          : [
+              ...reviews.items.where((review) => review.id == myReviewId),
+              ...reviews.items.where((review) => review.id != myReviewId),
+            ];
+      if (mounted) {
+        setState(() {
+          _myReviewId = myReviewId;
+          _reviews = BuildingReviewCollection(
+            items: ordered,
+            isMock: reviews.isMock,
+          );
+        });
+      }
     } catch (_) {
       // The rest of the POI detail stays available when reviews fail.
+    }
+  }
+
+  Future<void> _editMyReview() async {
+    final buildingId = widget.poi.buildingId;
+    if (buildingId == null || buildingId.isEmpty) return;
+    final mine = _reviews.items.where((review) => review.id == _myReviewId);
+    final changed = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => VisitorReviewComposerPage(
+          buildingId: buildingId,
+          poiId: widget.poi.id,
+          placeName: _poi.name,
+          initialRating: mine.isEmpty ? 5 : mine.first.stars,
+        ),
+      ),
+    );
+    if (changed == true) await _loadReviews();
+  }
+
+  Future<void> _deleteMyReview() async {
+    final reviewId = _myReviewId;
+    if (reviewId == null || _deletingReview) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Xóa đánh giá?'),
+        content: const Text(
+          'Đánh giá này sẽ bị xóa vĩnh viễn và không thể hoàn tác.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Hủy'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Xóa đánh giá'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _deletingReview = true);
+    try {
+      await AppDependencies.reviews.delete(reviewId);
+      if (!mounted) return;
+      AppTopNotification.showSuccess(context, 'Đã xóa đánh giá.');
+      await _loadReviews();
+    } catch (_) {
+      if (mounted) {
+        AppTopNotification.showError(
+          context,
+          'Chưa xóa được đánh giá. Vui lòng thử lại.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _deletingReview = false);
     }
   }
 
@@ -462,6 +546,11 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
               child: BuildingReviewsSection(
                 buildingName: poi.name,
                 reviews: _reviews,
+                myReviewId: _myReviewId,
+                onEditMyReview: _myReviewId == null ? null : _editMyReview,
+                onDeleteMyReview: _myReviewId == null || _deletingReview
+                    ? null
+                    : _deleteMyReview,
               ),
             ),
             if (!canOpen && !_detailLoading) ...[

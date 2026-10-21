@@ -96,6 +96,18 @@ export default function PoiLabels({ labels, selectedId, dot }: { labels: PoiLabe
   useFrame(() => {
     const kept: [number, number, number, number][] = [];
     const point = new THREE.Vector3();
+    // At distant zoom, a few large sprites can cover the whole floor.
+    // Use their projected anchor spread to reduce labels before collision tests.
+    const anchors = drawn.flatMap(item => {
+      const sprite = sprites.current.get(item.id);
+      if (!sprite) return [];
+      sprite.getWorldPosition(point).project(camera);
+      return [[(point.x*.5+.5)*size.width, (1-(point.y*.5+.5))*size.height]];
+    });
+    const span = anchors.length ? Math.max(
+      Math.max(...anchors.map(p=>p[0]))-Math.min(...anchors.map(p=>p[0])),
+      Math.max(...anchors.map(p=>p[1]))-Math.min(...anchors.map(p=>p[1]))) : 0;
+    const limit = span < 150 ? 1 : span < 250 ? 3 : labelBudget(size.width,size.height);
     for (const item of drawn) {
       const sprite = sprites.current.get(item.id);
       if (!sprite) continue;
@@ -109,7 +121,7 @@ export default function PoiLabels({ labels, selectedId, dot }: { labels: PoiLabe
       const half = (TALL * item.aspect) / 2 + GAP;
       const box: [number, number, number, number] = [x - half, y - TALL - GAP, x + half, y + GAP];
       sprite.visible = canShowLabel(box, kept, size.width, size.height,
-        labelBudget(size.width, size.height), item.id === selectedId);
+        limit, item.id === selectedId);
       if (sprite.visible) kept.push(box);
     }
   });

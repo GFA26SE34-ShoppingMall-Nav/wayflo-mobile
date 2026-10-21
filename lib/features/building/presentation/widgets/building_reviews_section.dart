@@ -38,11 +38,19 @@ class BuildingRatingStars extends StatelessWidget {
 Future<void> _openReviews(
   BuildContext context,
   String buildingName,
-  BuildingReviewCollection reviews,
-) => Navigator.of(context).push<void>(
+  BuildingReviewCollection reviews, {
+  String? myReviewId,
+  VoidCallback? onEditMyReview,
+  VoidCallback? onDeleteMyReview,
+}) => Navigator.of(context).push<void>(
   MaterialPageRoute(
-    builder: (_) =>
-        _BuildingReviewsPage(buildingName: buildingName, reviews: reviews),
+    builder: (_) => _BuildingReviewsPage(
+      buildingName: buildingName,
+      reviews: reviews,
+      myReviewId: myReviewId,
+      onEditMyReview: onEditMyReview,
+      onDeleteMyReview: onDeleteMyReview,
+    ),
   ),
 );
 
@@ -98,9 +106,15 @@ class BuildingReviewsSection extends StatelessWidget {
     super.key,
     required this.buildingName,
     required this.reviews,
+    this.myReviewId,
+    this.onEditMyReview,
+    this.onDeleteMyReview,
   });
   final String buildingName;
   final BuildingReviewCollection reviews;
+  final String? myReviewId;
+  final VoidCallback? onEditMyReview;
+  final VoidCallback? onDeleteMyReview;
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
@@ -117,7 +131,14 @@ class BuildingReviewsSection extends StatelessWidget {
           );
           final action = TextButton(
             key: const ValueKey('all-building-reviews'),
-            onPressed: () => _openReviews(context, buildingName, reviews),
+            onPressed: () => _openReviews(
+              context,
+              buildingName,
+              reviews,
+              myReviewId: myReviewId,
+              onEditMyReview: onEditMyReview,
+              onDeleteMyReview: onDeleteMyReview,
+            ),
             style: TextButton.styleFrom(
               foregroundColor: _blue,
               minimumSize: const Size(48, 48),
@@ -157,14 +178,30 @@ class BuildingReviewsSection extends StatelessWidget {
           ),
         )
       else
-        BuildingReviewTile(review: reviews.items.first),
+        BuildingReviewTile(
+          review: reviews.items.first,
+          isMine: reviews.items.first.id == myReviewId,
+          onEdit: reviews.items.first.id == myReviewId ? onEditMyReview : null,
+          onDelete: reviews.items.first.id == myReviewId
+              ? onDeleteMyReview
+              : null,
+        ),
     ],
   );
 }
 
 class BuildingReviewTile extends StatelessWidget {
-  const BuildingReviewTile({super.key, required this.review});
+  const BuildingReviewTile({
+    super.key,
+    required this.review,
+    this.isMine = false,
+    this.onEdit,
+    this.onDelete,
+  });
   final BuildingReview review;
+  final bool isMine;
+  final VoidCallback? onEdit;
+  final VoidCallback? onDelete;
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
@@ -195,13 +232,39 @@ class BuildingReviewTile extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  review.name,
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    color: _ink,
-                  ),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      review.name,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: _ink,
+                      ),
+                    ),
+                    if (isMine)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFEAF1FF),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: const Text(
+                          'Đánh giá của bạn',
+                          style: TextStyle(
+                            color: _blue,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
                 const SizedBox(height: 2),
                 Text(
@@ -213,6 +276,38 @@ class BuildingReviewTile extends StatelessWidget {
               ],
             ),
           ),
+          if (isMine && (onEdit != null || onDelete != null))
+            PopupMenuButton<_ReviewAction>(
+              key: const ValueKey('my-review-menu'),
+              tooltip: 'Tùy chọn đánh giá của bạn',
+              onSelected: (action) {
+                if (action == _ReviewAction.edit) onEdit?.call();
+                if (action == _ReviewAction.delete) onDelete?.call();
+              },
+              itemBuilder: (context) => [
+                if (onEdit != null)
+                  const PopupMenuItem(
+                    value: _ReviewAction.edit,
+                    child: ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: Icon(Icons.edit_outlined, color: _blue),
+                      title: Text('Sửa đánh giá'),
+                    ),
+                  ),
+                if (onDelete != null)
+                  const PopupMenuItem(
+                    value: _ReviewAction.delete,
+                    child: ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: Icon(Icons.delete_outline, color: Colors.red),
+                      title: Text(
+                        'Xóa đánh giá',
+                        style: TextStyle(color: Colors.red),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
         ],
       ),
       const SizedBox(height: 10),
@@ -258,13 +353,21 @@ class BuildingReviewTile extends StatelessWidget {
   );
 }
 
+enum _ReviewAction { edit, delete }
+
 class _BuildingReviewsPage extends StatelessWidget {
   const _BuildingReviewsPage({
     required this.buildingName,
     required this.reviews,
+    this.myReviewId,
+    this.onEditMyReview,
+    this.onDeleteMyReview,
   });
   final String buildingName;
   final BuildingReviewCollection reviews;
+  final String? myReviewId;
+  final VoidCallback? onEditMyReview;
+  final VoidCallback? onDeleteMyReview;
   @override
   Widget build(BuildContext context) => MapExperienceTheme(
     child: Scaffold(
@@ -297,7 +400,16 @@ class _BuildingReviewsPage extends StatelessWidget {
               if (reviews.items.isEmpty)
                 const Text('Chưa có đánh giá cho tòa nhà này.'),
               for (var index = 0; index < reviews.items.length; index++) ...[
-                BuildingReviewTile(review: reviews.items[index]),
+                BuildingReviewTile(
+                  review: reviews.items[index],
+                  isMine: reviews.items[index].id == myReviewId,
+                  onEdit: reviews.items[index].id == myReviewId
+                      ? onEditMyReview
+                      : null,
+                  onDelete: reviews.items[index].id == myReviewId
+                      ? onDeleteMyReview
+                      : null,
+                ),
                 if (index != reviews.items.length - 1)
                   const Divider(height: 40),
               ],

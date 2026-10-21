@@ -23,7 +23,8 @@ import 'package:wayflo_mobile/features/blocks/data/datasources/block_remote_data
 import 'package:wayflo_mobile/features/building/data/datasources/building_map_remote_data_source.dart';
 import 'package:wayflo_mobile/features/building/data/datasources/building_remote_data_source.dart';
 import 'package:wayflo_mobile/features/navigation/data/datasources/route_remote_data_source.dart';
-import 'package:wayflo_mobile/features/start_point/data/start_point_remote_data_source.dart';
+import 'package:wayflo_mobile/features/start_point/data/start_point_remote_data_source.dart'
+    as qr_start;
 import 'package:wayflo_mobile/features/personalization/data/datasources/personalization_remote_data_source.dart';
 import 'package:wayflo_mobile/features/personalization/data/repositories/personalization_repository_impl.dart';
 import 'package:wayflo_mobile/features/personalization/domain/usecases/get_personalization_options_use_case.dart';
@@ -38,7 +39,6 @@ import 'package:wayflo_mobile/features/favorites/data/favorites_source.dart';
 import 'package:wayflo_mobile/features/incidents/data/incident_source.dart';
 import 'package:wayflo_mobile/features/notifications/data/notification_source.dart';
 import 'package:wayflo_mobile/features/reviews/data/review_source.dart';
-import 'package:wayflo_mobile/features/navigation/data/datasources/start_point_remote_data_source.dart';
 import 'package:wayflo_mobile/features/recommendation/data/recommendation_attribution.dart';
 import 'package:wayflo_mobile/features/recommendation/data/recommendation_source.dart';
 import 'package:wayflo_mobile/features/profile/data/repositories/profile_repository_impl.dart';
@@ -78,8 +78,8 @@ abstract final class AppDependencies {
   static final RouteRemoteDataSource routeRemoteDataSource =
       RouteRemoteDataSource(dioClient.dio);
 
-  static final StartPointRemoteDataSource startPointRemoteDataSource =
-      StartPointRemoteDataSource(dioClient.dio);
+  static final qr_start.StartPointRemoteDataSource startPointRemoteDataSource =
+      qr_start.StartPointRemoteDataSource(dioClient.dio);
 
   static final BlockRemoteDataSource blockRemoteDataSource =
       BlockRemoteDataSource(dioClient.dio);
@@ -100,8 +100,8 @@ abstract final class AppDependencies {
   static NotificationSource notifications = ApiNotificationSource(
     dioClient.dio,
   );
-  static final StartPointRemoteDataSource startPoints =
-      StartPointRemoteDataSource(dioClient.dio);
+  static final qr_start.StartPointRemoteDataSource startPoints =
+      qr_start.StartPointRemoteDataSource(dioClient.dio);
   static RecommendationSource recommendations = ApiRecommendationSource(
     dioClient.dio,
     locate: locationService.lastKnownLocation,

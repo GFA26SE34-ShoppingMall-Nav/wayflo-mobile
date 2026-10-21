@@ -428,6 +428,8 @@ class _Building3DPageState extends State<Building3DPage> {
     final route = _route;
     if (route == null || !mounted) return;
     final changed = route.phase != _lastPhase || route.stepIndex != _lastStep;
+    final enteringGuidance = route.phase == RoutePhase.guidance &&
+        _lastPhase != RoutePhase.guidance;
     final remade = route.revision != _lastRevision;
     _lastPhase = route.phase;
     _lastStep = route.stepIndex;
@@ -441,12 +443,13 @@ class _Building3DPageState extends State<Building3DPage> {
       unawaited(_displayRoute(result));
     }
     if (!changed || result == null) return;
-    if (!_controller.view2D && route.phase != RoutePhase.setup) {
+    if (!_controller.view2D && route.phase == RoutePhase.overview) {
       _controller.showWholeBuilding();
       return;
     }
     switch (route.phase) {
       case RoutePhase.guidance:
+        if (enteringGuidance) _controller.setView2D(true);
         final step = route.currentStep;
         if (result.legIndexOfStep(route.stepIndex) != null) {
           _controller.focusStep(route.stepIndex);
@@ -521,6 +524,10 @@ class _Building3DPageState extends State<Building3DPage> {
       return;
     }
     _controller.setView2D(flat);
+    if (_route?.phase == RoutePhase.guidance) {
+      await _controller.focusStep(_route!.stepIndex);
+      return;
+    }
     if (flat) {
       final floor = _route?.currentStep?.floorId ?? result.floorIds.firstOrNull;
       if (floor != null) await _controller.showRouteFloor(floor);
@@ -659,6 +666,16 @@ class _Building3DPageState extends State<Building3DPage> {
                 title: Text('Chọn địa điểm & POI', style: MapText.button()),
                 subtitle: Text('Chạm một phòng hoặc chọn trong danh sách.'),
               ),
+              const ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: ContainerBadge(icon: Icons.route_rounded),
+                title: Text('Ký hiệu lộ trình', style: MapText.button()),
+                subtitle: Text(
+                  'A xanh lá: Bắt đầu · B đỏ: Kết thúc. Đường xanh dương là tuyến đi. '
+                  'Ký hiệu đổi tầng cho biết tầng tiếp theo. '
+                  'Bấm Bắt đầu để xem từng bước; bấm Kết thúc để dừng hướng dẫn.',
+                ),
+              ),
               const SizedBox(height: 20),
               SizedBox(
                 width: double.infinity,
@@ -699,9 +716,11 @@ class _Building3DPageState extends State<Building3DPage> {
         child: MapExperienceTheme(
           child: Scaffold(
             backgroundColor: _bgLight,
-            appBar: _buildAppBar(context),
+            appBar: _routeActive
+                ? null
+                : _buildAppBar(context),
             body: SafeArea(
-              top: false,
+              top: _routeActive,
               child: Stack(
                 children: [
                   LayoutBuilder(
@@ -714,6 +733,7 @@ class _Building3DPageState extends State<Building3DPage> {
                             RouteTripSummary(
                               controller: _route!,
                               onChange: () => _openSetup(_route!),
+                              onClose: _requestEndRoute,
                             ),
                           if (_route?.phase == RoutePhase.guidance)
                             RouteInstructionBanner(controller: _route!),
@@ -839,6 +859,7 @@ class _Building3DPageState extends State<Building3DPage> {
       case Building3DStatus.ready:
         return LayoutBuilder(
           builder: (context, canvas) => Stack(
+            fit: StackFit.expand,
             children: [
               Positioned.fill(
                 bottom: _controller.detailPoiId != null && !_routeActive
