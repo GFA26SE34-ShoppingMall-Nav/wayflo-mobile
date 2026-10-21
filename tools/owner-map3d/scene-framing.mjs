@@ -29,11 +29,14 @@ export function sceneFrame(models, spread = 1) {
 
 export function cameraPose(frame, aspect, fov = 42, flat = false) {
   const target = new Vector3(frame.cx, frame.midY, -frame.cy);
-  const direction = (flat ? new Vector3(0, 1, 0.001) : new Vector3(0.55, 0.95, 0.85)).normalize();
+  const singleFloor = frame.topY - frame.bottom < 5;
+  const direction = (flat ? new Vector3(0, 1, 0.001)
+    : singleFloor ? new Vector3(.15, 1, .35)
+    : new Vector3(0.55, 0.95, 0.85)).normalize();
   const right = new Vector3(0, 1, 0).cross(direction).normalize();
   const up = direction.clone().cross(right).normalize();
-  const tanY = Math.tan(fov * Math.PI / 360) * 0.92;
-  const tanX = tanY * Math.max(aspect, 0.15) * 0.94;
+  const tanY = Math.tan(fov * Math.PI / 360) * (singleFloor && !flat ? .98 : .92);
+  const tanX = tanY * Math.max(aspect, 0.15) * (singleFloor && !flat ? .98 : .94);
   let distance = 10;
   for (const x of [frame.minX, frame.maxX]) {
     for (const y of [frame.bottom, frame.topY]) {

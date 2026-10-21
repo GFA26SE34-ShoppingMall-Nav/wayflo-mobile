@@ -87,17 +87,20 @@ class FloorStructure {
     required this.floorVersionId,
     required this.solids,
     required this.columns,
+    this.openings = const [],
   });
 
   final String floorVersionId;
   final List<Map<String, dynamic>> solids;
   final List<Map<String, dynamic>> columns;
+  final List<Map<String, dynamic>> openings;
 
   factory FloorStructure.fromJson(Map<String, dynamic> json) {
     return FloorStructure(
       floorVersionId: json['floorVersionId']?.toString() ?? '',
       solids: _features(json['solids']),
       columns: _features(json['columns']),
+      openings: _features(json['openings']),
     );
   }
 
@@ -105,6 +108,7 @@ class FloorStructure {
     'floorVersionId': floorVersionId,
     'solids': {'type': 'FeatureCollection', 'features': solids},
     'columns': {'type': 'FeatureCollection', 'features': columns},
+    'openings': {'type': 'FeatureCollection', 'features': openings},
   };
 
   static List<Map<String, dynamic>> _features(Object? collection) {

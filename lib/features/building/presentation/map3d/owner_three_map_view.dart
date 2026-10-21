@@ -101,6 +101,8 @@ class _OwnerThreeMapViewState extends State<OwnerThreeMapView> {
           if (_c.floors.any((f) => f.floorId == id)) {
             _c.selectFloor(id as String);
           }
+        case 'touring':
+          _c.setRouteTouring(data['id'] == true);
         case 'trace':
           _log('trace ${data['message']}');
           break;
@@ -173,7 +175,7 @@ class _OwnerThreeMapViewState extends State<OwnerThreeMapView> {
   String get _key =>
       '${_c.selectedFloorId}|${_c.selectedSpaceId}|'
       '${identityHashCode(_c.geoJson)}|${identityHashCode(_c.routeGeoJson)}|${identityHashCode(_c.route)}|'
-      '${_c.fitCount}|${_c.focusCount}|${_c.cameraCount}';
+      '${_c.fitCount}|${_c.focusCount}|${_c.cameraCount}|${_c.routeTourSignal}';
 
   Future<void> _sync() async {
     if (!_ready || _failed || _sending || !mounted || _web == null) return;
@@ -212,6 +214,9 @@ class _OwnerThreeMapViewState extends State<OwnerThreeMapView> {
         'dragMode': 'rotate',
         'viewMode': _c.view2D ? '2d' : '3d',
         'routes': routes,
+        'focusedStep': _c.focusedStep,
+        'lastStep': _c.focusedStep != null &&
+            _c.focusedStep == (_c.route?.steps.length ?? 0) - 1,
         'routeLegs': [
           for (final leg in _c.route?.legs ?? [])
             {
@@ -238,8 +243,19 @@ class _OwnerThreeMapViewState extends State<OwnerThreeMapView> {
         'rides': [
           for (final transition in _c.route?.transitions ?? []) transition.type,
         ],
+        'transitions': [
+          for (final t in _c.route?.transitions ?? [])
+            {
+              'type': t.type,
+              'afterLeg': t.afterLeg,
+              'fromFloorId': t.fromFloorId,
+              'toFloorId': t.toFloorId,
+            },
+        ],
+        'tourSignal': _c.routeTourSignal,
         'fit': _c.fitCount,
         'focus': _c.focusCount,
+        'focusBearing': _c.focusBearing,
         'target': _c.focusTarget == null ? null : _local(_c.focusTarget!),
         'camera': _c.cameraCount,
         'rotate': _c.cameraRotate,

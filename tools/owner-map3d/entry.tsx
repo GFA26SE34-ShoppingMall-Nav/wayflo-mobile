@@ -1,14 +1,16 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState, useRef } from "react";
+import FloorPlanView, { type PlanHandle } from "./FloorPlanView";
+import Label3D from "./Label3D";
 import { createRoot } from "react-dom/client";
 import { useThree } from "@react-three/fiber";
 import { Line } from "@react-three/drei";
 import * as THREE from "three";
-import BuildingView3D from "./BuildingView3D";
+import BuildingView3D from "./WebBuildingView3D";
 import { supportsWebGL } from "./webgl";
 import { mobileFloorSpread } from "./scene-framing.mjs";
 import { nativeRoutes } from "./native-routes.mjs";
 
-const send = (type: string, id?: string | null) =>
+const send = (type: string, id?: unknown) =>
   (window as any).WayFloNative?.postMessage(JSON.stringify({ type, id }));
 const hidden = new Set<string>();
 const root = createRoot(document.getElementById("root")!);
@@ -49,7 +51,8 @@ function modelsOf(input: any[]) {
     });
     return { ...model, bounds, spaces,
       structure: { ...model.structure,
-        solids: features(model.structure.solids), columns: features(model.structure.columns) },
+        solids: features(model.structure.solids), columns: features(model.structure.columns),
+        openings: features(model.structure.openings) },
     };
   });
 }
@@ -71,7 +74,14 @@ function NativeCamera({ data, elevation }: { data: any; elevation: number }) {
     if (data.focus !== seenCommands.focus && data.target) {
       const offset = camera.position.clone().sub(orbit.target);
       const target = new THREE.Vector3(data.target[0], elevation + .5, -data.target[1]);
-      offset.setLength(Math.min(offset.length(), 40));
+      if (data.viewMode === '2d') {
+        offset.set(0, 32, .01);
+      } else if (data.focusBearing != null) {
+        const bearing = THREE.MathUtils.degToRad(data.focusBearing);
+        offset.set(-Math.sin(bearing) * 18, 16, Math.cos(bearing) * 18);
+      } else {
+        offset.setLength(Math.min(offset.length(), 32));
+      }
       orbit.target.copy(target);
       camera.position.copy(target.clone().add(offset));
     }
@@ -106,13 +116,17 @@ function App() {
     .filter((space: any) => /^#[0-9a-f]{6}$/i.test(space.poiColor ?? ''))
     .map((space: any) => [space.spaceId, space.poiColor]))), [models]);
   const routeKey = JSON.stringify(data?.routes ?? []);
+  const routeLegKey = JSON.stringify(data?.routeLegs ?? []);
+  const routeLegs = useMemo(() => JSON.parse(routeLegKey), [routeLegKey]);
   const routes = useMemo(() => {
-    return nativeRoutes(data?.selectedFloorId, JSON.parse(routeKey), data?.routeLegs);
-  }, [routeKey, data?.selectedFloorId, data?.routeLegs]);
+    const features = JSON.parse(routeKey);
+    return nativeRoutes(data?.selectedFloorId, features, routeLegs);
+  }, [routeKey, data?.selectedFloorId, routeLegs, data?.focusedStep]);
   if (!data || !models.length) return null;
   const spread = mobileFloorSpread(models);
   const elevation = (models.find((m) => m.floorId === data.selectedFloorId)?.elevation ?? 0) * spread;
   const step = (data.routes ?? []).find((r: any) => r.kind === "step");
+  if (data.viewMode === '2d') return <NativePlan data={data} models={models} routes={routes} colors={spaceColors} />;
   return <SafeScene>
     <BuildingView3D models={models} selectedFloorId={data.selectedFloorId} hidden={hidden}
       selectedSpaceId={data.selectedSpaceId} onlySelected={data.onlySelected}
@@ -120,18 +134,75 @@ function App() {
       dragMode={data.dragMode ?? 'rotate'}
       spread={spread} rides={data.rides ?? []}
       viewMode={data.viewMode ?? '3d'}
-      orderedRouteLegs={data.selectedFloorId ? undefined : (data.routeLegs ?? [])}
+      orderedRouteLegs={data.selectedFloorId ? undefined : routeLegs}
       chrome={false} command={{ action: "fit", nonce: data.fit }}
       onSelectSpace={(id) => send("space", id)}
       onSelectFloor={(id) => send("floor", id)}
       onPickOnFloor={(floor, version, space) => space ? send("space", space) : send("floor", floor)}
       routes={routes}>
       <NativeCamera data={data} elevation={elevation} />
+      <RoutePins data={data} models={models} spread={spread} />
       {step?.points.length > 1 && <Line
         points={step.points.map(([x, y]: number[]) => [x, elevation + .95, -y])}
         color="#1664FF" lineWidth={5} depthTest={false} renderOrder={1001} />}
     </BuildingView3D>
   </SafeScene>;
+}
+
+function routePins(data: any) {
+  const legs = (data.routeLegs ?? []).filter((leg: any) => leg.points?.length);
+  if (!legs.length) return [];
+  const first = legs[0], last = legs[legs.length - 1];
+  const pins = [
+    { floorId: first.floorId, point: first.points[0], color: '#16a34a', text: 'A', label: 'Bắt đầu' },
+    { floorId: last.floorId, point: last.points[last.points.length-1], color: '#dc2626', text: 'B', label: 'Kết thúc' },
+  ];
+  for (const [index, t] of (data.transitions ?? []).entries()) {
+    const leg = data.routeLegs?.[t.afterLeg];
+    if (!leg?.points?.length) continue;
+    const name = t.type === 'elevator' ? 'Thang máy' : t.type === 'escalator' ? 'Thang cuốn' : 'Cầu thang';
+    const floor = (data.models ?? []).find((m: any) => m.floorId === t.toFloorId)?.label ?? '';
+    pins.push({floorId: leg.floorId, point: leg.points[leg.points.length-1],
+      color:'#6d4ecb', text:`T${index+1}`, label:`${name} → ${floor}`});
+  }
+  const active = (data.routes ?? []).find((r: any) => r.kind === 'step');
+  if (data.focusedStep != null && active?.points?.length) {
+    pins.push({floorId:data.selectedFloorId, point:active.points[0], color:'#1664FF',
+      text:'●', label:'Bạn đang ở đây'});
+  }
+  return pins;
+}
+
+function RoutePins({ data, models, spread }: any) {
+  return <>{routePins(data).filter(pin => !data.selectedFloorId || pin.floorId === data.selectedFloorId).map(pin => {
+    const model = models.find((m: any) => m.floorId === pin.floorId);
+    if (!model) return null;
+    return <group key={pin.text} position={[pin.point[0], model.elevation*spread+1.2, -pin.point[1]]}>
+      <mesh renderOrder={1010}><sphereGeometry args={[.65,12,12]} /><meshBasicMaterial color={pin.color} depthTest={false} /></mesh>
+      <Label3D text={`${pin.text} · ${pin.label}`} position={[0,2,0]} height={1.7} background={pin.color} color="#ffffff" />
+    </group>;
+  })}</>;
+}
+
+function NativePlan({ data, models, routes, colors }: any) {
+  const plan = useRef<PlanHandle>(null);
+  const model = models.find((m: any) => m.floorId === data.selectedFloorId) ?? models[0];
+  useEffect(() => { plan.current?.fit(); }, [data.fit, model.floorId]);
+  useEffect(() => {
+    // Guidance updates the highlighted segment, never the user's viewport.
+    // Explicit fit commands and floor changes are handled above.
+    if (data.focusedStep == null && data.target) {
+      plan.current?.focusPoint(data.target[0], data.target[1]);
+    }
+  }, [data.focus]);
+  const pins = routePins(data).filter(pin => pin.floorId === model.floorId)
+    .map(pin => ({x:pin.point[0], y:pin.point[1], color:pin.color, text:pin.text,
+      label:pin.text === '●' ? pin.label : undefined}));
+  return <FloorPlanView key={model.floorId} ref={plan} bounds={model.bounds}
+    structure={model.structure} spaces={model.spaces} label={`Mặt bằng tầng ${model.label}`}
+    selectedSpaceId={data.selectedSpaceId} onSelectSpace={id => send('space',id)}
+    spaceColors={colors} route={routes[model.floorId]} pins={pins}
+    activeRoute={(data.routes ?? []).find((r: any) => r.kind === 'step')?.points} />;
 }
 
 (window as any).WayFloMap = {

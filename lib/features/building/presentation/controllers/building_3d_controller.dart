@@ -92,10 +92,32 @@ class Building3DController extends ChangeNotifier {
 
   bool view2D = false;
 
+  /// Incremented to toggle the WebGL camera tour for the active route.
+  int routeTourSignal = 0;
+  bool routeTouring = false;
+
   void setView2D(bool value) {
     if (view2D == value) return;
     view2D = value;
+    if (value && routeTouring) {
+      routeTourSignal++;
+      routeTouring = false;
+    }
     fitCount++;
+    _notify();
+  }
+
+  Future<void> toggleRouteTour() async {
+    if (route == null || view2D) return;
+    // The walkthrough needs all route floors mounted in the 3D scene.
+    if (!routeTouring && selectedFloorId != null) await selectFloor(null);
+    routeTourSignal++;
+    _notify();
+  }
+
+  void setRouteTouring(bool value) {
+    if (routeTouring == value) return;
+    routeTouring = value;
     _notify();
   }
 
@@ -402,6 +424,7 @@ class Building3DController extends ChangeNotifier {
 
   Future<void> showRoute(RouteResult result) async {
     route = result;
+    routeTouring = false;
     focusedStep = null;
     _routeKey = null;
     selectedSpaceId = null;
@@ -412,6 +435,7 @@ class Building3DController extends ChangeNotifier {
   void clearRoute() {
     if (route == null) return;
     route = null;
+    routeTouring = false;
     focusedStep = null;
     _routeKey = null;
     _notify();

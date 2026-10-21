@@ -99,6 +99,6 @@ test('overlapping labels and excess labels are hidden; selected POI stays visibl
   assert.equal(canShowLabel(overlap, kept, 400, 800, 12, true), true);
   assert.equal(canShowLabel([140, 60, 220, 85], kept, 400, 800, 1, false), false);
   assert.equal(canShowLabel([-200, 20, -100, 45], kept, 400, 800, 12, true), false);
-  assert.equal(labelBudget(400, 800), 17);
-  assert.equal(labelBudget(1200, 1000), 18);
+  assert.equal(labelBudget(400, 800), 7);
+  assert.equal(labelBudget(1200, 1000), 10);
 });

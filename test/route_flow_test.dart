@@ -124,12 +124,13 @@ void main() {
     expect(routes.asked, hasLength(1));
     await tester.tap(find.text('Bắt đầu'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Bước tiếp theo'));
+    expect(map!.view2D, isTrue);
+    await tester.tap(find.text('Tiếp theo'));
     await tester.pumpAndSettle();
-    expect(map!.selectedFloorId, isNull);
+    expect(map!.selectedFloorId, original.floorIds.first);
     await tester.tap(find.byKey(const ValueKey('route-view-2d')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Bước tiếp theo'));
+    await tester.tap(find.text('Tiếp theo'));
     await tester.pumpAndSettle();
     expect(map!.selectedFloorId, original.floorIds.last);
     expect(routes.asked, hasLength(1));
@@ -238,19 +239,19 @@ void main() {
     expect(find.textContaining('120 m'), findsOneWidget);
     expect(find.text('· 1 lần đổi tầng'), findsOneWidget);
     expect(find.text('Đi 80 m tại Tầng 1'), findsOneWidget);
-    expect(find.text('Dùng thang máy lên Tầng 2'), findsOneWidget);
+    expect(find.textContaining('Dùng thang máy lên Tầng 2'), findsOneWidget);
 
     await tester.tap(find.text('Bắt đầu'));
     await tester.pumpAndSettle();
     expect(find.text('Bước 1/4 · Tầng 1'), findsOneWidget);
     expect(find.text('Trước'), findsNothing);
 
-    await tester.tap(find.text('Bước tiếp theo'));
+    await tester.tap(find.text('Tiếp theo'));
     await tester.pumpAndSettle();
     expect(find.text('Bước 2/4 · Tầng 1'), findsOneWidget);
-    expect(find.text('Dùng thang máy lên Tầng 2'), findsOneWidget);
+    expect(find.textContaining('Dùng thang máy lên Tầng 2'), findsOneWidget);
 
-    await tester.tap(find.text('Bước tiếp theo'));
+    await tester.tap(find.text('Tiếp theo'));
     await tester.pumpAndSettle();
     expect(find.text('Bước 3/4 · Tầng 2'), findsOneWidget);
 
@@ -258,9 +259,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Bước 2/4 · Tầng 1'), findsOneWidget);
 
-    await tester.tap(find.text('Bước tiếp theo'));
+    await tester.tap(find.text('Tiếp theo'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Bước tiếp theo'));
+    await tester.tap(find.text('Tiếp theo'));
     await tester.pumpAndSettle();
     expect(find.text('Đã đến nơi'), findsOneWidget);
     await tester.tap(find.text('Đã đến nơi'));
@@ -363,7 +364,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Bắt đầu'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Quay lại địa điểm'));
+    await tester.tap(find.byTooltip('Đóng lộ trình'));
     await tester.pumpAndSettle();
     expect(find.text('Bắt đầu'), findsNothing);
     expect(find.text('Chỉ đường'), findsOneWidget); // the POI is still open
@@ -404,21 +405,22 @@ void main() {
     await _chooseStart(tester, 'Zara');
     await tester.tap(find.text('Xem lộ trình'));
     await tester.pumpAndSettle();
-    expect(find.text('Lộ trình trong nhà'), findsOneWidget);
+    expect(find.text('Lộ trình trong nhà'), findsNothing);
+    expect(find.byTooltip('Đóng lộ trình'), findsOneWidget);
     await tester.tap(find.text('Bắt đầu'));
     await tester.pumpAndSettle();
-    expect(find.text('Chỉ đường trong nhà'), findsOneWidget);
+    expect(find.text('Chỉ đường trong nhà'), findsNothing);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.text('Dừng chỉ đường?'), findsOneWidget);
     await tester.tap(find.text('Tiếp tục đi'));
     await tester.pumpAndSettle();
-    expect(find.text('Bước tiếp theo'), findsOneWidget);
-    await tester.tap(find.byTooltip('Quay lại địa điểm'));
+    expect(find.text('Tiếp theo'), findsOneWidget);
+    await tester.tap(find.text('Kết thúc'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(TextButton, 'Dừng chỉ đường'));
     await tester.pumpAndSettle();
-    expect(find.text('Bước tiếp theo'), findsNothing);
+    expect(find.text('Tiếp theo'), findsNothing);
     expect(find.text('Chỉ đường'), findsOneWidget);
     expect(find.byType(Building3DPage), findsOneWidget);
   });
@@ -445,7 +447,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     for (var i = 0; i < 4; i++) {
-      await tester.tap(find.text(i == 3 ? 'Đã đến nơi' : 'Bước tiếp theo'));
+      await tester.tap(find.text(i == 3 ? 'Đã đến nơi' : 'Tiếp theo'));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
     }

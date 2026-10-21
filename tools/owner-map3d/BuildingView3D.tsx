@@ -352,8 +352,10 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
   // Đường đi trong toạ độ cảnh (y hướng lên), nối các chặng theo thứ tự tầng của lộ trình. Giữa hai chặng khác tầng, đường
   // đi theo thang gần nhất: thang bộ và thang cuốn thì lên / xuống dọc mặt dốc của mô hình, thang máy thì thẳng đứng.
   const { tourPath, climbs } = (() => {
-    if (!chrome) return { tourPath: mobilePath, climbs: [] };
-    const legs = Object.entries(routes ?? {}).flatMap(([id, lines]) => {
+    const legs = orderedRouteLegs ? orderedRouteLegs.flatMap((leg) => {
+      const model = visible.find((item) => item.floorId === leg.floorId);
+      return model && leg.points.length > 0 ? [{ model, line: leg.points }] : [];
+    }) : Object.entries(routes ?? {}).flatMap(([id, lines]) => {
       const model = visible.find((item) => item.floorId === id);
       return model ? lines.filter((line) => line.length > 0).map((line) => ({ model, line })) : [];
     });
