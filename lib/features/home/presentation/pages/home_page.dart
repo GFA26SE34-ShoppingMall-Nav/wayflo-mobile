@@ -82,6 +82,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   MapLibreMapController? _mapController;
   final Map<String, BuildingModel> _buildingsBySymbolId = {};
   List<BuildingModel> _buildings = const [];
+  int _buildingPage = 0;
+  bool _hasMoreBuildings = false;
   BuildingModel? _selectedBuilding;
   bool _buildingExpanded = false;
   final Map<int, Widget> _tabPages = {};
@@ -197,6 +199,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         pageBuilder: (context, animation, secondaryAnimation) =>
             BuildingSearchPage(
               initialBuildings: _buildings,
+              hasMoreBuildings: _hasMoreBuildings,
+              nextBuildingPage: _buildingPage + 1,
               isLoading: _isLoadingBuildings,
               hasLoadError: _buildingsLoadFailed,
               distanceForBuilding: _calculateDistanceTo,
@@ -550,7 +554,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     }
   }
 
-  Future<void> _loadBuildings() async {
+  Future<void> _loadBuildings({bool next = false}) async {
+    if (next && _isLoadingBuildings) return;
     if (mounted) {
       setState(() {
         _isLoadingBuildings = true;
@@ -558,12 +563,17 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       });
     }
     try {
-      final buildings = await AppDependencies.buildingRemoteDataSource
-          .getBuildings();
+      final page = next ? _buildingPage + 1 : 0;
+      final result = await AppDependencies.buildingRemoteDataSource
+          .getBuildingsPage(page: page);
       if (!mounted) return;
 
       setState(() {
-        _buildings = buildings;
+        _buildings = {
+          for (final b in [if (next) ..._buildings, ...result.items]) b.id: b,
+        }.values.toList();
+        _buildingPage = page;
+        _hasMoreBuildings = result.hasMore;
         _isLoadingBuildings = false;
         _buildingsLoadFailed = false;
       });
@@ -1075,21 +1085,40 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       top: 0,
       left: 0,
       right: 0,
-      child: HomeMapToolbar(
-        onSearch: _openBuildingSearch,
-        onVoice: () => _showComingSoon('Tìm kiếm bằng giọng nói'),
-        onScan: () => _showComingSoon('Quét mã'),
-        onBuildings: _fitBuildingsInView,
-        onNearby: _moveToCurrentArea,
-        onEvents: () => Navigator.of(context).push<void>(
-          MaterialPageRoute(
-            builder: (_) =>
-                VisitorEventsPage(buildings: _buildings, live: true),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          HomeMapToolbar(
+            onSearch: _openBuildingSearch,
+            onVoice: () => _showComingSoon('Tìm kiếm bằng giọng nói'),
+            onScan: () => _showComingSoon('Quét mã'),
+            onBuildings: _fitBuildingsInView,
+            onNearby: _moveToCurrentArea,
+            onEvents: () => Navigator.of(context).push<void>(
+              MaterialPageRoute(
+                builder: (_) =>
+                    VisitorEventsPage(buildings: _buildings, live: true),
+              ),
+            ),
+            onRecommendations: () => Navigator.of(context).push<void>(
+              MaterialPageRoute(
+                builder: (_) => const HomeRecommendationsPage(),
+              ),
+            ),
           ),
-        ),
-        onRecommendations: () => Navigator.of(context).push<void>(
-          MaterialPageRoute(builder: (_) => const HomeRecommendationsPage()),
-        ),
+          if (_hasMoreBuildings && !_isSearchPreview)
+            TextButton.icon(
+              onPressed: _isLoadingBuildings
+                  ? null
+                  : () => _loadBuildings(next: true),
+              icon: const Icon(Icons.add_location_alt_outlined),
+              label: Text(
+                _isLoadingBuildings
+                    ? 'Đang tải…'
+                    : 'Tải thêm tòa nhà trên bản đồ',
+              ),
+            ),
+        ],
       ),
     );
   }

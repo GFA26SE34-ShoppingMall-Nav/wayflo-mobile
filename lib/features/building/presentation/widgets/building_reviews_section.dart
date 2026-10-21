@@ -92,7 +92,7 @@ class BuildingRatingSummary extends StatelessWidget {
                 ),
                 BuildingRatingStars(rating: reviews.average),
                 Text(
-                  '(${reviews.items.length} đánh giá${reviews.isMock ? ' minh họa' : ''})',
+                  '(${reviews.count} đánh giá${reviews.isMock ? ' minh họa' : ''})',
                   style: const TextStyle(fontSize: 13, color: _muted),
                 ),
               ],
@@ -267,6 +267,17 @@ class BuildingReviewTile extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 2),
+                if (review.poiId != null) ...[
+                  Text(
+                    'Trải nghiệm tại ${review.poiName?.trim().isNotEmpty == true ? review.poiName : 'Địa điểm không còn khả dụng'}',
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: _blue,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                ],
                 Text(
                   review.dateLabel,
                   style: const TextStyle(fontSize: 12, color: _muted),
@@ -349,13 +360,54 @@ class BuildingReviewTile extends StatelessWidget {
           ),
         ),
       ],
+      if (review.replyContent?.trim().isNotEmpty == true) ...[
+        const SizedBox(height: 12),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF0F5FF),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                review.replyBy == 'STORE'
+                    ? 'Phản hồi từ cửa hàng'
+                    : 'Phản hồi từ ban quản lý',
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: _ink,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                review.replyContent!,
+                style: const TextStyle(fontSize: 14, height: 1.5, color: _ink),
+              ),
+              if (review.replyDateLabel?.isNotEmpty == true)
+                Text(
+                  review.replyDateLabel!,
+                  style: const TextStyle(fontSize: 12, color: _muted),
+                ),
+              if (review.replyToEarlierVersion)
+                const Text(
+                  'Phản hồi cho phiên bản đánh giá trước khi chỉnh sửa.',
+                  style: TextStyle(fontSize: 12, color: _muted),
+                ),
+            ],
+          ),
+        ),
+      ],
     ],
   );
 }
 
 enum _ReviewAction { edit, delete }
 
-class _BuildingReviewsPage extends StatelessWidget {
+class _BuildingReviewsPage extends StatefulWidget {
   const _BuildingReviewsPage({
     required this.buildingName,
     required this.reviews,
@@ -368,6 +420,52 @@ class _BuildingReviewsPage extends StatelessWidget {
   final String? myReviewId;
   final VoidCallback? onEditMyReview;
   final VoidCallback? onDeleteMyReview;
+  @override
+  State<_BuildingReviewsPage> createState() => _BuildingReviewsPageState();
+}
+
+class _BuildingReviewsPageState extends State<_BuildingReviewsPage> {
+  late BuildingReviewCollection reviews = widget.reviews;
+  String get buildingName => widget.buildingName;
+  String? get myReviewId => widget.myReviewId;
+  VoidCallback? get onEditMyReview => widget.onEditMyReview;
+  VoidCallback? get onDeleteMyReview => widget.onDeleteMyReview;
+  bool _loadingMore = false;
+  String? _loadError;
+
+  Future<void> _loadMore() async {
+    final loader = reviews.loadNext;
+    if (loader == null || _loadingMore) return;
+    setState(() {
+      _loadingMore = true;
+      _loadError = null;
+    });
+    try {
+      final next = await loader();
+      if (!mounted) return;
+      final ids = reviews.items.map((r) => r.id).whereType<String>().toSet();
+      setState(
+        () => reviews = BuildingReviewCollection(
+          items: [
+            ...reviews.items,
+            ...next.items.where((r) => r.id == null || ids.add(r.id!)),
+          ],
+          isMock: false,
+          totalCount: next.totalCount ?? reviews.totalCount,
+          ratingAverage: next.ratingAverage ?? reviews.ratingAverage,
+          loadNext: next.loadNext,
+        ),
+      );
+    } catch (_) {
+      if (mounted)
+        setState(
+          () => _loadError = 'Không thể tải thêm đánh giá. Vui lòng thử lại.',
+        );
+    } finally {
+      if (mounted) setState(() => _loadingMore = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) => MapExperienceTheme(
     child: Scaffold(
@@ -413,6 +511,13 @@ class _BuildingReviewsPage extends StatelessWidget {
                 if (index != reviews.items.length - 1)
                   const Divider(height: 40),
               ],
+              if (_loadError != null)
+                Text(_loadError!, style: const TextStyle(color: Colors.red)),
+              if (reviews.loadNext != null)
+                TextButton(
+                  onPressed: _loadingMore ? null : _loadMore,
+                  child: Text(_loadingMore ? 'Đang tải…' : 'Xem thêm đánh giá'),
+                ),
             ],
           ),
         ),

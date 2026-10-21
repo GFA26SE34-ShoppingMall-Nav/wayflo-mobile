@@ -171,13 +171,15 @@ void main() {
     await tester.tap(find.text('Ca trực').last);
     await tester.pumpAndSettle();
     expect(find.text('1 ca trực'), findsOneWidget);
-    await tester.tap(find.text('Bản đồ').last);
+    await tester.tap(find.text('Tổng quan').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tòa nhà A').last);
     await tester.pumpAndSettle();
     expect(find.text('Map staff'), findsOneWidget);
     await tester.tap(find.text('Tôi').last);
     await tester.pumpAndSettle();
     expect(find.text('Thông tin cá nhân'), findsOneWidget);
-    await tester.tap(find.text('Bản đồ').last);
+    await tester.tap(find.text('Tòa nhà A').last);
     await tester.pumpAndSettle();
     expect(maps, 1);
   });

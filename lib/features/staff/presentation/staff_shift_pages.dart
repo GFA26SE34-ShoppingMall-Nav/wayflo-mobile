@@ -6,6 +6,7 @@ import 'package:wayflo_mobile/core/widgets/flow_ui.dart';
 import 'package:wayflo_mobile/core/widgets/app_primary_button.dart';
 import 'package:wayflo_mobile/features/staff/data/staff_source.dart';
 import 'package:wayflo_mobile/features/staff/presentation/staff_widgets.dart';
+import 'reference_staff_widgets.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_widgets.dart';
 
 class StaffShiftDetailPage extends StatefulWidget {
@@ -221,8 +222,6 @@ class _StaffShiftDetailPageState extends State<StaffShiftDetailPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          StaffBuildingContext(name: widget.buildingName),
-          const SizedBox(height: 16),
           if (_loadingDetails)
             const Padding(
               padding: EdgeInsets.only(bottom: 16),
@@ -237,58 +236,46 @@ class _StaffShiftDetailPageState extends State<StaffShiftDetailPage> {
               child: const Text('Tải lại chi tiết ca'),
             ),
           ],
-          StaffCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                StaffBadge(
-                  _shift.statusLabel,
-                  color: _shift.canComplete
-                      ? WfDashColors.success
-                      : _shift.status == 'SCHEDULED'
-                      ? WfDashSemantic.warningText
-                      : _shift.status == 'NO_SHOW'
-                      ? WfDashColors.danger
-                      : WfDashColors.textSecondary,
-                ),
-                const SizedBox(height: 16),
-                Text(_shift.title, style: const WfDashTextStyle.pageTitle()),
-                const SizedBox(height: 8),
-                Text(widget.buildingName),
-                const SizedBox(height: 12),
-                Text(
-                  shiftSchedule(_shift),
-                  style: const WfDashTextStyle.body(
-                    color: WfDashColors.textSecondary,
-                  ),
-                ),
-              ],
-            ),
-          ),
+          _ShiftDetailSummary(_shift),
+          if (_shift.wasAutoCompleted) ...[
+            const SizedBox(height: 12),
+            _ShiftClosureNotice(_shift),
+          ],
           const StaffSection('Ghi chú ca trực'),
-          StaffCard(
-            child: Text(
-              _shift.notes.isEmpty
-                  ? 'Chưa có ghi chú từ quản lý.'
-                  : _shift.notes,
-              style: const WfDashTextStyle.body(
-                color: WfDashColors.textSecondary,
+          StaffOverviewSurface(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const _DetailIcon(Icons.description_outlined),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      _shift.displayNotes.isEmpty
+                          ? 'Chưa có ghi chú từ quản lý.'
+                          : _shift.displayNotes,
+                      style: const WfDashTextStyle.body(
+                        color: WfDashColors.text,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
           const StaffSection('Bàn giao'),
-          VisitorPlaceTile(
-            title: 'Bàn giao từ ca trước',
-            showThumbnail: false,
+          _ShiftHandoverLink(
+            title: 'Nhận từ ca trước',
             subtitle: 'Xem nội dung và phản hồi',
             icon: Icons.move_to_inbox_outlined,
             onTap: () {
               if (!_loadingDetails && !_detailFailed && !_busy) _handover(true);
             },
           ),
-          VisitorPlaceTile(
-            title: 'Bàn giao gửi cho ca sau',
-            showThumbnail: false,
+          const SizedBox(height: 12),
+          _ShiftHandoverLink(
+            title: 'Gửi cho ca sau',
             subtitle: 'Theo dõi trạng thái phản hồi',
             icon: Icons.outbox_outlined,
             onTap: () {
@@ -301,6 +288,208 @@ class _StaffShiftDetailPageState extends State<StaffShiftDetailPage> {
             StaffNotice(_error!, error: true),
             const SizedBox(height: 12),
           ],
+        ],
+      ),
+    ),
+  );
+}
+
+class _DetailIcon extends StatelessWidget {
+  const _DetailIcon(this.icon);
+  final IconData icon;
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 44,
+    height: 44,
+    decoration: BoxDecoration(
+      color: const Color(0xFFEAF4FF),
+      borderRadius: BorderRadius.circular(12),
+    ),
+    child: Icon(icon, color: WfDashColors.primary, size: 26),
+  );
+}
+
+class _ShiftDetailSummary extends StatelessWidget {
+  const _ShiftDetailSummary(this.shift);
+  final StaffShift shift;
+  @override
+  Widget build(BuildContext context) {
+    final color = shift.wasAutoCompleted
+        ? WfDashSemantic.warningText
+        : switch (shift.status) {
+            'SCHEDULED' => WfDashColors.primary,
+            'IN_PROGRESS' || 'COMPLETED' => WfDashColors.success,
+            'NO_SHOW' => WfDashColors.danger,
+            _ => WfDashColors.textSecondary,
+          };
+    final badge = StaffBadge(shift.statusLabel, color: color);
+    final large = MediaQuery.textScalerOf(context).scale(14) > 18;
+    return StaffOverviewSurface(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                StaffShiftIcon(shift.type),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    shift.title,
+                    style: const WfDashTextStyle.cardTitle(),
+                  ),
+                ),
+                if (!large) ...[const SizedBox(width: 8), badge],
+              ],
+            ),
+            if (large) ...[
+              const SizedBox(height: 12),
+              Align(alignment: Alignment.centerLeft, child: badge),
+            ],
+            const SizedBox(height: 12),
+            Text(
+              '${const ['Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy', 'Chủ Nhật'][shift.start.weekday - 1]}, ${staffDate(shift.start)}',
+              style: const WfDashTextStyle.body(
+                color: WfDashColors.textSecondary,
+              ),
+            ),
+            const SizedBox(height: 20),
+            Row(
+              children: [
+                Expanded(child: _time('Bắt đầu', shift.start)),
+                const Expanded(
+                  child: Row(
+                    children: [
+                      Expanded(child: Divider()),
+                      Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 8),
+                        child: Icon(
+                          Icons.schedule_outlined,
+                          color: WfDashColors.primary,
+                          size: 24,
+                        ),
+                      ),
+                      Expanded(child: Divider()),
+                    ],
+                  ),
+                ),
+                Expanded(child: _time('Kết thúc', shift.end, end: true)),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _time(String label, DateTime date, {bool end = false}) => Column(
+    crossAxisAlignment: end ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+    children: [
+      Text(
+        label,
+        style: const WfDashTextStyle.caption(color: WfDashColors.textSecondary),
+      ),
+      const SizedBox(height: 4),
+      Text(staffTime(date), style: const WfDashTextStyle.pageTitle()),
+      if (end && staffDate(shift.start) != staffDate(date))
+        Text(
+          staffDate(date),
+          style: const WfDashTextStyle.caption(
+            color: WfDashColors.textSecondary,
+          ),
+        ),
+    ],
+  );
+}
+
+class _ShiftClosureNotice extends StatelessWidget {
+  const _ShiftClosureNotice(this.shift);
+  final StaffShift shift;
+  @override
+  Widget build(BuildContext context) {
+    // Keep the server's actual closure explanation; never invent a timestamp.
+    final match = RegExp(
+      r'\[Tự kết thúc lúc ([^\]]*)\]',
+    ).firstMatch(shift.notes);
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF7E7),
+        border: Border.all(color: const Color(0xFFFFD98A)),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(
+            Icons.schedule_outlined,
+            color: WfDashSemantic.warningText,
+            size: 28,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Hệ thống đã đóng ca',
+                  style: WfDashTextStyle.cardTitle(
+                    color: WfDashSemantic.warningText,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  match?.group(1) ?? 'Ca đã được hệ thống tự động kết thúc.',
+                  style: const WfDashTextStyle.body(
+                    color: WfDashSemantic.warningText,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ShiftHandoverLink extends StatelessWidget {
+  const _ShiftHandoverLink({
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    required this.onTap,
+  });
+  final String title, subtitle;
+  final IconData icon;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) => StaffOverviewSurface(
+    onTap: onTap,
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: Row(
+        children: [
+          _DetailIcon(icon),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: const WfDashTextStyle.cardTitle()),
+                const SizedBox(height: 4),
+                Text(
+                  subtitle,
+                  style: const WfDashTextStyle.body(
+                    color: WfDashColors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          const Icon(Icons.chevron_right, color: WfDashColors.textSecondary),
         ],
       ),
     ),

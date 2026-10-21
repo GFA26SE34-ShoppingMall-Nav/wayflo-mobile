@@ -98,6 +98,13 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
           _reviews = BuildingReviewCollection(
             items: ordered,
             isMock: reviews.isMock,
+            totalCount:
+                (summary?['ratingCount'] as num?)?.toInt() ??
+                reviews.totalCount,
+            ratingAverage:
+                (summary?['ratingAvg'] as num?)?.toDouble() ??
+                reviews.ratingAverage,
+            loadNext: reviews.loadNext,
           );
         });
       }

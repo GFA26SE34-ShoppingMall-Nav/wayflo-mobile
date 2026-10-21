@@ -11,6 +11,35 @@ class BuildingRemoteDataSource {
 
   final Dio _dio;
 
+  /// Exactly one page. Callers decide when to request the next page.
+  Future<BuildingPage> getBuildingsPage({int page = 0, int size = 20}) async {
+    try {
+      final response = await _dio.get<Object?>(
+        ApiConstants.buildings,
+        queryParameters: {'page': page, 'size': size},
+      );
+      final body = ApiResponseDecoder.tryDecodeMap(response.data);
+      if (body?['success'] == false) {
+        throw _serverError(body, 'Không thể tải danh sách tòa nhà.');
+      }
+      final data = body?['data'] ?? response.data;
+      final raw = data is Map ? data['content'] ?? data['items'] : data;
+      if (raw is! List) {
+        throw const ServerException('Danh sách tòa nhà không hợp lệ.');
+      }
+      return BuildingPage(
+        raw
+            .whereType<Map>()
+            .map((r) => BuildingModel.fromJson(Map<String, dynamic>.from(r)))
+            .where((b) => b.id.isNotEmpty && b.name.isNotEmpty)
+            .toList(),
+        data is Map && data['last'] == false && raw.isNotEmpty,
+      );
+    } on DioException catch (error) {
+      _throwApiException(error, 'Không thể tải danh sách tòa nhà.');
+    }
+  }
+
   Future<List<BuildingFloorModel>> getCurrentMapFloors(
     String buildingId,
   ) async {
@@ -159,4 +188,10 @@ class BuildingRemoteDataSource {
       );
     }
   }
+}
+
+class BuildingPage {
+  const BuildingPage(this.items, this.hasMore);
+  final List<BuildingModel> items;
+  final bool hasMore;
 }

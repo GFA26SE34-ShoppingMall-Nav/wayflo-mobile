@@ -42,7 +42,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Bản đồ').last);
+      await tester.tap(find.text('Tòa nhà A').last);
       await tester.pumpAndSettle();
       expect(
         tester
@@ -79,7 +79,7 @@ void main() {
       expect(map!.view2D, isTrue);
       await tester.tap(find.text('Tôi').last);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Bản đồ').last);
+      await tester.tap(find.text('Tòa nhà A').last);
       await tester.pumpAndSettle();
       expect(map!.route, same(result));
       expect(map!.view2D, isTrue);

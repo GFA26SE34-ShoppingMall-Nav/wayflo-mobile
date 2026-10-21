@@ -168,6 +168,7 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
   bool _closing = false;
   int _photoIndex = 0;
   late BuildingReviewCollection _reviews = widget.reviews;
+  String? _reviewsError;
 
   void _handleClose() {
     if (_closing) return;
@@ -197,9 +198,18 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
       final reviews = await AppDependencies.reviews.buildingReviews(
         widget.building.id,
       );
-      if (mounted) setState(() => _reviews = reviews);
+      if (mounted)
+        setState(() {
+          _reviews = reviews;
+          _reviewsError = null;
+        });
     } catch (_) {
-      // Details remain usable if reviews are temporarily unavailable.
+      if (mounted)
+        setState(() {
+          _reviews = const BuildingReviewCollection(items: [], isMock: false);
+          _reviewsError =
+              'Không thể tải đánh giá từ các địa điểm trong tòa nhà.';
+        });
     }
   }
 
@@ -740,6 +750,13 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
                 buildingName: building.name,
                 reviews: _reviews,
               ),
+              if (_reviewsError != null) ...[
+                Text(_reviewsError!, style: const TextStyle(color: Color(0xFF53627C))),
+                TextButton(
+                  onPressed: _loadReviews,
+                  child: const Text('Thử lại'),
+                ),
+              ],
               if ((hotline != null && hotline.isNotEmpty) ||
                   _website != null) ...[
                 const SizedBox(height: 24),

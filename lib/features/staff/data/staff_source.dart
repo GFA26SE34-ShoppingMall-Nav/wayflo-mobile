@@ -38,12 +38,17 @@ class StaffShift {
   String get statusLabel => switch (status) {
     'SCHEDULED' => 'Sắp bắt đầu',
     'IN_PROGRESS' => 'Đang trực',
-    'COMPLETED' => 'Đã hoàn thành',
+    'COMPLETED' => wasAutoCompleted ? 'Hệ thống đóng' : 'Đã hoàn thành',
     'CANCELLED' => 'Đã hủy',
     'NO_SHOW' => 'Vắng mặt',
     _ => 'Chưa xác định',
   };
   bool get canStart => status == 'SCHEDULED';
+  // The current API records automation in notes, not a dedicated flag.
+  bool get wasAutoCompleted =>
+      status == 'COMPLETED' && notes.contains('[Tự kết thúc lúc ');
+  String get displayNotes =>
+      notes.replaceAll(RegExp(r'\[Tự kết thúc lúc [^\]]*\]'), '').trim();
   bool get canComplete => status == 'IN_PROGRESS';
   bool isToday(DateTime now) =>
       start.isBefore(DateTime(now.year, now.month, now.day + 1)) &&

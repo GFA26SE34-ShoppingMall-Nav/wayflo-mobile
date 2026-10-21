@@ -24,20 +24,40 @@ class BuildingReview {
     required this.stars,
     required this.comment,
     this.photos = const [],
+    this.poiId,
+    this.poiName,
+    this.replyContent,
+    this.replyBy,
+    this.replyDateLabel,
+    this.replyToEarlierVersion = false,
   });
   final String? id;
   final String name, initials, dateLabel, comment;
   final int stars;
   final List<BuildingPhoto> photos;
+  final String? poiId, poiName, replyContent, replyBy, replyDateLabel;
+  final bool replyToEarlierVersion;
 }
 
 class BuildingReviewCollection {
-  const BuildingReviewCollection({required this.items, required this.isMock});
+  const BuildingReviewCollection({
+    required this.items,
+    required this.isMock,
+    this.totalCount,
+    this.ratingAverage,
+    this.loadNext,
+  });
   final List<BuildingReview> items;
   final bool isMock;
-  double get average => items.isEmpty
-      ? 0
-      : items.fold<int>(0, (sum, item) => sum + item.stars) / items.length;
+  final int? totalCount;
+  final double? ratingAverage;
+  final Future<BuildingReviewCollection> Function()? loadNext;
+  int get count => totalCount ?? items.length;
+  double get average =>
+      ratingAverage ??
+      (items.isEmpty
+          ? 0
+          : items.fold<int>(0, (sum, item) => sum + item.stars) / items.length);
 
   // Explicitly mock until a building-review contract is supplied by BE.
   static const preview = BuildingReviewCollection(

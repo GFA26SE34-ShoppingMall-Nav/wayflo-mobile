@@ -73,7 +73,7 @@ class AppBottomNavigation extends StatelessWidget {
                             ? 2
                             : mapStyle
                             ? 6
-                            : 7,
+                            : 6,
                         horizontal: 2,
                       ),
                       child: Column(

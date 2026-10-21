@@ -72,7 +72,7 @@ class ApiReviewSource implements ReviewSource {
     int page = 0,
     int size = 20,
   }) => _reviews(
-    '/api/v1/buildings/${Uri.encodeComponent(buildingId)}/reviews',
+    '/api/v1/buildings/${Uri.encodeComponent(buildingId)}/poi-reviews',
     page,
     size,
   );
@@ -200,6 +200,11 @@ class ApiReviewSource implements ReviewSource {
         : const [];
     return BuildingReviewCollection(
       isMock: false,
+      totalCount: (map?['totalElements'] as num?)?.toInt(),
+      ratingAverage: (map?['ratingAvg'] as num?)?.toDouble(),
+      loadNext: map?['last'] == false
+          ? () => _reviews(path, page + 1, size)
+          : null,
       items: [
         for (final raw in content)
           if (raw is Map) _review(Map<String, dynamic>.from(raw)),
@@ -208,6 +213,7 @@ class ApiReviewSource implements ReviewSource {
   }
 
   BuildingReview _review(Map<String, dynamic> json) {
+    final reply = ApiResponseDecoder.tryDecodeMap(json['reply']);
     final author = ApiResponseDecoder.tryDecodeMap(json['author']);
     final name =
         author?['displayName']?.toString() ??
@@ -221,6 +227,14 @@ class ApiReviewSource implements ReviewSource {
       dateLabel: _dateLabel(json['createdAt']?.toString()),
       stars: (json['rating'] as num?)?.round() ?? 0,
       comment: json['content']?.toString() ?? '',
+      poiId: json['poiId']?.toString(),
+      poiName: json['poiName']?.toString(),
+      replyContent: reply?['content']?.toString(),
+      replyBy: reply?['by']?.toString(),
+      replyDateLabel: reply == null
+          ? null
+          : _dateLabel((reply['updatedAt'] ?? reply['repliedAt'])?.toString()),
+      replyToEarlierVersion: reply?['toEarlierVersion'] == true,
       photos: [
         for (final raw in photos)
           if (raw is Map && raw['url'] != null)

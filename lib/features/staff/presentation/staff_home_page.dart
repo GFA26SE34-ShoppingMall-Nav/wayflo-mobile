@@ -3,6 +3,8 @@ import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/core/widgets/sky_mobile_page.dart';
 import 'reference_staff_widgets.dart';
+import 'staff_incident_pages.dart';
+import 'package:wayflo_mobile/features/incidents/data/incident_source.dart';
 import 'staff_password_change_page.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/core/widgets/app_bottom_navigation.dart';
@@ -22,7 +24,14 @@ import 'package:wayflo_mobile/features/visitor/presentation/visitor_preview_sett
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_widgets.dart';
 
 class StaffHomePage extends StatefulWidget {
-  const StaffHomePage({super.key, this.source, this.mapBuilder, this.clock});
+  const StaffHomePage({
+    super.key,
+    this.source,
+    this.mapBuilder,
+    this.clock,
+    this.incidents,
+  });
+  final IncidentSource? incidents;
   final StaffSource? source;
   final Widget Function(BuildingModel building)? mapBuilder;
   final DateTime Function()? clock;
@@ -44,6 +53,7 @@ class _StaffHomePageState extends State<StaffHomePage> {
   String _type = 'ALL';
   DateTime? _date;
   Widget? _map;
+  Widget? _incidents;
   DateTime get _now => widget.clock?.call() ?? DateTime.now();
   @override
   void initState() {
@@ -70,6 +80,7 @@ class _StaffHomePageState extends State<StaffHomePage> {
         if (_building?.id != account.buildingId) {
           _building = null;
           _map = null;
+          _incidents = null;
           _shifts = [];
           _pending.clear();
           _pendingError = null;
@@ -195,7 +206,7 @@ class _StaffHomePageState extends State<StaffHomePage> {
   }
 
   void _openMap() {
-    setState(() => _tab = 1);
+    setState(() => _tab = 5);
   }
 
   Future<void> _operations() async {
@@ -251,7 +262,7 @@ class _StaffHomePageState extends State<StaffHomePage> {
       return const StaffPasswordChangePage();
     }
     final building = _building;
-    if (_tab == 1 && building != null) {
+    if (_tab == 5 && building != null) {
       _map ??=
           widget.mapBuilder?.call(building) ??
           Building3DPage(
@@ -261,6 +272,15 @@ class _StaffHomePageState extends State<StaffHomePage> {
             onStaffOperations: _operations,
             onBack: () => setState(() => _tab = 0),
           );
+    }
+    if (_tab == 1 && building != null && _account != null) {
+      _incidents ??= StaffIncidentsPage(
+        buildingId: building.id,
+        accountId: _account!.id,
+        buildingName: building.name,
+        source: widget.incidents,
+        onMap: _openMap,
+      );
     }
     final ready =
         !_loading && building != null && _account?.role == 'BUILDING_STAFF';
@@ -278,10 +298,15 @@ class _StaffHomePageState extends State<StaffHomePage> {
                 children: [
                   if (_map != null)
                     Offstage(
-                      offstage: _tab != 1,
-                      child: TickerMode(enabled: _tab == 1, child: _map!),
+                      offstage: _tab != 5,
+                      child: TickerMode(enabled: _tab == 5, child: _map!),
                     ),
-                  if (_tab != 1) _page(),
+                  if (_incidents != null)
+                    Offstage(
+                      offstage: _tab != 1,
+                      child: TickerMode(enabled: _tab == 1, child: _incidents!),
+                    ),
+                  if (_tab != 1 && _tab != 5) _page(),
                   if (_refreshing)
                     const Positioned(
                       top: 0,
@@ -296,7 +321,7 @@ class _StaffHomePageState extends State<StaffHomePage> {
         bottomNavigationBar: ready
             ? AppBottomNavigation(
                 highlightBackground: false,
-                selectedIndex: _tab,
+                selectedIndex: _tab == 5 ? 0 : _tab,
                 onSelected: (index) => setState(() => _tab = index),
                 items: const [
                   AppNavItem(
@@ -305,9 +330,9 @@ class _StaffHomePageState extends State<StaffHomePage> {
                     activeIcon: Icons.home_rounded,
                   ),
                   AppNavItem(
-                    Icons.map_outlined,
-                    'Bản đồ',
-                    activeIcon: Icons.map_rounded,
+                    Icons.report_outlined,
+                    'Sự cố',
+                    activeIcon: Icons.report_rounded,
                   ),
                   AppNavItem(
                     Icons.calendar_month_outlined,
@@ -372,7 +397,7 @@ class _StaffHomePageState extends State<StaffHomePage> {
     subtitle: switch (_tab) {
       2 => 'Lịch làm việc và trạng thái ca của bạn',
       3 => 'Tiếp nhận và theo dõi công việc giữa các ca',
-      4 => 'Building Staff · ${_building!.name}',
+      4 => 'Quản lý thông tin cá nhân',
       _ => 'Xin chào, ${_account!.fullName}',
     },
     action: IconButton(
@@ -413,6 +438,14 @@ class _StaffHomePageState extends State<StaffHomePage> {
         imageUrl: _building!.images.firstOrNull ?? _building!.logoUrl,
         onTap: _openMap,
       ),
+      const StaffSection('Công việc cần xử lý'),
+      StaffOverviewSurface(
+        child: StaffOverviewAction(
+          title: 'Sự cố trong tòa nhà',
+          icon: Icons.report_outlined,
+          onTap: () => setState(() => _tab = 1),
+        ),
+      ),
       StaffSection(
         'Ca trực hôm nay',
         trailing: TextButton(
@@ -439,24 +472,58 @@ class _StaffHomePageState extends State<StaffHomePage> {
               : null,
         ),
       StaffSection(
-        'Bàn giao cần phản hồi',
+        'Bàn giao',
         trailing: TextButton(
-          onPressed: active == null ? null : () => _create(active),
-          child: const Text('Tạo bàn giao'),
+          onPressed: () => setState(() => _tab = 3),
+          child: const Text('Xem lịch sử'),
         ),
       ),
-      if (active == null)
-        const Padding(
-          padding: EdgeInsets.only(bottom: 12),
-          child: Text(
-            'Khả dụng khi bạn đang trong ca trực',
-            style: WfDashTextStyle.caption(color: WfDashColors.textSecondary),
-          ),
-        ),
       if (_pendingError != null) StaffNotice(_pendingError!, error: true),
       if (_pending.isEmpty && _pendingError == null)
-        const StaffCard(
-          child: Text('Không có bàn giao chờ phản hồi cho ca hôm nay.'),
+        StaffOverviewSurface(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(
+                  Icons.assignment_outlined,
+                  color: WfDashColors.primary,
+                  size: 28,
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Không có bàn giao chờ phản hồi',
+                        style: WfDashTextStyle.button(),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        active == null
+                            ? 'Tạo bàn giao khi đang trong ca trực.'
+                            : 'Bạn có thể tạo biên bản cho ca đang trực.',
+                        style: const WfDashTextStyle.body(
+                          color: WfDashColors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      if (active != null)
+        Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: OutlinedButton.icon(
+            onPressed: () => _create(active),
+            icon: const Icon(Icons.edit_note_rounded),
+            label: const Text('Tạo bàn giao'),
+          ),
         ),
       for (final h in _pending)
         ReferenceStaffRow(
@@ -468,41 +535,25 @@ class _StaffHomePageState extends State<StaffHomePage> {
           ),
         ),
       const StaffSection('Công cụ vận hành'),
-      LayoutBuilder(
-        builder: (context, box) => Wrap(
-          spacing: 8,
-          runSpacing: 8,
+      StaffOverviewSurface(
+        child: Column(
           children: [
-            SizedBox(
-              width: (box.maxWidth - 16) / 3,
-              child: ReferenceOperationTile(
-                title: 'Bản đồ tòa nhà',
-                icon: Icons.map_outlined,
-                onTap: _openMap,
-              ),
-            ),
-            SizedBox(
-              width: (box.maxWidth - 16) / 3,
-              child: ReferenceOperationTile(
-                title: 'Địa điểm trong tòa nhà',
-                icon: Icons.location_on_outlined,
-                onTap: () => Navigator.push<void>(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) =>
-                        BuildingPoiListPage(building: _building!, staff: true),
-                  ),
+            StaffOverviewAction(
+              title: 'Địa điểm trong tòa nhà',
+              icon: Icons.location_on_outlined,
+              onTap: () => Navigator.push<void>(
+                context,
+                MaterialPageRoute(
+                  builder: (_) =>
+                      BuildingPoiListPage(building: _building!, staff: true),
                 ),
               ),
             ),
-            SizedBox(
-              width: (box.maxWidth - 16) / 3,
-              child: ReferenceOperationTile(
-                title: 'Chặn tạm thời',
-                icon: Icons.block_outlined,
-                danger: true,
-                onTap: _operations,
-              ),
+            const Divider(height: 1, indent: 16, endIndent: 16),
+            StaffOverviewAction(
+              title: 'Chặn tạm thời',
+              icon: Icons.block_outlined,
+              onTap: _operations,
             ),
           ],
         ),
@@ -522,95 +573,131 @@ class _StaffHomePageState extends State<StaffHomePage> {
           (_type == 'ALL' || s.type == _type) &&
           (_date == null || s.isToday(_date!));
     }).toList();
-    if (_shiftFilter == 2) filtered.sort((a, b) => b.start.compareTo(a.start));
+    if (_shiftFilter == 2) {
+      filtered.sort((a, b) => b.start.compareTo(a.start));
+    } else {
+      int priority(StaffShift s) => s.canComplete
+          ? 0
+          : s.canStart && s.end.isAfter(_now)
+          ? 1
+          : 2;
+      filtered.sort((a, b) {
+        final p = priority(a).compareTo(priority(b));
+        return p != 0 ? p : a.start.compareTo(b.start);
+      });
+    }
     return [
-      Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        children: [
-          for (var i = 0; i < 4; i++)
-            ChoiceChip(
-              label: Text(['Hôm nay', 'Sắp tới', 'Hoàn thành', 'Tất cả'][i]),
-              selected: _shiftFilter == i,
-              selectedColor: WfDashColors.primary,
-              labelStyle: WfDashTextStyle.body(
-                color: _shiftFilter == i
-                    ? Colors.white
-                    : WfDashColors.textSecondary,
-              ),
-              checkmarkColor: Colors.white,
-              onSelected: (_) => setState(() => _shiftFilter = i),
-            ),
-        ],
-      ),
-      const SizedBox(height: 16),
-      PopupMenuButton<String>(
-        tooltip: 'Loại ca',
-        initialValue: _type,
-        onSelected: (value) => setState(() => _type = value),
-        itemBuilder: (_) => [
-          for (final item in const [
-            ('ALL', 'Tất cả loại ca'),
-            ('MORNING', 'Ca sáng'),
-            ('AFTERNOON', 'Ca chiều'),
-            ('NIGHT', 'Ca đêm'),
-            ('FULL_DAY', 'Ca cả ngày'),
-          ])
-            CheckedPopupMenuItem(
-              value: item.$1,
-              checked: _type == item.$1,
-              child: Text(item.$2),
-            ),
-        ],
-        child: DashVisitorCard(
-          padding: const EdgeInsets.all(WfDashSpace.cardPadding),
+      StaffOverviewSurface(
+        child: IntrinsicHeight(
           child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Icon(
-                Icons.work_history_outlined,
-                color: WfDashColors.primary,
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(switch (_type) {
-                  'MORNING' => 'Ca sáng',
-                  'AFTERNOON' => 'Ca chiều',
-                  'NIGHT' => 'Ca đêm',
-                  'FULL_DAY' => 'Ca cả ngày',
-                  _ => 'Tất cả loại ca',
-                }),
-              ),
-              const Icon(Icons.keyboard_arrow_down_rounded),
+              for (var i = 0; i < 4; i++)
+                Expanded(
+                  child: Semantics(
+                    selected: _shiftFilter == i,
+                    button: true,
+                    child: Material(
+                      color: _shiftFilter == i
+                          ? WfDashColors.primary
+                          : Colors.transparent,
+                      borderRadius: BorderRadius.circular(14),
+                      clipBehavior: Clip.antiAlias,
+                      child: InkWell(
+                        onTap: () => setState(() => _shiftFilter = i),
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(minHeight: 48),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 4,
+                              vertical: 12,
+                            ),
+                            child: Center(
+                              child: Text(
+                                ['Hôm nay', 'Sắp tới', 'Đã xong', 'Tất cả'][i],
+                                textAlign: TextAlign.center,
+                                style: WfDashTextStyle.button(
+                                  color: _shiftFilter == i
+                                      ? Colors.white
+                                      : WfDashColors.text,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
             ],
           ),
         ),
       ),
-      const SizedBox(height: 8),
-      Wrap(
-        spacing: 8,
-        children: [
-          OutlinedButton.icon(
-            icon: const Icon(Icons.calendar_today_outlined, size: 18),
-            label: Text(_date == null ? 'Lọc ngày' : staffDate(_date!)),
-            onPressed: () async {
-              final d = await showDatePicker(
-                context: context,
-                builder: (_, child) => DashVisitorTheme(child: child!),
-                initialDate: _date ?? _now,
-                firstDate: DateTime(2020),
-                lastDate: DateTime(2100),
-              );
-              if (mounted && d != null) setState(() => _date = d);
-            },
-          ),
-          if (_date != null)
-            TextButton(
-              onPressed: () => setState(() => _date = null),
-              child: const Text('Bỏ lọc ngày'),
-            ),
-        ],
+      const SizedBox(height: 16),
+      StaffOverviewSurface(
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final narrow =
+                box.maxWidth < 300 ||
+                MediaQuery.textScalerOf(context).scale(14) > 18;
+            final typeFilter = _shiftTypeFilter();
+            final dateFilter = TextButton.icon(
+              icon: const Icon(Icons.calendar_today_outlined, size: 20),
+              label: Text(_date == null ? 'Lọc ngày' : staffDate(_date!)),
+              onPressed: _chooseShiftDate,
+            );
+            return narrow
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      typeFilter,
+                      const Divider(height: 1, indent: 16, endIndent: 16),
+                      dateFilter,
+                    ],
+                  )
+                : IntrinsicHeight(
+                    child: Row(
+                      children: [
+                        Expanded(child: typeFilter),
+                        const VerticalDivider(
+                          width: 1,
+                          indent: 12,
+                          endIndent: 12,
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          child: dateFilter,
+                        ),
+                      ],
+                    ),
+                  );
+          },
+        ),
       ),
-      StaffSection('${filtered.length} ca trực'),
+      if (_date != null)
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton(
+            onPressed: () => setState(() => _date = null),
+            child: const Text('Bỏ lọc ngày'),
+          ),
+        ),
+      StaffSection(
+        _date != null
+            ? 'Ngày ${staffDate(_date!)}'
+            : switch (_shiftFilter) {
+                0 => 'Hôm nay · ${staffDate(_now)}',
+                1 => 'Ca sắp tới',
+                2 => 'Ca đã xong',
+                _ => 'Lịch ca trực',
+              },
+        trailing: Text(
+          '${filtered.length} ca trực',
+          style: const WfDashTextStyle.caption(
+            color: WfDashColors.textSecondary,
+          ),
+        ),
+      ),
       if (filtered.isEmpty)
         const VisitorStateCard(
           icon: Icons.event_available_outlined,
@@ -619,9 +706,59 @@ class _StaffHomePageState extends State<StaffHomePage> {
               'Thử đổi bộ lọc hoặc liên hệ quản lý để kiểm tra lịch phân công.',
         ),
       for (final s in filtered)
-        StaffShiftTile(shift: s, onTap: () => _detail(s)),
+        StaffScheduleCard(shift: s, onTap: () => _detail(s)),
     ];
   }
+
+  Future<void> _chooseShiftDate() async {
+    final d = await showDatePicker(
+      context: context,
+      builder: (_, child) => DashVisitorTheme(child: child!),
+      initialDate: _date ?? _now,
+      firstDate: DateTime(2020),
+      lastDate: DateTime(2100),
+    );
+    if (mounted && d != null) setState(() => _date = d);
+  }
+
+  Widget _shiftTypeFilter() => PopupMenuButton<String>(
+    tooltip: 'Loại ca',
+    initialValue: _type,
+    onSelected: (value) => setState(() => _type = value),
+    itemBuilder: (_) => [
+      for (final item in const [
+        ('ALL', 'Tất cả loại ca'),
+        ('MORNING', 'Ca sáng'),
+        ('AFTERNOON', 'Ca chiều'),
+        ('NIGHT', 'Ca đêm'),
+        ('FULL_DAY', 'Ca cả ngày'),
+      ])
+        CheckedPopupMenuItem(
+          value: item.$1,
+          checked: _type == item.$1,
+          child: Text(item.$2),
+        ),
+    ],
+    child: Padding(
+      padding: const EdgeInsets.all(WfDashSpace.cardPadding),
+      child: Row(
+        children: [
+          const Icon(Icons.work_history_outlined, color: WfDashColors.primary),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(switch (_type) {
+              'MORNING' => 'Ca sáng',
+              'AFTERNOON' => 'Ca chiều',
+              'NIGHT' => 'Ca đêm',
+              'FULL_DAY' => 'Ca cả ngày',
+              _ => 'Tất cả loại ca',
+            }),
+          ),
+          const Icon(Icons.keyboard_arrow_down_rounded),
+        ],
+      ),
+    ),
+  );
 
   List<Widget> _handoverList() => [
     Wrap(
@@ -669,53 +806,58 @@ class _StaffHomePageState extends State<StaffHomePage> {
       const StaffCard(child: Text('Bắt đầu ca để tạo biên bản bàn giao.')),
   ];
   List<Widget> _profile() => [
-    DashVisitorCard(
-      child: Row(
-        children: [
-          SkyAccountAvatar(url: _account!.avatarUrl, size: 82),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  _account!.fullName,
-                  style: const WfDashTextStyle.pageTitle(),
-                ),
-                const SizedBox(height: 7),
-                Text(
-                  _account!.email,
-                  style: const WfDashTextStyle.body(
-                    color: WfDashColors.textSecondary,
+    StaffOverviewSurface(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          children: [
+            SkyAccountAvatar(url: _account!.avatarUrl, size: 72),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    _account!.fullName,
+                    style: const WfDashTextStyle.pageTitle(),
                   ),
-                ),
-                const SizedBox(height: 10),
-                const StaffBadge('Building Staff'),
-              ],
+                  const SizedBox(height: 7),
+                  Text(
+                    _account!.email,
+                    style: const WfDashTextStyle.body(
+                      color: WfDashColors.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  const StaffBadge('Nhân viên tòa nhà'),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     ),
-    const StaffSection('Tòa nhà được phân công'),
+    const StaffSection('Tòa nhà phụ trách'),
     ReferenceStaffBuilding(
       name: _building!.name,
       imageUrl: _building!.images.firstOrNull ?? _building!.logoUrl,
       onTap: _openMap,
     ),
-    const SizedBox(height: 20),
-    DashVisitorCard(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+    const StaffSection('Cài đặt tài khoản'),
+    StaffOverviewSurface(
       child: Column(
         children: [
-          SkyMenuRow(
-            icon: Icons.person_outline_rounded,
+          StaffOverviewAction(
+            icon: Icons.manage_accounts_outlined,
             title: 'Thông tin cá nhân',
-            subtitle: 'Sửa hồ sơ, thay hoặc xóa ảnh đại diện',
+            subtitle: 'Cập nhật hồ sơ và ảnh đại diện',
             onTap: _edit,
           ),
-          const Divider(height: 1),
-          SkyMenuRow(
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 16),
+            child: Divider(height: 1),
+          ),
+          StaffOverviewAction(
             icon: Icons.notifications_outlined,
             title: 'Thông báo',
             subtitle: 'Thông tin về khả năng nhận thông báo',
@@ -731,6 +873,6 @@ class _StaffHomePageState extends State<StaffHomePage> {
       ),
     ),
     const SizedBox(height: 28),
-    AppLogoutButton(loading: _loggingOut, onPressed: _logout),
+    AppLogoutButton(loading: _loggingOut, onPressed: _logout, showIcon: true),
   ];
 }

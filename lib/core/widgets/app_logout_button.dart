@@ -7,9 +7,11 @@ class AppLogoutButton extends StatelessWidget {
     super.key,
     required this.onPressed,
     this.loading = false,
+    this.showIcon = false,
   });
   final VoidCallback? onPressed;
   final bool loading;
+  final bool showIcon;
 
   @override
   Widget build(BuildContext context) => SizedBox(
@@ -17,7 +19,16 @@ class AppLogoutButton extends StatelessWidget {
     child: OutlinedButton(
       style: DashVisitorVisuals.actionStyle(danger: true),
       onPressed: loading ? null : onPressed,
-      child: Text(loading ? 'Đang đăng xuất…' : 'Đăng xuất'),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (showIcon) ...[
+            const Icon(Icons.logout_rounded, size: 22),
+            const SizedBox(width: 10),
+          ],
+          Flexible(child: Text(loading ? 'Đang đăng xuất…' : 'Đăng xuất')),
+        ],
+      ),
     ),
   );
 }

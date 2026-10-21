@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/core/widgets/map_flow_ui.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/core/errors/app_exception.dart';
+import 'package:wayflo_mobile/core/network/discovery_read_interceptor.dart';
 import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
 import 'package:wayflo_mobile/features/search/presentation/search_discovery_ui.dart';
 import 'package:wayflo_mobile/core/widgets/reference_ui.dart';
@@ -41,6 +42,8 @@ class BuildingSearchPage extends StatefulWidget {
     this.recommendationSource,
     this.eventSource,
     this.onOpenBuilding,
+    this.hasMoreBuildings,
+    this.nextBuildingPage = 1,
   });
   final List<BuildingModel> initialBuildings;
   final bool isLoading, hasLoadError;
@@ -52,6 +55,8 @@ class BuildingSearchPage extends StatefulWidget {
   final SearchSource? searchSource;
   final RecommendationSource? recommendationSource;
   final VisitorEventSource? eventSource;
+  final bool? hasMoreBuildings;
+  final int nextBuildingPage;
 
   /// Opens a child preview without disposing this search's query and results.
   final Future<void> Function(BuildingModel building, String query)?
@@ -88,6 +93,11 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
   bool _eventsFailed = false;
   bool _eventsLoading = false;
   bool _openingBuilding = false;
+  int _eventOffset = 0, _eventBuildingPage = 0;
+  bool _eventBuildingsMore = false, _eventsStarted = false;
+  int _buildingSearchPage = 0;
+  bool _loadingMoreBuildings = false;
+  String? _buildingPageError;
 
   Future<void> _openBuilding(BuildingModel building) async {
     if (_openingBuilding) return;
@@ -116,10 +126,11 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
   void initState() {
     super.initState();
     _buildings = List.of(widget.initialBuildings);
-    if (_buildings.isEmpty && widget.isLoading) unawaited(_loadBuildings());
+    _eventBuildingsMore = widget.hasMoreBuildings ?? _buildings.length >= 20;
+    _eventBuildingPage = widget.nextBuildingPage - 1;
     unawaited(_loadCategories());
     unawaited(_loadRecent());
-    unawaited(_loadEvents());
+    _resultsScroll.addListener(_loadNearEnd);
   }
 
   @override
@@ -134,21 +145,39 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
 
   Future<void> _loadBuildings() async {
     try {
-      final items = await AppDependencies.buildingRemoteDataSource
-          .getBuildings();
-      if (mounted) setState(() => _buildings = items);
+      final result = await AppDependencies.buildingRemoteDataSource
+          .getBuildingsPage();
+      if (mounted) {
+        setState(() {
+          _buildings = result.items;
+          _eventBuildingsMore = result.hasMore;
+        });
+      }
     } catch (_) {
-      // only used to open a picked building with its position
+      rethrow;
     }
   }
 
   Future<void> _loadEvents() async {
     if (_eventsLoading) return;
-    _eventsLoading = true;
+    setState(() {
+      _eventsLoading = true;
+      _eventsStarted = true;
+    });
     try {
-      final buildings = _buildings.isNotEmpty
-          ? List<BuildingModel>.of(_buildings)
-          : await AppDependencies.buildingRemoteDataSource.getBuildings();
+      if (_buildings.isEmpty) await _loadBuildings();
+      if (!mounted) return;
+      if (_eventOffset >= _buildings.length && _eventBuildingsMore) {
+        final page = await AppDependencies.buildingRemoteDataSource
+            .getBuildingsPage(page: _eventBuildingPage + 1);
+        if (!mounted) return;
+        _eventBuildingPage++;
+        _eventBuildingsMore = page.hasMore;
+        _buildings = {
+          for (final b in [..._buildings, ...page.items]) b.id: b,
+        }.values.toList();
+      }
+      final buildings = _buildings.skip(_eventOffset).take(3).toList();
       final feed = await loadVisitorEventFeed(
         widget.eventSource ??
             ApiVisitorEventSource(AppDependencies.dioClient.dio),
@@ -156,14 +185,18 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
       );
       if (mounted) {
         setState(() {
-          _events = feed.events;
+          _events = {
+            for (final e in [..._events, ...feed.events])
+              '${e.buildingId}:${e.id}': e,
+          }.values.toList();
           _eventsFailed = feed.failedBuildings.isNotEmpty;
+          if (!_eventsFailed) _eventOffset += buildings.length;
         });
       }
     } catch (_) {
       if (mounted) setState(() => _eventsFailed = true);
     } finally {
-      _eventsLoading = false;
+      if (mounted) setState(() => _eventsLoading = false);
     }
   }
 
@@ -197,7 +230,18 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
   Future<void> _refresh() async {
     // The event feed is independent: a slow building must not block keyword
     // search, recommendations, or the pull-to-refresh completion.
-    unawaited(_loadEvents());
+    if (widget.searchSource == null) {
+      for (final cache
+          in AppDependencies.dioClient.dio.interceptors
+              .whereType<DiscoveryReadInterceptor>()) {
+        cache.invalidate();
+      }
+    }
+    if (_canSearch && !_inCategory && !_eventsLoading) {
+      _events = [];
+      _eventOffset = 0;
+      _eventsStarted = false;
+    }
     await Future.wait([_loadCategories(), _loadRecent()]);
     if (!mounted) return;
     if (_canSearch) {
@@ -219,6 +263,8 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
       _categoryHasMore = false;
       _error = null;
       _page = 0;
+      _buildingSearchPage = 0;
+      _buildingPageError = null;
       _loading = _canSearch;
     });
     if (_canSearch) {
@@ -234,6 +280,7 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
   }) async {
     _debounce?.cancel();
     if (!_canSearch) return;
+    if (next && _loading) return;
     if (!next && _resultsScroll.hasClients) _resultsScroll.jumpTo(0);
     final generation = ++_generation;
     _cancel?.cancel();
@@ -254,7 +301,7 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
         if (!mounted || generation != _generation) return;
         setState(() {
           _pois = _distinct([if (next) ..._pois, ...result.items]);
-          _categoryHasMore = result.hasMore;
+          _categoryHasMore = result.hasMore && result.items.isNotEmpty;
           _page = page;
           _loading = false;
         });
@@ -267,6 +314,7 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
         trigger: next ? SearchTrigger.typing : trigger,
         types: next ? const [SearchResultType.poi] : null,
         page: page,
+        size: 20,
         cancelToken: cancel,
       );
       if (!mounted || generation != _generation) return;
@@ -276,14 +324,19 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
       setState(() {
         if (next) {
           _pois = _distinct([..._pois, ...pois]);
+          if (result.items(SearchResultType.poi).isEmpty) {
+            _poiTotal = _pois.length;
+          }
         } else {
           _result = result;
+          _buildingSearchPage = 0;
           _pois = pois.toList();
           _poiTotal = result.section(SearchResultType.poi)?.total ?? 0;
         }
         _page = page;
         _loading = false;
       });
+      if (!_eventsStarted && !next) unawaited(_loadEvents());
     } catch (error) {
       if (!mounted || generation != _generation) return;
       setState(() {
@@ -297,6 +350,69 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
 
   static List<VisitorPoi> _distinct(List<VisitorPoi> items) =>
       {for (final poi in items) poi.id: poi}.values.toList();
+
+  void _loadNearEnd() {
+    if (!_resultsScroll.hasClients ||
+        _resultsScroll.position.extentAfter > 300 ||
+        _loading ||
+        _error != null) {
+      return;
+    }
+    if (_hasMore) unawaited(_search(next: true));
+  }
+
+  Future<void> _moreBuildings() async {
+    if (_loadingMoreBuildings || _result == null) return;
+    final generation = _generation;
+    setState(() {
+      _loadingMoreBuildings = true;
+      _buildingPageError = null;
+    });
+    try {
+      final next = await _source.search(
+        _text.text.trim(),
+        trigger: SearchTrigger.typing,
+        types: const [SearchResultType.building],
+        page: _buildingSearchPage + 1,
+        size: 20,
+        cancelToken: _cancel,
+      );
+      if (!mounted || generation != _generation) return;
+      final old = _result!;
+      final items = {
+        for (final b in [
+          ...old.items(SearchResultType.building),
+          ...next.items(SearchResultType.building),
+        ])
+          b.id: b,
+      }.values.toList();
+      setState(() {
+        _buildingSearchPage++;
+        _result = SearchResult(
+          searchId: old.searchId,
+          query: old.query,
+          sections: [
+            for (final s in old.sections)
+              s.type == SearchResultType.building
+                  ? SearchSection(
+                      s.type,
+                      next.items(SearchResultType.building).isEmpty
+                          ? items.length
+                          : s.total,
+                      items,
+                    )
+                  : s,
+          ],
+        );
+      });
+    } catch (_) {
+      if (mounted && generation == _generation) {
+        setState(() => _buildingPageError = 'Chưa tải thêm được tòa nhà.');
+      }
+    } finally {
+      if (mounted) setState(() => _loadingMoreBuildings = false);
+    }
+  }
 
   /// Tells the server what the visitor picked from the search shown.
   void _report(SearchResultType type, String id) {
@@ -592,6 +708,23 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
                           ),
                           for (final building in buildings)
                             _buildingTile(building),
+                          if (_buildingPageError != null)
+                            Text(_buildingPageError!),
+                          if (buildings.length <
+                              (_result
+                                      ?.section(SearchResultType.building)
+                                      ?.total ??
+                                  0))
+                            TextButton(
+                              onPressed: _loadingMoreBuildings
+                                  ? null
+                                  : _moreBuildings,
+                              child: Text(
+                                _loadingMoreBuildings
+                                    ? 'Đang tải…'
+                                    : 'Xem thêm tòa nhà',
+                              ),
+                            ),
                           const SizedBox(height: 16),
                         ],
                         if (categories.isNotEmpty) ...[
@@ -642,7 +775,28 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
                               },
                             ),
                         ],
-                        if (_eventsFailed) ...[
+                        if (_canSearch &&
+                            !_inCategory &&
+                            !_eventsLoading &&
+                            !_eventsStarted)
+                          TextButton(
+                            onPressed: _loadEvents,
+                            child: const Text('Tải sự kiện liên quan'),
+                          ),
+                        if (_canSearch &&
+                            !_inCategory &&
+                            !_eventsFailed &&
+                            (_eventOffset < _buildings.length ||
+                                _eventBuildingsMore))
+                          TextButton(
+                            onPressed: _eventsLoading ? null : _loadEvents,
+                            child: Text(
+                              _eventsLoading
+                                  ? 'Đang tải sự kiện…'
+                                  : 'Tải thêm sự kiện theo tòa nhà',
+                            ),
+                          ),
+                        if (_eventsFailed && !_showRecent) ...[
                           const Text(
                             'Chưa tải đủ sự kiện từ tòa nhà. Kết quả địa điểm vẫn được tìm riêng.',
                           ),
