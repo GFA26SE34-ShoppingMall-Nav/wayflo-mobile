@@ -11,10 +11,22 @@ void main() {
     );
     expect(find.textContaining('Chưa có nguồn dữ liệu'), findsOneWidget);
     expect(find.text('3 sự kiện'), findsOneWidget);
-    await tester.tap(find.widgetWithText(ChoiceChip, 'Đang diễn ra'));
+    await tester.enterText(find.byType(TextField), 'khong tim thay');
+    await tester.pumpAndSettle();
+    expect(find.text('0 sự kiện'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), '');
+    await tester.pumpAndSettle();
+    expect(find.text('Tải lại sự kiện'), findsNothing);
+    expect(
+      tester.widget<AppBar>(find.byType(AppBar)).backgroundColor,
+      Colors.transparent,
+    );
+    await tester.tap(find.widgetWithText(TextButton, 'Đang diễn ra'));
     await tester.pumpAndSettle();
     expect(find.text('1 sự kiện'), findsOneWidget);
     expect(find.text('Workshop sáng tạo'), findsNothing);
+    await tester.ensureVisible(find.text('Cuối tuần âm nhạc'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Cuối tuần âm nhạc'));
     await tester.pumpAndSettle();
     expect(find.text('Sân khấu tại sảnh trung tâm'), findsOneWidget);

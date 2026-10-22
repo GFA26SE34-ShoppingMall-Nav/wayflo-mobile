@@ -320,6 +320,7 @@ class _StaffHomePageState extends State<StaffHomePage> {
               ),
         bottomNavigationBar: ready
             ? AppBottomNavigation(
+                mapStyle: _tab == 5,
                 highlightBackground: false,
                 selectedIndex: _tab == 5 ? 0 : _tab,
                 onSelected: (index) => setState(() => _tab = index),

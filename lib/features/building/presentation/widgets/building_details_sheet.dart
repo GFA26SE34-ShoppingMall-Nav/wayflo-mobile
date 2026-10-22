@@ -5,8 +5,12 @@ import 'map_building_preview.dart';
 import '../../data/models/building_review.dart';
 import 'building_photo_gallery.dart';
 import 'building_reviews_section.dart';
+import 'building_events_section.dart';
+import 'building_featured_pois.dart';
+import 'package:wayflo_mobile/features/visitor/data/visitor_event_source.dart';
 
 import 'package:flutter/material.dart';
+import 'package:wayflo_mobile/core/widgets/continuous_page_background.dart';
 import 'package:wayflo_mobile/core/widgets/map_flow_ui.dart';
 import 'package:wayflo_mobile/features/search/presentation/search_discovery_ui.dart';
 import 'package:wayflo_mobile/core/widgets/reference_ui.dart';
@@ -18,6 +22,8 @@ import 'package:wayflo_mobile/features/building/data/models/building_model.dart'
 import 'package:wayflo_mobile/features/building/presentation/pages/building_3d_page.dart';
 import 'package:wayflo_mobile/features/building/presentation/pages/building_poi_list_page.dart';
 import 'package:wayflo_mobile/features/recommendation/data/recommendation_source.dart';
+import 'package:wayflo_mobile/features/reviews/data/review_source.dart';
+import 'package:wayflo_mobile/features/reviews/presentation/visitor_review_pages.dart';
 
 /// Standalone details route; the map remains mounted underneath it.
 class BuildingDetailsPage extends StatelessWidget {
@@ -29,7 +35,9 @@ class BuildingDetailsPage extends StatelessWidget {
     this.favorites,
     this.recommendationSource,
     this.backLabel = 'Quay lại',
-    this.reviews = BuildingReviewCollection.preview,
+    this.reviews,
+    this.reviewSource,
+    this.eventSource,
   });
   final BuildingModel building;
   final double? distanceMeters;
@@ -37,11 +45,13 @@ class BuildingDetailsPage extends StatelessWidget {
   final FavoritesSource? favorites;
   final RecommendationSource? recommendationSource;
   final String backLabel;
-  final BuildingReviewCollection reviews;
+  final BuildingReviewCollection? reviews;
+  final ReviewSource? reviewSource;
+  final VisitorEventSource? eventSource;
 
   @override
   Widget build(BuildContext context) => MapExperienceTheme(
-    child: Scaffold(
+    child: ContinuousPageScaffold(
       backgroundColor: Colors.white,
       appBar: MapFlowAppBar(
         title: 'Chi tiết tòa nhà',
@@ -60,6 +70,8 @@ class BuildingDetailsPage extends StatelessWidget {
             recommendationSource: recommendationSource,
             fullPage: true,
             reviews: reviews,
+            reviewSource: reviewSource,
+            eventSource: eventSource,
             onClose: () => Navigator.of(context).pop(),
           ),
         ),
@@ -136,11 +148,15 @@ class BuildingDetailsSheet extends StatefulWidget {
     this.fullPage = false,
     this.navigationController,
     this.dismissible = true,
-    this.reviews = BuildingReviewCollection.preview,
+    this.reviews,
+    this.reviewSource,
+    this.eventSource,
   });
 
   final BuildingModel building;
-  final BuildingReviewCollection reviews;
+  final BuildingReviewCollection? reviews;
+  final ReviewSource? reviewSource;
+  final VisitorEventSource? eventSource;
   final bool fullPage;
   final BuildingDetailsSheetController? navigationController;
   final bool dismissible;
@@ -167,7 +183,10 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
   bool _savedReady = false;
   bool _closing = false;
   int _photoIndex = 0;
-  late BuildingReviewCollection _reviews = widget.reviews;
+  late BuildingReviewCollection _reviews =
+      widget.reviews ??
+      const BuildingReviewCollection(items: [], isMock: false);
+  bool _reviewsLoading = false;
   String? _reviewsError;
 
   void _handleClose() {
@@ -180,7 +199,7 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
   void initState() {
     super.initState();
     unawaited(_readSaved());
-    if (widget.reviews.isMock) unawaited(_loadReviews());
+    if (widget.reviews == null) unawaited(_loadReviews());
   }
 
   @override
@@ -194,23 +213,47 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
       widget.favorites ?? AppDependencies.favorites;
 
   Future<void> _loadReviews() async {
+    if (_reviewsLoading) return;
+    setState(() {
+      _reviewsLoading = true;
+      _reviewsError = null;
+    });
     try {
-      final reviews = await AppDependencies.reviews.buildingReviews(
-        widget.building.id,
-      );
-      if (mounted)
+      final reviews = await (widget.reviewSource ?? AppDependencies.reviews)
+          .buildingReviews(widget.building.id);
+      if (mounted) {
         setState(() {
           _reviews = reviews;
           _reviewsError = null;
         });
+      }
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(() {
-          _reviews = const BuildingReviewCollection(items: [], isMock: false);
-          _reviewsError =
-              'Không thể tải đánh giá từ các địa điểm trong tòa nhà.';
+          _reviewsError = 'Không thể tải đánh giá tòa nhà. Vui lòng thử lại.';
         });
+      }
+    } finally {
+      if (mounted) setState(() => _reviewsLoading = false);
     }
+  }
+
+  Future<void> _writeBuildingReview() async {
+    if (_reviewsLoading) return;
+    final changed = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => VisitorReviewComposerPage(
+          buildingId: widget.building.id,
+          placeName: widget.building.name,
+          placeImageUrl: widget.building.images.isEmpty
+              ? null
+              : widget.building.images.first,
+          initialRating: _reviews.myReview?.stars ?? 5,
+          source: widget.reviewSource,
+        ),
+      ),
+    );
+    if (changed == true && mounted) await _loadReviews();
   }
 
   Future<void> _readSaved() async {
@@ -619,7 +662,7 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
         Expanded(
           child: ListView(
             key: const ValueKey('building-details-scroll'),
-            padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
             children: [
               BuildingPhotoGallery(
                 key: ValueKey('building-gallery:${building.id}'),
@@ -627,7 +670,7 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
                     ? buildingPreviewPhotos
                     : [for (final url in building.images) BuildingPhoto(url)],
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -638,6 +681,12 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
                         Text(
                           building.name,
                           style: const MapLabelStyle.buildingTitle(),
+                        ),
+                        const SizedBox(height: 6),
+                        BuildingRatingSummary(
+                          buildingName: building.name,
+                          reviews: _reviews,
+                          padding: const EdgeInsets.symmetric(vertical: 4),
                         ),
                       ],
                     ),
@@ -658,11 +707,7 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
                   ),
                 ],
               ),
-              BuildingRatingSummary(
-                buildingName: building.name,
-                reviews: _reviews,
-              ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 16),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -683,75 +728,44 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
                 ],
               ),
               const SizedBox(height: 14),
-              Wrap(
-                spacing: 20,
-                runSpacing: 8,
-                children: [
-                  _pageMeta(Icons.schedule_outlined, _hours),
-                  if (_distance != null)
-                    _pageMeta(Icons.near_me_outlined, _distance!),
-                ],
-              ),
+              _buildingInfoStrip(context),
               if (description != null && description.isNotEmpty) ...[
-                const Divider(height: 40),
+                const Divider(height: 32),
                 _pageHeading('Giới thiệu'),
-                const SizedBox(height: 12),
+                const SizedBox(height: 10),
                 _pageDescription(description),
               ],
               const SizedBox(height: 20),
               const Divider(height: 1),
-              InkWell(
-                onTap: _openShops,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 18),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 44,
-                        height: 44,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFEAF3FF),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: const Icon(
-                          Icons.storefront_outlined,
-                          color: _blue,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      const Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Cửa hàng & tiện ích',
-                              style: MapText.cardTitle(),
-                            ),
-                            SizedBox(height: 4),
-                            Text(
-                              'Khám phá địa điểm trong tòa nhà',
-                              style: MapText.caption(
-                                color: WfDashColors.textSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                      const Icon(Icons.chevron_right_rounded, color: _blue),
-                    ],
-                  ),
-                ),
+              BuildingFeaturedPois(
+                building: building,
+                onViewAll: _openShops,
+                source: widget.recommendationSource,
               ),
               const Divider(height: 1),
               const SizedBox(height: 16),
+              BuildingEventsSection(
+                building: building,
+                source: widget.eventSource,
+              ),
               BuildingReviewsSection(
                 key: const ValueKey('building-reviews-section'),
                 buildingName: building.name,
                 reviews: _reviews,
+                myReviewId: _reviews.myReview?.id,
+                onWriteReview: _reviewsLoading ? null : _writeBuildingReview,
+                hasOwnReview: _reviews.myReview != null,
               ),
+              if (_reviewsLoading)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 12),
+                  child: Text('Đang tải đánh giá…'),
+                ),
               if (_reviewsError != null) ...[
-                Text(_reviewsError!, style: const TextStyle(color: Color(0xFF53627C))),
+                Text(
+                  _reviewsError!,
+                  style: const TextStyle(color: Color(0xFF53627C)),
+                ),
                 TextButton(
                   onPressed: _loadReviews,
                   child: const Text('Thử lại'),
@@ -779,9 +793,13 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
           ),
         ),
         Container(
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            border: Border(top: BorderSide(color: WfDashColors.cardBorder)),
+          decoration: BoxDecoration(
+            color: ContinuousPageBackground.active(context)
+                ? Colors.transparent
+                : Colors.white,
+            border: ContinuousPageBackground.active(context)
+                ? null
+                : const Border(top: BorderSide(color: WfDashColors.cardBorder)),
           ),
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
           child: BuildingPrimaryActions(
@@ -845,6 +863,41 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
 
   Widget _pageHeading(String text) =>
       Text(text, style: const MapText.cardTitle(color: WfDashColors.text));
+
+  Widget _buildingInfoStrip(BuildContext context) => Container(
+    key: const ValueKey('building-info-strip'),
+    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+    decoration: BoxDecoration(
+      color: Colors.white.withValues(alpha: .65),
+      borderRadius: BorderRadius.circular(12),
+    ),
+    child: LayoutBuilder(
+      builder: (context, constraints) {
+        final hours = _pageMeta(Icons.schedule_outlined, _hours);
+        if (_distance == null) return hours;
+        final distance = _pageMeta(Icons.near_me_outlined, _distance!);
+        if (constraints.maxWidth < 290 ||
+            MediaQuery.textScalerOf(context).scale(14) > 18) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [hours, const SizedBox(height: 12), distance],
+          );
+        }
+        return Row(
+          children: [
+            Expanded(child: hours),
+            Container(
+              width: 1,
+              height: 22,
+              margin: const EdgeInsets.symmetric(horizontal: 14),
+              color: const Color(0xFFD5E2F6),
+            ),
+            Expanded(child: distance),
+          ],
+        );
+      },
+    ),
+  );
 
   Widget _pageMeta(IconData icon, String text) => Row(
     mainAxisSize: MainAxisSize.min,

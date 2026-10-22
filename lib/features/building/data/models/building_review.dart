@@ -46,11 +46,13 @@ class BuildingReviewCollection {
     this.totalCount,
     this.ratingAverage,
     this.loadNext,
+    this.myReview,
   });
   final List<BuildingReview> items;
   final bool isMock;
   final int? totalCount;
   final double? ratingAverage;
+  final BuildingReview? myReview;
   final Future<BuildingReviewCollection> Function()? loadNext;
   int get count => totalCount ?? items.length;
   double get average =>

@@ -12,7 +12,6 @@ import 'visitor_poi_detail_page.dart';
 import 'visitor_event_building_page.dart';
 export 'package:wayflo_mobile/features/visitor/data/visitor_event.dart';
 import 'visitor_widgets.dart';
-import 'package:wayflo_mobile/core/widgets/flow_ui.dart';
 
 /// Fixture data kept for widget tests and design previews only.
 /// Production call sites must opt in explicitly; the runtime default is empty.
@@ -312,7 +311,7 @@ class _VisitorEventsPageState extends State<VisitorEventsPage> {
         backgroundColor: WfDashColors.background,
         appBar: AppBar(
           title: const Text('Sự kiện'),
-          backgroundColor: WfDashColors.cardBackground,
+          backgroundColor: Colors.transparent,
           surfaceTintColor: Colors.transparent,
         ),
         body: const Center(child: CircularProgressIndicator()),
@@ -326,7 +325,7 @@ class _VisitorEventsPageState extends State<VisitorEventsPage> {
         backgroundColor: WfDashColors.background,
         appBar: AppBar(
           title: const Text('Sự kiện'),
-          backgroundColor: WfDashColors.cardBackground,
+          backgroundColor: Colors.transparent,
           surfaceTintColor: Colors.transparent,
         ),
         body: Center(
@@ -372,18 +371,27 @@ class _VisitorEventsPageState extends State<VisitorEventsPage> {
         backgroundColor: WfDashColors.background,
         appBar: AppBar(
           title: const Text('Sự kiện'),
-          backgroundColor: WfDashColors.cardBackground,
+          backgroundColor: Colors.transparent,
           surfaceTintColor: Colors.transparent,
         ),
         body: DiscoveryBackdrop(
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
             children: [
+              if (widget.buildings.length == 1) ...[
+                Text(
+                  widget.buildings.single.name,
+                  style: const WfDashTextStyle.body(
+                    color: WfDashColors.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 16),
+              ],
               TextField(
                 onChanged: (value) => setState(() => _query = value),
                 style: WfDashType.body,
                 decoration: const InputDecoration(
-                  hintText: 'Tìm sự kiện, chủ đề, tòa nhà…',
+                  hintText: 'Tìm sự kiện…',
                   prefixIcon: Icon(
                     Icons.search_rounded,
                     color: WfDashColors.primary,
@@ -392,32 +400,53 @@ class _VisitorEventsPageState extends State<VisitorEventsPage> {
               ),
               const SizedBox(height: 12),
               if (_isLive) ...[
-                TextButton.icon(
-                  onPressed: _load,
-                  icon: const Icon(Icons.refresh),
-                  label: const Text('Tải lại sự kiện'),
-                ),
                 if (_warning != null) DiscoveryNotice(_warning!),
               ],
               if (!_isLive) ...[
                 const DiscoveryNotice('Chưa có nguồn dữ liệu sự kiện.'),
                 const SizedBox(height: 16),
               ],
-              Wrap(
-                spacing: 8,
-                runSpacing: 6,
-                children: [
-                  for (final (index, label) in [
-                    'Tất cả',
-                    'Đang diễn ra',
-                    'Sắp diễn ra',
-                  ].indexed)
-                    ChoiceChip(
-                      label: Text(label),
-                      selected: _filter == index,
-                      onSelected: (_) => setState(() => _filter = index),
-                    ),
-                ],
+              Container(
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: .65),
+                  border: Border.all(color: const Color(0xFFD6E4FA)),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  children: [
+                    for (final (index, label) in [
+                      'Tất cả',
+                      'Đang diễn ra',
+                      'Sắp diễn ra',
+                    ].indexed)
+                      Expanded(
+                        child: TextButton(
+                          style: TextButton.styleFrom(
+                            minimumSize: const Size(0, 46),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 4,
+                              vertical: 12,
+                            ),
+                            backgroundColor: _filter == index
+                                ? WfDashColors.primary
+                                : Colors.transparent,
+                            foregroundColor: _filter == index
+                                ? Colors.white
+                                : const Color(0xFF102044),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(11),
+                            ),
+                          ),
+                          child: Text(
+                            label,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(fontSize: 13),
+                          ),
+                          onPressed: () => setState(() => _filter = index),
+                        ),
+                      ),
+                  ],
+                ),
               ),
               const SizedBox(height: 20),
               Text(
@@ -433,19 +462,161 @@ class _VisitorEventsPageState extends State<VisitorEventsPage> {
                   title: 'Chưa có sự kiện',
                   message: 'Hãy chọn bộ lọc khác để khám phá thêm.',
                 ),
-              for (final event in events)
-                FlowFeedCard(
-                  title: event.title,
-                  subtitle: '${event.building}\n${event.schedule}',
-                  imageUrl: event.bannerUrl,
-                  icon: event.icon,
-                  badge: event.isOngoing ? 'Đang diễn ra' : 'Sắp diễn ra',
-                  onTap: () => showVisitorEventDetails(context, event),
-                ),
+              for (final event in events) _EventListingCard(event: event),
             ],
           ),
         ),
       ),
     );
   }
+}
+
+class _EventListingCard extends StatelessWidget {
+  const _EventListingCard({required this.event});
+  final VisitorEvent event;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 16),
+    child: Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFDCE7F8)),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0A254678),
+            blurRadius: 14,
+            offset: Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: () => showVisitorEventDetails(context, event),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              AspectRatio(
+                aspectRatio: 2.25,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    if (event.bannerUrl?.isNotEmpty == true)
+                      Image.network(
+                        event.bannerUrl!,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => _fallback(),
+                      )
+                    else
+                      _fallback(),
+                    if (event.startTime != null)
+                      Positioned(
+                        top: 12,
+                        left: 12,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                '${event.startTime!.day}',
+                                style: const TextStyle(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              Text(
+                                'TH${event.startTime!.month.toString().padLeft(2, '0')}',
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.circle,
+                          size: 7,
+                          color: WfDashColors.primary,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          event.isOngoing ? 'Đang diễn ra' : 'Sắp diễn ra',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: WfDashColors.primary,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            event.title,
+                            style: const WfDashTextStyle.cardTitle(),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        const Icon(Icons.chevron_right_rounded, size: 22),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    _detail(Icons.location_on_outlined, event.building),
+                    const SizedBox(height: 6),
+                    _detail(Icons.calendar_today_outlined, event.schedule),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+
+  Widget _fallback() => ColoredBox(
+    color: const Color(0xFFEAF3FF),
+    child: Icon(event.icon, size: 40, color: WfDashColors.primary),
+  );
+
+  Widget _detail(IconData icon, String text) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Icon(icon, size: 16, color: WfDashColors.textSecondary),
+      const SizedBox(width: 8),
+      Expanded(
+        child: Text(
+          text,
+          style: const WfDashTextStyle.caption(
+            color: WfDashColors.textSecondary,
+          ),
+        ),
+      ),
+    ],
+  );
 }

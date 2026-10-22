@@ -1,5 +1,6 @@
 import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
 import 'package:flutter/material.dart';
+import 'package:wayflo_mobile/core/widgets/continuous_page_background.dart';
 import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
 import 'package:wayflo_mobile/features/personalization/presentation/widgets/setup_theme.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
@@ -20,7 +21,7 @@ class SetupScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return ContinuousPageScaffold(
       backgroundColor: setupBackground,
       body: DashAssetBackdrop(
         background: 'app-soft-blue-portrait.png',

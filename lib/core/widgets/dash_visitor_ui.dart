@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'continuous_page_background.dart';
 import 'package:wayflo_mobile/app/theme/remaining_ui_theme.dart';
 export 'package:wayflo_mobile/app/theme/remaining_ui_theme.dart';
 import 'package:wayflo_mobile/app/theme/entry_mockup_theme.dart';
@@ -393,6 +394,7 @@ class DashVisitorBackdrop extends StatelessWidget {
     if (requestedAsset == null) {
       return child; // Never replace map/viewer canvases with artwork.
     }
+    if (ContinuousPageBackground.active(context)) return child;
     const asset = 'app-soft-blue-portrait.png';
     if (RemainingUiTheme.active(context)) {
       return RemainingUiBackdrop(child: child);
@@ -429,22 +431,24 @@ class DashAssetBackdrop extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => Stack(
-    fit: StackFit.expand,
-    children: [
-      Positioned.fill(
-        child: ExcludeSemantics(
-          child: Image.asset(
-            'assets/backgrounds/entry/app-soft-blue-portrait.png',
-            fit: BoxFit.cover,
-            alignment: Alignment.topCenter,
-            filterQuality: FilterQuality.medium,
-          ),
-        ),
-      ),
-      child,
-    ],
-  );
+  Widget build(BuildContext context) => ContinuousPageBackground.active(context)
+      ? child
+      : Stack(
+          fit: StackFit.expand,
+          children: [
+            Positioned.fill(
+              child: ExcludeSemantics(
+                child: Image.asset(
+                  'assets/backgrounds/entry/app-soft-blue-portrait.png',
+                  fit: BoxFit.cover,
+                  alignment: Alignment.topCenter,
+                  filterQuality: FilterQuality.medium,
+                ),
+              ),
+            ),
+            child,
+          ],
+        );
 }
 
 /// Scaffold adapter keeps all existing controllers/actions with their callers.
@@ -475,10 +479,14 @@ class DashVisitorScaffold extends StatelessWidget {
   Widget build(BuildContext context) => DashVisitorTheme(
     modern: modern,
     background: background,
-    child: Scaffold(
+    child: _buildScaffold(),
+  );
+
+  Widget _buildScaffold() {
+    final scaffold = Scaffold(
       backgroundColor: background == null
           ? backgroundColor ?? WfDashColors.background
-          : WfDashColors.background,
+          : Colors.transparent,
       appBar: appBar,
       bottomNavigationBar: bottomNavigationBar,
       resizeToAvoidBottomInset: resizeToAvoidBottomInset,
@@ -489,8 +497,11 @@ class DashVisitorScaffold extends StatelessWidget {
       body: body == null
           ? null
           : DashVisitorBackdrop(background: background, child: body!),
-    ),
-  );
+    );
+    return background == null
+        ? scaffold
+        : ContinuousPageBackground(child: scaffold);
+  }
 }
 
 class DashVisitorPage extends StatelessWidget {

@@ -1,5 +1,6 @@
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
+import 'continuous_page_background.dart';
 import 'app_feedback.dart';
 import 'package:wayflo_mobile/app/theme/sky_visuals.dart';
 export 'package:wayflo_mobile/app/theme/wayflo_design_tokens.dart';
@@ -22,7 +23,9 @@ class DiscoveryBackdrop extends StatelessWidget {
   const DiscoveryBackdrop({super.key, required this.child});
   final Widget child;
   @override
-  Widget build(BuildContext context) => DashVisitorScope.active(context)
+  Widget build(BuildContext context) => ContinuousPageBackground.active(context)
+      ? child
+      : DashVisitorScope.active(context)
       ? DashVisitorBackdrop(child: child)
       : SkyBackdrop(child: child);
 }

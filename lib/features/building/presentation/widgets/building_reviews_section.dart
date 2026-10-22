@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:wayflo_mobile/core/widgets/continuous_page_background.dart';
 import 'package:wayflo_mobile/app/theme/map_experience_theme.dart';
 import 'package:wayflo_mobile/core/widgets/map_flow_ui.dart';
 import 'package:wayflo_mobile/features/search/presentation/search_discovery_ui.dart';
@@ -60,10 +61,12 @@ class BuildingRatingSummary extends StatelessWidget {
     required this.buildingName,
     required this.reviews,
     this.openOnTap = true,
+    this.padding = const EdgeInsets.symmetric(vertical: 14),
   });
   final String buildingName;
   final BuildingReviewCollection reviews;
   final bool openOnTap;
+  final EdgeInsetsGeometry padding;
   @override
   Widget build(BuildContext context) => InkWell(
     onTap: reviews.items.isEmpty || !openOnTap
@@ -71,7 +74,7 @@ class BuildingRatingSummary extends StatelessWidget {
         : () => _openReviews(context, buildingName, reviews),
     borderRadius: BorderRadius.circular(8),
     child: Padding(
-      padding: const EdgeInsets.symmetric(vertical: 14),
+      padding: padding,
       child: reviews.items.isEmpty
           ? const Text(
               'Chưa có đánh giá',
@@ -109,12 +112,16 @@ class BuildingReviewsSection extends StatelessWidget {
     this.myReviewId,
     this.onEditMyReview,
     this.onDeleteMyReview,
+    this.onWriteReview,
+    this.hasOwnReview = false,
   });
   final String buildingName;
   final BuildingReviewCollection reviews;
   final String? myReviewId;
   final VoidCallback? onEditMyReview;
   final VoidCallback? onDeleteMyReview;
+  final VoidCallback? onWriteReview;
+  final bool hasOwnReview;
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
@@ -161,6 +168,30 @@ class BuildingReviewsSection extends StatelessWidget {
                 );
         },
       ),
+      if (onWriteReview != null) ...[
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              key: const ValueKey('write-building-review'),
+              onPressed: onWriteReview,
+              icon: const Icon(Icons.edit_outlined, size: 20),
+              label: Text(
+                hasOwnReview ? 'Sửa đánh giá của bạn' : 'Viết đánh giá',
+              ),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: _blue,
+                minimumSize: const Size(0, 48),
+                side: const BorderSide(color: Color(0xFFC8DAFF)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
       if (reviews.isMock)
         const Padding(
           padding: EdgeInsets.only(bottom: 14),
@@ -457,10 +488,11 @@ class _BuildingReviewsPageState extends State<_BuildingReviewsPage> {
         ),
       );
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(
           () => _loadError = 'Không thể tải thêm đánh giá. Vui lòng thử lại.',
         );
+      }
     } finally {
       if (mounted) setState(() => _loadingMore = false);
     }
@@ -468,7 +500,7 @@ class _BuildingReviewsPageState extends State<_BuildingReviewsPage> {
 
   @override
   Widget build(BuildContext context) => MapExperienceTheme(
-    child: Scaffold(
+    child: ContinuousPageScaffold(
       appBar: MapFlowAppBar(
         title: 'Đánh giá khách hàng',
         subtitle: buildingName,

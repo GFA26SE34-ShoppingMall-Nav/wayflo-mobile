@@ -81,12 +81,14 @@ class PoiRecommendation extends RecommendationItem {
     this.buildingName,
     this.floorName,
     this.logoUrl,
+    this.imageUrl,
     this.rating,
     this.openNow,
     this.reason,
   });
 
   final String? floorId, spaceId, categoryId, buildingName, floorName, logoUrl;
+  final String? imageUrl;
   final double? rating;
   final bool? openNow;
   final String? reason;
@@ -107,6 +109,7 @@ class PoiRecommendation extends RecommendationItem {
     buildingName: _text(json, 'buildingName'),
     floorName: _text(json, 'floorName'),
     logoUrl: _text(json, 'logoUrl'),
+    imageUrl: _text(json, 'imageUrl'),
     rating: json['rating'] is num ? (json['rating'] as num).toDouble() : null,
     openNow: json['openNow'] is bool ? json['openNow'] as bool : null,
     reason: _text(json, 'reason'),
@@ -179,13 +182,13 @@ class RecommendationSection {
     final kind = RecommendationSectionKind.fromWire(json['kind']);
     if (kind == null) return null;
     final items = json['items'] is List ? json['items'] as List : const [];
-    final queries = json['queries'] is List ? json['queries'] as List : const [];
+    final queries = json['queries'] is List
+        ? json['queries'] as List
+        : const [];
     final section = RecommendationSection(
       kind: kind,
       title: json['title']?.toString() ?? '',
-      items: [
-        for (final item in items) ?RecommendationItem.fromJson(item),
-      ],
+      items: [for (final item in items) ?RecommendationItem.fromJson(item)],
       queries: [
         for (final query in queries)
           if (query != null && query.toString().trim().isNotEmpty)
@@ -219,11 +222,15 @@ class Recommendations {
   }
 
   factory Recommendations.fromJson(Map<String, dynamic> json) {
-    final sections = json['sections'] is List ? json['sections'] as List : const [];
+    final sections = json['sections'] is List
+        ? json['sections'] as List
+        : const [];
     return Recommendations(
       recommendationId: _text(json, 'recommendationId'),
       personalized: json['personalized'] == true,
-      sections: [for (final raw in sections) ?RecommendationSection.fromJson(raw)],
+      sections: [
+        for (final raw in sections) ?RecommendationSection.fromJson(raw),
+      ],
     );
   }
 }

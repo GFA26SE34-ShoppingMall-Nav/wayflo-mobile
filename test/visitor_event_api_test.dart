@@ -255,6 +255,12 @@ void main() {
       source.fail = false;
       await tester.tap(find.text('Thử lại'));
       await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('Sự kiện từ BE'),
+        150,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
       expect(find.text('Sự kiện từ BE'), findsOneWidget);
       expect(find.textContaining('Dữ liệu sự kiện mẫu'), findsNothing);
       await tester.tap(find.text('Sự kiện từ BE'));

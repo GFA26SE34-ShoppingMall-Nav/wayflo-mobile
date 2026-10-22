@@ -1,6 +1,7 @@
 import 'package:wayflo_mobile/app/theme/map_experience_theme.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
+import 'package:wayflo_mobile/core/widgets/continuous_page_background.dart';
 import 'package:wayflo_mobile/core/widgets/map_flow_ui.dart';
 import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
 import 'package:wayflo_mobile/features/navigation/data/models/route_models.dart';
@@ -45,7 +46,7 @@ class RouteSetupPage extends StatelessWidget {
         final loading = controller.status == RouteStatus.loading;
         final start = controller.start;
         return MapExperienceTheme(
-          child: Scaffold(
+          child: ContinuousPageScaffold(
             backgroundColor: WfDashColors.background,
             appBar: MapFlowAppBar(
               title: 'Chỉ đường trong nhà',

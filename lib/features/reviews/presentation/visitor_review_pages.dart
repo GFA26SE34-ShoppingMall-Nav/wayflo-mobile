@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'dart:typed_data';
+import 'package:image_picker/image_picker.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
@@ -10,15 +12,22 @@ class VisitorReviewComposerPage extends StatefulWidget {
   const VisitorReviewComposerPage({
     super.key,
     required this.buildingId,
-    required this.poiId,
+    this.poiId,
     required this.placeName,
     required this.initialRating,
     this.source,
+    this.photoPicker,
+    this.cameraPicker,
+    this.placeImageUrl,
   });
 
-  final String buildingId, poiId, placeName;
+  final String buildingId, placeName;
+  final String? poiId;
   final int initialRating;
   final ReviewSource? source;
+  final Future<List<XFile>> Function()? photoPicker;
+  final Future<XFile?> Function()? cameraPicker;
+  final String? placeImageUrl;
 
   @override
   State<VisitorReviewComposerPage> createState() =>
@@ -31,6 +40,12 @@ class _VisitorReviewComposerPageState extends State<VisitorReviewComposerPage> {
   bool _loadingExisting = true;
   bool _sending = false;
   String? _existingReviewId;
+  String? _existingError;
+  List<String>? _keepPhotoIds;
+  final _photos = <Uint8List>[];
+  List<String> _existingPhotoUrls = [];
+  bool _picking = false;
+  String? _photoError;
 
   ReviewSource get _source => widget.source ?? AppDependencies.reviews;
 
@@ -41,17 +56,43 @@ class _VisitorReviewComposerPageState extends State<VisitorReviewComposerPage> {
   }
 
   Future<void> _loadExisting() async {
+    setState(() {
+      _loadingExisting = true;
+      _existingError = null;
+    });
     try {
-      final summary = await _source.poiSummary(widget.buildingId, widget.poiId);
+      final poiId = widget.poiId;
+      final summary = poiId == null
+          ? await _source.buildingSummary(widget.buildingId)
+          : await _source.poiSummary(widget.buildingId, poiId);
+      if (!mounted) return;
       final raw = summary['myReview'];
       if (raw is Map) {
         final review = Map<String, dynamic>.from(raw);
         _existingReviewId = review['reviewId']?.toString();
         _rating = (review['rating'] as num?)?.toInt().clamp(1, 5) ?? _rating;
         _comment.text = review['content']?.toString() ?? '';
+        final photos = review['photos'];
+        _existingPhotoUrls = photos is List
+            ? [
+                for (final photo in photos)
+                  if (photo is Map && photo['url'] != null)
+                    photo['url'].toString(),
+              ]
+            : [];
+        _keepPhotoIds = photos is List
+            ? [
+                for (final photo in photos)
+                  if (photo is Map && photo['photoId'] != null)
+                    photo['photoId'].toString(),
+              ]
+            : const [];
       }
     } catch (_) {
-      // The submit endpoint remains usable when summary is unavailable.
+      if (mounted) {
+        _existingError =
+            'Chưa kiểm tra được đánh giá của bạn. Vui lòng thử lại trước khi gửi.';
+      }
     } finally {
       if (mounted) setState(() => _loadingExisting = false);
     }
@@ -64,16 +105,25 @@ class _VisitorReviewComposerPageState extends State<VisitorReviewComposerPage> {
   }
 
   Future<void> _submit() async {
-    if (_sending) return;
+    if (_sending || _picking || _loadingExisting || _existingError != null) {
+      return;
+    }
     setState(() => _sending = true);
     try {
       final input = ReviewWriteInput(
         rating: _rating,
         content: _comment.text.trim().isEmpty ? null : _comment.text.trim(),
+        keepPhotoIds: _keepPhotoIds,
+        photos: List.unmodifiable(_photos),
       );
       final existingId = _existingReviewId;
       if (existingId == null || existingId.isEmpty) {
-        await _source.createPoi(widget.buildingId, widget.poiId, input);
+        final poiId = widget.poiId;
+        if (poiId == null) {
+          await _source.createBuilding(widget.buildingId, input);
+        } else {
+          await _source.createPoi(widget.buildingId, poiId, input);
+        }
       } else {
         await _source.update(existingId, input);
       }
@@ -97,100 +147,402 @@ class _VisitorReviewComposerPageState extends State<VisitorReviewComposerPage> {
     }
   }
 
+  Future<void> _choosePhotoSource() async {
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.camera_alt_outlined),
+              title: const Text('Chụp ảnh'),
+              onTap: () => Navigator.pop(context, ImageSource.camera),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: const Text('Chọn từ thư viện'),
+              onTap: () => Navigator.pop(context, ImageSource.gallery),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (mounted && source != null) await _addPhotos(source);
+  }
+
+  Future<void> _addPhotos(ImageSource source) async {
+    if (_picking || _sending || _loadingExisting || _existingError != null) {
+      return;
+    }
+    final capacity = 3 - (_keepPhotoIds?.length ?? 0) - _photos.length;
+    setState(() {
+      _picking = true;
+      _photoError = null;
+    });
+    try {
+      final List<XFile> picked;
+      if (source == ImageSource.camera) {
+        final photo =
+            await (widget.cameraPicker?.call() ??
+                ImagePicker().pickImage(
+                  source: ImageSource.camera,
+                  maxWidth: 1600,
+                  maxHeight: 1600,
+                  imageQuality: 85,
+                ));
+        picked = photo == null ? [] : [photo];
+      } else {
+        picked =
+            await (widget.photoPicker?.call() ??
+                ImagePicker().pickMultiImage(
+                  maxWidth: 1600,
+                  maxHeight: 1600,
+                  imageQuality: 85,
+                ));
+      }
+      final accepted = <Uint8List>[];
+      String? warning;
+      for (final file in picked) {
+        if (accepted.length >= capacity) {
+          warning = 'Mỗi đánh giá tối đa 3 ảnh.';
+          break;
+        }
+        if (await file.length() > 5 * 1024 * 1024) {
+          warning = 'Mỗi ảnh không được vượt quá 5 MB.';
+          continue;
+        }
+        final bytes = await file.readAsBytes();
+        if (bytes.isEmpty ||
+            bytes.length > 5 * 1024 * 1024 ||
+            reviewPhotoExtension(bytes) == null) {
+          warning = 'Chọn ảnh JPG, PNG hoặc WebP không quá 5 MB.';
+          continue;
+        }
+        accepted.add(bytes);
+      }
+      if (mounted) {
+        setState(() {
+          _photos.addAll(accepted);
+          _photoError = warning;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => _photoError = source == ImageSource.camera
+              ? 'Không mở được máy ảnh. Kiểm tra quyền truy cập rồi thử lại.'
+              : 'Không mở được thư viện ảnh. Kiểm tra quyền truy cập rồi thử lại.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _picking = false);
+    }
+  }
+
+  String get _ratingLabel => const [
+    'Rất không hài lòng',
+    'Không hài lòng',
+    'Bình thường',
+    'Hài lòng',
+    'Rất hài lòng',
+  ][_rating - 1];
+
   @override
   Widget build(BuildContext context) => DashVisitorPage(
     modern: true,
     background: 'app-soft-blue-portrait.png',
     title: 'Viết đánh giá',
+    bottom: SafeArea(
+      top: false,
+      minimum: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          FilledButton(
+            style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
+            onPressed:
+                _sending ||
+                    _picking ||
+                    _loadingExisting ||
+                    _existingError != null
+                ? null
+                : _submit,
+            child: _sending
+                ? const SizedBox.square(
+                    dimension: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Text(
+                    _existingReviewId == null
+                        ? 'Gửi đánh giá'
+                        : 'Cập nhật đánh giá',
+                  ),
+          ),
+          TextButton(
+            onPressed: _sending || _picking
+                ? null
+                : () => Navigator.of(context).pop(false),
+            child: const Text('Để sau'),
+          ),
+        ],
+      ),
+    ),
     child: ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
       children: [
-        DashVisitorCard(
-          child: Column(
-            children: [
-              Text(widget.placeName, style: WfDashType.cardTitle),
-              if (_loadingExisting) ...[
-                const SizedBox(height: 10),
-                const LinearProgressIndicator(),
-              ],
-              const SizedBox(height: 6),
-              const Text(
-                'Trải nghiệm của bạn tại đây thế nào?',
-                style: WfDashType.body,
+        Row(
+          children: [
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: const Color(0xFFEAF3FF),
+                borderRadius: BorderRadius.circular(10),
               ),
-              const SizedBox(height: 16),
-              Semantics(
-                label: 'Đã chọn $_rating sao',
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    for (var value = 1; value <= 5; value++)
-                      IconButton(
-                        tooltip: '$value sao',
-                        onPressed: _sending || _loadingExisting
-                            ? null
-                            : () => setState(() => _rating = value),
-                        icon: Icon(
-                          value <= _rating
-                              ? Icons.star_rounded
-                              : Icons.star_border_rounded,
-                          size: 36,
-                          color: const Color(0xFFFFA800),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: widget.placeImageUrl == null
+                    ? Icon(
+                        widget.poiId == null
+                            ? Icons.apartment_rounded
+                            : Icons.storefront_outlined,
+                        size: 23,
+                        color: WfDashColors.primary,
+                      )
+                    : Image.network(
+                        widget.placeImageUrl!,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => const Icon(
+                          Icons.apartment_rounded,
+                          color: WfDashColors.primary,
                         ),
                       ),
-                  ],
-                ),
               ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    widget.placeName,
+                    style: const WfDashTextStyle.cardTitle(),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    widget.poiId == null
+                        ? 'Đánh giá tòa nhà'
+                        : 'Đánh giá địa điểm',
+                    style: const WfDashTextStyle.caption(
+                      color: WfDashColors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 28),
+        if (_loadingExisting) ...[
+          const SizedBox(height: 10),
+          const LinearProgressIndicator(),
+        ],
+        const SizedBox(height: 6),
+        const Text(
+          'Trải nghiệm của bạn thế nào?',
+          style: WfDashTextStyle.cardTitle(),
+        ),
+        const SizedBox(height: 8),
+        Semantics(
+          label: 'Đã chọn $_rating sao',
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.start,
+            children: [
+              for (var value = 1; value <= 5; value++)
+                SizedBox(
+                  width: 44,
+                  height: 48,
+                  child: IconButton(
+                    tooltip: '$value sao',
+                    onPressed: _sending || _picking || _loadingExisting
+                        ? null
+                        : () => setState(() => _rating = value),
+                    icon: Icon(
+                      value <= _rating
+                          ? Icons.star_rounded
+                          : Icons.star_border_rounded,
+                      size: 32,
+                      color: const Color(0xFFFFA800),
+                    ),
+                  ),
+                ),
             ],
           ),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 4),
+        Text(
+          '$_rating sao · $_ratingLabel',
+          style: const WfDashTextStyle.caption(
+            color: WfDashColors.textSecondary,
+          ),
+        ),
+        const SizedBox(height: 20),
+        if (_existingError != null) ...[
+          Text(_existingError!, style: const TextStyle(color: Colors.red)),
+          TextButton(onPressed: _loadExisting, child: const Text('Thử lại')),
+        ],
         DashVisitorCard(
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text('Chia sẻ thêm', style: WfDashType.cardTitle),
-              const SizedBox(height: 6),
-              const Text(
-                'Không bắt buộc. Hãy chia sẻ điều hữu ích cho người ghé sau.',
-                style: WfDashType.caption,
+              const Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                spacing: 10,
+                runSpacing: 4,
+                children: [
+                  Text('Nhận xét', style: WfDashTextStyle.button()),
+                  Text(
+                    'Không bắt buộc',
+                    style: WfDashTextStyle.caption(
+                      color: WfDashColors.textSecondary,
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 8),
               TextField(
                 controller: _comment,
                 enabled: !_sending && !_loadingExisting,
-                minLines: 4,
-                maxLines: 7,
+                minLines: 3,
+                maxLines: 5,
                 maxLength: 1000,
                 decoration: const InputDecoration(
-                  hintText: 'Không gian, dịch vụ hoặc trải nghiệm của bạn…',
+                  hintText: 'Chia sẻ về không gian, tiện ích và dịch vụ…',
                   alignLabelWithHint: true,
                 ),
               ),
+              const Divider(height: 24),
+              const Text('Ảnh trải nghiệm', style: WfDashTextStyle.button()),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final url in _existingPhotoUrls)
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: Image.network(
+                        url,
+                        width: 72,
+                        height: 72,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => const SizedBox(
+                          width: 72,
+                          height: 72,
+                          child: Icon(Icons.image_outlined),
+                        ),
+                      ),
+                    ),
+                  for (var i = 0; i < _photos.length; i++)
+                    SizedBox(
+                      width: 80,
+                      height: 80,
+                      child: Stack(
+                        children: [
+                          Positioned(
+                            left: 0,
+                            top: 0,
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(8),
+                              child: Image.memory(
+                                _photos[i],
+                                width: 80,
+                                height: 80,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, _, _) => const SizedBox(
+                                  width: 72,
+                                  height: 72,
+                                  child: Icon(Icons.broken_image_outlined),
+                                ),
+                              ),
+                            ),
+                          ),
+                          Positioned(
+                            top: 0,
+                            right: 0,
+                            child: IconButton.filled(
+                              tooltip: 'Bỏ ảnh ${i + 1}',
+                              style: IconButton.styleFrom(
+                                backgroundColor: Colors.white,
+                                foregroundColor: WfDashColors.textSecondary,
+                                minimumSize: const Size(28, 28),
+                                padding: const EdgeInsets.all(4),
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              ),
+                              visualDensity: VisualDensity.compact,
+                              iconSize: 18,
+                              onPressed: _sending || _picking
+                                  ? null
+                                  : () => setState(() => _photos.removeAt(i)),
+                              icon: const Icon(Icons.close),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  SizedBox(
+                    width: 80,
+                    height: MediaQuery.textScalerOf(context).scale(12) > 16
+                        ? 104
+                        : 80,
+                    child: OutlinedButton(
+                      key: const ValueKey('add-review-photos'),
+                      onPressed:
+                          _picking ||
+                              _sending ||
+                              _loadingExisting ||
+                              _existingError != null
+                          ? null
+                          : _choosePhotoSource,
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.all(4),
+                        foregroundColor: WfDashColors.primary,
+                        side: const BorderSide(color: Color(0xFFBBD5FF)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Icon(Icons.add_a_photo_outlined, size: 24),
+                          const SizedBox(height: 6),
+                          Text(
+                            _picking ? 'Đang chọn…' : 'Thêm ảnh',
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(fontSize: 12),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              if (_photoError != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  _photoError!,
+                  style: const WfDashTextStyle.caption(
+                    color: WfDashColors.danger,
+                  ),
+                ),
+              ],
             ],
           ),
         ),
         const SizedBox(height: 18),
-        FilledButton.icon(
-          onPressed: _sending || _loadingExisting ? null : _submit,
-          icon: _sending
-              ? const SizedBox.square(
-                  dimension: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : const Icon(Icons.send_outlined),
-          label: Text(
-            _sending
-                ? 'Đang gửi…'
-                : _existingReviewId == null
-                ? 'Gửi đánh giá'
-                : 'Cập nhật đánh giá',
-          ),
-        ),
-        TextButton(
-          onPressed: _sending ? null : () => Navigator.of(context).pop(false),
-          child: const Text('Để sau'),
-        ),
       ],
     ),
   );
