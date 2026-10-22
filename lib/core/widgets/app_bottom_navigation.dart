@@ -1,5 +1,6 @@
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
+import 'continuous_page_background.dart';
 
 class AppNavItem {
   const AppNavItem(this.icon, this.label, {this.activeIcon});
@@ -31,8 +32,14 @@ class AppBottomNavigation extends StatelessWidget {
     color: Colors.transparent,
     child: DecoratedBox(
       decoration: BoxDecoration(
-        color: visitorStyle ? null : WfDashColors.cardBackground,
-        gradient: visitorStyle
+        color: ContinuousPageBackground.active(context) && !mapStyle
+            ? Colors.transparent
+            : visitorStyle
+            ? null
+            : WfDashColors.cardBackground,
+        gradient:
+            visitorStyle &&
+                !(ContinuousPageBackground.active(context) && !mapStyle)
             ? const LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
@@ -42,8 +49,12 @@ class AppBottomNavigation extends StatelessWidget {
         borderRadius: visitorStyle
             ? const BorderRadius.vertical(top: Radius.circular(22))
             : null,
-        border: Border(top: BorderSide(color: WfDashColors.cardBorder)),
-        boxShadow: visitorStyle
+        border: ContinuousPageBackground.active(context) && !mapStyle
+            ? null
+            : Border(top: BorderSide(color: WfDashColors.cardBorder)),
+        boxShadow:
+            visitorStyle &&
+                !(ContinuousPageBackground.active(context) && !mapStyle)
             ? const [
                 BoxShadow(
                   color: Color(0x18102A56),

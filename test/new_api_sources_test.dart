@@ -26,33 +26,62 @@ Dio apiDio(
   );
 
 void main() {
-  test('building POI feed preserves feedback, reply and pagination', () async {
-    final calls = <RequestOptions>[];
-    final source = ApiReviewSource(apiDio((request) => {
-      'content': [{
-        'reviewId': 'r${request.queryParameters['page']}',
-        'poiId': 'p1', 'poiName': 'Coffee',
-        'author': {'displayName': 'Lan'}, 'rating': 4,
-        'content': 'Good service',
-        'reply': {'content': 'Thank you', 'by': 'STORE'},
-      }],
-      'totalElements': 2, 'ratingAvg': 4.5,
-      'last': request.queryParameters['page'] == 1,
-    }, calls));
-    final feed = await source.buildingReviews('b1');
-    expect(calls.single.path, '/api/v1/buildings/b1/poi-reviews');
-    expect(feed.count, 2);
-    expect(feed.average, 4.5);
-    expect(feed.items.single.poiName, 'Coffee');
-    expect(feed.items.single.name, 'Lan');
-    expect(feed.items.single.comment, 'Good service');
-    expect(feed.items.single.replyContent, 'Thank you');
-    final next = await feed.loadNext!();
-    expect(calls.last.queryParameters['page'], 1);
-    expect(next.loadNext, isNull);
-    await source.poiReviews('b1', 'p1');
-    expect(calls.last.path, '/api/v1/buildings/b1/pois/p1/reviews');
-  });
+  test(
+    'building reviews use mall-only endpoint, global summary and pagination',
+    () async {
+      final calls = <RequestOptions>[];
+      final source = ApiReviewSource(
+        apiDio(
+          (request) => request.path.endsWith('/summary')
+              ? {
+                  'ratingAvg': 4.5,
+                  'ratingCount': 2,
+                  'myReview': {
+                    'reviewId': 'mine',
+                    'rating': 5,
+                    'content': 'My mall review',
+                    'author': {'displayName': 'Me'},
+                  },
+                }
+              : {
+                  'content': [
+                    {
+                      'reviewId': 'r${request.queryParameters['page']}',
+                      'author': {'displayName': 'Lan'},
+                      'rating': 4,
+                      'content': 'Good service',
+                      'reply': {'content': 'Thank you', 'by': 'MALL'},
+                    },
+                  ],
+                  'totalElements': 2,
+                  'last': request.queryParameters['page'] == 1,
+                },
+          calls,
+        ),
+      );
+      final feed = await source.buildingReviews('b1');
+      expect(
+        calls.map((c) => c.path),
+        containsAll([
+          '/api/v1/buildings/b1/reviews',
+          '/api/v1/buildings/b1/reviews/summary',
+        ]),
+      );
+      expect(calls.any((c) => c.path.contains('poi-reviews')), false);
+      expect(feed.count, 2);
+      expect(feed.average, 4.5);
+      expect(feed.items.single.poiName, isNull);
+      expect(feed.myReview?.id, 'mine');
+      expect(feed.items.single.name, 'Lan');
+      expect(feed.items.single.comment, 'Good service');
+      expect(feed.items.single.replyContent, 'Thank you');
+      final next = await feed.loadNext!();
+      expect(calls.last.queryParameters['page'], 1);
+      expect(next.loadNext, isNull);
+      await source.poiReviews('b1', 'p1');
+      expect(calls.last.path, '/api/v1/buildings/b1/pois/p1/reviews');
+    },
+  );
 
   test('incident source sends backend multipart contract', () async {
     final calls = <RequestOptions>[];

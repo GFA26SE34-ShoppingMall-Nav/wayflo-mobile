@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:wayflo_mobile/core/widgets/continuous_page_background.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:wayflo_mobile/features/personalization/data/models/poi_category_model.dart';
 
@@ -7,22 +8,24 @@ class SearchDiscoveryBackground extends StatelessWidget {
   const SearchDiscoveryBackground({super.key, required this.child});
   final Widget child;
   @override
-  Widget build(BuildContext context) => Stack(
-    fit: StackFit.expand,
-    children: [
-      Positioned.fill(
-        child: ExcludeSemantics(
-          child: Image.asset(
-            'assets/backgrounds/entry/app-soft-blue-portrait.png',
-            fit: BoxFit.cover,
-            alignment: Alignment.topCenter,
-            filterQuality: FilterQuality.medium,
-          ),
-        ),
-      ),
-      child,
-    ],
-  );
+  Widget build(BuildContext context) => ContinuousPageBackground.active(context)
+      ? child
+      : Stack(
+          fit: StackFit.expand,
+          children: [
+            Positioned.fill(
+              child: ExcludeSemantics(
+                child: Image.asset(
+                  'assets/backgrounds/entry/app-soft-blue-portrait.png',
+                  fit: BoxFit.cover,
+                  alignment: Alignment.topCenter,
+                  filterQuality: FilterQuality.medium,
+                ),
+              ),
+            ),
+            child,
+          ],
+        );
 }
 
 IconData searchCategoryIcon(String name) {

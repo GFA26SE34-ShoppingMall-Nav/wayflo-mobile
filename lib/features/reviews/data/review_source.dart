@@ -6,6 +6,33 @@ import 'package:wayflo_mobile/core/errors/app_exception.dart';
 import 'package:wayflo_mobile/core/network/api_response_decoder.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_review.dart';
 
+/// Inspect bytes instead of trusting a renamed gallery filename.
+String? reviewPhotoExtension(Uint8List bytes) {
+  if (bytes.length >= 3 &&
+      bytes[0] == 0xff &&
+      bytes[1] == 0xd8 &&
+      bytes[2] == 0xff) {
+    return 'jpg';
+  }
+  if (bytes.length >= 8 &&
+      bytes[0] == 0x89 &&
+      bytes[1] == 0x50 &&
+      bytes[2] == 0x4e &&
+      bytes[3] == 0x47 &&
+      bytes[4] == 13 &&
+      bytes[5] == 10 &&
+      bytes[6] == 26 &&
+      bytes[7] == 10) {
+    return 'png';
+  }
+  if (bytes.length >= 12 &&
+      String.fromCharCodes(bytes.take(4)) == 'RIFF' &&
+      String.fromCharCodes(bytes.skip(8).take(4)) == 'WEBP') {
+    return 'webp';
+  }
+  return null;
+}
+
 class ReviewWriteInput {
   const ReviewWriteInput({
     required this.rating,
@@ -34,6 +61,7 @@ abstract interface class ReviewSource {
     int size = 20,
   });
   Future<Map<String, dynamic>> poiSummary(String buildingId, String poiId);
+  Future<Map<String, dynamic>> buildingSummary(String buildingId);
   Future<Map<String, dynamic>> createBuilding(
     String buildingId,
     ReviewWriteInput input,
@@ -71,11 +99,43 @@ class ApiReviewSource implements ReviewSource {
     String buildingId, {
     int page = 0,
     int size = 20,
-  }) => _reviews(
-    '/api/v1/buildings/${Uri.encodeComponent(buildingId)}/poi-reviews',
-    page,
-    size,
-  );
+  }) async {
+    final results = await Future.wait<Object>([
+      _reviews(
+        '/api/v1/buildings/${Uri.encodeComponent(buildingId)}/reviews',
+        page,
+        size,
+      ),
+      buildingSummary(buildingId),
+    ]);
+    final reviews = results[0] as BuildingReviewCollection;
+    final summary = results[1] as Map<String, dynamic>;
+    final mine = ApiResponseDecoder.tryDecodeMap(summary['myReview']);
+    return BuildingReviewCollection(
+      items: reviews.items,
+      isMock: false,
+      totalCount:
+          (summary['ratingCount'] as num?)?.toInt() ?? reviews.totalCount,
+      ratingAverage: (summary['ratingAvg'] as num?)?.toDouble() ?? 0,
+      myReview: mine == null ? null : _review(mine),
+      loadNext: reviews.loadNext,
+    );
+  }
+
+  @override
+  Future<Map<String, dynamic>> buildingSummary(String buildingId) async {
+    final data = await _value(
+      () => _dio.get<Object?>(
+        '/api/v1/buildings/${Uri.encodeComponent(buildingId)}/reviews/summary',
+      ),
+      'Không thể tải tổng quan đánh giá tòa nhà.',
+    );
+    final map = ApiResponseDecoder.tryDecodeMap(data);
+    if (map == null) {
+      throw const ServerException('Tổng quan đánh giá không hợp lệ.');
+    }
+    return map;
+  }
 
   @override
   Future<BuildingReviewCollection> poiReviews(
@@ -256,7 +316,15 @@ class ApiReviewSource implements ReviewSource {
         for (var i = 0; i < input.photos.length; i++)
           MultipartFile.fromBytes(
             input.photos[i],
-            filename: 'review-${i + 1}.jpg',
+            filename:
+                'review-${i + 1}.${reviewPhotoExtension(input.photos[i]) ?? 'jpg'}',
+            contentType: DioMediaType.parse(switch (reviewPhotoExtension(
+              input.photos[i],
+            )) {
+              'png' => 'image/png',
+              'webp' => 'image/webp',
+              _ => 'image/jpeg',
+            }),
           ),
       ],
     });

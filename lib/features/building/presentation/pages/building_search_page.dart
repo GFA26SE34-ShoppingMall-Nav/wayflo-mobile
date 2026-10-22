@@ -4,6 +4,7 @@ import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:wayflo_mobile/core/widgets/continuous_page_background.dart';
 import 'package:wayflo_mobile/core/widgets/map_flow_ui.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/core/errors/app_exception.dart';
@@ -600,7 +601,7 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
               )
               .toList();
     return MockupDiscoveryTheme(
-      child: Scaffold(
+      child: ContinuousPageScaffold(
         backgroundColor: WfDashColors.background,
         appBar: MapFlowAppBar(
           title: 'Tìm địa điểm',

@@ -390,10 +390,11 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
   @override
   Widget build(BuildContext context) => DashVisitorScaffold(
     modern: true,
+    background: 'app-soft-blue-portrait.png',
     backgroundColor: Colors.white,
     appBar: AppBar(
       toolbarHeight: MediaQuery.textScalerOf(context).scale(14) > 20 ? 132 : 64,
-      backgroundColor: Colors.white,
+      backgroundColor: Colors.transparent,
       title: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

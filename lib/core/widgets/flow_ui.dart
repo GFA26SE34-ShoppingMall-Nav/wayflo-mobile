@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'continuous_page_background.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:wayflo_mobile/core/widgets/app_design_widgets.dart';
 import 'package:wayflo_mobile/core/widgets/map_poi_identity.dart';
@@ -261,9 +262,13 @@ class FlowActionBar extends StatelessWidget {
   final Widget child;
   @override
   Widget build(BuildContext context) => DecoratedBox(
-    decoration: const BoxDecoration(
-      color: Colors.white,
-      border: Border(top: BorderSide(color: WfDashColors.cardBorder)),
+    decoration: BoxDecoration(
+      color: ContinuousPageBackground.active(context)
+          ? Colors.transparent
+          : Colors.white,
+      border: ContinuousPageBackground.active(context)
+          ? null
+          : const Border(top: BorderSide(color: WfDashColors.cardBorder)),
     ),
     child: SafeArea(
       top: false,

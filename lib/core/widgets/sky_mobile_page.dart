@@ -1,6 +1,7 @@
 import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
 import 'dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
+import 'continuous_page_background.dart';
 import 'discovery_ui.dart';
 import 'package:wayflo_mobile/app/theme/sky_visuals.dart';
 
@@ -22,56 +23,58 @@ class SkyMobilePage extends StatelessWidget {
   final bool largeHeader;
   @override
   Widget build(BuildContext context) => DiscoveryTheme(
-    child: Scaffold(
-      backgroundColor: WfDashColors.background,
-      appBar: largeHeader
-          ? null
-          : AppBar(
-              toolbarHeight: 64,
-              centerTitle: false,
-              title: Text(title, style: WfDashType.cardTitle),
-              actions: [?action, const SizedBox(width: 12)],
-            ),
-      body: DiscoveryBackdrop(
-        child: SafeArea(
-          top: largeHeader,
-          bottom: false,
-          child: largeHeader
-              ? Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 20, 16, 18),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(title, style: WfDashType.pageTitle),
-                                if (subtitle != null) ...[
-                                  const SizedBox(height: 6),
-                                  Text(
-                                    subtitle!,
-                                    style: const WfDashTextStyle.body(
-                                      color: WfDashColors.textSecondary,
+    child: ContinuousPageBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: largeHeader
+            ? null
+            : AppBar(
+                toolbarHeight: 64,
+                centerTitle: false,
+                title: Text(title, style: WfDashType.cardTitle),
+                actions: [?action, const SizedBox(width: 12)],
+              ),
+        body: DiscoveryBackdrop(
+          child: SafeArea(
+            top: largeHeader,
+            bottom: false,
+            child: largeHeader
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 20, 16, 18),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(title, style: WfDashType.pageTitle),
+                                  if (subtitle != null) ...[
+                                    const SizedBox(height: 6),
+                                    Text(
+                                      subtitle!,
+                                      style: const WfDashTextStyle.body(
+                                        color: WfDashColors.textSecondary,
+                                      ),
                                     ),
-                                  ),
+                                  ],
                                 ],
-                              ],
+                              ),
                             ),
-                          ),
-                          ?action,
-                        ],
+                            ?action,
+                          ],
+                        ),
                       ),
-                    ),
-                    Expanded(child: child),
-                  ],
-                )
-              : child,
+                      Expanded(child: child),
+                    ],
+                  )
+                : child,
+          ),
         ),
+        bottomNavigationBar: bottom,
       ),
-      bottomNavigationBar: bottom,
     ),
   );
 }

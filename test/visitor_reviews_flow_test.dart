@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'building_events_section_test.dart' show Events;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_review.dart';
 import 'package:wayflo_mobile/features/building/presentation/widgets/building_reviews_section.dart';
@@ -7,6 +8,11 @@ import 'package:wayflo_mobile/features/reviews/data/review_source.dart';
 import 'package:wayflo_mobile/features/reviews/presentation/visitor_review_pages.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_preview_settings_page.dart';
 import 'support/fake_notification_source.dart';
+import 'support/fake_favorites_source.dart';
+import 'support/fake_recommendation_source.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
+import 'package:wayflo_mobile/features/building/presentation/widgets/building_details_sheet.dart';
 
 const review = <String, dynamic>{
   'reviewId': 'r1',
@@ -34,6 +40,15 @@ class FakeReviews implements ReviewSource {
   ReviewWriteInput? submitted;
   String? updatedId;
   String? deletedId;
+  String? createdTarget;
+  Map<String, dynamic>? ownBuildingReview;
+  bool failSummary = false;
+
+  @override
+  Future<Map<String, dynamic>> buildingSummary(String buildingId) async {
+    if (failSummary) throw Exception('offline');
+    return {'ratingAvg': 4.5, 'ratingCount': 2, 'myReview': ownBuildingReview};
+  }
 
   @override
   Future<Map<String, dynamic>> detail(String reviewId) async => review;
@@ -64,7 +79,12 @@ class FakeReviews implements ReviewSource {
   Future<Map<String, dynamic>> createBuilding(
     String buildingId,
     ReviewWriteInput input,
-  ) async => review;
+  ) async {
+    submitted = input;
+    createdTarget = 'BUILDING';
+    return review;
+  }
+
   @override
   Future<Map<String, dynamic>> createPoi(
     String buildingId,
@@ -72,6 +92,7 @@ class FakeReviews implements ReviewSource {
     ReviewWriteInput input,
   ) async {
     submitted = input;
+    createdTarget = 'POI';
     return review;
   }
 
@@ -95,7 +116,222 @@ class FakeReviews implements ReviewSource {
   }) async {}
 }
 
+class BuildingFlowReviews extends FakeReviews {
+  int loads = 0;
+  @override
+  Future<BuildingReviewCollection> buildingReviews(
+    String buildingId, {
+    int page = 0,
+    int size = 20,
+  }) async {
+    loads++;
+    final mine = submitted == null
+        ? null
+        : BuildingReview(
+            id: 'own-building',
+            name: 'Lan',
+            initials: 'L',
+            dateLabel: 'Hôm nay',
+            stars: submitted!.rating,
+            comment: submitted!.content ?? '',
+          );
+    return BuildingReviewCollection(
+      items: [?mine],
+      isMock: false,
+      totalCount: mine == null ? 0 : 1,
+      ratingAverage: mine?.stars.toDouble() ?? 0,
+      myReview: mine,
+    );
+  }
+}
+
 void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+  testWidgets(
+    'building details opens writer and refreshes review and edit action after submit',
+    (t) async {
+      final source = BuildingFlowReviews();
+      await t.pumpWidget(
+        MaterialApp(
+          home: BuildingDetailsPage(
+            building: const BuildingModel(
+              id: 'b1',
+              name: 'Mall',
+              address: 'Address',
+              latitude: 10,
+              longitude: 106,
+            ),
+            favorites: FakeFavoritesSource(),
+            recommendationSource: FakeRecommendationSource(),
+            reviewSource: source,
+            eventSource: Events(),
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      final scroll = find
+          .descendant(
+            of: find.byKey(const ValueKey('building-details-scroll')),
+            matching: find.byType(Scrollable),
+          )
+          .first;
+      await t.scrollUntilVisible(
+        find.byKey(const ValueKey('write-building-review')),
+        200,
+        scrollable: scroll,
+      );
+      await t.tap(find.text('Viết đánh giá'));
+      await t.pumpAndSettle();
+      expect(find.byType(VisitorReviewComposerPage), findsOneWidget);
+      expect(find.text('Đánh giá tòa nhà'), findsOneWidget);
+      await t.enterText(find.byType(TextField), 'Dịch vụ tòa nhà tốt');
+      await t.tap(find.text('Gửi đánh giá'));
+      await t.pumpAndSettle();
+      expect(source.createdTarget, 'BUILDING');
+      expect(source.loads, 2);
+      expect(find.text('Sửa đánh giá của bạn'), findsOneWidget);
+      expect(find.text('Dịch vụ tòa nhà tốt'), findsOneWidget);
+      expect(find.textContaining('Trải nghiệm tại'), findsNothing);
+      expect(find.text('Khám phá tòa nhà').hitTestable(), findsOneWidget);
+      expect(find.text('Đến đây').hitTestable(), findsOneWidget);
+      expect(t.takeException(), isNull);
+    },
+  );
+  testWidgets('building composer posts a building review, not a POI review', (
+    t,
+  ) async {
+    final source = FakeReviews();
+    await t.pumpWidget(
+      MaterialApp(
+        home: VisitorReviewComposerPage(
+          buildingId: 'b1',
+          placeName: 'WayFlo Demo Mall',
+          initialRating: 4,
+          source: source,
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField), 'Sảnh sạch và dễ tìm đường');
+    await t.tap(find.text('Gửi đánh giá'));
+    await t.pumpAndSettle();
+    expect(source.createdTarget, 'BUILDING');
+    expect(source.submitted?.rating, 4);
+  });
+
+  testWidgets(
+    'existing building review is edited and existing photos retained',
+    (t) async {
+      final source = FakeReviews()
+        ..ownBuildingReview = {
+          ...review,
+          'poiId': null,
+          'rating': 3,
+          'photos': [
+            {'photoId': 'photo-1', 'url': 'https://example.test/p.jpg'},
+          ],
+        };
+      await t.pumpWidget(
+        MaterialApp(
+          home: VisitorReviewComposerPage(
+            buildingId: 'b1',
+            placeName: 'WayFlo Demo Mall',
+            initialRating: 5,
+            source: source,
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      expect(find.text('Không gian đẹp, phục vụ nhanh.'), findsOneWidget);
+      await t.scrollUntilVisible(
+        find.text('Cập nhật đánh giá'),
+        120,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await t.tap(find.text('Cập nhật đánh giá'));
+      await t.pumpAndSettle();
+      expect(source.updatedId, 'r1');
+      expect(source.createdTarget, isNull);
+      expect(source.submitted?.keepPhotoIds, ['photo-1']);
+      expect(source.submitted?.rating, 3);
+    },
+  );
+
+  testWidgets(
+    'failed own-review lookup blocks duplicate posting and can retry',
+    (t) async {
+      final source = FakeReviews()..failSummary = true;
+      await t.pumpWidget(
+        MaterialApp(
+          home: VisitorReviewComposerPage(
+            buildingId: 'b1',
+            placeName: 'Mall',
+            initialRating: 5,
+            source: source,
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      await t.scrollUntilVisible(
+        find.text('Gửi đánh giá'),
+        160,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(
+        t
+            .widget<FilledButton>(
+              find.byWidgetPredicate((w) => w is FilledButton),
+            )
+            .onPressed,
+        isNull,
+      );
+      source.failSummary = false;
+      await t.tap(find.text('Thử lại'));
+      await t.pumpAndSettle();
+      expect(
+        t
+            .widget<FilledButton>(
+              find.byWidgetPredicate((w) => w is FilledButton),
+            )
+            .onPressed,
+        isNotNull,
+      );
+    },
+  );
+
+  testWidgets(
+    'customer-review heading and preview remain with a write component',
+    (t) async {
+      var writes = 0;
+      await t.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: BuildingReviewsSection(
+              buildingName: 'Mall',
+              reviews: const BuildingReviewCollection(
+                isMock: false,
+                items: [
+                  BuildingReview(
+                    name: 'Lan',
+                    initials: 'L',
+                    dateLabel: 'Hôm nay',
+                    stars: 4,
+                    comment: 'Sạch sẽ',
+                  ),
+                ],
+              ),
+              onWriteReview: () => writes++,
+            ),
+          ),
+        ),
+      );
+      expect(find.text('Đánh giá khách hàng'), findsOneWidget);
+      expect(find.text('Xem tất cả'), findsOneWidget);
+      expect(find.text('Sạch sẽ'), findsOneWidget);
+      await t.tap(find.text('Viết đánh giá'));
+      expect(writes, 1);
+    },
+  );
   testWidgets('arrival review composer submits selected stars and comment', (
     tester,
   ) async {
