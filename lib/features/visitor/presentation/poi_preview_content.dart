@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:wayflo_mobile/core/widgets/continuous_page_background.dart';
 import '../../building/data/models/building_review.dart';
 import '../../building/presentation/widgets/building_photo_gallery.dart';
 import '../../building/presentation/widgets/building_reviews_section.dart';
@@ -164,7 +165,7 @@ class PoiPreviewReviews extends StatelessWidget {
             TextButton(
               onPressed: () => Navigator.of(context).push<void>(
                 MaterialPageRoute(
-                  builder: (_) => Scaffold(
+                  builder: (_) => ContinuousPageScaffold(
                     appBar: AppBar(title: const Text('Đánh giá khách hàng')),
                     body: StoreCatalogBackdrop(
                       child: SafeArea(

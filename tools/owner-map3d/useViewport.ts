@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import type { Bounds, Point } from "@/lib/api/floor-maps";
 import { niceLength, panView, viewOfBounds, zoomView, type View } from "./geometry";
+import { angleDelta, unrotate } from './plan-heading.mjs';
+import { frameBatcher } from './frame-batcher.mjs';
 
 export const MIN_ZOOM = 1 / 80;
 export const MAX_ZOOM = 4;
@@ -16,15 +18,47 @@ export function zoomedView(current: View, home: View, factor: number, fx: number
 const ease = (t: number) => 1 - (1 - t) ** 3;
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
-type Gesture = { kind: "pan"; x: number; y: number; view: View; moved: boolean } | { kind: "pinch"; distance: number; view: View } | null;
+type Gesture = { kind: "pan"; x: number; y: number; view: View; moved: boolean } | { kind: "pinch"; distance: number; view: View; angle: number; rotation: number; x: number; y: number } | null;
 
-export function useViewport(bounds: Bounds) {
+export function useViewport(bounds: Bounds, onManual?: () => void) {
+  const [rotation, commitRotation] = useState(0);
+  const rotationRef = useRef(0);
   const [home] = useState<View>(() => viewOfBounds(bounds, 0.14));
-  const [view, setView] = useState<View>(home);
+  const [view, commitView] = useState<View>(home);
   const [size, setSize] = useState({ width: 0, height: 0 });
   const frame = useRef<HTMLDivElement>(null);
   const svg = useRef<SVGSVGElement>(null);
   const viewRef = useRef(view);
+  const settle = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const batch = useRef<ReturnType<typeof frameBatcher> | null>(null);
+  if (!batch.current) batch.current = frameBatcher(() => {
+    const current = viewRef.current;
+    const element = svg.current;
+    if (!element) return;
+    element.setAttribute('viewBox', `${current.x} ${current.y} ${current.width} ${current.height}`);
+    element.querySelector('[data-plan-camera]')?.setAttribute('transform',
+      `rotate(${rotationRef.current * 180 / Math.PI} ${current.x+current.width/2} ${current.y+current.height/2})`);
+    element.style.setProperty('--plan-counter-angle', `${-rotationRef.current}rad`);
+    if (settle.current !== null) clearTimeout(settle.current);
+    settle.current = setTimeout(() => {
+      // Recompute label visibility/grid only once movement has settled.
+      commitView({...viewRef.current});
+      commitRotation(rotationRef.current);
+      settle.current = null;
+    }, 120);
+  });
+  const setView = useCallback((value: View | ((current: View) => View)) => {
+    viewRef.current = typeof value === 'function' ? value(viewRef.current) : value;
+    batch.current?.schedule();
+  }, []);
+  const rotate = (value: number) => {
+    rotationRef.current = value;
+    batch.current?.schedule();
+  };
+  useEffect(() => () => {
+    batch.current?.dispose();
+    if (settle.current !== null) clearTimeout(settle.current);
+  }, []);
   const flight = useRef<number | null>(null);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const gesture = useRef<Gesture>(null);
@@ -42,13 +76,16 @@ export function useViewport(bounds: Bounds) {
 
   /** Chuyển vùng nhìn sang `target` trong ~240 ms. */
   const flyTo = useCallback(
-    (target: View) => {
+    (target: View, heading = rotationRef.current) => {
       stopFlight();
       const from = viewRef.current;
+      const fromAngle = rotationRef.current;
+      const turn = angleDelta(fromAngle, heading);
       const start = performance.now();
       const step = (now: number) => {
         const t = Math.min((now - start) / 240, 1);
         const k = ease(t);
+        rotate(fromAngle + turn * k);
         setView({ x: lerp(from.x, target.x, k), y: lerp(from.y, target.y, k), width: lerp(from.width, target.width, k), height: lerp(from.height, target.height, k) });
         flight.current = t < 1 ? requestAnimationFrame(step) : null;
       };
@@ -78,6 +115,7 @@ export function useViewport(bounds: Bounds) {
     if (!element) return;
     const onWheel = (event: WheelEvent) => {
       event.preventDefault();
+      onManual?.();
       stopFlight();
       const rect = element.getBoundingClientRect();
       const factor = event.deltaY < 0 ? 0.85 : 1 / 0.85;
@@ -90,17 +128,21 @@ export function useViewport(bounds: Bounds) {
   /** `pan`: được kéo nền để di chuyển (ở chế độ sửa, công cụ vẽ giữ chuột chính cho việc vẽ). Chụm hai ngón thì luôn phóng. */
   function onPointerDown(event: PointerEvent<SVGSVGElement>, pan = true) {
     stopFlight();
-    dragged.current = false;
+    if (!pointers.current.size) dragged.current = false;
+    event.currentTarget.setPointerCapture?.(event.pointerId);
     pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
     if (pointers.current.size === 2) {
       const [a, b] = [...pointers.current.values()];
-      gesture.current = { kind: "pinch", distance: Math.hypot(a.x - b.x, a.y - b.y) || 1, view: viewRef.current };
+      gesture.current = { kind: "pinch", distance: Math.hypot(a.x - b.x, a.y - b.y) || 1, view: viewRef.current,
+        angle: Math.atan2(b.y-a.y,b.x-a.x), rotation: rotationRef.current,
+        x: (a.x+b.x)/2, y: (a.y+b.y)/2 };
     } else if (pointers.current.size === 1 && pan) {
       gesture.current = { kind: "pan", x: event.clientX, y: event.clientY, view: viewRef.current, moved: false };
     }
   }
 
   function onPointerMove(event: PointerEvent<SVGSVGElement>) {
+    if (!pointers.current.has(event.pointerId)) return;
     if (pointers.current.has(event.pointerId)) pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
     const current = gesture.current;
     if (!current) return;
@@ -108,10 +150,16 @@ export function useViewport(bounds: Bounds) {
     if (current.kind === "pinch" && pointers.current.size >= 2) {
       const [a, b] = [...pointers.current.values()];
       const distance = Math.hypot(a.x - b.x, a.y - b.y) || 1;
-      const fx = ((a.x + b.x) / 2 - rect.left) / rect.width;
-      const fy = ((a.y + b.y) / 2 - rect.top) / rect.height;
       dragged.current = true;
-      setView(zoomedView(current.view, home, current.distance / distance, fx, fy));
+      onManual?.();
+      const angle = Math.atan2(b.y-a.y,b.x-a.x);
+      rotate(rotationRef.current + angleDelta(current.angle, angle));
+      current.angle = angle;
+      const next = zoomedView(current.view, home, current.distance / distance, .5, .5);
+      const scale = Math.min(rect.width/next.width, rect.height/next.height);
+      const [dx,dy] = unrotate((current.x-(a.x+b.x)/2)/scale,
+        (current.y-(a.y+b.y)/2)/scale, rotationRef.current);
+      setView(panView(next,dx,dy));
       return;
     }
     if (current.kind !== "pan") return;
@@ -119,7 +167,10 @@ export function useViewport(bounds: Bounds) {
     const dy = event.clientY - current.y;
     if (!current.moved && Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
     current.moved = true;
-    setView(panView(current.view, (-dx * current.view.width) / rect.width, (-dy * current.view.height) / rect.height));
+    onManual?.();
+    const scale = Math.min(rect.width/current.view.width, rect.height/current.view.height);
+    const [px, py] = unrotate(-dx/scale, -dy/scale, rotationRef.current);
+    setView(panView(current.view, px, py));
   }
 
   function onPointerUp(event: PointerEvent<SVGSVGElement>) {
@@ -173,6 +224,6 @@ export function useViewport(bounds: Bounds) {
   const unit = scale > 0 ? .8 / scale : view.width / 1000;
   const barMetres = scale > 0 ? niceLength(120 / scale) : 0;
 
-  return { home, view, setView, size, frame, svg, flyTo, zoom, stopFlight, wasDragged, takeDrag, onPointerDown, onPointerMove, onPointerUp, navigate, toPlan, unit, scale, barMetres };
+  return { home, view, rotation, setView, size, frame, svg, flyTo, zoom, stopFlight, wasDragged, takeDrag, onPointerDown, onPointerMove, onPointerUp, navigate, toPlan, unit, scale, barMetres };
 }
 

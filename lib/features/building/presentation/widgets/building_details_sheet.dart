@@ -17,6 +17,7 @@ import 'package:wayflo_mobile/core/widgets/reference_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/features/favorites/data/favorites_source.dart';
+import 'package:wayflo_mobile/features/promotions/presentation/building_promotions_section.dart';
 import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
 import 'package:wayflo_mobile/features/building/presentation/pages/building_3d_page.dart';
@@ -737,6 +738,10 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
               ],
               const SizedBox(height: 20),
               const Divider(height: 1),
+              BuildingPromotionsSection(
+                buildingId: building.id,
+                buildingName: building.name,
+              ),
               BuildingFeaturedPois(
                 building: building,
                 onViewAll: _openShops,

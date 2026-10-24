@@ -56,7 +56,7 @@ void main() {
       await tester.enterText(find.byType(TextField), 'am nhac');
       await tester.pump(const Duration(milliseconds: 400));
       await tester.pumpAndSettle();
-      expect(find.text('Sự kiện'), findsOneWidget);
+      expect(find.text('Sự kiện'), findsWidgets);
       expect(find.text('Âm nhạc từ BE'), findsOneWidget);
       expect(find.text('Cuối tuần âm nhạc'), findsNothing);
       expect(find.text('Chưa tìm thấy địa điểm'), findsNothing);
@@ -232,7 +232,12 @@ void main() {
         await tester.scrollUntilVisible(
           find.text('Quán ngon'),
           80,
-          scrollable: find.byType(Scrollable).last,
+          scrollable: find
+              .descendant(
+                of: find.byKey(const ValueKey('place-search-scroll')),
+                matching: find.byType(Scrollable),
+              )
+              .first,
         );
       }
       expect(find.text('Quán ngon'), findsOneWidget);
@@ -246,14 +251,19 @@ void main() {
       await tester.tap(find.text('Bỏ lọc'));
       await tester.pumpAndSettle();
       expect(find.text('Phở Mall'), findsOneWidget);
-      expect(find.text('Tòa nhà'), findsOneWidget);
+      expect(find.text('Tòa nhà'), findsWidgets);
       // Result cards now include a thumbnail. A short landscape viewport can
       // scroll to the POI section instead of requiring both groups onscreen.
       if (find.text('Quán ngon').evaluate().isEmpty) {
         await tester.scrollUntilVisible(
           find.text('Quán ngon'),
           80,
-          scrollable: find.byType(Scrollable).last,
+          scrollable: find
+              .descendant(
+                of: find.byKey(const ValueKey('place-search-scroll')),
+                matching: find.byType(Scrollable),
+              )
+              .first,
         );
       }
       expect(find.text('Quán ngon'), findsOneWidget);

@@ -1,6 +1,7 @@
 import 'package:wayflo_mobile/app/theme/map_experience_theme.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
+import 'package:wayflo_mobile/core/widgets/indoor_place_labels.dart';
 import 'package:wayflo_mobile/core/widgets/continuous_page_background.dart';
 import 'package:wayflo_mobile/core/widgets/map_flow_ui.dart';
 import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
@@ -15,10 +16,12 @@ class RouteSetupPage extends StatelessWidget {
     super.key,
     required this.controller,
     required this.sources,
+    this.journeyTitle,
   });
 
   final RouteController controller;
   final List<StartPointSource> sources;
+  final String? journeyTitle;
 
   Future<void> _choose(BuildContext context, StartPointSource source) async {
     if (!source.available) {
@@ -50,7 +53,9 @@ class RouteSetupPage extends StatelessWidget {
             backgroundColor: WfDashColors.background,
             appBar: MapFlowAppBar(
               title: 'Chỉ đường trong nhà',
-              subtitle: controller.destination.name,
+              subtitle: journeyTitle == null
+                  ? controller.destination.name
+                  : '$journeyTitle · ${controller.destination.name}',
               height: MapFlowAppBar.heightFor(context),
               onBack: () => Navigator.maybePop(context),
             ),
@@ -60,49 +65,75 @@ class RouteSetupPage extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
                 children: [
                   const Text('Thiết lập lộ trình', style: WfDashType.cardTitle),
-                  const SizedBox(height: 4),
-                  const Text(
-                    'Chọn điểm đi, điểm đến và cách di chuyển',
-                    style: WfDashType.body,
-                  ),
                   const SizedBox(height: 16),
-                  const _Caption('Điểm bắt đầu'),
-                  if (start != null)
-                    _PlaceCard(
-                      icon: Icons.my_location_rounded,
-                      color: NavColors.blue,
-                      caption: 'Bạn đang ở',
-                      title: start.title,
-                      subtitle: start.subtitle,
-                      trailing: TextButton(
-                        onPressed: loading
-                            ? null
-                            : () => controller.setStart(null),
-                        child: const Text('Đổi'),
-                      ),
+                  Container(
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: MapGeometry.control,
+                      border: Border.all(color: NavColors.line),
                     ),
-                  const SizedBox(height: 14),
-                  _PlaceCard(
-                    icon: Icons.location_on_outlined,
-                    color: NavColors.blue,
-                    caption: 'Điểm đến',
-                    title: controller.destination.name,
-                    subtitle: controller.destination.floorTitle,
+                    child: Column(
+                      children: [
+                        _PlaceCard(
+                          icon: Icons.trip_origin_rounded,
+                          color: NavColors.blue,
+                          caption: 'Điểm xuất phát',
+                          title: start?.title ?? 'Chọn điểm bắt đầu',
+                          subtitle: start?.subtitle,
+                          trailing: start == null
+                              ? null
+                              : TextButton(
+                                  onPressed: loading
+                                      ? null
+                                      : () => controller.setStart(null),
+                                  child: const Text('Đổi'),
+                                ),
+                        ),
+                        const Divider(height: 1, indent: 64, endIndent: 16),
+                        _PlaceCard(
+                          icon: Icons.location_on_outlined,
+                          color: NavColors.blue,
+                          caption: 'Điểm đến',
+                          title: controller.destination.name,
+                          subtitle: indoorFloorLabel(
+                            controller.destination.floorTitle,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 24),
+                  const _Caption('Chọn điểm xuất phát'),
                   for (final source in sources)
                     _SourceTile(
                       source: source,
-                      onTap: () => _choose(context, source),
+                      onTap: loading ? null : () => _choose(context, source),
                     ),
                   const SizedBox(height: 20),
-                  const _Caption('Cách đi'),
-                  for (final mode in RouteMode.values)
-                    _ModeTile(
-                      mode: mode,
-                      selected: mode == controller.mode,
-                      onTap: loading ? null : () => controller.setMode(mode),
+                  const _Caption('Cách di chuyển'),
+                  Container(
+                    clipBehavior: Clip.antiAlias,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: MapGeometry.control,
+                      border: Border.all(color: NavColors.line),
                     ),
+                    child: Column(
+                      children: [
+                        for (final mode in RouteMode.values) ...[
+                          if (mode != RouteMode.values.first)
+                            const Divider(height: 1, indent: 16, endIndent: 16),
+                          _ModeTile(
+                            mode: mode,
+                            selected: mode == controller.mode,
+                            onTap: loading
+                                ? null
+                                : () => controller.setMode(mode),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -113,6 +144,14 @@ class RouteSetupPage extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    if (start == null)
+                      const Padding(
+                        padding: EdgeInsets.only(bottom: 10),
+                        child: Text(
+                          'Chọn điểm xuất phát để tiếp tục',
+                          style: MapText.caption(color: NavColors.muted),
+                        ),
+                      ),
                     if (controller.status == RouteStatus.error)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 8),
@@ -182,7 +221,7 @@ class _Caption extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
-      child: Text(text, style: const MapText.caption(color: NavColors.muted)),
+      child: Text(text, style: const MapText.cardTitle(color: NavColors.ink)),
     );
   }
 }
@@ -209,10 +248,8 @@ class _PlaceCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(WfDashSpace.cardPadding),
       decoration: BoxDecoration(
-        color: NavColors.surface,
+        color: Colors.transparent,
         borderRadius: MapGeometry.control,
-        border: Border.all(color: WfDashColors.cardBorder),
-        boxShadow: WfDashShadows.card,
       ),
       child: Row(
         children: [
@@ -251,7 +288,7 @@ class _SourceTile extends StatelessWidget {
   const _SourceTile({required this.source, required this.onTap});
 
   final StartPointSource source;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -269,7 +306,6 @@ class _SourceTile extends StatelessWidget {
               color: Colors.white,
               borderRadius: MapGeometry.control,
               border: Border.all(color: WfDashColors.cardBorder),
-              boxShadow: WfDashShadows.card,
             ),
             child: Row(
               children: [
@@ -332,59 +368,50 @@ class _ModeTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: MapGeometry.control,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          decoration: BoxDecoration(
-            color: selected ? NavColors.tint : Colors.white,
-            borderRadius: MapGeometry.control,
-            border: Border.all(
-              color: selected ? NavColors.blue : WfDashColors.cardBorder,
-              width: selected ? 1.5 : 1,
+    return InkWell(
+      onTap: onTap,
+      borderRadius: MapGeometry.control,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: selected ? NavColors.tint : Colors.white,
+        ),
+        child: Row(
+          children: [
+            Icon(
+              selected
+                  ? Icons.radio_button_checked_rounded
+                  : Icons.radio_button_off_rounded,
+              color: selected ? NavColors.blue : NavColors.muted,
+              size: 20,
             ),
-            boxShadow: WfDashShadows.card,
-          ),
-          child: Row(
-            children: [
-              Icon(
-                selected
-                    ? Icons.radio_button_checked_rounded
-                    : Icons.radio_button_off_rounded,
-                color: selected ? NavColors.blue : NavColors.muted,
-                size: 20,
+            const SizedBox(width: 10),
+            Icon(
+              switch (mode) {
+                RouteMode.fastest => Icons.timer_outlined,
+                RouteMode.accessible => Icons.accessible_rounded,
+                RouteMode.fewestTransfers => Icons.elevator_outlined,
+              },
+              color: NavColors.blue,
+              size: 24,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    mode.label,
+                    style: const MapText.button(color: NavColors.ink),
+                  ),
+                  Text(
+                    mode.hint,
+                    style: const MapText.caption(color: NavColors.muted),
+                  ),
+                ],
               ),
-              const SizedBox(width: 10),
-              Icon(
-                switch (mode) {
-                  RouteMode.fastest => Icons.timer_outlined,
-                  RouteMode.accessible => Icons.accessible_rounded,
-                  RouteMode.fewestTransfers => Icons.elevator_outlined,
-                },
-                color: NavColors.blue,
-                size: 24,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      mode.label,
-                      style: const MapText.button(color: NavColors.ink),
-                    ),
-                    Text(
-                      mode.hint,
-                      style: const MapText.caption(color: NavColors.muted),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

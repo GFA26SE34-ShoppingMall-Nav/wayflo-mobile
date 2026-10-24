@@ -262,6 +262,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Sự kiện từ BE'), findsOneWidget);
+      expect(find.text(building.name), findsOneWidget);
       expect(find.textContaining('Dữ liệu sự kiện mẫu'), findsNothing);
       await tester.tap(find.text('Sự kiện từ BE'));
       await tester.pumpAndSettle();

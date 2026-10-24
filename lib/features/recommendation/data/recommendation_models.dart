@@ -85,6 +85,7 @@ class PoiRecommendation extends RecommendationItem {
     this.rating,
     this.openNow,
     this.reason,
+    this.activePromotionCount = 0,
   });
 
   final String? floorId, spaceId, categoryId, buildingName, floorName, logoUrl;
@@ -92,6 +93,7 @@ class PoiRecommendation extends RecommendationItem {
   final double? rating;
   final bool? openNow;
   final String? reason;
+  final int activePromotionCount;
 
   factory PoiRecommendation.fromJson(
     String id,
@@ -113,6 +115,9 @@ class PoiRecommendation extends RecommendationItem {
     rating: json['rating'] is num ? (json['rating'] as num).toDouble() : null,
     openNow: json['openNow'] is bool ? json['openNow'] as bool : null,
     reason: _text(json, 'reason'),
+    activePromotionCount: json['activePromotionCount'] is num
+        ? (json['activePromotionCount'] as num).toInt().clamp(0, 1000000)
+        : 0,
   );
 
   VisitorPoi toVisitorPoi() => VisitorPoi(

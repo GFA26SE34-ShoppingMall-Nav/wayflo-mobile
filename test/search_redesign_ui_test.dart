@@ -253,33 +253,9 @@ void main() {
             .jumpTo(0);
         await tester.pumpAndSettle();
         expect(find.text('Kết quả tìm kiếm'), findsOneWidget);
-        await tester.tap(find.byTooltip('Mở danh mục'));
-        await tester.pumpAndSettle();
-        expect(
-          find.byType(SearchCategoryRow),
-          findsNWidgets(categories.length),
-        );
-        expect(
-          find.descendant(
-            of: find.byType(SearchCategorySheet),
-            matching: find.byType(SearchCategoryShortcut),
-          ),
-          findsNothing,
-        );
-        expect(
-          find.descendant(
-            of: find.byType(SearchCategorySheet),
-            matching: find.byType(OutlinedButton),
-          ),
-          findsNothing,
-        );
-        if (scale == 1) {
-          expect(
-            tester.getSize(find.byType(SearchCategorySheet)).height,
-            lessThan(400),
-          );
-          await capture(tester, 'categories');
-        }
+        expect(find.byTooltip('Mở bộ lọc'), findsNothing);
+        expect(find.text('Bộ lọc'), findsNothing);
+        expect(find.widgetWithText(ChoiceChip, 'Cửa hàng'), findsOneWidget);
         expect(tester.takeException(), isNull);
         await tester.pumpWidget(const SizedBox());
       },

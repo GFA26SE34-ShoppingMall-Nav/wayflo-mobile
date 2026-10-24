@@ -56,10 +56,28 @@ more of the viewport while retaining safe margins. All-floor route overview
 receives all backend legs; selecting a floor keeps only that floor's guidance.
 
 Native route UI switches viewMode between 2d and 3d without another route
-request or remounting WebView. 2d locks the camera overhead: one-finger pan,
-two-finger zoom/pan, with guidance following its current floor. 3d preserves
+request or remounting WebView. The SVG 2d plan supports one-finger pan,
+two-finger zoom/pan and unlimited twist rotation. Guidance rotates the outgoing
+backend step toward screen-up using a shortest-arc animation. Manual gestures
+pause following; the native reset/focus command resumes it. Labels counter-rotate
+for readability. No compass heading or live-position sensor is inferred.
+3d preserves
 the exploded all-floor overview while advancing instructions. Exiting a route
 returns to normal 3d exploration. Endpoint and routing data are shared.
+
+3D guidance retains the chosen mode and selects the current step's floor.
+NativeCamera eases the target and spherical heading over 420 ms by the shortest
+arc; OrbitControls start pauses follow and native focus/reset resumes it.
+NativeAntialias renders through a multisampled target requesting 2 samples,
+choosing the smallest supported hardware mode if exact 2x is unavailable.
+The bridge trace reports requested and actual sample count; zero falls back
+to the existing antialiased context. This is not a 2x-resolution supersample.
+
+Mobile 3D also combines two-finger twist with the existing dolly/pan gesture.
+Twist changes azimuth only, normalizes the +/-180 degree seam per move, and
+ignores collapsed finger spans. Manual gestures pause native route follow;
+release cannot be interpreted as an empty-map/room tap that recenters the view.
+The separate SVG 2D gesture implementation is unchanged.
 
 Mobile routes use a steady, white-cased solid polyline, preserving backend leg
 order (including revisits to a floor). Transfers directly join the backend

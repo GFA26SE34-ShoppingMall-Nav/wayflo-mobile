@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { PerspectiveCamera, TOUCH } from 'three';
 import { createRequire } from 'node:module';
-import { TouchOrbitControls } from './touch-controls.mjs';
+import { TouchOrbitControls, touchTwistDelta } from './touch-controls.mjs';
 const require = createRequire(import.meta.url);
 const { OrbitControls: LegacyOrbitControls } = require('./node_modules/three-stdlib/controls/OrbitControls.cjs');
 
@@ -36,6 +36,68 @@ function fixture(Control = TouchOrbitControls) {
   controls.connect(canvas);
   return { doc, canvas, camera, controls };
 }
+
+test('two-finger twist passes +/-180 seam, ignores tiny or invalid spans', () => {
+  const p = angle => ({x: 100 * Math.cos(angle), y: 100 * Math.sin(angle)});
+  const origin = {x:0,y:0};
+  assert.ok(Math.abs(touchTwistDelta(origin,p(Math.PI-.01),origin,p(-Math.PI+.01))-.02) < 1e-9);
+  assert.equal(touchTwistDelta(origin,{x:1,y:0},origin,{x:0,y:1}),0);
+  assert.equal(touchTwistDelta(origin,null,origin,p(0)),0);
+});
+
+test('two-finger twist completes multiple full turns in both directions without tilt or lost gesture', () => {
+  for (const direction of [1,-1]) {
+    const {doc,canvas,controls,camera} = fixture();
+    const polar = controls.getPolarAngle();
+    const radius = camera.position.distanceTo(controls.target);
+    let previous = controls.getAzimuthalAngle(), total = 0;
+    const point = (angle, sign) => [200 + sign * 70 * Math.cos(angle), 300 + sign * 70 * Math.sin(angle)];
+    const a = point(0,-1), b = point(0,1);
+    canvas.emit('pointerdown',1,...a); canvas.emit('pointerdown',2,...b);
+    for (let i=1;i<=144;i++) {
+      const angle = direction * i * Math.PI/36;
+      doc.emit('pointermove',1,...point(angle,-1));
+      doc.emit('pointermove',2,...point(angle,1));
+      const current = controls.getAzimuthalAngle();
+      total += Math.atan2(Math.sin(current-previous),Math.cos(current-previous)); previous = current;
+    }
+    assert.ok(Math.abs(total - direction * 4*Math.PI)<1e-6);
+    assert.ok(Math.abs(controls.getPolarAngle()-polar)<1e-9);
+    assert.ok(Math.abs(camera.position.distanceTo(controls.target)-radius)<1e-6);
+    assert.equal(controls.gestureMoved,true);
+    doc.emit('pointerup',2); doc.emit('pointerup',1); controls.dispose();
+  }
+});
+
+test('rotation-disabled flat mode keeps existing two-finger pan/zoom without twist', () => {
+  const {doc,canvas,controls} = fixture();
+  controls.enableRotate = false;
+  const bearing = controls.getAzimuthalAngle();
+  canvas.emit('pointerdown',1,100,200); canvas.emit('pointerdown',2,300,200);
+  doc.emit('pointermove',1,200,100); doc.emit('pointermove',2,200,300);
+  assert.ok(Math.abs(controls.getAzimuthalAngle()-bearing)<1e-9);
+  controls.dispose();
+});
+
+test('damped twist settles smoothly and lift/re-touch does not add a rotation jump', () => {
+  const {doc,canvas,controls,camera} = fixture();
+  controls.enableDamping = true; controls.dampingFactor = .12;
+  let manual = false;
+  controls.addEventListener('start', () => { manual = true; });
+  canvas.emit('pointerdown',1,100,200); canvas.emit('pointerdown',2,300,200);
+  doc.emit('pointermove',1,200,100); doc.emit('pointermove',2,200,300);
+  doc.emit('pointerup',2); doc.emit('pointerup',1);
+  for (let i=0;i<160;i++) controls.update();
+  const bearing = controls.getAzimuthalAngle();
+  assert.ok(manual);
+  assert.ok(Math.abs(bearing)>.5);
+  canvas.emit('pointerdown',3,120,100); canvas.emit('pointerdown',4,220,180);
+  assert.ok(Math.abs(controls.getAzimuthalAngle()-bearing)<1e-8);
+  doc.emit('pointermove',4,240,200); doc.emit('pointerup',4);
+  assert.doesNotThrow(() => doc.emit('pointermove',3,140,100));
+  assert.ok(camera.position.toArray().every(Number.isFinite));
+  doc.emit('pointerup',3); controls.dispose();
+});
 
 test('reproduces legacy missing-x error; replacement handles mixed pointers safely', () => {
   const old = fixture(LegacyOrbitControls);

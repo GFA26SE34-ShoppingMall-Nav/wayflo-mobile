@@ -1,17 +1,17 @@
 import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
+import 'package:wayflo_mobile/core/widgets/app_filter_chip.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/core/widgets/discovery_ui.dart';
-import 'package:wayflo_mobile/core/widgets/app_design_widgets.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
 import 'package:wayflo_mobile/features/visitor/data/visitor_event_source.dart';
 import 'package:wayflo_mobile/features/building/data/datasources/building_poi_source.dart';
 import 'package:wayflo_mobile/features/visitor/data/visitor_poi_source.dart';
 import 'visitor_poi_detail_page.dart';
-import 'visitor_event_building_page.dart';
 export 'package:wayflo_mobile/features/visitor/data/visitor_event.dart';
 import 'visitor_widgets.dart';
+import 'visitor_event_details_page.dart';
 
 /// Fixture data kept for widget tests and design previews only.
 /// Production call sites must opt in explicitly; the runtime default is empty.
@@ -69,117 +69,9 @@ class VisitorEventsPage extends StatefulWidget {
 }
 
 void showVisitorEventDetails(BuildContext context, VisitorEvent event) {
-  showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
-    backgroundColor: WfDashColors.cardBackground,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-    ),
-    builder: (context) => DashVisitorTheme(
-      modern: true,
-      background: 'soft-waves-portrait.png',
-      child: SafeArea(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            maxHeight: MediaQuery.sizeOf(context).height * .8,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Flexible(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      AppImageThumbnail(
-                        url: event.bannerUrl,
-                        width: double.infinity,
-                        height: ((MediaQuery.sizeOf(context).width - 40) * .625)
-                            .clamp(160, 280),
-                        radius: 20,
-                        icon: event.icon,
-                      ),
-                      const SizedBox(height: 12),
-                      DiscoveryNotice(
-                        event.id == null
-                            ? 'Dữ liệu xem trước'
-                            : 'Thông tin từ tòa nhà',
-                      ),
-                      const SizedBox(height: 16),
-                      Text(event.title, style: WfDashType.pageTitle),
-                      const SizedBox(height: 16),
-                      Text(
-                        event.building,
-                        style: const WfDashTextStyle.button(),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(event.location),
-                      const SizedBox(height: 8),
-                      Text(
-                        event.schedule,
-                        style: const WfDashTextStyle.body(
-                          color: WfDashColors.primary,
-                        ),
-                      ),
-                      const Divider(height: 32),
-                      Text(
-                        event.description,
-                        style: const WfDashTextStyle.body(
-                          color: WfDashColors.textSecondary,
-                        ),
-                      ),
-                      if (event.buildingId?.isNotEmpty == true &&
-                          event.poiId?.isNotEmpty == true) ...[
-                        const SizedBox(height: 16),
-                        OutlinedButton.icon(
-                          icon: const Icon(Icons.place_outlined),
-                          label: const Text('Xem địa điểm tổ chức'),
-                          onPressed: () => Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => VisitorEventPoiPage(event: event),
-                            ),
-                          ),
-                        ),
-                      ],
-                      if (event.buildingId?.isNotEmpty == true &&
-                          event.poiId?.isNotEmpty != true) ...[
-                        const SizedBox(height: 16),
-                        const Text(
-                          'Sự kiện chưa có địa điểm cụ thể trên bản đồ.',
-                        ),
-                        OutlinedButton.icon(
-                          icon: const Icon(Icons.apartment_outlined),
-                          label: const Text('Xem bản đồ tòa nhà'),
-                          onPressed: () => Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => VisitorEventBuildingPage(
-                                buildingId: event.buildingId!,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                child: SizedBox(
-                  width: double.infinity,
-                  child: FilledButton(
-                    onPressed: () => Navigator.pop(context),
-                    child: const Text('Đóng'),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+  Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => VisitorEventDetailsPage(event: event),
     ),
   );
 }
@@ -378,15 +270,6 @@ class _VisitorEventsPageState extends State<VisitorEventsPage> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
             children: [
-              if (widget.buildings.length == 1) ...[
-                Text(
-                  widget.buildings.single.name,
-                  style: const WfDashTextStyle.body(
-                    color: WfDashColors.textSecondary,
-                  ),
-                ),
-                const SizedBox(height: 16),
-              ],
               TextField(
                 onChanged: (value) => setState(() => _query = value),
                 style: WfDashType.body,
@@ -406,12 +289,8 @@ class _VisitorEventsPageState extends State<VisitorEventsPage> {
                 const DiscoveryNotice('Chưa có nguồn dữ liệu sự kiện.'),
                 const SizedBox(height: 16),
               ],
-              Container(
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: .65),
-                  border: Border.all(color: const Color(0xFFD6E4FA)),
-                  borderRadius: BorderRadius.circular(12),
-                ),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
                 child: Row(
                   children: [
                     for (final (index, label) in [
@@ -419,30 +298,12 @@ class _VisitorEventsPageState extends State<VisitorEventsPage> {
                       'Đang diễn ra',
                       'Sắp diễn ra',
                     ].indexed)
-                      Expanded(
-                        child: TextButton(
-                          style: TextButton.styleFrom(
-                            minimumSize: const Size(0, 46),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 4,
-                              vertical: 12,
-                            ),
-                            backgroundColor: _filter == index
-                                ? WfDashColors.primary
-                                : Colors.transparent,
-                            foregroundColor: _filter == index
-                                ? Colors.white
-                                : const Color(0xFF102044),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(11),
-                            ),
-                          ),
-                          child: Text(
-                            label,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(fontSize: 13),
-                          ),
-                          onPressed: () => setState(() => _filter = index),
+                      Padding(
+                        padding: EdgeInsets.only(right: index == 2 ? 0 : 8),
+                        child: AppFilterChip(
+                          label: label,
+                          selected: _filter == index,
+                          onSelected: (_) => setState(() => _filter = index),
                         ),
                       ),
                   ],

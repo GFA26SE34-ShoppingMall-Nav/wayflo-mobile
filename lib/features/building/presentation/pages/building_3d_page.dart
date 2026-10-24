@@ -3,8 +3,8 @@ import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:wayflo_mobile/core/widgets/indoor_place_labels.dart';
 import 'package:wayflo_mobile/core/widgets/map_flow_ui.dart';
-import 'package:wayflo_mobile/core/widgets/map_poi_identity.dart';
 import 'package:wayflo_mobile/core/widgets/map_load_state.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
@@ -56,6 +56,9 @@ class Building3DPage extends StatefulWidget {
     this.clock,
     this.initialSpaceId,
     this.initialPoiId,
+    this.openDirectionsToInitialPoi = false,
+    this.journeyTitle,
+    this.onJourneyCompleted,
     this.preparedRoute,
     this.enableStaffTools = false,
     this.onStaffOperations,
@@ -69,6 +72,9 @@ class Building3DPage extends StatefulWidget {
   final BuildingModel building;
   final String? initialSpaceId;
   final String? initialPoiId;
+  final bool openDirectionsToInitialPoi;
+  final String? journeyTitle;
+  final VoidCallback? onJourneyCompleted;
 
   /// A route already worked out (the assistant knows where the visitor stands): the map opens showing it.
   final PreparedRoute? preparedRoute;
@@ -113,7 +119,7 @@ class _Building3DPageState extends State<Building3DPage> {
   double _dragDistance = 0;
   bool _dragStartedCollapsed = true;
 
-  double get _collapsedHeight => (_availableHeight * .40).clamp(0, 320);
+  double get _collapsedHeight => (_availableHeight * .55).clamp(0, 460);
   double get _expandedHeight => _availableHeight * .78;
   double get _panelHeight => (_exploreHeight ?? _collapsedHeight).clamp(
     _collapsedHeight,
@@ -217,7 +223,16 @@ class _Building3DPageState extends State<Building3DPage> {
               .firstOrNull
               ?.spaceId;
     if (spaceId != null) {
-      await _selectSpace(spaceId);
+      if (widget.openDirectionsToInitialPoi) {
+        await _controller.selectSpace(spaceId);
+        final space = _controller.selectedSpace;
+        if (space != null && space.poiId == widget.initialPoiId) {
+          await _controller.openPoi(space);
+          if (mounted) await _startDirections();
+        }
+      } else {
+        await _selectSpace(spaceId);
+      }
     }
     if (!mounted) return;
     if (spaceId == null || _controller.selectedSpace == null) {
@@ -397,6 +412,7 @@ class _Building3DPageState extends State<Building3DPage> {
       MaterialPageRoute(
         builder: (_) => RouteSetupPage(
           controller: route,
+          journeyTitle: widget.journeyTitle,
           sources: [
             PoiStartSource(
               pois: _controller.allPois,
@@ -428,8 +444,6 @@ class _Building3DPageState extends State<Building3DPage> {
     final route = _route;
     if (route == null || !mounted) return;
     final changed = route.phase != _lastPhase || route.stepIndex != _lastStep;
-    final enteringGuidance = route.phase == RoutePhase.guidance &&
-        _lastPhase != RoutePhase.guidance;
     final remade = route.revision != _lastRevision;
     _lastPhase = route.phase;
     _lastStep = route.stepIndex;
@@ -449,7 +463,6 @@ class _Building3DPageState extends State<Building3DPage> {
     }
     switch (route.phase) {
       case RoutePhase.guidance:
-        if (enteringGuidance) _controller.setView2D(true);
         final step = route.currentStep;
         if (result.legIndexOfStep(route.stepIndex) != null) {
           _controller.focusStep(route.stepIndex);
@@ -506,7 +519,13 @@ class _Building3DPageState extends State<Building3DPage> {
 
   Future<void> _displayRoute(RouteResult result) async {
     await _controller.showRoute(result);
-    if (mounted && !_controller.view2D) _controller.showWholeBuilding();
+    if (mounted && !_controller.view2D) {
+      if (_route?.phase == RoutePhase.guidance) {
+        await _controller.focusStep(_route!.stepIndex);
+      } else {
+        _controller.showWholeBuilding();
+      }
+    }
   }
 
   Future<void> _setRouteView(bool flat) async {
@@ -700,6 +719,9 @@ class _Building3DPageState extends State<Building3DPage> {
 
   @override
   Widget build(BuildContext context) {
+    // Read before Scaffold/SafeArea remove the system top inset from descendants.
+    final headerInset =
+        MediaQuery.paddingOf(context).top + MapFlowAppBar.heightFor(context);
     return ListenableBuilder(
       listenable: Listenable.merge([_controller, _mapSearch]),
       builder: (context, _) => PopScope(
@@ -716,11 +738,10 @@ class _Building3DPageState extends State<Building3DPage> {
         child: MapExperienceTheme(
           child: Scaffold(
             backgroundColor: _bgLight,
-            appBar: _routeActive
-                ? null
-                : _buildAppBar(context),
+            extendBodyBehindAppBar: true,
+            appBar: _routeActive ? null : _buildAppBar(context),
             body: SafeArea(
-              top: _routeActive,
+              top: _routeActive && _route?.phase != RoutePhase.guidance,
               child: Stack(
                 children: [
                   LayoutBuilder(
@@ -735,15 +756,18 @@ class _Building3DPageState extends State<Building3DPage> {
                               onChange: () => _openSetup(_route!),
                               onClose: _requestEndRoute,
                             ),
-                          if (_route?.phase == RoutePhase.guidance)
-                            RouteInstructionBanner(controller: _route!),
-                          Expanded(child: _buildCanvas(context)),
+                          Expanded(
+                            child: _buildCanvas(
+                              context,
+                              headerInset: headerInset,
+                            ),
+                          ),
                           _buildBottom(),
                         ],
                       );
                     },
                   ),
-                  ?_buildPoiSheet(),
+                  ?_buildPoiSheet(headerInset),
                   ?_buildKioskSheet(),
                 ],
               ),
@@ -760,6 +784,7 @@ class _Building3DPageState extends State<Building3DPage> {
 
   PreferredSizeWidget _buildAppBar(BuildContext context) {
     return MapFlowAppBar(
+      backgroundColor: Colors.transparent,
       height: MapFlowAppBar.heightFor(context),
       title: _route?.phase == RoutePhase.guidance
           ? 'Chỉ đường trong nhà'
@@ -835,7 +860,7 @@ class _Building3DPageState extends State<Building3DPage> {
     );
   }
 
-  Widget _buildCanvas(BuildContext context) {
+  Widget _buildCanvas(BuildContext context, {required double headerInset}) {
     switch (_controller.status) {
       case Building3DStatus.loading:
         return const MapLoadState(
@@ -872,9 +897,33 @@ class _Building3DPageState extends State<Building3DPage> {
                       onSpaceTap: _onMapTap,
                     ),
               ),
-              _buildFloorBar(maxHeight: (canvas.maxHeight - 80).clamp(48, 360)),
-              _buildViewControls(),
-              _buildRouteViewSwitch(),
+              Column(
+                children: [
+                  if (!_routeActive) SizedBox(height: headerInset),
+                  if (_route?.phase == RoutePhase.guidance)
+                    SafeArea(
+                      bottom: false,
+                      child: RouteInstructionBanner(
+                        controller: _route!,
+                        onBack: _handleMapBack,
+                        journeyTitle: widget.journeyTitle,
+                      ),
+                    ),
+                  Expanded(
+                    child: LayoutBuilder(
+                      builder: (context, controls) => Stack(
+                        children: [
+                          _buildFloorBar(
+                            maxHeight: (controls.maxHeight - 80).clamp(48, 360),
+                          ),
+                          _buildViewControls(),
+                          _buildRouteViewSwitch(),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ],
           ),
         );
@@ -885,6 +934,7 @@ class _Building3DPageState extends State<Building3DPage> {
     top: 10,
     left: 16,
     child: DecoratedBox(
+      key: const ValueKey('map-mode-controls'),
       decoration: MapGeometry.surface(radius: 16, floating: true),
       child: Material(
         color: Colors.white,
@@ -938,6 +988,7 @@ class _Building3DPageState extends State<Building3DPage> {
       right: 16,
       child: Container(
         padding: const EdgeInsets.all(2),
+        key: const ValueKey('map-floor-controls'),
         constraints: BoxConstraints(maxHeight: maxHeight),
         decoration: MapGeometry.surface(radius: 16, floating: true),
         child: SingleChildScrollView(
@@ -1032,6 +1083,57 @@ class _Building3DPageState extends State<Building3DPage> {
             onClose: _requestEndRoute,
           );
         case RoutePhase.arrived:
+          if (widget.onJourneyCompleted != null &&
+              route.destination.poiId == widget.initialPoiId) {
+            return ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.sizeOf(context).height * .5,
+              ),
+              child: Material(
+                color: Colors.white,
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(18),
+                ),
+                child: SafeArea(
+                  top: false,
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          result.endsBeside
+                              ? 'Bạn đã đến gần địa điểm tổ chức'
+                              : 'Bạn đã đến địa điểm tổ chức',
+                          style: const TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          widget.journeyTitle ?? '',
+                          style: const TextStyle(fontSize: 17),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(route.destination.name),
+                        if (result.endsBeside)
+                          const Text(
+                            'Địa điểm ở bên cạnh điểm kết thúc; bản đồ chưa có lối vào chính xác.',
+                          ),
+                        const SizedBox(height: 16),
+                        FilledButton(
+                          onPressed: widget.onJourneyCompleted,
+                          child: const Text('Hoàn thành hành trình'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }
           return RouteArrivalPanel(
             destination: route.destination.name,
             endsBeside: result.endsBeside,
@@ -1074,7 +1176,7 @@ class _Building3DPageState extends State<Building3DPage> {
   }
 
   /// The open POI as a sheet over the map; null when none or a route is shown.
-  Widget? _buildPoiSheet() {
+  Widget? _buildPoiSheet(double headerInset) {
     if (_controller.status != Building3DStatus.ready ||
         _controller.detailPoiId == null ||
         _routeActive) {
@@ -1084,6 +1186,7 @@ class _Building3DPageState extends State<Building3DPage> {
     final detail = _controller.poiDetail;
     final floor = space == null ? null : _controller.floorOf(space);
     return Positioned.fill(
+      top: headerInset + 8,
       child: PoiDetailSheet(
         key: ValueKey(_controller.detailPoiId),
         name: detail?.name ?? space?.title ?? '',
@@ -1148,6 +1251,31 @@ class _Building3DPageState extends State<Building3DPage> {
                 if (found.putIfAbsent(space.spaceId, () => item) == item) space,
           ]
         : _controller.pois;
+    // Keep the map's published floor order and the existing order within a floor.
+    // Searching remains across floors, but results are grouped for orientation.
+    final groups = <String, List<MapSpace>>{};
+    for (final floor in _controller.floors) {
+      final items = pois.where((poi) => poi.floorId == floor.floorId).toList();
+      if (items.isNotEmpty) groups[floor.floorId] = items;
+    }
+    for (final poi in pois) {
+      if (!_controller.floors.any((floor) => floor.floorId == poi.floorId)) {
+        groups.putIfAbsent(poi.floorId, () => []).add(poi);
+      }
+    }
+    final directoryRows = <({String? title, MapSpace? space})>[];
+    for (final group in groups.entries) {
+      final floor = _controller.floorOf(group.value.first);
+      directoryRows.add((
+        title: floor == null
+            ? 'Chưa rõ tầng'
+            : indoorFloorLabel('Tầng ${floor.shortLabel}'),
+        space: null,
+      ));
+      for (final space in group.value) {
+        directoryRows.add((title: null, space: space));
+      }
+    }
     return GestureDetector(
       key: const ValueKey('building-3d-explore-sheet'),
       behavior: HitTestBehavior.opaque,
@@ -1204,7 +1332,7 @@ class _Building3DPageState extends State<Building3DPage> {
                               searching
                                   ? 'Kết quả tìm kiếm'
                                   : _controller.selectedFloor == null
-                                  ? 'Địa điểm trong tòa nhà'
+                                  ? 'Địa điểm'
                                   : 'Địa điểm tầng ${_controller.selectedFloor!.shortLabel}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -1323,36 +1451,113 @@ class _Building3DPageState extends State<Building3DPage> {
                         style: const MapText.caption(color: _muted),
                       ),
                     )
-                  : ListView.separated(
-                      itemCount: pois.length,
-                      separatorBuilder: (context, index) => const Divider(
-                        height: 1,
-                        indent: 60,
-                        color: WfDashColors.cardBorder,
-                      ),
-                      itemBuilder: (context, index) => _PoiTile(
-                        space: pois[index],
-                        floor: _controller.floorOf(pois[index]),
-                        selected:
-                            pois[index].spaceId == _controller.selectedSpaceId,
-                        onTap: () {
-                          final item = found[pois[index].spaceId];
-                          if (item != null) _mapSearch.picked(item);
-                          _selectSpace(pois[index].spaceId);
-                        },
-                      ),
+                  : LayoutBuilder(
+                      builder: (context, constraints) {
+                        final expanded = _panelHeight > _collapsedHeight + 1;
+                        final rowHeight =
+                            80 *
+                            (MediaQuery.textScalerOf(context).scale(14) / 14)
+                                .clamp(1, 3);
+                        final headingHeight =
+                            40 *
+                            (MediaQuery.textScalerOf(context).scale(14) / 14)
+                                .clamp(1, 3);
+                        var listHeight = constraints.maxHeight;
+                        if (!expanded) {
+                          var used = 0.0;
+                          for (final row in directoryRows) {
+                            final height = row.space == null
+                                ? headingHeight
+                                : rowHeight;
+                            if (used + height > constraints.maxHeight) break;
+                            used += height;
+                          }
+                          // Very small viewports must still allow scrolling.
+                          if (used > 0) listHeight = used;
+                        }
+                        return Align(
+                          alignment: Alignment.topCenter,
+                          child: SizedBox(
+                            height: listHeight.toDouble(),
+                            child: ListView.builder(
+                              padding: EdgeInsets.zero,
+                              itemCount: directoryRows.length,
+                              itemBuilder: (context, index) {
+                                final row = directoryRows[index];
+                                final space = row.space;
+                                if (space == null) {
+                                  return SizedBox(
+                                    key: ValueKey(
+                                      'indoor-floor-section:${row.title}',
+                                    ),
+                                    height: headingHeight.toDouble(),
+                                    child: Align(
+                                      alignment: Alignment.centerLeft,
+                                      child: Row(
+                                        children: [
+                                          const Icon(
+                                            Icons.layers_outlined,
+                                            size: 18,
+                                            color: _blue,
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Expanded(
+                                            child: Text(
+                                              row.title!,
+                                              style: const MapText.button(
+                                                color: _ink,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  );
+                                }
+                                return Column(
+                                  children: [
+                                    _PoiTile(
+                                      space: space,
+                                      floor: _controller.floorOf(space),
+                                      selected:
+                                          space.spaceId ==
+                                          _controller.selectedSpaceId,
+                                      onTap: () {
+                                        final item = found[space.spaceId];
+                                        if (item != null) {
+                                          _mapSearch.picked(item);
+                                        }
+                                        _selectSpace(space.spaceId);
+                                      },
+                                    ),
+                                    const Divider(
+                                      height: 1,
+                                      indent: 60,
+                                      color: WfDashColors.cardBorder,
+                                    ),
+                                  ],
+                                );
+                              },
+                            ),
+                          ),
+                        );
+                      },
                     ),
             ),
             if (pois.isNotEmpty)
               SizedBox(
                 width: double.infinity,
-                height: 40,
-                child: TextButton(
+                height: 48,
+                child: OutlinedButton(
                   key: const ValueKey('indoor-explore-all'),
                   onPressed: _toggleExplore,
-                  style: TextButton.styleFrom(
+                  style: OutlinedButton.styleFrom(
                     foregroundColor: _blue,
-                    padding: EdgeInsets.zero,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    side: const BorderSide(color: _blue),
+                    shape: const RoundedRectangleBorder(
+                      borderRadius: MapGeometry.control,
+                    ),
                   ),
                   child: Row(
                     children: [
@@ -1452,7 +1657,9 @@ class _PoiTile extends StatelessWidget {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-        constraints: const BoxConstraints(minHeight: 64),
+        height:
+            80 * (MediaQuery.textScalerOf(context).scale(14) / 14).clamp(1, 3) -
+            1,
         decoration: BoxDecoration(
           color: selected ? WfDashColors.tint50 : Colors.white,
           borderRadius: MapGeometry.control,
@@ -1466,21 +1673,11 @@ class _PoiTile extends StatelessWidget {
                 color: WfDashColors.tint50,
                 borderRadius: MapGeometry.control,
               ),
-              child: mapBrandAsset(space.title) != null
-                  ? MapPoiIdentity(name: space.title, size: 44)
-                  : Center(
-                      child: Text(
-                        space.title
-                            .trim()
-                            .split(RegExp(r'\s+'))
-                            .where((s) => s.isNotEmpty)
-                            .take(2)
-                            .map((s) => s.characters.first)
-                            .join()
-                            .toUpperCase(),
-                        style: const MapText.button(color: _blue),
-                      ),
-                    ),
+              child: const Icon(
+                Icons.storefront_outlined,
+                color: _blue,
+                size: 25,
+              ),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -1496,8 +1693,9 @@ class _PoiTile extends StatelessWidget {
                   const SizedBox(height: 1),
                   Text(
                     [
-                      if (space.category?.isNotEmpty == true) space.category!,
-                      if (floor != null) 'Tầng ${floor!.shortLabel}',
+                      ?indoorCategoryLabel(space.category),
+                      if (floor != null)
+                        indoorFloorLabel('Tầng ${floor!.shortLabel}'),
                     ].join(' · '),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,

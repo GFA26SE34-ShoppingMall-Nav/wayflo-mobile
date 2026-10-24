@@ -20,6 +20,8 @@ class ContinuousPageBackground extends StatelessWidget {
         value: const SystemUiOverlayStyle(
           statusBarColor: Colors.transparent,
           statusBarIconBrightness: Brightness.dark,
+          statusBarBrightness: Brightness.light,
+          systemStatusBarContrastEnforced: false,
           systemNavigationBarColor: Colors.transparent,
           systemNavigationBarIconBrightness: Brightness.dark,
           systemNavigationBarContrastEnforced: false,
@@ -35,6 +37,8 @@ class ContinuousPageBackground extends StatelessWidget {
               systemOverlayStyle: const SystemUiOverlayStyle(
                 statusBarColor: Colors.transparent,
                 statusBarIconBrightness: Brightness.dark,
+                statusBarBrightness: Brightness.light,
+                systemStatusBarContrastEnforced: false,
               ),
             ),
           ),

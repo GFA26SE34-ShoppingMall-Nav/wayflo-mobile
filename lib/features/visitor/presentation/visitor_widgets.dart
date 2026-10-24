@@ -96,6 +96,7 @@ class VisitorPlaceTile extends StatelessWidget {
     this.icon = Icons.storefront_outlined,
     this.imageUrl,
     this.badge,
+    this.promotionTitle,
     this.showThumbnail = true,
   });
   final String title, subtitle;
@@ -103,6 +104,7 @@ class VisitorPlaceTile extends StatelessWidget {
   final IconData icon;
   final String? imageUrl;
   final String? badge;
+  final String? promotionTitle;
   final bool showThumbnail;
   @override
   Widget build(BuildContext context) => Container(
@@ -158,6 +160,38 @@ class VisitorPlaceTile extends StatelessWidget {
                         badge!,
                         style: WfDashType.caption.copyWith(
                           color: WfDashColors.primary,
+                        ),
+                      ),
+                    ],
+                    if (promotionTitle != null) ...[
+                      const SizedBox(height: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFEAF2FF),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: const Text(
+                          'Có ưu đãi',
+                          style: TextStyle(
+                            color: WfDashColors.primary,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        promotionTitle!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: WfDashColors.primary,
+                          fontSize: 14,
+                          height: 1.4,
                         ),
                       ),
                     ],

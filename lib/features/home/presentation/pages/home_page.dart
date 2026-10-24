@@ -38,6 +38,8 @@ class HomePage extends StatefulWidget {
       searchQuery = null,
       previewBackLabel = null,
       startDirections = false,
+      onBuildingArrived = null,
+      journeyTitle = null,
       mapBuilder = null;
 
   const HomePage.searchPreview({
@@ -47,6 +49,8 @@ class HomePage extends StatefulWidget {
     this.mapBuilder,
   }) : searchBuilding = building,
        startDirections = false,
+       onBuildingArrived = null,
+       journeyTitle = null,
        previewBackLabel = 'Về kết quả tìm kiếm',
        searchQuery = query;
 
@@ -56,6 +60,8 @@ class HomePage extends StatefulWidget {
     this.previewBackLabel = 'Quay lại bản đồ',
     this.mapBuilder,
     this.startDirections = false,
+    this.onBuildingArrived,
+    this.journeyTitle,
   }) : searchBuilding = building,
        searchQuery = null;
 
@@ -63,6 +69,8 @@ class HomePage extends StatefulWidget {
   final String? searchQuery;
   final String? previewBackLabel;
   final bool startDirections;
+  final VoidCallback? onBuildingArrived;
+  final String? journeyTitle;
 
   /// Supplies a lightweight map surface for widget tests and visual previews.
   @visibleForTesting
@@ -803,7 +811,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                   title: _activeRouteInfo != null || widget.startDirections
                       ? 'Chỉ đường ngoài trời'
                       : 'Tòa nhà',
-                  subtitle: _routeDestination?.name ?? _selectedBuilding?.name,
+                  subtitle:
+                      widget.journeyTitle ??
+                      _routeDestination?.name ??
+                      _selectedBuilding?.name,
                   backLabel: _activeRouteInfo != null && !widget.startDirections
                       ? 'Quay lại tòa nhà'
                       : _isSearchPreview
@@ -849,7 +860,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                                                     box.maxHeight,
                                                   )),
                                         box.maxWidth > box.maxHeight ? 80 : 12,
-                                        outdoorRoutePanelHeight(
+                                        _outdoorPanelHeight(
                                               context,
                                               box.maxHeight,
                                             ) +
@@ -1128,7 +1139,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       child: LayoutBuilder(
         builder: (context, box) {
           final bottom = _activeRouteInfo != null
-              ? outdoorRoutePanelHeight(context, box.maxHeight) + 16
+              ? _outdoorPanelHeight(context, box.maxHeight) + 16
               : _selectedBuilding != null
               ? (buildingPreviewRestingHeight(context) +
                             MediaQuery.paddingOf(context).bottom)
@@ -1410,12 +1421,99 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     }
   }
 
+  double _outdoorPanelHeight(BuildContext context, double available) =>
+      widget.onBuildingArrived == null
+      ? outdoorRoutePanelHeight(context, available)
+      : available * .42;
+
   Widget _buildActiveRouteCard() {
     final route = _activeRouteInfo!;
     final progress = _guidance?.progress;
     final fresh =
         _guidance?.state == OutdoorFixState.tracking ||
         _guidance?.state == OutdoorFixState.arrived;
+    if (widget.onBuildingArrived != null) {
+      final arrived = _guidance?.state == OutdoorFixState.arrived;
+      return Positioned(
+        left: 0,
+        right: 0,
+        bottom: 0,
+        child: Material(
+          color: Colors.white,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+          child: SafeArea(
+            top: false,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.sizeOf(context).height * .42,
+              ),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      arrived
+                          ? 'Bạn đã đến ${_routeDestination?.name ?? 'tòa nhà'}'
+                          : 'Chặng 1 · Đến ${_routeDestination?.name ?? 'tòa nhà'}',
+                      style: const TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      widget.journeyTitle ?? '',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      fresh && progress != null
+                          ? '${outdoorDistance(progress.remainingMeters)} · ${outdoorDuration(progress.remainingSeconds)}'
+                          : '${route.distanceText} · ${route.durationText}',
+                    ),
+                    const SizedBox(height: 12),
+                    FilledButton(
+                      onPressed: () async {
+                        if (!arrived) {
+                          final yes = await showDialog<bool>(
+                            context: context,
+                            builder: (c) => AlertDialog(
+                              title: const Text('Bạn đã đến tòa nhà?'),
+                              content: const Text(
+                                'Chỉ tiếp tục khi bạn đã ở tòa nhà. Vị trí trong nhà sẽ được chọn riêng ở bước tiếp theo.',
+                              ),
+                              actions: [
+                                TextButton(
+                                  onPressed: () => Navigator.pop(c, false),
+                                  child: const Text('Chưa đến nơi'),
+                                ),
+                                FilledButton(
+                                  onPressed: () => Navigator.pop(c, true),
+                                  child: const Text('Tôi đã đến'),
+                                ),
+                              ],
+                            ),
+                          );
+                          if (yes != true || !mounted) return;
+                        }
+                        widget.onBuildingArrived?.call();
+                      },
+                      child: const Text('Tiếp tục đến địa điểm'),
+                    ),
+                    TextButton(
+                      onPressed: _stopOutdoorRoute,
+                      child: const Text('Tạm dừng chỉ đường'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     return Positioned.fill(
       child: LayoutBuilder(
         builder: (context, box) => Align(
