@@ -218,13 +218,41 @@ class _BuildingFeaturedPoisState extends State<BuildingFeaturedPois> {
           children: [
             SizedBox(
               height: 124,
-              child: _photo(poi)?.isNotEmpty == true
-                  ? Image.network(
-                      _photo(poi)!,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => _fallback(),
-                    )
-                  : _fallback(),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  _photo(poi)?.isNotEmpty == true
+                      ? Image.network(
+                          _photo(poi)!,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => _fallback(),
+                        )
+                      : _fallback(),
+                  if (poi.activePromotionCount > 0)
+                    Positioned(
+                      top: 8,
+                      left: 8,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: WfDashColors.primary,
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: const Text(
+                          'Có ưu đãi',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
             ),
             Padding(
               padding: const EdgeInsets.all(10),

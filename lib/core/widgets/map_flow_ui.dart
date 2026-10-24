@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'continuous_page_background.dart';
 
 /// Consistent drill-down header, shared by search, building and route screens.
@@ -11,12 +12,14 @@ class MapFlowAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.backLabel = 'Quay lại',
     this.actions = const [],
     this.height = 64,
+    this.backgroundColor,
   });
   final String title, backLabel;
   final String? subtitle;
   final VoidCallback onBack;
   final List<Widget> actions;
   final double height;
+  final Color? backgroundColor;
 
   static double heightFor(BuildContext context) =>
       64 + (MediaQuery.textScalerOf(context).scale(20) - 20).clamp(0, 80);
@@ -26,9 +29,17 @@ class MapFlowAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) => AppBar(
-    backgroundColor: ContinuousPageBackground.active(context)
-        ? Colors.transparent
-        : Colors.white,
+    backgroundColor:
+        backgroundColor ??
+        (ContinuousPageBackground.active(context)
+            ? Colors.transparent
+            : Colors.white),
+    systemOverlayStyle: backgroundColor == Colors.transparent
+        ? SystemUiOverlayStyle.dark.copyWith(
+            statusBarColor: Colors.transparent,
+            systemStatusBarContrastEnforced: false,
+          )
+        : null,
     foregroundColor: const Color(0xFF14213D),
     surfaceTintColor: Colors.transparent,
     elevation: 0,

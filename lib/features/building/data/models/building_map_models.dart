@@ -1,4 +1,5 @@
 import 'package:wayflo_mobile/core/errors/route_notice.dart';
+import 'package:wayflo_mobile/features/building/data/models/poi_metadata.dart';
 
 /// The published map of a building as served to visitors.
 class BuildingMap {
@@ -217,6 +218,7 @@ class PoiDetail {
     this.googleRating,
     this.googleReviewCount,
     this.openingHours = const {},
+    this.images = const [],
     this.closure,
   });
 
@@ -224,6 +226,7 @@ class PoiDetail {
   final String name;
   final String floorId;
   final String? description;
+  final List<String> images;
   final String? categoryName;
   final String? floorName;
   final String? floorNumber;
@@ -272,6 +275,7 @@ class PoiDetail {
         json['googleReviewCount']?.toString() ?? '',
       )?.toInt(),
       openingHours: hours,
+      images: PoiMetadata.fromJson(json).images,
       closure: json['closure'] is Map
           ? RouteNotice.fromJson(
               Map<String, dynamic>.from(json['closure'] as Map),

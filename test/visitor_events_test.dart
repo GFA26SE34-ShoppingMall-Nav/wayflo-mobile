@@ -11,6 +11,7 @@ void main() {
     );
     expect(find.textContaining('Chưa có nguồn dữ liệu'), findsOneWidget);
     expect(find.text('3 sự kiện'), findsOneWidget);
+    expect(find.byType(ChoiceChip), findsNWidgets(3));
     await tester.enterText(find.byType(TextField), 'khong tim thay');
     await tester.pumpAndSettle();
     expect(find.text('0 sự kiện'), findsOneWidget);
@@ -21,7 +22,7 @@ void main() {
       tester.widget<AppBar>(find.byType(AppBar)).backgroundColor,
       Colors.transparent,
     );
-    await tester.tap(find.widgetWithText(TextButton, 'Đang diễn ra'));
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Đang diễn ra'));
     await tester.pumpAndSettle();
     expect(find.text('1 sự kiện'), findsOneWidget);
     expect(find.text('Workshop sáng tạo'), findsNothing);
@@ -30,7 +31,9 @@ void main() {
     await tester.tap(find.text('Cuối tuần âm nhạc'));
     await tester.pumpAndSettle();
     expect(find.text('Sân khấu tại sảnh trung tâm'), findsOneWidget);
-    await tester.tap(find.text('Đóng'));
+    expect(find.text('Chi tiết sự kiện'), findsOneWidget);
+    expect(find.byType(BottomSheet), findsNothing);
+    await tester.pageBack();
     await tester.pumpAndSettle();
     expect(find.text('Sân khấu tại sảnh trung tâm'), findsNothing);
     expect(tester.takeException(), isNull);

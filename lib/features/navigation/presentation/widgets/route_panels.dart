@@ -8,7 +8,10 @@ import 'package:wayflo_mobile/features/navigation/presentation/widgets/nav_theme
 /// The approved origin/destination header; changes reuse the existing setup flow.
 class RouteTripSummary extends StatelessWidget {
   const RouteTripSummary({
-    super.key, required this.controller, required this.onChange, required this.onClose,
+    super.key,
+    required this.controller,
+    required this.onChange,
+    required this.onClose,
   });
   final RouteController controller;
   final VoidCallback onChange;
@@ -16,16 +19,28 @@ class RouteTripSummary extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
     color: Colors.white,
-    child: Row(children: [
-      IconButton(tooltip: 'Đóng lộ trình', onPressed: onClose,
-        icon: const Icon(Icons.arrow_back_rounded)),
-      Expanded(child: Text(
-        '${controller.start?.title ?? controller.result?.from ?? ''} → ${controller.destination.name}',
-        maxLines: 1, overflow: TextOverflow.ellipsis,
-        style: const MapText.button(color: NavColors.ink))),
-      IconButton(tooltip: 'Thay đổi lộ trình', onPressed: onChange,
-        icon: const Icon(Icons.edit_outlined, color: NavColors.blue)),
-    ]),
+    child: Row(
+      children: [
+        IconButton(
+          tooltip: 'Đóng lộ trình',
+          onPressed: onClose,
+          icon: const Icon(Icons.arrow_back_rounded),
+        ),
+        Expanded(
+          child: Text(
+            '${controller.start?.title ?? controller.result?.from ?? ''} → ${controller.destination.name}',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const MapText.button(color: NavColors.ink),
+          ),
+        ),
+        IconButton(
+          tooltip: 'Thay đổi lộ trình',
+          onPressed: onChange,
+          icon: const Icon(Icons.edit_outlined, color: NavColors.blue),
+        ),
+      ],
+    ),
   );
 }
 
@@ -267,8 +282,15 @@ class _StepRow extends StatelessWidget {
 
 /// The next instruction stays above the map, not buried in the bottom sheet.
 class RouteInstructionBanner extends StatelessWidget {
-  const RouteInstructionBanner({super.key, required this.controller});
+  const RouteInstructionBanner({
+    super.key,
+    required this.controller,
+    this.onBack,
+    this.journeyTitle,
+  });
   final RouteController controller;
+  final VoidCallback? onBack;
+  final String? journeyTitle;
   @override
   Widget build(BuildContext context) {
     final step = controller.currentStep;
@@ -283,6 +305,22 @@ class RouteInstructionBanner extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (onBack != null) ...[
+                IconButton(
+                  tooltip: 'Quay lại',
+                  onPressed: onBack,
+                  icon: const Icon(
+                    Icons.arrow_back_rounded,
+                    color: NavColors.blue,
+                  ),
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(
+                    minWidth: 44,
+                    minHeight: 44,
+                  ),
+                ),
+                const SizedBox(width: 4),
+              ],
               Icon(stepIcon(step), color: NavColors.blue, size: 30),
               const SizedBox(width: 12),
               Expanded(
@@ -290,7 +328,9 @@ class RouteInstructionBanner extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Bước ${controller.stepIndex + 1}/${controller.stepCount}',
+                      '${journeyTitle == null ? '' : '$journeyTitle · '}Bước ${controller.stepIndex + 1}/${controller.stepCount}',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                       style: const MapText.caption(color: NavColors.muted),
                     ),
                     const SizedBox(height: 1),
@@ -412,7 +452,8 @@ class RouteGuidancePanel extends StatelessWidget {
                   onPressed: controller.previous,
                   style: OutlinedButton.styleFrom(
                     minimumSize: const Size(0, 48),
-                    padding: const EdgeInsets.symmetric(horizontal: 12)),
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                  ),
                   child: const Text('Trước'),
                 ),
                 const SizedBox(width: 8),
@@ -432,7 +473,8 @@ class RouteGuidancePanel extends StatelessWidget {
                 style: TextButton.styleFrom(
                   foregroundColor: NavColors.red,
                   minimumSize: const Size(0, 48),
-                  padding: const EdgeInsets.symmetric(horizontal: 10)),
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                ),
                 child: const Text('Kết thúc'),
               ),
             ],

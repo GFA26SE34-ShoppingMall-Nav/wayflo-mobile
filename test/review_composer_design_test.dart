@@ -16,6 +16,28 @@ final png = base64Decode(
 );
 
 void main() {
+  testWidgets('tap outside comment dismisses keyboard without losing text', (
+    t,
+  ) async {
+    await t.pumpWidget(
+      MaterialApp(
+        home: VisitorReviewComposerPage(
+          buildingId: 'b',
+          placeName: 'Mall',
+          initialRating: 5,
+          source: FakeReviews(),
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField), 'Nhận xét đang viết');
+    await t.pump();
+    expect(t.testTextInput.isVisible, isTrue);
+    await t.tap(find.text('Nhận xét'));
+    await t.pumpAndSettle();
+    expect(t.testTextInput.isVisible, isFalse);
+    expect(find.text('Nhận xét đang viết'), findsOneWidget);
+  });
   setUpAll(() async {
     await (FontLoader(
       'Geist',

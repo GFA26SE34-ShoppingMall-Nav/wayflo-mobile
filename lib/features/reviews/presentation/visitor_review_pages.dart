@@ -290,6 +290,7 @@ class _VisitorReviewComposerPageState extends State<VisitorReviewComposerPage> {
       ),
     ),
     child: ListView(
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
       children: [
         Row(
@@ -414,6 +415,8 @@ class _VisitorReviewComposerPageState extends State<VisitorReviewComposerPage> {
               const SizedBox(height: 8),
               TextField(
                 controller: _comment,
+                onTapOutside: (_) =>
+                    FocusManager.instance.primaryFocus?.unfocus(),
                 enabled: !_sending && !_loadingExisting,
                 minLines: 3,
                 maxLines: 5,

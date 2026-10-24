@@ -2,8 +2,12 @@ import 'package:wayflo_mobile/app/theme/map_experience_theme.dart';
 import 'package:wayflo_mobile/core/widgets/mockup_discovery_theme.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'dart:async';
+import 'package:wayflo_mobile/features/promotions/data/promotion_source.dart';
+import 'package:wayflo_mobile/features/search/presentation/search_poi_result.dart';
+import 'package:wayflo_mobile/features/search/presentation/search_promotion_results.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:wayflo_mobile/core/widgets/app_filter_chip.dart';
 import 'package:wayflo_mobile/core/widgets/continuous_page_background.dart';
 import 'package:wayflo_mobile/core/widgets/map_flow_ui.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
@@ -26,6 +30,7 @@ import 'package:wayflo_mobile/features/visitor/presentation/visitor_poi_detail_p
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_widgets.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_events_page.dart';
 import 'package:wayflo_mobile/features/visitor/data/visitor_event_source.dart';
+import 'package:wayflo_mobile/features/building/data/datasources/building_poi_source.dart';
 
 /// The home screen search. A keyword searches buildings, POIs and categories in
 /// one call to `GET /api/v1/search`, which logs a visitor's searches itself; a
@@ -45,6 +50,8 @@ class BuildingSearchPage extends StatefulWidget {
     this.onOpenBuilding,
     this.hasMoreBuildings,
     this.nextBuildingPage = 1,
+    this.promotionLoader,
+    this.promotionSearchLoader,
   });
   final List<BuildingModel> initialBuildings;
   final bool isLoading, hasLoadError;
@@ -58,6 +65,9 @@ class BuildingSearchPage extends StatefulWidget {
   final VisitorEventSource? eventSource;
   final bool? hasMoreBuildings;
   final int nextBuildingPage;
+  final Future<List<StorePromotion>> Function(String buildingId)?
+  promotionLoader;
+  final Future<PromotionFeedPage> Function(int page)? promotionSearchLoader;
 
   /// Opens a child preview without disposing this search's query and results.
   final Future<void> Function(BuildingModel building, String query)?
@@ -67,6 +77,46 @@ class BuildingSearchPage extends StatefulWidget {
 }
 
 class _BuildingSearchPageState extends State<BuildingSearchPage> {
+  final _promotionFeeds = <String, Future<List<StorePromotion>>>{};
+  final _liveOffers = <String, List<StorePromotion>>{};
+  final _poiPhotos = <String, Future<String?>>{};
+
+  Future<List<StorePromotion>> _offersFor(VisitorPoi poi) {
+    final id = poi.buildingId;
+    if (id == null || id.isEmpty) return Future.value(const []);
+    return _promotionFeeds.putIfAbsent(id, () async {
+      try {
+        final offers =
+            await (widget.promotionLoader?.call(id) ??
+                ApiPromotionSource(
+                  AppDependencies.dioClient.dio,
+                ).forBuilding(id));
+        if (mounted) setState(() => _liveOffers[id] = offers);
+        return offers;
+      } catch (_) {
+        return const [];
+      }
+    });
+  }
+
+  Future<String?> _photoFor(VisitorPoi poi) {
+    if (poi.metadata.images.isNotEmpty) {
+      return Future.value(poi.metadata.images.first);
+    }
+    final id = poi.buildingId;
+    if (id == null || id.isEmpty) return Future.value(null);
+    return _poiPhotos.putIfAbsent('$id/${poi.id}', () async {
+      try {
+        final detail = await ApiBuildingPoiSource.visitor(
+          AppDependencies.dioClient.dio,
+        ).detail(id, poi.id);
+        return detail.id == poi.id ? detail.metadata.images.firstOrNull : null;
+      } catch (_) {
+        return null;
+      }
+    });
+  }
+
   final _text = TextEditingController();
   Timer? _debounce;
   CancelToken? _cancel;
@@ -96,9 +146,33 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
   bool _openingBuilding = false;
   int _eventOffset = 0, _eventBuildingPage = 0;
   bool _eventBuildingsMore = false, _eventsStarted = false;
+  final _loadedEventBuildings = <String>{};
+  bool get _hasMoreEvents => _filterBuildingId == null
+      ? (_eventOffset < _buildings.length || _eventBuildingsMore)
+      : !_loadedEventBuildings.contains(_filterBuildingId);
   int _buildingSearchPage = 0;
   bool _loadingMoreBuildings = false;
   String? _buildingPageError;
+  int _kind = 0; // all, buildings, POIs, events
+  String? _filterBuildingId;
+  bool? _eventOngoing;
+  int get _filterCount =>
+      (_category == null ? 0 : 1) +
+      (_filterBuildingId == null ? 0 : 1) +
+      (_eventOngoing == null ? 0 : 1);
+
+  void _selectKind(int kind) {
+    FocusScope.of(context).unfocus();
+    if (_resultsScroll.hasClients) _resultsScroll.jumpTo(0);
+    final clearCategory = _category != null && kind != 2;
+    setState(() {
+      _kind = kind;
+      if (kind == 1 || kind == 2) _eventOngoing = null;
+      if (clearCategory) _category = null;
+    });
+    if (clearCategory) _changed();
+    if (kind == 3 && _hasMoreEvents) unawaited(_loadEvents());
+  }
 
   Future<void> _openBuilding(BuildingModel building) async {
     if (_openingBuilding) return;
@@ -118,7 +192,16 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
   }
 
   bool get _inCategory => _category != null;
-  bool get _canSearch => _inCategory || _text.text.trim().length >= 2;
+  bool get _promotionQuery =>
+      !_inCategory &&
+      const [
+        'uu dai',
+        'voucher',
+        'khuyen mai',
+        'giam gia',
+      ].contains(_normalize(_text.text));
+  bool get _canSearch =>
+      !_promotionQuery && (_inCategory || _text.text.trim().length >= 2);
   bool get _showRecent => _text.text.trim().isEmpty && !_inCategory;
   bool get _hasMore =>
       _inCategory ? _categoryHasMore : _pois.length < _poiTotal;
@@ -168,7 +251,9 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
     try {
       if (_buildings.isEmpty) await _loadBuildings();
       if (!mounted) return;
-      if (_eventOffset >= _buildings.length && _eventBuildingsMore) {
+      if (_filterBuildingId == null &&
+          _eventOffset >= _buildings.length &&
+          _eventBuildingsMore) {
         final page = await AppDependencies.buildingRemoteDataSource
             .getBuildingsPage(page: _eventBuildingPage + 1);
         if (!mounted) return;
@@ -178,7 +263,10 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
           for (final b in [..._buildings, ...page.items]) b.id: b,
         }.values.toList();
       }
-      final buildings = _buildings.skip(_eventOffset).take(3).toList();
+      final scoped = _filterBuildingId;
+      final buildings = scoped == null
+          ? _buildings.skip(_eventOffset).take(3).toList()
+          : _buildings.where((b) => b.id == scoped).toList();
       final feed = await loadVisitorEventFeed(
         widget.eventSource ??
             ApiVisitorEventSource(AppDependencies.dioClient.dio),
@@ -191,7 +279,17 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
               '${e.buildingId}:${e.id}': e,
           }.values.toList();
           _eventsFailed = feed.failedBuildings.isNotEmpty;
-          if (!_eventsFailed) _eventOffset += buildings.length;
+          _loadedEventBuildings.addAll(
+            buildings
+                .where(
+                  (b) =>
+                      !feed.failedBuildings.any((failed) => failed.id == b.id),
+                )
+                .map((b) => b.id),
+          );
+          if (!_eventsFailed && scoped == null) {
+            _eventOffset += buildings.length;
+          }
         });
       }
     } catch (_) {
@@ -229,6 +327,8 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
   }
 
   Future<void> _refresh() async {
+    _promotionFeeds.clear();
+    _liveOffers.clear();
     // The event feed is independent: a slow building must not block keyword
     // search, recommendations, or the pull-to-refresh completion.
     if (widget.searchSource == null) {
@@ -294,11 +394,41 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
     });
     try {
       if (_inCategory) {
-        final result = widget.poiLoader != null
-            ? await widget.poiLoader!(query, page)
-            : await VisitorPoiSource(
+        final VisitorPoiPage result;
+        if (_filterBuildingId != null && widget.poiLoader == null) {
+          final pageResult =
+              await ApiBuildingPoiSource.visitor(
                 AppDependencies.dioClient.dio,
-              ).search(query, page, categoryId: _category!.categoryId);
+              ).list(
+                _filterBuildingId!,
+                page: page,
+                keyword: query,
+                categoryId: _category!.categoryId,
+              );
+          result = VisitorPoiPage([
+            for (final p in pageResult.items)
+              VisitorPoi(
+                id: p.id,
+                name: p.name,
+                buildingId: _filterBuildingId,
+                buildingName: _buildings
+                    .where((b) => b.id == _filterBuildingId)
+                    .firstOrNull
+                    ?.name,
+                floorId: p.floorId,
+                spaceId: p.spaceId,
+                placed: p.placed,
+                metadata: p.metadata,
+                description: p.description,
+              ),
+          ], pageResult.hasMore);
+        } else {
+          result = widget.poiLoader != null
+              ? await widget.poiLoader!(query, page)
+              : await VisitorPoiSource(
+                  AppDependencies.dioClient.dio,
+                ).search(query, page, categoryId: _category!.categoryId);
+        }
         if (!mounted || generation != _generation) return;
         setState(() {
           _pois = _distinct([if (next) ..._pois, ...result.items]);
@@ -306,6 +436,9 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
           _page = page;
           _loading = false;
         });
+        for (final poi in _pois) {
+          unawaited(_offersFor(poi));
+        }
         return;
       }
       // "see more" asks for the next page of POIs only; the server keeps the
@@ -316,6 +449,7 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
         types: next ? const [SearchResultType.poi] : null,
         page: page,
         size: 20,
+        buildingId: _filterBuildingId,
         cancelToken: cancel,
       );
       if (!mounted || generation != _generation) return;
@@ -337,6 +471,9 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
         _page = page;
         _loading = false;
       });
+      for (final poi in _pois) {
+        unawaited(_offersFor(poi));
+      }
       if (!_eventsStarted && !next) unawaited(_loadEvents());
     } catch (error) {
       if (!mounted || generation != _generation) return;
@@ -359,7 +496,16 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
         _error != null) {
       return;
     }
-    if (_hasMore) unawaited(_search(next: true));
+    if (_kind == 2 && _hasMore) unawaited(_search(next: true));
+    if (_kind == 1 &&
+        !_loadingMoreBuildings &&
+        (_result?.items(SearchResultType.building).length ?? 0) <
+            (_result?.section(SearchResultType.building)?.total ?? 0)) {
+      unawaited(_moreBuildings());
+    }
+    if (_kind == 3 && !_eventsLoading && !_eventsFailed && _hasMoreEvents) {
+      unawaited(_loadEvents());
+    }
   }
 
   Future<void> _moreBuildings() async {
@@ -376,6 +522,7 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
         types: const [SearchResultType.building],
         page: _buildingSearchPage + 1,
         size: 20,
+        buildingId: _filterBuildingId,
         cancelToken: _cancel,
       );
       if (!mounted || generation != _generation) return;
@@ -478,13 +625,17 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
         _categories = [..._categories, category];
       }
       _category = category;
+      _kind = 2;
     });
     _changed();
   }
 
   void _selectCategory(PoiCategoryModel? category) {
     FocusScope.of(context).unfocus();
-    setState(() => _category = category);
+    setState(() {
+      _category = category;
+      _kind = category == null ? 0 : 2;
+    });
     _changed();
   }
 
@@ -527,6 +678,15 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
     );
     if (!mounted || result == null) return;
     _selectCategory(result.category);
+  }
+
+  void _clearFilters() {
+    setState(() {
+      _filterBuildingId = null;
+      _category = null;
+      _eventOngoing = null;
+    });
+    _changed();
   }
 
   List<PoiCategoryModel> get _shortcutCategories {
@@ -580,18 +740,25 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
 
   @override
   Widget build(BuildContext context) {
-    final buildings = _inCategory
+    final buildings = _inCategory || (_kind != 0 && _kind != 1)
         ? <BuildingModel>[]
         : (_result?.items(SearchResultType.building) ?? const [])
               .map(_buildingOf)
+              .where(
+                (b) => _filterBuildingId == null || b.id == _filterBuildingId,
+              )
               .toList();
-    final categories = _inCategory
+    final categories = _inCategory || _kind != 0
         ? <SearchItem>[]
         : _result?.items(SearchResultType.category) ?? const <SearchItem>[];
     final query = _normalize(_text.text);
     // Events are filtered from the published feed, never sent as an unsupported
     // EVENT type to unified search.
-    final events = query.length < 2 || _inCategory
+    final events =
+        _promotionQuery ||
+            query.length < 2 ||
+            _inCategory ||
+            (_kind != 0 && _kind != 3)
         ? <VisitorEvent>[]
         : _events
               .where(
@@ -599,7 +766,37 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
                   '${event.title} ${event.building} ${event.location}',
                 ).contains(query),
               )
+              .where(
+                (e) =>
+                    (_filterBuildingId == null ||
+                        e.buildingId == _filterBuildingId) &&
+                    (_eventOngoing == null || e.isOngoing == _eventOngoing),
+              )
               .toList();
+    final pois = (_kind == 0 || _kind == 2)
+        ? _pois
+              .where(
+                (p) =>
+                    _filterBuildingId == null ||
+                    p.buildingId == _filterBuildingId,
+              )
+              .toList()
+        : <VisitorPoi>[];
+    // Stable partition: preserve BE relevance within each priority group.
+    bool hasOffer(VisitorPoi p) =>
+        _liveOffers[p.buildingId]?.any(
+          (offer) =>
+              offer.poiId == p.id &&
+              offer.phase == 'ONGOING' &&
+              (offer.endTime == null || offer.endTime!.isAfter(DateTime.now())),
+        ) ==
+        true;
+    final rankedPois = [
+      for (final p in pois)
+        if (hasOffer(p)) p,
+      for (final p in pois)
+        if (!hasOffer(p)) p,
+    ];
     return MockupDiscoveryTheme(
       child: ContinuousPageScaffold(
         backgroundColor: WfDashColors.background,
@@ -660,20 +857,64 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
                           _categoryShortcuts()
                         else
                           _resultsToolbar(),
+                        if (!_showRecent && !_promotionQuery) ...[
+                          const SizedBox(height: 8),
+                          SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: Row(
+                              children: [
+                                for (final (index, label) in [
+                                  'Tất cả',
+                                  'Tòa nhà',
+                                  'Cửa hàng',
+                                  'Sự kiện',
+                                ].indexed)
+                                  Padding(
+                                    padding: const EdgeInsets.only(right: 8),
+                                    child: AppFilterChip(
+                                      label: label,
+                                      selected: _kind == index,
+                                      onSelected: (_) => _selectKind(index),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          if (_filterCount > 0)
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: TextButton(
+                                onPressed: _clearFilters,
+                                child: const Text('Xóa lọc'),
+                              ),
+                            ),
+                        ],
                         if (_category != null)
                           Padding(
                             padding: const EdgeInsets.only(top: 8),
                             child: Wrap(
                               children: [
-                                InputChip(
-                                  label: Text(_category!.name),
-                                  onDeleted: () => _selectCategory(null),
-                                  deleteButtonTooltipMessage: 'Bỏ lọc',
+                                Tooltip(
+                                  message: 'Mở danh mục',
+                                  child: InputChip(
+                                    label: Text(_category!.name),
+                                    onPressed: _openAllCategories,
+                                    onDeleted: () => _selectCategory(null),
+                                    deleteButtonTooltipMessage: 'Bỏ lọc',
+                                  ),
                                 ),
                               ],
                             ),
                           ),
                         SizedBox(height: _showRecent ? 24 : 12),
+                        if (_promotionQuery)
+                          SearchPromotionResults(
+                            key: ValueKey(
+                              'offers-$_filterBuildingId-$_recommendationRefresh',
+                            ),
+                            buildingId: _filterBuildingId,
+                            loader: widget.promotionSearchLoader,
+                          ),
                         if (_showRecent && _recent.isNotEmpty)
                           RecentSearchesList(
                             items: _recent,
@@ -707,15 +948,30 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
                                     ?.total ??
                                 buildings.length,
                           ),
-                          for (final building in buildings)
+                          for (final building
+                              in (_kind == 0 ? buildings.take(2) : buildings))
                             _buildingTile(building),
+                          if (_kind == 0 &&
+                              (buildings.length > 2 ||
+                                  (_result
+                                              ?.section(
+                                                SearchResultType.building,
+                                              )
+                                              ?.total ??
+                                          0) >
+                                      2))
+                            TextButton(
+                              onPressed: () => _selectKind(1),
+                              child: const Text('Xem tất cả tòa nhà'),
+                            ),
                           if (_buildingPageError != null)
                             Text(_buildingPageError!),
-                          if (buildings.length <
-                              (_result
-                                      ?.section(SearchResultType.building)
-                                      ?.total ??
-                                  0))
+                          if (_kind == 1 &&
+                              buildings.length <
+                                  (_result
+                                          ?.section(SearchResultType.building)
+                                          ?.total ??
+                                      0))
                             TextButton(
                               onPressed: _loadingMoreBuildings
                                   ? null
@@ -730,7 +986,7 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
                         ],
                         if (categories.isNotEmpty) ...[
                           _section('Danh mục', categories.length),
-                          for (final category in categories)
+                          for (final category in categories.take(2))
                             VisitorPlaceTile(
                               title: category.name,
                               subtitle: 'Xem các địa điểm trong danh mục',
@@ -739,16 +995,20 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
                             ),
                           const SizedBox(height: 16),
                         ],
-                        if (_pois.isNotEmpty) ...[
+                        if (pois.isNotEmpty) ...[
                           _section(
                             'Cửa hàng & tiện ích',
                             _inCategory ? _pois.length : _poiTotal,
                           ),
-                          for (final poi in _pois)
-                            VisitorPlaceTile(
-                              title: poi.name,
-                              imageUrl: poi.metadata.images.firstOrNull,
-                              subtitle: poi.locationLabel,
+                          for (final poi
+                              in (_kind == 0 ? rankedPois.take(2) : rankedPois))
+                            SearchPoiResult(
+                              key: ValueKey(
+                                'search-poi-${poi.buildingId}-${poi.id}',
+                              ),
+                              poi: poi,
+                              promotions: _offersFor(poi),
+                              photo: _photoFor(poi),
                               onTap: () {
                                 FocusScope.of(context).unfocus();
                                 _report(SearchResultType.poi, poi.id);
@@ -760,11 +1020,17 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
                                 );
                               },
                             ),
+                          if (_kind == 0 && (pois.length > 2 || _poiTotal > 2))
+                            TextButton(
+                              onPressed: () => _selectKind(2),
+                              child: const Text('Xem tất cả cửa hàng'),
+                            ),
                         ],
                         if (events.isNotEmpty) ...[
                           const SizedBox(height: 16),
                           _section('Sự kiện', events.length),
-                          for (final event in events)
+                          for (final event
+                              in (_kind == 0 ? events.take(2) : events))
                             VisitorPlaceTile(
                               title: event.title,
                               subtitle: '${event.building} · ${event.schedule}',
@@ -775,8 +1041,14 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
                                 showVisitorEventDetails(context, event);
                               },
                             ),
+                          if (_kind == 0 && events.length > 2)
+                            TextButton(
+                              onPressed: () => _selectKind(3),
+                              child: const Text('Xem tất cả sự kiện'),
+                            ),
                         ],
-                        if (_canSearch &&
+                        if (_kind == 3 &&
+                            _canSearch &&
                             !_inCategory &&
                             !_eventsLoading &&
                             !_eventsStarted)
@@ -784,11 +1056,11 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
                             onPressed: _loadEvents,
                             child: const Text('Tải sự kiện liên quan'),
                           ),
-                        if (_canSearch &&
+                        if (_kind == 3 &&
+                            _canSearch &&
                             !_inCategory &&
                             !_eventsFailed &&
-                            (_eventOffset < _buildings.length ||
-                                _eventBuildingsMore))
+                            _hasMoreEvents)
                           TextButton(
                             onPressed: _eventsLoading ? null : _loadEvents,
                             child: Text(
@@ -797,7 +1069,10 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
                                   : 'Tải thêm sự kiện theo tòa nhà',
                             ),
                           ),
-                        if (_eventsFailed && !_showRecent) ...[
+                        if (_kind == 3 &&
+                            _eventsFailed &&
+                            !_showRecent &&
+                            !_promotionQuery) ...[
                           const Text(
                             'Chưa tải đủ sự kiện từ tòa nhà. Kết quả địa điểm vẫn được tìm riêng.',
                           ),
@@ -814,7 +1089,10 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
                             action: 'Thử lại',
                             onAction: () => _search(next: _pois.isNotEmpty),
                           ),
-                        if (_hasMore && !_loading && _error == null)
+                        if (_kind == 2 &&
+                            _hasMore &&
+                            !_loading &&
+                            _error == null)
                           FilledButton.icon(
                             onPressed: () => _search(next: true),
                             icon: const Icon(Icons.arrow_forward_rounded),
@@ -826,7 +1104,7 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
                             buildings.isEmpty &&
                             categories.isEmpty &&
                             events.isEmpty &&
-                            _pois.isEmpty &&
+                            pois.isEmpty &&
                             _error == null)
                           const VisitorStateCard(
                             icon: Icons.search_off_rounded,
@@ -902,14 +1180,6 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
     children: [
       const Expanded(
         child: Text('Kết quả tìm kiếm', style: MapLabelStyle.resultCaption()),
-      ),
-      Tooltip(
-        message: 'Mở danh mục',
-        child: TextButton.icon(
-          onPressed: _openAllCategories,
-          icon: const Icon(Icons.tune_rounded, size: 18),
-          label: const Text('Danh mục'),
-        ),
       ),
     ],
   );

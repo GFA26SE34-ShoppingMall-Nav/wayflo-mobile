@@ -70,10 +70,10 @@ class _PoiPickerPageState extends State<PoiPickerPage> {
         background: 'glass-loop-landscape.png',
         backgroundColor: WfDashColors.background,
         appBar: AppBar(
-          backgroundColor: Colors.white,
+          backgroundColor: Colors.transparent,
           surfaceTintColor: Colors.transparent,
           foregroundColor: NavColors.ink,
-          elevation: 0.5,
+          elevation: 0,
           title: const Text(
             'Chọn nơi bạn đang đứng',
             style: WfDashTextStyle.pageTitle(),

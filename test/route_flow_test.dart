@@ -96,6 +96,84 @@ Future<void> _chooseStart(WidgetTester tester, String name) async {
 }
 
 void main() {
+  testWidgets(
+    '2D and 3D extend canvas behind transparent header while controls stay below it',
+    (tester) async {
+      tester.view.padding = const FakeViewPadding(top: 24);
+      tester.view.viewPadding = const FakeViewPadding(top: 24);
+      addTearDown(tester.view.resetPadding);
+      addTearDown(tester.view.resetViewPadding);
+      await _open(tester, _app(FakeMapSource(), FakeRouteSource()));
+      for (final mode in ['2D', '3D']) {
+        await tester.tap(find.text(mode));
+        await tester.pumpAndSettle();
+        final scaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
+        expect(scaffold.extendBodyBehindAppBar, true);
+        expect(
+          tester.widget<AppBar>(find.byType(AppBar)).backgroundColor,
+          Colors.transparent,
+        );
+        expect(
+          tester.getTopLeft(find.text('map-surface')).dy,
+          tester.getTopLeft(find.byType(Scaffold).first).dy,
+        );
+        for (final key in ['map-mode-controls', 'map-floor-controls']) {
+          expect(
+            tester.getTopLeft(find.byKey(ValueKey(key))).dy,
+            greaterThanOrEqualTo(
+              tester.getBottomLeft(find.byType(AppBar)).dy + 8,
+            ),
+          );
+        }
+        expect(tester.takeException(), isNull);
+      }
+    },
+  );
+  testWidgets(
+    'event handoff selects exact POI, requires indoor start and completes only at arrival',
+    (tester) async {
+      final routes = FakeRouteSource();
+      var completed = false;
+      await _open(
+        tester,
+        MaterialApp(
+          home: Building3DPage(
+            building: _building,
+            dataSource: FakeMapSource(),
+            routeDataSource: routes,
+            defaultRouteMode: RouteMode.fastest,
+            initialPoiId: 'Haidilao',
+            openDirectionsToInitialPoi: true,
+            journeyTitle: 'Triển lãm',
+            onJourneyCompleted: () => completed = true,
+            mapBuilder: (_, _, _) => const ColoredBox(color: Colors.white),
+          ),
+        ),
+      );
+      expect(find.text('Quét mã QR tại tòa nhà'), findsOneWidget);
+      expect(routes.asked, isEmpty);
+      expect(completed, false);
+      await _chooseStart(tester, 'Zara');
+      await tester.tap(find.text('Xem lộ trình'));
+      await tester.pumpAndSettle();
+      expect((routes.asked.single.to as PoiEndpoint).poiId, 'Haidilao');
+      expect((routes.asked.single.from as PoiEndpoint).poiId, 'Zara');
+      await tester.tap(find.text('Bắt đầu'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Triển lãm · Bước'), findsOneWidget);
+      for (var i = 0; i < 3; i++) {
+        await tester.tap(find.text('Tiếp theo'));
+        await tester.pumpAndSettle();
+      }
+      expect(completed, false);
+      await tester.tap(find.text('Đã đến nơi'));
+      await tester.pumpAndSettle();
+      expect(find.text('Bạn đã đến địa điểm tổ chức'), findsOneWidget);
+      await tester.tap(find.text('Hoàn thành hành trình'));
+      await tester.pumpAndSettle();
+      expect(completed, true);
+    },
+  );
   testWidgets('2D and 3D share the route without making another API request', (
     tester,
   ) async {
@@ -124,7 +202,7 @@ void main() {
     expect(routes.asked, hasLength(1));
     await tester.tap(find.text('Bắt đầu'));
     await tester.pumpAndSettle();
-    expect(map!.view2D, isTrue);
+    expect(map!.view2D, isFalse);
     await tester.tap(find.text('Tiếp theo'));
     await tester.pumpAndSettle();
     expect(map!.selectedFloorId, original.floorIds.first);
@@ -165,7 +243,10 @@ void main() {
         tester.getTopLeft(find.byKey(const ValueKey('poi-details-scroll'))).dy;
     final before = sheetTop();
 
-    await tester.drag(find.text('Chỉ đường'), const Offset(0, -500));
+    await tester.drag(
+      find.byKey(const ValueKey('poi-details-scroll')),
+      const Offset(0, -500),
+    );
     await tester.pumpAndSettle();
 
     expect(height(), greaterThan(resting + 200));
@@ -175,7 +256,10 @@ void main() {
     expect(find.textContaining('4.5'), findsOneWidget);
     expect(find.text('Chỉ đường'), findsOneWidget);
 
-    await tester.drag(find.text('Chỉ đường'), const Offset(0, 1200));
+    await tester.drag(
+      find.byKey(const ValueKey('poi-details-scroll')),
+      const Offset(0, 1200),
+    );
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('poi-details-scroll')), findsNothing);
   });
@@ -219,7 +303,7 @@ void main() {
     expect(find.text('Highlands Coffee'), findsOneWidget);
     await tester.tap(find.text('Zara'));
     await tester.pumpAndSettle();
-    expect(find.text('Bạn đang ở'), findsOneWidget);
+    expect(find.text('Điểm xuất phát'), findsOneWidget);
 
     await tester.tap(find.text('Xem lộ trình'));
     await tester.pumpAndSettle();
@@ -410,7 +494,7 @@ void main() {
     await tester.tap(find.text('Bắt đầu'));
     await tester.pumpAndSettle();
     expect(find.text('Chỉ đường trong nhà'), findsNothing);
-    await tester.binding.handlePopRoute();
+    await tester.tap(find.byTooltip('Quay lại'));
     await tester.pumpAndSettle();
     expect(find.text('Dừng chỉ đường?'), findsOneWidget);
     await tester.tap(find.text('Tiếp tục đi'));

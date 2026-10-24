@@ -539,6 +539,8 @@ function webglAvailable() {
 
 // Xem 3D cả toà nhà: các tầng đã có bản đồ xếp chồng theo cao độ.
 export default function BuildingView3D({ models, selectedFloorId, hidden, onlySelected = false, spread = 1, selectedSpaceId = null, onSelectSpace, onSelectFloor, onPickOnFloor, showPois = true, routes, rides, spaceColors, spaceLogos, chrome = true, command = null, tourSignal = 0, onTouring, marker, screenShiftLeft = 0, children, viewMode = "3d", dragMode = "rotate", orderedRouteLegs }: BuildingView3DProps) {
+  const gestureMoved = useRef(false);
+  const onGestureChange = useCallback((moved: boolean) => { gestureMoved.current = moved; }, []);
   const palette = palettes.light;
   const [supported] = useState(webglAvailable);
   const [resetKey, setResetKey] = useState(0);
@@ -798,6 +800,7 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
         camera={{ position: homePosition, fov: 42, near: 0.1, far: reach * 30 }}
         aria-label="Toà nhà 3D"
         onPointerMissed={() => {
+          if (gestureMoved.current) return;
           onSelectSpace?.(null);
           setHomeNonce((value) => value + 1);
         }}
@@ -815,7 +818,7 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
           background={exterior ? SKY_HORIZON : chrome ? background : undefined}
           onSlow={() => setDegraded(true)}
         />
-        <OwnerOrbitControls target={baseTarget} maxPolarAngle={Math.PI / 2.05} dragMode={viewMode === "2d" ? "pan" : dragMode} flat={viewMode === "2d"} />
+        <OwnerOrbitControls target={baseTarget} maxPolarAngle={Math.PI / 2.05} dragMode={viewMode === "2d" ? "pan" : dragMode} flat={viewMode === "2d"} onGestureChange={onGestureChange} />
         <SceneFitRig frame={sceneFrame(visible, factor)} flat={viewMode === "2d"} />
         {/* Lưới nền theo mét dưới chân toà (ô 5 m, ô lớn 25 m), nhạt dần theo khoảng cách. Một mặt phẳng shader, một lệnh vẽ. */}
         {chrome && !exterior && (
@@ -864,6 +867,7 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
                     // Kéo để xoay rồi thả chuột trên cùng một phòng không phải là bấm chọn.
                     if (event.delta > DRAG_PX) return;
                     // Phòng của tầng khác tầng đang làm việc: chuyển sang tầng đó và chọn luôn phòng.
+                    if (gestureMoved.current) return;
                     if (selected) onSelectSpace?.(space.spaceId);
                     else if (onPickOnFloor) onPickOnFloor(model.floorId, model.structure.floorVersionId, space.spaceId);
                     else onSelectFloor?.(model.floorId);
@@ -889,6 +893,7 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
                     // Kéo để xoay rồi thả chuột trên cùng một phòng không phải là bấm chọn.
                     if (event.delta > DRAG_PX) return;
                     // Phòng của tầng khác tầng đang làm việc: chuyển sang tầng đó và chọn luôn phòng.
+                    if (gestureMoved.current) return;
                     if (selected) onSelectSpace?.(space.spaceId);
                     else if (onPickOnFloor) onPickOnFloor(model.floorId, model.structure.floorVersionId, space.spaceId);
                     else onSelectFloor?.(model.floorId);

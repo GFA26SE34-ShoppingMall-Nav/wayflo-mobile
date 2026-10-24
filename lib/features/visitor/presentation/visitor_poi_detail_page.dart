@@ -18,6 +18,7 @@ import 'poi_preview_content.dart';
 import '../../building/data/models/building_review.dart';
 import '../../building/presentation/widgets/building_reviews_section.dart';
 import '../../reviews/presentation/visitor_review_pages.dart';
+import '../../promotions/presentation/poi_promotions_section.dart';
 
 class VisitorPoiDetailPage extends StatefulWidget {
   const VisitorPoiDetailPage({
@@ -30,12 +31,17 @@ class VisitorPoiDetailPage extends StatefulWidget {
     this.imageUrl,
     this.detailLoader,
     this.initialReviews,
+    this.journeyTitle,
+    this.onDirections,
+    this.directionsLabel,
   });
   final VisitorPoi poi;
   final BuildingModel? building;
   final String? hours, categoryName, imageUrl;
   final Future<VisitorPoi> Function(VisitorPoi)? detailLoader;
   final BuildingReviewCollection? initialReviews;
+  final String? journeyTitle, directionsLabel;
+  final Future<void> Function()? onDirections;
 
   /// Where the heart is kept; the visitor's account unless a test gives another.
   final FavoritesSource? favorites;
@@ -338,7 +344,7 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
         toolbarHeight: MediaQuery.textScalerOf(context).scale(14) > 20
             ? 100
             : 56,
-        backgroundColor: Colors.white,
+        backgroundColor: Colors.transparent,
         title: const Text('Chi tiết địa điểm'),
         actions: [
           PopupMenuButton<String>(
@@ -377,21 +383,56 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
       ),
       bottomNavigationBar: FlowActionBar(
         child: FilledButton.icon(
-          onPressed: canOpen && !_opening ? _openMap : null,
+          onPressed: canOpen && !_opening
+              ? widget.onDirections ?? _openMap
+              : null,
           icon: _opening
               ? const SizedBox.square(
                   dimension: 18,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
               : const Icon(Icons.map_outlined),
-          label: Text(_opening ? 'Đang mở bản đồ…' : 'Xem trên bản đồ 3D'),
+          label: Text(
+            _opening
+                ? 'Đang mở bản đồ…'
+                : widget.directionsLabel ?? 'Xem trên bản đồ 3D',
+          ),
         ),
       ),
       body: StoreCatalogBackdrop(
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            if (widget.journeyTitle != null) ...[
+              Text(
+                'Chặng 2 · Địa điểm tổ chức',
+                style: const TextStyle(
+                  color: WfDashColors.primary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                widget.journeyTitle!,
+                style: const TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 16),
+            ],
             if (_detailLoading) const LinearProgressIndicator(minHeight: 2),
+            if (widget.journeyTitle != null &&
+                !_detailLoading &&
+                _detailError == null &&
+                !canOpen)
+              const Padding(
+                padding: EdgeInsets.only(bottom: 16),
+                child: Text(
+                  'Địa điểm chưa có vị trí trên bản đồ trong nhà. Bạn vẫn có thể xem thông tin POI nhưng chưa thể chỉ đường đến đây.',
+                  style: TextStyle(color: WfDashColors.textSecondary),
+                ),
+              ),
             if (_detailError != null) ...[
               Text(
                 _detailError!,
@@ -505,6 +546,12 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
               ),
             ),
             const SizedBox(height: 14),
+            if (poi.buildingId?.isNotEmpty == true)
+              PoiPromotionsSection(
+                buildingId: poi.buildingId!,
+                poiId: poi.id,
+                poiName: poi.name,
+              ),
             DashVisitorCard(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

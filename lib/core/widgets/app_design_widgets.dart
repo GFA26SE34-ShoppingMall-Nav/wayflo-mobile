@@ -50,11 +50,13 @@ class AppImageThumbnail extends StatelessWidget {
     this.icon = Icons.storefront_outlined,
     this.radius = 12,
     this.decodeWidth = 400,
+    this.fallbackLabel,
   });
   final String? url;
   final double width, height, radius;
   final int decodeWidth;
   final IconData icon;
+  final String? fallbackLabel;
   @override
   Widget build(BuildContext context) {
     final uri = Uri.tryParse(url?.trim() ?? '');
@@ -70,7 +72,21 @@ class AppImageThumbnail extends StatelessWidget {
           colors: [WfDashColors.selectedBackground, WfDashColors.tint50],
         ),
       ),
-      child: Center(child: Icon(icon, color: WfDashColors.primary, size: 28)),
+      child: Center(
+        child: fallbackLabel == null
+            ? Icon(icon, color: WfDashColors.primary, size: 28)
+            : Padding(
+                padding: const EdgeInsets.all(8),
+                child: Text(
+                  fallbackLabel!,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: WfDashColors.textSecondary,
+                  ),
+                ),
+              ),
+      ),
     );
     return ClipRRect(
       borderRadius: BorderRadius.circular(

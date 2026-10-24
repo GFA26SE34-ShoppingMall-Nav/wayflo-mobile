@@ -312,7 +312,7 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
       modern: true,
       backgroundColor: Colors.white,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: Colors.transparent,
         foregroundColor: WfDashColors.text,
         elevation: 0,
         scrolledUnderElevation: 0,

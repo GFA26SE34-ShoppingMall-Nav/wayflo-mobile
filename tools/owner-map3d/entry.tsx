@@ -2,13 +2,15 @@ import React, { useEffect, useMemo, useState, useRef } from "react";
 import FloorPlanView, { type PlanHandle } from "./FloorPlanView";
 import Label3D from "./Label3D";
 import { createRoot } from "react-dom/client";
-import { useThree } from "@react-three/fiber";
+import { useThree, useFrame } from "@react-three/fiber";
+import { NativeAntialias } from './NativeAntialias';
 import { Line } from "@react-three/drei";
 import * as THREE from "three";
 import BuildingView3D from "./WebBuildingView3D";
 import { supportsWebGL } from "./webgl";
 import { mobileFloorSpread } from "./scene-framing.mjs";
 import { nativeRoutes } from "./native-routes.mjs";
+import { routeHeading } from './plan-heading.mjs';
 
 const send = (type: string, id?: unknown) =>
   (window as any).WayFloNative?.postMessage(JSON.stringify({ type, id }));
@@ -60,6 +62,17 @@ function modelsOf(input: any[]) {
 const seenCommands = { camera: 0, focus: 0 };
 function NativeCamera({ data, elevation }: { data: any; elevation: number }) {
   const { camera, controls, invalidate } = useThree();
+  const following = useRef(true);
+  const lastStep = useRef(data.focusedStep);
+  const lastFit = useRef(data.fit);
+  const animation = useRef<any>(null);
+  useEffect(() => {
+    const orbit = controls as any;
+    if (!orbit) return;
+    const stop = () => { following.current = false; animation.current = null; };
+    orbit.addEventListener('start', stop);
+    return () => orbit.removeEventListener('start', stop);
+  }, [controls]);
   useEffect(() => {
     const orbit = controls as any;
     if (!orbit?.target) return;
@@ -71,7 +84,12 @@ function NativeCamera({ data, elevation }: { data: any; elevation: number }) {
         spherical.phi - THREE.MathUtils.degToRad(data.tilt ?? 0), 0.05, Math.PI / 2.05);
       camera.position.copy(orbit.target.clone().add(new THREE.Vector3().setFromSpherical(spherical)));
     }
-    if (data.focus !== seenCommands.focus && data.target) {
+    const recenter = data.fit !== lastFit.current ||
+      (data.focus !== seenCommands.focus && data.focusedStep === lastStep.current);
+    if (recenter) following.current = true;
+    lastFit.current = data.fit;
+    lastStep.current = data.focusedStep;
+    if ((data.focus !== seenCommands.focus || recenter) && data.target && following.current) {
       const offset = camera.position.clone().sub(orbit.target);
       const target = new THREE.Vector3(data.target[0], elevation + .5, -data.target[1]);
       if (data.viewMode === '2d') {
@@ -82,14 +100,32 @@ function NativeCamera({ data, elevation }: { data: any; elevation: number }) {
       } else {
         offset.setLength(Math.min(offset.length(), 32));
       }
-      orbit.target.copy(target);
-      camera.position.copy(target.clone().add(offset));
+      const from = new THREE.Spherical().setFromVector3(camera.position.clone().sub(orbit.target));
+      const to = new THREE.Spherical().setFromVector3(offset);
+      to.theta = from.theta + Math.atan2(Math.sin(to.theta-from.theta), Math.cos(to.theta-from.theta));
+      animation.current = {from, to, target, startTarget: orbit.target.clone(), started: performance.now()};
     }
     seenCommands.camera = data.camera;
     seenCommands.focus = data.focus;
     orbit.update();
     invalidate();
-  }, [data.camera, data.focus, camera, controls, invalidate, elevation]);
+  }, [data.camera, data.focus, data.fit, camera, controls, invalidate, elevation]);
+  useFrame(() => {
+    const move = animation.current;
+    const orbit = controls as any;
+    if (!move || !orbit) return;
+    const t = Math.min((performance.now()-move.started)/420,1);
+    const k = 1-Math.pow(1-t,3);
+    orbit.target.lerpVectors(move.startTarget,move.target,k);
+    const spherical = new THREE.Spherical(
+      THREE.MathUtils.lerp(move.from.radius,move.to.radius,k),
+      THREE.MathUtils.lerp(move.from.phi,move.to.phi,k),
+      THREE.MathUtils.lerp(move.from.theta,move.to.theta,k));
+    camera.position.copy(orbit.target).add(new THREE.Vector3().setFromSpherical(spherical));
+    camera.lookAt(orbit.target); orbit.update();
+    if (t === 1) animation.current = null;
+    else invalidate();
+  });
   return null;
 }
 
@@ -141,6 +177,7 @@ function App() {
       onPickOnFloor={(floor, version, space) => space ? send("space", space) : send("floor", floor)}
       routes={routes}>
       <NativeCamera data={data} elevation={elevation} />
+      <NativeAntialias />
       <RoutePins data={data} models={models} spread={spread} />
       {step?.points.length > 1 && <Line
         points={step.points.map(([x, y]: number[]) => [x, elevation + .95, -y])}
@@ -186,19 +223,36 @@ function RoutePins({ data, models, spread }: any) {
 
 function NativePlan({ data, models, routes, colors }: any) {
   const plan = useRef<PlanHandle>(null);
+  const following = useRef(true);
+  const lastFocus = useRef(data.focus);
+  const lastStep = useRef(data.focusedStep);
+  const lastFit = useRef(data.fit);
   const model = models.find((m: any) => m.floorId === data.selectedFloorId) ?? models[0];
-  useEffect(() => { plan.current?.fit(); }, [data.fit, model.floorId]);
   useEffect(() => {
-    // Guidance updates the highlighted segment, never the user's viewport.
-    // Explicit fit commands and floor changes are handled above.
-    if (data.focusedStep == null && data.target) {
+    if (data.fit !== lastFit.current) following.current = true;
+    lastFit.current = data.fit;
+    const segment = (data.routes ?? []).find((r: any) => r.kind === 'step')?.points;
+    if (following.current && data.focusedStep != null && segment?.length) {
+      plan.current?.focusPoint(segment[0][0], segment[0][1], routeHeading(segment) ?? undefined);
+    } else plan.current?.fit();
+  }, [data.fit, model.floorId]);
+  useEffect(() => {
+    const explicitRecenter = data.focus !== lastFocus.current && data.focusedStep === lastStep.current;
+    if (explicitRecenter) following.current = true;
+    lastFocus.current = data.focus;
+    lastStep.current = data.focusedStep;
+    const segment = (data.routes ?? []).find((r: any) => r.kind === 'step')?.points;
+    if (data.focusedStep != null && following.current && segment?.length) {
+      plan.current?.focusPoint(segment[0][0], segment[0][1], routeHeading(segment) ?? undefined);
+    } else if (data.focusedStep == null && data.target) {
       plan.current?.focusPoint(data.target[0], data.target[1]);
     }
-  }, [data.focus]);
+  }, [data.focus, model.floorId]);
   const pins = routePins(data).filter(pin => pin.floorId === model.floorId)
     .map(pin => ({x:pin.point[0], y:pin.point[1], color:pin.color, text:pin.text,
       label:pin.text === '●' ? pin.label : undefined}));
   return <FloorPlanView key={model.floorId} ref={plan} bounds={model.bounds}
+    onManual={() => { following.current = false; }}
     structure={model.structure} spaces={model.spaces} label={`Mặt bằng tầng ${model.label}`}
     selectedSpaceId={data.selectedSpaceId} onSelectSpace={id => send('space',id)}
     spaceColors={colors} route={routes[model.floorId]} pins={pins}

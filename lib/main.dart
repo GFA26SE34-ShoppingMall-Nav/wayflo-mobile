@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:wayflo_mobile/core/widgets/dismiss_keyboard_on_tap_outside.dart';
 import 'package:wayflo_mobile/app/theme/app_colors.dart';
 import 'package:wayflo_mobile/app/theme/app_theme.dart';
 import 'package:wayflo_mobile/features/splash/presentation/pages/splash_page.dart';
@@ -35,7 +36,9 @@ class MyApp extends StatelessWidget {
       builder: (context, child) {
         return AnnotatedRegion<SystemUiOverlayStyle>(
           value: _defaultSystemUiStyle,
-          child: child ?? const SizedBox.shrink(),
+          child: DismissKeyboardOnTapOutside(
+            child: child ?? const SizedBox.shrink(),
+          ),
         );
       },
 

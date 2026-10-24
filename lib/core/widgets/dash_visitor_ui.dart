@@ -455,7 +455,7 @@ class DashAssetBackdrop extends StatelessWidget {
 class DashVisitorScaffold extends StatelessWidget {
   const DashVisitorScaffold({
     super.key,
-    this.background,
+    this.background = 'app-soft-blue-portrait.png',
     this.appBar,
     this.body,
     this.backgroundColor,
@@ -467,6 +467,8 @@ class DashVisitorScaffold extends StatelessWidget {
     this.floatingActionButtonLocation,
     this.modern = false,
   });
+  /// Non-map screens share full-viewport artwork by default. Explicit null is
+  /// reserved for opaque viewer/map surfaces that must retain their own canvas.
   final String? background;
   final PreferredSizeWidget? appBar;
   final Widget? body, bottomNavigationBar, floatingActionButton;

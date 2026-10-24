@@ -14,7 +14,7 @@ export type PlanLayers = { rooms: boolean; walls: boolean; doors: boolean; colum
 export const allLayers: PlanLayers = { rooms: true, walls: true, doors: true, columns: true, pois: true, labels: true };
 
 /** Điều khiển từ ngoài: bay tới một phòng, vừa khung hình. */
-export type PlanHandle = { focusSpace: (spaceId: string) => void; focusPoint: (x: number, y: number) => void; fit: () => void; zoomIn: () => void; zoomOut: () => void };
+export type PlanHandle = { focusSpace: (spaceId: string) => void; focusPoint: (x: number, y: number, heading?: number) => void; fit: () => void; zoomIn: () => void; zoomOut: () => void };
 
 export type PlanGhost = { structure: Structure | null; spaces: Space[]; floorNumber: string };
 
@@ -34,11 +34,12 @@ type FloorPlanViewProps = {
   pins?: { x: number; y: number; color: string; text: string; label?: string }[];
   spaceColors?: Record<string, string>;
   ref?: Ref<PlanHandle>;
+  onManual?: () => void;
 };
 
 // Mặt bằng 2D vẽ bằng SVG từ GeoJSON của backend (mét, y hướng lên: lật y trong geometry.ts).
-export default function FloorPlanView({ bounds, structure, spaces, selectedSpaceId = null, onSelectSpace, layers = allLayers, label, ghost = null, route, activeRoute, pins, spaceColors, ref }: FloorPlanViewProps) {
-  const viewport = useViewport(bounds);
+export default function FloorPlanView({ bounds, structure, spaces, selectedSpaceId = null, onSelectSpace, layers = allLayers, label, ghost = null, route, activeRoute, pins, spaceColors, ref, onManual }: FloorPlanViewProps) {
+  const viewport = useViewport(bounds, onManual);
   const { view, home, size, frame, svg, flyTo, zoom, unit, scale, barMetres } = viewport;
   const [hovered, setHovered] = useState<string | null>(null);
 
@@ -50,8 +51,8 @@ export default function FloorPlanView({ bounds, structure, spaces, selectedSpace
         const box = space ? geometryBounds(space.geometry) : null;
         if (box) flyTo(viewAround(box, size.width > 0 && size.height > 0 ? size.width / size.height : 1.6, home.width * 0.12));
       },
-      fit: () => flyTo(home),
-      focusPoint: (x, y) => flyTo({ x: x-home.width*.15, y: -y-home.height*.15, width: home.width*.3, height: home.height*.3 }),
+      fit: () => flyTo(home, 0),
+      focusPoint: (x, y, heading) => flyTo({ x: x-home.width*.15, y: -y-home.height*.15, width: home.width*.3, height: home.height*.3 }, heading),
       zoomIn: () => zoom(0.7),
       zoomOut: () => zoom(1 / 0.7),
     }),
@@ -102,7 +103,9 @@ export default function FloorPlanView({ bounds, structure, spaces, selectedSpace
         onKeyDown={onKeyDown}
         onClick={(event) => select(event, null)}
       >
+        <style>{`text { transform-box: fill-box; transform-origin: center; transform: rotate(var(--plan-counter-angle, 0rad)); }`}</style>
         {/* Lưới theo mét, đi theo bản vẽ khi kéo / phóng to. */}
+        <g data-plan-camera="true" transform={`rotate(${viewport.rotation * 180 / Math.PI} ${view.x + view.width/2} ${view.y + view.height/2})`}>
         <PlanGrid view={view} />
         {ghost && (
           <g data-ghost={ghost.floorNumber} className="pointer-events-none" style={{ color: "var(--info)" }}>
@@ -233,6 +236,7 @@ export default function FloorPlanView({ bounds, structure, spaces, selectedSpace
                 </text>
               </g>
             ))}
+        </g>
       </svg>
 
     </div>

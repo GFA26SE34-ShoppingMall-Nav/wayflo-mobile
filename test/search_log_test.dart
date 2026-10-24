@@ -200,6 +200,9 @@ void main() {
       await _open(tester, source);
       await _type(tester, 'place');
 
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Cửa hàng'));
+      await tester.pumpAndSettle();
+
       await tester.ensureVisible(find.text('Xem thêm địa điểm'));
       await tester.tap(find.text('Xem thêm địa điểm'));
       await tester.pumpAndSettle();

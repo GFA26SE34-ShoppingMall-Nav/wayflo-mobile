@@ -145,6 +145,8 @@ void main() {
         await tester.enterText(find.byType(TextField), 'wa');
         await tester.pump(const Duration(milliseconds: 400));
         await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(ChoiceChip, 'Tòa nhà'));
+        await tester.pumpAndSettle();
         final list = tester.widget<ListView>(
           find.byKey(const ValueKey('place-search-scroll')),
         );
@@ -273,6 +275,8 @@ void main() {
           await tester.pumpAndSettle();
           await tester.enterText(find.byType(TextField), 'wa');
           await tester.pump(const Duration(milliseconds: 400));
+          await tester.pumpAndSettle();
+          await tester.tap(find.widgetWithText(ChoiceChip, 'Tòa nhà'));
           await tester.pumpAndSettle();
           final list = tester.widget<ListView>(find.byType(ListView).first);
           list.controller!.jumpTo(260);
