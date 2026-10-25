@@ -76,6 +76,7 @@ class ApiAssistantSource implements AssistantSource {
             'localTime': localTime(_now()),
             if (context.capabilities.isNotEmpty)
               'capabilities': context.capabilities,
+            'location': ?context.location?.toJson(),
           },
           'replyTo': ?replyTo?.toJson(),
           'event': ?event?.toJson(),
