@@ -16,6 +16,8 @@ import 'package:wayflo_mobile/features/assistant/presentation/assistant_history_
 import 'package:wayflo_mobile/features/assistant/presentation/markdown_text.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
 import 'package:wayflo_mobile/features/building/presentation/pages/building_3d_page.dart';
+import 'package:wayflo_mobile/features/building/presentation/widgets/building_details_sheet.dart';
+import 'package:wayflo_mobile/features/home/presentation/pages/home_page.dart';
 import 'package:wayflo_mobile/features/navigation/presentation/controllers/route_controller.dart';
 import 'package:wayflo_mobile/features/start_point/data/parse_start_point_code.dart';
 import 'package:wayflo_mobile/features/start_point/data/qr_image_decoder.dart';
@@ -60,6 +62,31 @@ Future<Uint8List?> _takeQrPhoto({required bool camera}) async {
 
 enum _QrWay { camera, gallery, typed }
 
+/// Where the phone is, recent enough to send; [ask] may show the permission prompt. Null when it cannot be had.
+typedef AssistantLocator =
+    Future<AssistantLocation?> Function({required bool ask});
+
+Future<AssistantLocation?> _deviceLocation({required bool ask}) async {
+  try {
+    final position = await AppDependencies.locationService.recentPosition(
+      requestPermission: ask,
+      wait: Duration(seconds: ask ? 10 : 5),
+    );
+    if (position == null) return null;
+    final now = DateTime.now();
+    return AssistantLocation(
+      latitude: position.latitude,
+      longitude: position.longitude,
+      accuracyM: position.accuracy.isFinite && position.accuracy > 0
+          ? position.accuracy
+          : null,
+      at: position.timestamp.isAfter(now) ? now : position.timestamp,
+    );
+  } on Object {
+    return null;
+  }
+}
+
 class VisitorAssistantPage extends StatefulWidget {
   const VisitorAssistantPage({
     super.key,
@@ -68,11 +95,13 @@ class VisitorAssistantPage extends StatefulWidget {
     this.buildingId,
     this.qrPhotoPicker = _takeQrPhoto,
     this.qrPhotoReader = decodeQrFromImage,
+    this.locator = _deviceLocation,
   });
   final VisitorChatSender? sender;
   final AssistantSource? source;
   final QrPhotoPicker qrPhotoPicker;
   final QrPhotoReader qrPhotoReader;
+  final AssistantLocator locator;
 
   /// The building the visitor is looking at, read when a message is sent.
   final String? Function()? buildingId;
@@ -104,6 +133,56 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
   int _generation = 0;
 
   AssistantSource get _source => widget.source ?? AppDependencies.assistant;
+
+  /// The phone's last position, sent with each turn while it is recent; looked for again in the background.
+  AssistantLocation? _fix;
+  Future<void>? _locating;
+
+  @override
+  void initState() {
+    super.initState();
+    // Without a prompt: only when the visitor already allowed it.
+    unawaited(_refreshFix());
+  }
+
+  Future<void> _refreshFix() => _locating ??= () async {
+    final fix = await widget.locator(ask: false);
+    if (fix != null) _fix = fix;
+  }().whenComplete(() => _locating = null);
+
+  /// A recent position to send with this turn, waiting a little for one being looked for.
+  Future<AssistantLocation?> _currentFix() async {
+    bool fresh() => _fix?.freshAt(DateTime.now()) ?? false;
+    if (fresh()) return _fix;
+    try {
+      await _refreshFix().timeout(const Duration(seconds: 2));
+    } on TimeoutException {
+      // Sent without it; the fix found later goes with the next turn.
+    }
+    return fresh() ? _fix : null;
+  }
+
+  /// The visitor tapped "Chia sẻ vị trí": asks for the position (the prompt may show), then answers with it.
+  Future<void> _shareLocation(
+    AssistantClarify clarify,
+    AssistantClarifyOption option,
+  ) async {
+    if (_sending) return;
+    final fix = await widget.locator(ask: true);
+    if (!mounted) return;
+    if (fix == null) {
+      AppTopNotification.showError(
+        context,
+        'Chưa lấy được vị trí của bạn. Bạn bật định vị hoặc gõ tên khu vực nhé.',
+      );
+      return;
+    }
+    _fix = fix;
+    await _send(
+      suggestion: option.label,
+      replyTo: AssistantReplyTo(clarifyId: clarify.id, value: option.value),
+    );
+  }
 
   @override
   void dispose() {
@@ -148,7 +227,11 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
       conversationId: _conversationId,
       context: AssistantContext(
         buildingId: widget.buildingId?.call(),
-        capabilities: const [AssistantContext.qrStart],
+        capabilities: const [
+          AssistantContext.qrStart,
+          AssistantContext.locationCapability,
+        ],
+        location: await _currentFix(),
       ),
       replyTo: replyTo,
       event: event,
@@ -372,7 +455,7 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
               : () => unawaited(_openMap(card.buildingId!, poiId: card.poiId)),
         );
       case AssistantBuildingCard():
-        await _openMap(card.buildingId!);
+        await _openBuilding(card);
       case AssistantAmenityCard():
         await _openMap(card.buildingId!, spaceId: card.spaceId);
       case AssistantItineraryCard():
@@ -397,6 +480,49 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
     }
   }
 
+  Future<BuildingModel> _loadBuilding(String buildingId) async {
+    final response = await AppDependencies.dioClient.dio
+        .get<Map<String, dynamic>>('/api/v1/buildings/$buildingId');
+    final data = response.data?['data'];
+    if (data is! Map<String, dynamic>) throw StateError('Invalid building');
+    return BuildingModel.fromJson(data);
+  }
+
+  /// A building the assistant suggested: its details, with the way there by road ("Chỉ đường").
+  Future<void> _openBuilding(AssistantBuildingCard card) async {
+    final BuildingModel building;
+    try {
+      building = await _loadBuilding(card.buildingId!);
+    } catch (_) {
+      if (mounted) {
+        AppTopNotification.showError(
+          context,
+          'Chưa mở được thông tin tòa nhà. Vui lòng thử lại.',
+        );
+      }
+      return;
+    }
+    if (!mounted) return;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (detailsContext) => BuildingDetailsPage(
+          building: building,
+          distanceMeters: card.distanceM?.toDouble(),
+          backLabel: 'Về trợ lý',
+          onStartDirections: () => Navigator.of(detailsContext).push<void>(
+            MaterialPageRoute(
+              builder: (_) => HomePage.buildingPreview(
+                building: building,
+                startDirections: true,
+                previewBackLabel: 'Quay lại chi tiết',
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   /// Opens the building's map, centred on a place when there is one, or showing a route worked out in chat.
   Future<void> _openMap(
     String buildingId, {
@@ -405,11 +531,7 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
     PreparedRoute? route,
   }) async {
     try {
-      final response = await AppDependencies.dioClient.dio
-          .get<Map<String, dynamic>>('/api/v1/buildings/$buildingId');
-      final data = response.data?['data'];
-      if (data is! Map<String, dynamic>) throw StateError('Invalid building');
-      final building = BuildingModel.fromJson(data);
+      final building = await _loadBuilding(buildingId);
       if (!mounted) return;
       await Navigator.of(context).push<void>(
         MaterialPageRoute(
@@ -817,6 +939,8 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
                             FilledButton.tonal(
                               onPressed: option.opensQrSheet
                                   ? _openQrSheet
+                                  : option.asksLocation
+                                  ? () => _shareLocation(clarify, option)
                                   : option.action ==
                                         AssistantClarifyOption.visit
                                   ? () => _send(
@@ -830,12 +954,14 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
                                         value: option.value,
                                       ),
                                     ),
-                              child: option.opensQrSheet
+                              child: option.opensQrSheet || option.asksLocation
                                   ? Row(
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
-                                        const Icon(
-                                          Icons.qr_code_scanner_rounded,
+                                        Icon(
+                                          option.asksLocation
+                                              ? Icons.my_location_rounded
+                                              : Icons.qr_code_scanner_rounded,
                                           size: 18,
                                         ),
                                         const SizedBox(width: 6),

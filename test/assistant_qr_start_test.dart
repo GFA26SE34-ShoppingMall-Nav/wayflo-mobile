@@ -7,7 +7,7 @@ import 'package:wayflo_mobile/features/assistant/data/assistant_models.dart';
 import 'package:wayflo_mobile/features/assistant/data/assistant_source.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_assistant_page.dart';
 
-class _Assistant implements AssistantSource {
+class _Assistant extends AssistantSource {
   _Assistant(this.answers);
   final List<AssistantReply> answers;
   final List<
@@ -117,7 +117,7 @@ void main() {
         'code': 'K7Q2M9XP',
         'via': 'PHOTO',
       });
-      expect(turn.context.capabilities, ['QR_START']);
+      expect(turn.context.capabilities, ['QR_START', 'LOCATION']);
       // The visitor's bubble shows the photo and the code, then the answer.
       expect(find.text('Mã QR · K7Q2-M9XP'), findsOneWidget);
       expect(

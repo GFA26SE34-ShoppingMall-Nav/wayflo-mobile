@@ -124,6 +124,46 @@ class DeviceLocationService {
     }
   }
 
+  /// A fix at most two minutes old, for answers that depend on where the visitor is; null without one.
+  /// Without [requestPermission] it never shows a prompt: the OS's last fix when recent, else a quick new one.
+  Future<Position?> recentPosition({
+    bool requestPermission = false,
+    Duration wait = const Duration(seconds: 5),
+  }) async {
+    if (!await Geolocator.isLocationServiceEnabled()) return null;
+    var permission = await Geolocator.checkPermission();
+    if (permission == LocationPermission.denied && requestPermission) {
+      permission = await Geolocator.requestPermission();
+    }
+    if (permission != LocationPermission.always &&
+        permission != LocationPermission.whileInUse) {
+      return null;
+    }
+    try {
+      final last = await Geolocator.getLastKnownPosition();
+      if (last != null && usableMapFix(last)) return last;
+    } on Object {
+      /* No OS cache (or the web): ask for a new fix. */
+    }
+    try {
+      final position = await Geolocator.getCurrentPosition(
+        locationSettings: LocationSettings(
+          accuracy: LocationAccuracy.high,
+          timeLimit: wait,
+        ),
+      );
+      await _cacheLocation(
+        DeviceLocation(
+          latitude: position.latitude,
+          longitude: position.longitude,
+        ),
+      );
+      return position;
+    } on Object {
+      return null;
+    }
+  }
+
   /// Ignore cached fixes and wait for a new, sufficiently accurate GPS update.
   static bool usableMapFix(Position fix) {
     final age = DateTime.now().difference(fix.timestamp);

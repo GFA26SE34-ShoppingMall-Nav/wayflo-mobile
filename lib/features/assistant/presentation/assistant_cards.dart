@@ -20,6 +20,15 @@ const _eventTypes = {
 
 String? eventTypeLabel(String? type) => type == null ? null : _eventTypes[type];
 
+/// A straight-line distance as people say it: "450 m", "2,4 km", "12 km".
+String distanceText(int metres) {
+  if (metres < 1000) return '${(metres / 10).round() * 10} m';
+  if (metres < 10000) {
+    return '${(metres / 1000).toStringAsFixed(1).replaceAll('.', ',')} km';
+  }
+  return '${(metres / 1000).round()} km';
+}
+
 /// "10:00 – 19:00 · 16/10", or both dates when the event runs over several days.
 String? eventTimeText(DateTime? start, DateTime? end) {
   if (start == null || end == null) return null;
@@ -174,7 +183,13 @@ class AssistantCardTile extends StatelessWidget {
       child: null,
     ),
     title: building.title,
-    lines: [if (building.subtitle.isNotEmpty) building.subtitle],
+    // The distance says it all; the subtitle repeats whether it is open, which the footer already shows.
+    lines: [
+      if (building.distanceM case final int metres)
+        'Cách khoảng ${distanceText(metres)}'
+      else if (building.subtitle.isNotEmpty)
+        building.subtitle,
+    ],
     footer: _statusRow(
       building.openNow,
       building.hours,
