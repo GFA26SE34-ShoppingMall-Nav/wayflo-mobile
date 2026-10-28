@@ -143,7 +143,13 @@ void main() {
           '13-location-permission': 'ice-minimal-portrait.png',
           '14-profile-ready': 'ice-minimal-portrait.png',
         };
-        expect(page.background, expectedBackgrounds[entry.key]);
+        if (entry.key == '09-setup-intro') {
+          expect(page.plainBackground, isTrue);
+          expect(find.text('Khám phá theo\ncách bạn thích'), findsOneWidget);
+          expect(find.text('3 bước để tìm điều bạn thích.'), findsNothing);
+        } else {
+          expect(page.background, expectedBackgrounds[entry.key]);
+        }
         expect(page.backgroundOpacity, 1);
         final centered =
             entry.key == '13-location-permission' ||
@@ -159,7 +165,7 @@ void main() {
         }
         expect(
           find.byKey(const ValueKey('entry-background-image')),
-          findsOneWidget,
+          entry.key == '09-setup-intro' ? findsNothing : findsOneWidget,
         );
         for (final button in t.widgetList<DashSetupButton>(
           find.byType(DashSetupButton),

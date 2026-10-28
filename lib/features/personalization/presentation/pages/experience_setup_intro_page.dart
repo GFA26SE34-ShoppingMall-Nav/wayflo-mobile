@@ -1,6 +1,5 @@
-import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
-import 'package:wayflo_mobile/features/personalization/presentation/widgets/dash_setup_ui.dart';
 import 'package:flutter/material.dart';
+import 'package:wayflo_mobile/core/widgets/dash_entry.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
 import 'package:wayflo_mobile/features/home/presentation/pages/home_page.dart';
@@ -27,7 +26,7 @@ class _ExperienceSetupIntroPageState extends State<ExperienceSetupIntroPage> {
 
   String get _displayName {
     final value = widget.fullName.trim();
-    return value.isEmpty ? 'bạn' : value;
+    return value.isEmpty ? 'bạn' : value.split(RegExp(r'\s+')).last;
   }
 
   void _start(BuildContext context) {
@@ -65,14 +64,14 @@ class _ExperienceSetupIntroPageState extends State<ExperienceSetupIntroPage> {
 
   @override
   Widget build(BuildContext context) {
-    return DashSetupPage(
-      background: 'ice-minimal-portrait.png',
+    return DashEntryPage(
+      plainBackground: true,
       footer: Row(
         children: [
           Expanded(
             flex: 2,
-            child: DashSetupButton(
-              'Bỏ qua',
+            child: DashEntryButton(
+              'Để sau',
               outlined: true,
               loading: _skipping,
               onPressed: _skipping ? null : _skip,
@@ -81,8 +80,9 @@ class _ExperienceSetupIntroPageState extends State<ExperienceSetupIntroPage> {
           const SizedBox(width: 12),
           Expanded(
             flex: 3,
-            child: DashSetupButton(
+            child: DashEntryButton(
               'Bắt đầu',
+              icon: const Icon(Icons.arrow_forward_rounded, size: 20),
               onPressed: _skipping ? null : () => _start(context),
             ),
           ),
@@ -91,44 +91,47 @@ class _ExperienceSetupIntroPageState extends State<ExperienceSetupIntroPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          DashSetupHeading(
-            'Chào $_displayName,\ncùng thiết lập nhé',
-            'WayFlo sẽ gợi ý những địa điểm và trải nghiệm phù hợp với sở thích của bạn hơn.',
+          const DashEntryBrand(),
+          const SizedBox(height: 32),
+          Text('Chào $_displayName!', style: EntryText.pageTitle),
+          const SizedBox(height: 12),
+          Text(
+            'Khám phá theo\ncách bạn thích',
+            style: EntryText.pageTitle.copyWith(
+              fontSize: 32,
+              height: 1.2,
+              fontWeight: FontWeight.w700,
+            ),
           ),
           const SizedBox(height: 24),
-          const DashVisitorCard(
-            child: DashSetupInfoRow(
-              icon: Icons.auto_awesome_outlined,
-              title: 'Gợi ý theo nhu cầu',
-              description:
-                  'Khám phá địa điểm ăn uống, mua sắm và giải trí bạn quan tâm.',
-            ),
-          ),
-          const SizedBox(height: 12),
-          const DashVisitorCard(
-            child: DashSetupInfoRow(
-              icon: Icons.near_me_outlined,
-              title: 'Lộ trình phù hợp',
-              description: 'Chọn địa điểm và xem đường đi trong tòa nhà.',
-            ),
-          ),
-          const SizedBox(height: 12),
-          const DashVisitorCard(
-            child: DashSetupInfoRow(
-              icon: Icons.person_outline,
-              title: 'Trải nghiệm riêng của bạn',
-              description:
-                  'Bạn có thể điều chỉnh lại lựa chọn sở thích sau này.',
-            ),
-          ),
-          const SizedBox(height: 20),
-          const Text(
-            'Chỉ vài bước ngắn để thiết lập hồ sơ sở thích.',
-            style: EntryText.caption,
-          ),
-          const SizedBox(height: 20),
+          const _IntroArtwork(),
         ],
       ),
     );
   }
+}
+
+class _IntroArtwork extends StatelessWidget {
+  const _IntroArtwork();
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: AspectRatio(
+      aspectRatio: 1,
+      child: ShaderMask(
+        blendMode: BlendMode.dstIn,
+        shaderCallback: (bounds) => const RadialGradient(
+          radius: .72,
+          colors: [Colors.white, Colors.white, Colors.transparent],
+          stops: [0, .72, 1],
+        ).createShader(bounds),
+        child: Image.asset(
+          'assets/backgrounds/entry/personalization-discovery-map.png',
+          fit: BoxFit.contain,
+          cacheWidth: 1080,
+          filterQuality: FilterQuality.medium,
+        ),
+      ),
+    ),
+  );
 }
