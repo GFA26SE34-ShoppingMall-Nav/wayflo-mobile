@@ -1,3 +1,5 @@
+import 'visitor_password_change_page.dart';
+import 'package:wayflo_mobile/features/visitor/presentation/visitor_flow_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/core/widgets/dash_profile.dart';
 import 'package:wayflo_mobile/features/navigation/data/models/route_models.dart';
@@ -12,6 +14,7 @@ import 'package:wayflo_mobile/features/profile/presentation/pages/edit_profile_p
 import 'package:wayflo_mobile/features/profile/presentation/pages/personalization_summary_page.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_preview_settings_page.dart';
 import 'package:wayflo_mobile/features/reviews/presentation/visitor_review_pages.dart';
+import 'package:wayflo_mobile/features/incidents/presentation/visitor_incident_pages.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -118,7 +121,16 @@ class _ProfilePageState extends State<ProfilePage> {
 
   Future<void> _handleLogout() async {
     if (_loggingOut) return;
-    if (!await confirmDashLogout(context) || !mounted) return;
+    if (!await confirmVisitorAction(
+          context,
+          title: 'Đăng xuất?',
+          message: 'Bạn có thể đăng nhập lại bất cứ lúc nào.',
+          confirmLabel: 'Đăng xuất',
+          cancelLabel: 'Ở lại',
+        ) ||
+        !mounted) {
+      return;
+    }
     setState(() => _loggingOut = true);
     try {
       await AppDependencies.logout();
@@ -164,6 +176,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
   @override
   Widget build(BuildContext context) => DashProfilePage(
+    backdrop: const ColoredBox(color: WayFloTokens.bgSecondary),
     title: 'Tài khoản',
     background: 'app-soft-blue-portrait.png',
 
@@ -173,7 +186,7 @@ class _ProfilePageState extends State<ProfilePage> {
       onRefresh: _loadProfileData,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 112),
         children: [
           if (_isLoading && _account == null)
             const DashProfileCard(
@@ -187,7 +200,7 @@ class _ProfilePageState extends State<ProfilePage> {
                   DashProfileAvatar(
                     url: _account!.avatarUrl,
                     initials: _initials,
-                    size: 64,
+                    size: 72,
                   ),
                   const SizedBox(width: 16),
                   Expanded(
@@ -251,15 +264,15 @@ class _ProfilePageState extends State<ProfilePage> {
                   subtitle: 'Họ tên, liên hệ và ảnh đại diện',
                   onTap: _openEditProfile,
                 ),
-                const Divider(height: 1),
+                const Divider(height: 1, indent: 52),
                 DashProfileMenu(
                   icon: Icons.favorite_border,
                   compact: true,
-                  title: 'Sở thích & phong cách',
+                  title: 'Sở thích của bạn',
                   subtitle: _preferencesSubtitle,
                   onTap: _openEditPreferences,
                 ),
-                const Divider(height: 1),
+                const Divider(height: 1, indent: 52),
                 DashProfileMenu(
                   icon: Icons.auto_awesome_outlined,
                   compact: true,
@@ -278,33 +291,62 @@ class _ProfilePageState extends State<ProfilePage> {
               onRetry: _loadProfileData,
             ),
           ],
-          const DashProfileSection('Tiện ích & cài đặt'),
+          const SizedBox(height: 12),
+          DashProfileCard(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: DashProfileMenu(
+              icon: Icons.lock_outline,
+              title: 'Đổi mật khẩu',
+              subtitle: '',
+              onTap: () => Navigator.of(context).push<void>(
+                MaterialPageRoute(
+                  builder: (_) => const VisitorPasswordChangePage(),
+                ),
+              ),
+            ),
+          ),
+          const DashProfileSection('Hoạt động'),
           DashProfileCard(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Column(
               children: [
                 DashProfileMenu(
-                  icon: Icons.map_outlined,
-                  compact: true,
-                  title: 'Bản đồ & điều hướng 3D',
-                  subtitle: 'Thông tin và hướng dẫn',
-                  onTap: () => _openPreviewSettings(),
+                  icon: Icons.star_outline_rounded,
+                  title: 'Đánh giá của tôi',
+                  subtitle: '',
+                  onTap: _openMyReviews,
                 ),
-                const Divider(height: 1),
+                const Divider(height: 1, indent: 52),
+                DashProfileMenu(
+                  icon: Icons.report_outlined,
+                  title: 'Báo cáo của tôi',
+                  subtitle: '',
+                  onTap: () => Navigator.of(context).push<void>(
+                    MaterialPageRoute(
+                      builder: (_) => const VisitorIncidentListPage(),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const DashProfileSection('Cài đặt'),
+          DashProfileCard(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Column(
+              children: [
                 DashProfileMenu(
                   icon: Icons.notifications_outlined,
-                  compact: true,
-                  title: 'Thông báo & khuyến mãi',
-                  subtitle: 'Thông tin về thông báo',
+                  title: 'Thông báo',
+                  subtitle: '',
                   onTap: () => _openPreviewSettings(notifications: true),
                 ),
-                const Divider(height: 1),
+                const Divider(height: 1, indent: 52),
                 DashProfileMenu(
-                  icon: Icons.star_outline_rounded,
-                  compact: true,
-                  title: 'Đánh giá của tôi',
-                  subtitle: 'Xem đánh giá và phản hồi từ cửa hàng',
-                  onTap: _openMyReviews,
+                  icon: Icons.map_outlined,
+                  title: 'Bản đồ & 3D',
+                  subtitle: '',
+                  onTap: () => _openPreviewSettings(),
                 ),
               ],
             ),

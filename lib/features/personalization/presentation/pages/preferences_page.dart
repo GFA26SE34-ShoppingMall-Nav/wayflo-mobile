@@ -93,24 +93,19 @@ class _PreferencesPageState extends State<PreferencesPage> {
         children: [
           SetupBottomActions(
             horizontal: true,
-            primaryText: 'Hoàn tất',
+            primaryText: 'Tiếp tục',
             primaryEnabled: widget.draft.preferredCategoryIds.isNotEmpty,
             onPrimary: _next,
-            onSkip: _next,
+            onBack: () => Navigator.of(context).pop(),
           ),
         ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const DashSetupBack(),
-          const SizedBox(height: 16),
           const SetupStepHeader(step: 3, total: 3, trailing: ''),
           const SizedBox(height: 20),
-          const DashSetupHeading(
-            'Bạn quan tâm điều gì?',
-            'Chọn những lĩnh vực bạn yêu thích để WayFlo gợi ý địa điểm phù hợp hơn cho bạn.',
-          ),
+          const DashSetupHeading('Bạn thích gì?', 'Chọn một hoặc nhiều.'),
           const SizedBox(height: 16),
           _buildPoiCategories(),
           const SizedBox(height: 12),

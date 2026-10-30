@@ -71,8 +71,23 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    await show(tester);
-    expect(find.text('Ảnh minh họa'), findsOneWidget);
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: SafeArea(
+            child: BuildingPhotoGallery(photos: buildingPreviewPhotos),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<BuildingPhotoGallery>(find.byType(BuildingPhotoGallery))
+          .photos
+          .every((p) => p.isMock),
+      isTrue,
+    );
     expect(find.text('1/3'), findsOneWidget);
     await tester.drag(
       find.byKey(const ValueKey('building-photo-carousel')),
@@ -83,7 +98,7 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Xem ảnh tòa nhà 2'));
     await tester.pumpAndSettle();
     expect(find.byType(InteractiveViewer), findsWidgets);
-    expect(find.text('2/3 · Ảnh minh họa'), findsOneWidget);
+    expect(find.text('2 / 3'), findsOneWidget);
     await tester.tap(find.byTooltip('Đóng ảnh'));
     await tester.pumpAndSettle();
     expect(find.text('2/3'), findsOneWidget);
@@ -134,8 +149,15 @@ void main() {
         expect(find.text('Đến đây').hitTestable(), findsOneWidget);
         await tester.tap(find.byKey(const ValueKey('all-building-reviews')));
         await tester.pumpAndSettle();
+        await tester.scrollUntilVisible(
+          find.text('Minh Lê'),
+          160,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.pumpAndSettle();
         expect(find.byType(BuildingReviewTile), findsWidgets);
         expect(find.text('Minh Lê'), findsOneWidget);
+        expect(tester.takeException(), isNull);
         expect(find.byTooltip('Quay lại chi tiết tòa nhà'), findsOneWidget);
         await tester.tap(find.byTooltip('Quay lại chi tiết tòa nhà'));
         await tester.pumpAndSettle();
@@ -156,7 +178,7 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(find.text('Ảnh trong đánh giá'), findsOneWidget);
-        expect(find.text('1/3 · Ảnh minh họa'), findsOneWidget);
+        expect(find.text('1 / 3'), findsOneWidget);
         await tester.tap(find.byTooltip('Đóng ảnh'));
         await tester.pumpAndSettle();
         expect(find.text('Đến đây').hitTestable(), findsOneWidget);

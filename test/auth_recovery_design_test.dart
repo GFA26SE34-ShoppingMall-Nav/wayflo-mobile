@@ -70,7 +70,16 @@ void main() {
           expect(t.getTopLeft(surface).dx, 0);
           expect(t.getSize(surface).width, 390);
           expect(
-            find.byKey(const ValueKey('entry-background-image')),
+            find.byKey(
+              ValueKey(
+                (entry.key == 'register-otp' ||
+                        entry.key == 'reset-otp' ||
+                        entry.key == 'forgot-password' ||
+                        entry.key == 'reset-password')
+                    ? 'entry-background-tint'
+                    : 'entry-background-image',
+              ),
+            ),
             findsOneWidget,
           );
           expect(
@@ -121,9 +130,15 @@ void main() {
     ) async {
       await t.pumpWidget(MaterialApp(theme: AppTheme.light, home: page));
       await t.pump();
-      expect(find.text('Chưa nhận được mã?'), findsOneWidget);
-      expect(find.text('Gửi lại sau 01:00'), findsOneWidget);
-      expect(find.textContaining('Còn 3 lượt gửi lại'), findsOneWidget);
+      if (page is RegisterOtpPage || page is OtpVerificationPage) {
+        expect(find.text('Gửi lại mã sau 01:00'), findsOneWidget);
+        expect(find.text('Chưa nhận được mã?'), findsNothing);
+        expect(find.textContaining('Còn 3 lượt gửi lại'), findsNothing);
+      } else {
+        expect(find.text('Chưa nhận được mã?'), findsOneWidget);
+        expect(find.text('Gửi lại sau 01:00'), findsOneWidget);
+        expect(find.textContaining('Còn 3 lượt gửi lại'), findsOneWidget);
+      }
       await t.enterText(find.byType(TextField).first, '12345');
       await t.tap(find.text('Xác nhận'));
       await t.pump(const Duration(milliseconds: 150));

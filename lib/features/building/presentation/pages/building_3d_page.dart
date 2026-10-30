@@ -1,3 +1,7 @@
+import '../widgets/indoor_map_ui.dart';
+import '../../data/models/poi_metadata.dart';
+import 'package:wayflo_mobile/features/visitor/data/visitor_poi_source.dart';
+import 'package:wayflo_mobile/features/visitor/presentation/visitor_poi_detail_page.dart';
 import 'package:wayflo_mobile/app/theme/map_experience_theme.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'dart:async';
@@ -111,9 +115,11 @@ class _Building3DPageState extends State<Building3DPage> {
   static const _bgLight = WfDashColors.background;
 
   final TextEditingController _searchController = TextEditingController();
+  final _directoryFocus = FocusNode();
+  StartPoint? _confirmedQrStart;
   late final Building3DController _controller;
 
-  bool _exploreVisible = true;
+  bool _exploreVisible = false;
   double? _exploreHeight;
   double _availableHeight = 600;
   double _dragDistance = 0;
@@ -249,6 +255,7 @@ class _Building3DPageState extends State<Building3DPage> {
     _controller.dispose();
     _mapSearch.dispose();
     _searchController.dispose();
+    _directoryFocus.dispose();
     super.dispose();
   }
 
@@ -408,6 +415,9 @@ class _Building3DPageState extends State<Building3DPage> {
   }
 
   Future<void> _openSetup(RouteController route) async {
+    if (_confirmedQrStart != null && route.start == null) {
+      route.setStart(_confirmedQrStart!);
+    }
     final found = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (_) => RouteSetupPage(
@@ -574,154 +584,101 @@ class _Building3DPageState extends State<Building3DPage> {
     }
   }
 
-  void _showQrPreview() {
-    showDialog<void>(
-      context: context,
-      builder: (dialog) => MapExperienceTheme(
-        child: Dialog(
-          backgroundColor: Colors.white,
-          insetPadding: const EdgeInsets.symmetric(
-            horizontal: WfDashOverlays.horizontalInset,
-            vertical: 24,
-          ),
-          shape: RoundedRectangleBorder(borderRadius: MapGeometry.control),
-          child: SingleChildScrollView(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: const BoxDecoration(
-                      color: WfDashColors.tint50,
-                      borderRadius: MapGeometry.control,
-                    ),
-                    child: const Icon(
-                      Icons.qr_code_scanner_rounded,
-                      size: 72,
-                      color: _blue,
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  const Text(
-                    'Xác định vị trí bằng QR',
-                    textAlign: TextAlign.center,
-                    style: MapText.pageTitle(color: _ink),
-                  ),
-                  const SizedBox(height: 16),
-                  const Text(
-                    'Tính năng đang được chuẩn bị',
-                    textAlign: TextAlign.center,
-                    style: MapText.button(color: _blue),
-                  ),
-                  const SizedBox(height: 16),
-                  const Text(
-                    'Quét mã tại tòa nhà sẽ giúp xác định điểm xuất phát trong nhà khi dịch vụ được kết nối.',
-                    textAlign: TextAlign.center,
-                    style: MapText.body(color: _muted),
-                  ),
-                  const SizedBox(height: 24),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton(
-                      onPressed: () => Navigator.pop(dialog),
-                      child: const Text('Đã hiểu'),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
+  Future<void> _scanMapStart() async {
+    final start = await QrStartSource(
+      buildingId: building.id,
+      dataSource:
+          widget.startPointDataSource ??
+          AppDependencies.startPointRemoteDataSource,
+      scannerBuilder: widget.scannerBuilder,
+    ).pick(context);
+    if (!mounted || start == null) return;
+    setState(() => _confirmedQrStart = start);
+    if (start.endpoint case PointEndpoint(:final floorId)) {
+      await _controller.selectFloor(floorId);
+    }
+    if (mounted) {
+      AppTopNotification.showInfo(context, 'Điểm bắt đầu: ${start.title}');
+    }
   }
 
-  void _showHelp(BuildContext context) {
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(borderRadius: MapGeometry.sheet),
-      builder: (context) => SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Khám phá không gian 3D',
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  color: _ink,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(height: 8),
-              const Text(
-                'Hướng dẫn thao tác xem mô hình 3D trong tòa nhà:',
-                style: MapText.body(color: _muted),
-              ),
-              const SizedBox(height: 16),
-              const ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: ContainerBadge(icon: Icons.swipe_outlined),
-                title: Text('Xoay và di chuyển', style: MapText.button()),
-                subtitle: Text(
-                  'Kéo một ngón để xoay 360°. Kéo hai ngón để di chuyển bản đồ.',
-                ),
-              ),
-              const ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: ContainerBadge(icon: Icons.pinch_outlined),
-                title: Text('Phóng to và thu nhỏ', style: MapText.button()),
-                subtitle: Text('Chụm hoặc tách hai ngón để phóng to, thu nhỏ.'),
-              ),
-              const ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: ContainerBadge(icon: Icons.touch_app_outlined),
-                title: Text('Chọn địa điểm & POI', style: MapText.button()),
-                subtitle: Text('Chạm một phòng hoặc chọn trong danh sách.'),
-              ),
-              const ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: ContainerBadge(icon: Icons.route_rounded),
-                title: Text('Ký hiệu lộ trình', style: MapText.button()),
-                subtitle: Text(
-                  'A xanh lá: Bắt đầu · B đỏ: Kết thúc. Đường xanh dương là tuyến đi. '
-                  'Ký hiệu đổi tầng cho biết tầng tiếp theo. '
-                  'Bấm Bắt đầu để xem từng bước; bấm Kết thúc để dừng hướng dẫn.',
-                ),
-              ),
-              const SizedBox(height: 20),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  onPressed: () => Navigator.pop(context),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: _blue,
-                    minimumSize: const Size(0, 48),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: MapGeometry.control,
-                    ),
-                  ),
-                  child: const Text('Đã hiểu', style: MapText.button()),
-                ),
-              ),
-            ],
-          ),
+  void _showQrPreview() => showDialog<void>(
+    context: context,
+    builder: (dialog) => MapExperienceTheme(
+      child: AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        title: const Column(
+          children: [
+            Icon(Icons.qr_code_scanner_rounded, size: 32, color: _blue),
+            SizedBox(height: 16),
+            Text('Định vị bằng QR', textAlign: TextAlign.center),
+          ],
         ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(
+              'Quét mã QR tại trung tâm để xác định điểm bắt đầu.',
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 16),
+            Text(
+              _confirmedQrStart?.title ?? 'Chưa chọn điểm bắt đầu',
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: _muted, fontSize: 14),
+            ),
+          ],
+        ),
+        actionsAlignment: MainAxisAlignment.center,
+        actions: [
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              onPressed: () {
+                Navigator.pop(dialog);
+                _scanMapStart();
+              },
+              child: const Text('Quét mã QR'),
+            ),
+          ),
+          Center(
+            child: TextButton(
+              onPressed: () => Navigator.pop(dialog),
+              child: const Text('Để sau'),
+            ),
+          ),
+        ],
       ),
-    );
+    ),
+  );
+
+  void _showHelp(BuildContext context) => showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    isScrollControlled: true,
+    backgroundColor: const Color(0xFFF4F9FF),
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+    ),
+    builder: (_) => const IndoorMapHelp(),
+  );
+
+  void _focusDirectory() {
+    setState(() {
+      _exploreVisible = true;
+      _exploreHeight = _expandedHeight;
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _directoryFocus.requestFocus();
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     // Read before Scaffold/SafeArea remove the system top inset from descendants.
     final headerInset =
-        MediaQuery.paddingOf(context).top + MapFlowAppBar.heightFor(context);
+        MediaQuery.paddingOf(context).top + _headerHeight(context);
     return ListenableBuilder(
       listenable: Listenable.merge([_controller, _mapSearch]),
       builder: (context, _) => PopScope(
@@ -782,7 +739,27 @@ class _Building3DPageState extends State<Building3DPage> {
       ? 'Tổng quát 3D'
       : 'Tầng ${_controller.selectedFloor!.shortLabel}';
 
+  double _headerHeight(BuildContext context) =>
+      !_isStaffMode && _route == null ? 88 : MapFlowAppBar.heightFor(context);
+
   PreferredSizeWidget _buildAppBar(BuildContext context) {
+    if (!_isStaffMode &&
+        !widget.enableStaffTools &&
+        widget.onStaffOperations == null &&
+        _route == null) {
+      return IndoorMapHeader(
+        buildingName: building.name,
+        backLabel: _controller.detailPoiId == null
+            ? 'Quay lại tòa nhà'
+            : 'Đóng thông tin địa điểm',
+        height: _headerHeight(context),
+        onBack: _handleMapBack,
+        onSearch: _focusDirectory,
+        onQr: _showQrPreview,
+        onHelp: () => _showHelp(context),
+        onOverview: _showBuildingOverview,
+      );
+    }
     return MapFlowAppBar(
       backgroundColor: Colors.transparent,
       height: MapFlowAppBar.heightFor(context),
@@ -914,10 +891,27 @@ class _Building3DPageState extends State<Building3DPage> {
                       builder: (context, controls) => Stack(
                         children: [
                           _buildFloorBar(
-                            maxHeight: (controls.maxHeight - 80).clamp(48, 360),
+                            maxHeight: (controls.maxHeight - 170).clamp(
+                              48,
+                              300,
+                            ),
                           ),
                           _buildViewControls(),
-                          _buildRouteViewSwitch(),
+                          _buildRouteViewSwitch(
+                            vertical:
+                                controls.maxHeight >= 350 && !_routeActive,
+                            top:
+                                (((_controller.floors.length +
+                                                (_controller.view2D ? 0 : 1)) *
+                                            44 +
+                                        4)
+                                    .toDouble()
+                                    .clamp(
+                                      48,
+                                      (controls.maxHeight - 170).clamp(48, 300),
+                                    )) +
+                                22,
+                          ),
                         ],
                       ),
                     ),
@@ -930,52 +924,55 @@ class _Building3DPageState extends State<Building3DPage> {
     }
   }
 
-  Widget _buildRouteViewSwitch() => Positioned(
-    top: 10,
-    left: 16,
-    child: DecoratedBox(
-      key: const ValueKey('map-mode-controls'),
-      decoration: MapGeometry.surface(radius: 16, floating: true),
-      child: Material(
-        color: Colors.white,
-        borderRadius: MapGeometry.control,
-        child: Padding(
-          padding: const EdgeInsets.all(3),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (final flat in [true, false])
-                Semantics(
-                  selected: _controller.view2D == flat,
-                  child: TextButton.icon(
-                    key: ValueKey(flat ? 'route-view-2d' : 'route-view-3d'),
-                    onPressed: () => _setRouteView(flat),
-                    style: TextButton.styleFrom(
-                      backgroundColor: _controller.view2D == flat
-                          ? _blue
-                          : Colors.white,
-                      foregroundColor: _controller.view2D == flat
-                          ? Colors.white
-                          : _muted,
-                      minimumSize: const Size(64, 44),
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: MapGeometry.control,
+  Widget _buildRouteViewSwitch({bool vertical = false, double top = 10}) =>
+      Positioned(
+        top: vertical ? top : 10,
+        left: vertical ? null : 16,
+        right: vertical ? 16 : null,
+        child: DecoratedBox(
+          key: const ValueKey('map-mode-controls'),
+          decoration: MapGeometry.surface(radius: 16, floating: true),
+          child: Material(
+            color: Colors.white,
+            borderRadius: MapGeometry.control,
+            child: Padding(
+              padding: const EdgeInsets.all(3),
+              child: Flex(
+                direction: vertical ? Axis.vertical : Axis.horizontal,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final flat in [true, false])
+                    Semantics(
+                      selected: _controller.view2D == flat,
+                      child: TextButton.icon(
+                        key: ValueKey(flat ? 'route-view-2d' : 'route-view-3d'),
+                        onPressed: () => _setRouteView(flat),
+                        style: TextButton.styleFrom(
+                          backgroundColor: _controller.view2D == flat
+                              ? _blue
+                              : Colors.white,
+                          foregroundColor: _controller.view2D == flat
+                              ? Colors.white
+                              : _muted,
+                          minimumSize: const Size(64, 44),
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: MapGeometry.control,
+                          ),
+                        ),
+                        icon: Icon(
+                          flat ? Icons.map_outlined : Icons.view_in_ar_rounded,
+                          size: 16,
+                        ),
+                        label: Text(flat ? '2D' : '3D'),
                       ),
                     ),
-                    icon: Icon(
-                      flat ? Icons.map_outlined : Icons.view_in_ar_rounded,
-                      size: 16,
-                    ),
-                    label: Text(flat ? '2D' : '3D'),
-                  ),
-                ),
-            ],
+                ],
+              ),
+            ),
           ),
         ),
-      ),
-    ),
-  );
+      );
 
   Widget _buildFloorBar({double maxHeight = 360}) {
     // Top floor first, like a lift panel.
@@ -1055,6 +1052,72 @@ class _Building3DPageState extends State<Building3DPage> {
     );
   }
 
+  bool _relocating = false;
+  Future<void> _relocalizeRoute(RouteController route) async {
+    if (_relocating) return;
+    _relocating = true;
+    try {
+      final scan = await showModalBottomSheet<bool>(
+        context: context,
+        showDragHandle: true,
+        isScrollControlled: true,
+        backgroundColor: const Color(0xFFF0F8FF),
+        builder: (c) => SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Icon(
+                  Icons.qr_code_scanner_rounded,
+                  size: 28,
+                  color: Color(0xFF007AFF),
+                ),
+                const SizedBox(height: 12),
+                const Text(
+                  'Xác định lại vị trí',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Quét mã QR gần bạn để cập nhật điểm bắt đầu.',
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 20),
+                FilledButton(
+                  onPressed: () => Navigator.pop(c, true),
+                  child: const Text('Quét mã QR'),
+                ),
+                TextButton(
+                  onPressed: () => Navigator.pop(c, false),
+                  child: const Text('Tiếp tục lộ trình'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      if (scan != true || !mounted || !identical(_route, route)) return;
+      final start = await QrStartSource(
+        buildingId: building.id,
+        dataSource:
+            widget.startPointDataSource ??
+            AppDependencies.startPointRemoteDataSource,
+        scannerBuilder: widget.scannerBuilder,
+      ).pick(context);
+      if (!mounted || start == null || !identical(_route, route)) return;
+      _confirmedQrStart = start;
+      route.setStart(start);
+      final found = await route.findRoute();
+      if (!mounted || !identical(_route, route)) return;
+      if (!found) await _openSetup(route);
+    } finally {
+      _relocating = false;
+    }
+  }
+
   /// What is under the map: the route, else the list of places.
   Widget _buildBottom() {
     if (_controller.status != Building3DStatus.ready) {
@@ -1079,6 +1142,7 @@ class _Building3DPageState extends State<Building3DPage> {
           return RouteGuidancePanel(
             controller: route,
             showInstruction: false,
+            onRelocalize: () => _relocalizeRoute(route),
             floorTitle: titles[route.currentStep?.floorId] ?? '',
             onClose: _requestEndRoute,
           );
@@ -1138,6 +1202,7 @@ class _Building3DPageState extends State<Building3DPage> {
             destination: route.destination.name,
             endsBeside: result.endsBeside,
             onDone: _endRoute,
+            onDetails: _controller.poiDetail != null ? _openFullPoi : null,
             onReview: (rating) => _openArrivalReview(route, rating),
             next: route.destination.poiId == null
                 ? null
@@ -1202,6 +1267,7 @@ class _Building3DPageState extends State<Building3DPage> {
         onClose: _controller.closePoi,
         onDirections: _startDirections,
         onRetry: space == null ? null : () => _controller.openPoi(space),
+        onDetails: _isStaffMode ? null : () => _openFullPoi(),
         onOpenMaps: _openMapsLink,
         onReport: () => Navigator.of(context).push<void>(
           MaterialPageRoute(
@@ -1218,6 +1284,45 @@ class _Building3DPageState extends State<Building3DPage> {
     );
   }
 
+  Future<void> _openFullPoi() async {
+    final id = _controller.detailPoiId;
+    if (id == null) return;
+    final detail = _controller.poiDetail;
+    final space = _controller.detailSpace;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => VisitorPoiDetailPage(
+          poi: VisitorPoi(
+            id: id,
+            name: detail?.name ?? space?.title ?? '',
+            buildingId: building.id,
+            buildingName: building.name,
+            floorId: space?.floorId,
+            floorName:
+                detail?.floorTitle ??
+                (space == null ? null : _controller.floorOf(space)?.title),
+            spaceId: space?.spaceId,
+            placed: space != null,
+            categoryName: detail?.categoryName,
+            description: detail?.description ?? '',
+            metadata: PoiMetadata(
+              images: detail?.images ?? const [],
+              rating: detail?.googleRating,
+              reviewCount: detail?.googleReviewCount,
+            ),
+            openingHours: detail?.openingHours ?? const {},
+          ),
+          building: building,
+          onDirections: () async {
+            Navigator.of(context).pop();
+            await _startDirections();
+          },
+          directionsLabel: 'Chỉ đường đến đây',
+        ),
+      ),
+    );
+  }
+
   Widget _buildExplore() {
     if (_controller.status != Building3DStatus.ready) {
       return const SizedBox.shrink();
@@ -1226,17 +1331,22 @@ class _Building3DPageState extends State<Building3DPage> {
       return Padding(
         padding: const EdgeInsets.all(WfDashSpace.cardPadding),
         child: FilledButton.icon(
+          key: const ValueKey('indoor-directory-open'),
           onPressed: () => setState(() {
             _exploreVisible = true;
             _exploreHeight = null;
           }),
           style: FilledButton.styleFrom(
-            backgroundColor: _blue,
-            minimumSize: const Size(double.infinity, 44),
+            backgroundColor: const Color(0xF2FFFFFF),
+            foregroundColor: _blue,
+            minimumSize: const Size(double.infinity, 48),
             shape: RoundedRectangleBorder(borderRadius: MapGeometry.control),
           ),
-          icon: const Icon(Icons.layers_outlined, size: 18),
-          label: const Text('Khám phá tòa nhà', style: MapText.button()),
+          icon: const Icon(Icons.list_rounded, size: 18),
+          label: Text(
+            '${_controller.pois.length} địa điểm',
+            style: const MapText.button(),
+          ),
         ),
       );
     }
@@ -1381,9 +1491,41 @@ class _Building3DPageState extends State<Building3DPage> {
                         ],
                       ),
                     ),
+                    if (_panelHeight > _collapsedHeight + 1) ...[
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.only(right: 8),
+                              child: ChoiceChip(
+                                label: const Text('Tất cả tầng'),
+                                selected: _controller.selectedFloorId == null,
+                                onSelected: (_) =>
+                                    _controller.selectFloor(null),
+                              ),
+                            ),
+                            for (final floor in _controller.floors)
+                              Padding(
+                                padding: const EdgeInsets.only(right: 8),
+                                child: ChoiceChip(
+                                  label: Text('Tầng ${floor.shortLabel}'),
+                                  selected:
+                                      floor.floorId ==
+                                      _controller.selectedFloorId,
+                                  onSelected: (_) =>
+                                      _controller.selectFloor(floor.floorId),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                    ],
                     const SizedBox(height: 8),
                     TextField(
                       controller: _searchController,
+                      focusNode: _directoryFocus,
                       textInputAction: TextInputAction.search,
                       onChanged: (value) {
                         _controller.setQuery(value);

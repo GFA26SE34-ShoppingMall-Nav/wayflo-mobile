@@ -1,13 +1,12 @@
 import 'package:wayflo_mobile/app/theme/map_experience_theme.dart';
-import 'package:wayflo_mobile/core/widgets/mockup_discovery_theme.dart';
+import 'package:wayflo_mobile/features/building/presentation/widgets/building_sky_background.dart';
+import 'package:wayflo_mobile/features/search/presentation/search_discovery_ui.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/core/errors/app_exception.dart';
-import 'package:wayflo_mobile/core/widgets/discovery_ui.dart';
 import 'package:wayflo_mobile/core/widgets/reference_ui.dart';
-import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
 import '../data/visitor_poi_source.dart';
 import 'visitor_poi_detail_page.dart';
 import 'visitor_widgets.dart';
@@ -116,11 +115,10 @@ class _PoiSearchPageState extends State<PoiSearchPage> {
 
   @override
   Widget build(BuildContext context) => widget.showHeader
-      ? MockupDiscoveryTheme(
-          background: 'ice-glass-landscape.png',
+      ? BuildingSkyBackground(
           child: DashVisitorScaffold(
-            background: 'ice-glass-landscape.png',
-            backgroundColor: WfDashColors.background,
+            background: null,
+            backgroundColor: Colors.transparent,
             appBar: AppBar(
               toolbarHeight: 76,
               title: const Column(
@@ -135,7 +133,7 @@ class _PoiSearchPageState extends State<PoiSearchPage> {
                 ],
               ),
             ),
-            body: DiscoveryBackdrop(child: _buildContent(context)),
+            body: _buildContent(context),
           ),
         )
       : _buildContent(context);
@@ -144,7 +142,7 @@ class _PoiSearchPageState extends State<PoiSearchPage> {
     children: [
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: ReferenceSearchField(
+        child: DiscoverySearchField(
           controller: _text,
           hint: widget.categoryName == null
               ? 'Tên cửa hàng, tiện ích…'
@@ -157,12 +155,6 @@ class _PoiSearchPageState extends State<PoiSearchPage> {
                   _text.clear();
                   _changed('');
                 },
-          onMic: () => AppTopNotification.showInfo(
-            context,
-            'Tìm kiếm bằng giọng nói sắp có.',
-          ),
-          onQr: () =>
-              AppTopNotification.showInfo(context, 'Quét mã QR sắp có.'),
         ),
       ),
       const SizedBox(height: 16),

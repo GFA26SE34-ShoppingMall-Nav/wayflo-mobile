@@ -1,9 +1,9 @@
+import 'package:wayflo_mobile/features/visitor/presentation/visitor_flow_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/theme/app_colors.dart';
 import 'package:wayflo_mobile/core/errors/app_exception.dart';
 import 'package:wayflo_mobile/features/assistant/data/assistant_models.dart';
 import 'package:wayflo_mobile/features/assistant/data/assistant_source.dart';
-import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 
 /// "Hôm nay 14:05", "Hôm qua 09:30", "16/10 18:20".
 String conversationTimeText(DateTime when, DateTime now) {
@@ -42,10 +42,8 @@ class _AssistantHistoryPageState extends State<AssistantHistoryPage> {
   @override
   Widget build(BuildContext context) {
     final now = (widget.now ?? DateTime.now)();
-    return DashVisitorScaffold(
-      modern: true,
-      background: 'app-soft-blue-portrait.png',
-      appBar: AppBar(title: const Text('Cuộc trò chuyện cũ')),
+    return VisitorFlowScaffold(
+      appBar: AppBar(title: const Text('Lịch sử trò chuyện')),
       body: FutureBuilder<List<AssistantConversationSummary>>(
         future: _list,
         builder: (context, snapshot) {
@@ -73,37 +71,41 @@ class _AssistantHistoryPageState extends State<AssistantHistoryPage> {
             );
           }
           return ListView.separated(
+            padding: const EdgeInsets.all(20),
             itemCount: conversations.length,
-            separatorBuilder: (_, _) => const Divider(height: 1),
+            separatorBuilder: (_, _) => const SizedBox(height: 10),
             itemBuilder: (context, i) {
               final conversation = conversations[i];
-              return ListTile(
-                leading: const Icon(
-                  Icons.chat_bubble_outline_rounded,
-                  color: AppColors.primary,
-                ),
-                title: Text(
-                  conversation.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                subtitle: conversation.preview.isEmpty
-                    ? null
-                    : Text(
-                        conversation.preview,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                trailing: conversation.updatedAt == null
-                    ? null
-                    : Text(
-                        conversationTimeText(conversation.updatedAt!, now),
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: AppColors.textSecondary,
+              return VisitorFlowCard(
+                padding: EdgeInsets.zero,
+                child: ListTile(
+                  leading: const Icon(
+                    Icons.chat_bubble_outline_rounded,
+                    color: AppColors.primary,
+                  ),
+                  title: Text(
+                    conversation.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  subtitle: conversation.preview.isEmpty
+                      ? null
+                      : Text(
+                          conversation.preview,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
                         ),
-                      ),
-                onTap: () => Navigator.of(context).pop(conversation),
+                  trailing: conversation.updatedAt == null
+                      ? null
+                      : Text(
+                          conversationTimeText(conversation.updatedAt!, now),
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                  onTap: () => Navigator.of(context).pop(conversation),
+                ),
               );
             },
           );

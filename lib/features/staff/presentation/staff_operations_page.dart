@@ -8,7 +8,7 @@ import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
 import 'package:wayflo_mobile/features/blocks/data/datasources/block_remote_data_source.dart';
 import 'package:wayflo_mobile/features/blocks/data/models/block_models.dart';
 import 'package:wayflo_mobile/features/blocks/presentation/controllers/staff_block_controller.dart';
-import 'package:wayflo_mobile/features/blocks/presentation/widgets/quick_block_sheet.dart';
+import 'package:wayflo_mobile/features/blocks/presentation/widgets/quick_block_page.dart';
 import 'package:wayflo_mobile/features/building/data/datasources/building_map_remote_data_source.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
 import 'package:wayflo_mobile/features/staff/presentation/staff_widgets.dart';
@@ -61,15 +61,10 @@ class _StaffOperationsPageState extends State<StaffOperationsPage> {
   }
 
   Future<void> _quickBlock() async {
-    final message = await showModalBottomSheet<String>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: WfDashColors.glass,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+    final message = await Navigator.of(context).push<String>(
+      MaterialPageRoute(
+        builder: (_) => QuickBlockPage(controller: _controller),
       ),
-      showDragHandle: true,
-      builder: (_) => QuickBlockSheet(controller: _controller),
     );
     if (message != null && mounted) {
       AppTopNotification.showInfo(context, message);

@@ -145,9 +145,14 @@ void main() {
           ),
         );
         await t.pumpAndSettle();
+        if (notifications) {
+          expect(find.byType(Switch), findsNothing);
+          await t.tap(find.byTooltip('Tùy chọn nhận thông báo'));
+          await t.pumpAndSettle();
+        }
         expect(
           find.byType(Switch),
-          notifications ? findsNWidgets(3) : findsNothing,
+          notifications ? findsNWidgets(5) : findsNothing,
         );
         if (!notifications) {
           await t.scrollUntilVisible(

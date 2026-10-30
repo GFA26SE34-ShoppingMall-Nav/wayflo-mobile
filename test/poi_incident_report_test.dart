@@ -234,7 +234,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Báo cáo sự cố'), findsNothing);
+    expect(find.text('Báo cáo sự cố'), findsOneWidget);
     await tester.tap(find.byTooltip('Tùy chọn địa điểm'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Báo cáo sự cố địa điểm'));

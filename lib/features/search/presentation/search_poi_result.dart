@@ -49,7 +49,7 @@ class SearchPoiResult extends StatelessWidget {
     child: Material(
       color: Colors.white,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(16),
         side: const BorderSide(color: WfDashColors.cardBorder),
       ),
       clipBehavior: Clip.antiAlias,
@@ -65,9 +65,9 @@ class SearchPoiResult extends StatelessWidget {
                   final compact =
                       box.maxWidth < 285 ||
                       MediaQuery.textScalerOf(context).scale(16) > 24;
-                  final photoSize = compact ? 76.0 : 96.0;
+                  final photoSize = compact ? 48.0 : 64.0;
                   return Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       AppImageThumbnail(
                         url:
@@ -97,7 +97,7 @@ class SearchPoiResult extends StatelessWidget {
                                 color: WfDashColors.text,
                               ),
                             ),
-                            const SizedBox(height: 10),
+                            const SizedBox(height: 6),
                             if (poi.buildingName?.trim().isNotEmpty == true)
                               _location(
                                 Icons.apartment_outlined,

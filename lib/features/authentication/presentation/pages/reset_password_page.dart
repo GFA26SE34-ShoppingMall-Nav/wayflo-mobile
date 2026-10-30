@@ -1,6 +1,6 @@
+import '../widgets/sky_auth_ui.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
 import 'package:wayflo_mobile/core/widgets/dash_entry.dart';
-import 'package:wayflo_mobile/core/widgets/dash_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
@@ -154,16 +154,17 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
   Widget build(BuildContext context) {
     return DashEntryPage(
       background: 'app-soft-blue-portrait.png',
+      backgroundLayer: const SkyAuthBackground(),
       backgroundOpacity: 1,
-      header: const DashAuthHeader(),
+      header: const SkyAuthHeader(),
       child: Form(
         key: _formKey,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const DashAuthHeading(
+            const SkyAuthHeading(
               'Đặt mật khẩu mới',
-              'Tạo mật khẩu mới để bảo vệ tài khoản WayFlo của bạn.',
+              'Bảo vệ tài khoản của bạn.',
             ),
             const SizedBox(height: 24),
             Padding(
@@ -215,7 +216,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                     },
                   ),
 
-                  const SizedBox(height: 22),
+                  const SizedBox(height: 16),
 
                   const Text(
                     'Nhập lại mật khẩu mới',
@@ -256,12 +257,12 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                     },
                   ),
 
-                  const SizedBox(height: 22),
+                  const SizedBox(height: 16),
 
                   _buildPasswordRules(),
 
                   const SizedBox(height: 24),
-                  DashEntryButton(
+                  SkyAuthButton(
                     'Lưu và đăng nhập',
                     loading: _isSaving,
                     onPressed: _canSubmit ? _savePassword : null,
@@ -333,19 +334,24 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
 
         style: const WfDashTextStyle.input(color: WfDashColors.text),
 
-        decoration: dashEntryInput(
-          hint: 'Nhập mật khẩu',
-          icon: Icons.lock_outline,
-          suffix: IconButton(
-            tooltip: obscureText ? 'Hiện mật khẩu' : 'Ẩn mật khẩu',
-            onPressed: onVisibilityPressed,
-            icon: Icon(
-              obscureText
-                  ? Icons.visibility_off_outlined
-                  : Icons.visibility_outlined,
+        decoration:
+            dashEntryInput(
+              hint: 'Nhập mật khẩu',
+              icon: Icons.lock_outline,
+              suffix: IconButton(
+                tooltip: obscureText ? 'Hiện mật khẩu' : 'Ẩn mật khẩu',
+                onPressed: onVisibilityPressed,
+                icon: Icon(
+                  obscureText
+                      ? Icons.visibility_off_outlined
+                      : Icons.visibility_outlined,
+                ),
+              ),
+            ).copyWith(
+              fillColor: const Color(0xFFF2F4F8),
+              constraints: const BoxConstraints(minHeight: 52),
+              prefixIconColor: WfDashColors.textSecondary,
             ),
-          ),
-        ),
       ),
     );
   }
@@ -353,21 +359,14 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
   Widget _buildPasswordRules() {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
+      padding: const EdgeInsets.symmetric(vertical: 8),
       decoration: BoxDecoration(
-        color: WfDashColors.tint50,
+        color: Colors.transparent,
         borderRadius: EntryMockupTheme.radius,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Mật khẩu cần có:',
-            style: WfDashTextStyle.button(color: WfDashColors.textSecondary),
-          ),
-
-          const SizedBox(height: 8),
-
           _PasswordRule(
             text: 'Tối thiểu 8 ký tự',
             isCompleted: _hasMinimumLength,
@@ -376,14 +375,14 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
           const SizedBox(height: 5),
 
           _PasswordRule(
-            text: 'Bao gồm cả chữ in hoa và in thường',
+            text: 'Có chữ hoa và chữ thường',
             isCompleted: _hasUpperAndLowercase,
           ),
 
           const SizedBox(height: 5),
 
           _PasswordRule(
-            text: 'Có ít nhất 1 chữ số hoặc ký tự đặc biệt',
+            text: 'Có số hoặc ký tự đặc biệt',
             isCompleted: _hasNumberOrSpecialCharacter,
           ),
         ],

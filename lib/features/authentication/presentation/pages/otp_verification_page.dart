@@ -1,3 +1,4 @@
+import '../widgets/sky_auth_ui.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
 import 'package:wayflo_mobile/core/widgets/dash_entry.dart';
 import 'package:wayflo_mobile/core/widgets/dash_auth.dart';
@@ -268,18 +269,55 @@ class _OtpVerificationPageState extends State<OtpVerificationPage> {
   Widget build(BuildContext context) {
     return DashEntryPage(
       background: 'app-soft-blue-portrait.png',
+      backgroundLayer: const SkyAuthBackground(),
       backgroundOpacity: 1,
-      header: const DashAuthHeader(),
+      header: const SkyAuthHeader(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const DashAuthHeading(
-            'Xác thực email',
-            'Khôi phục mật khẩu. Nhập mã xác thực gồm 6 chữ số đã được gửi đến email của bạn.',
+          const SizedBox(height: 24),
+          Center(
+            child: ExcludeSemantics(
+              child: Container(
+                width: 72,
+                height: 72,
+                decoration: const BoxDecoration(
+                  color: Color(0xFFEAF3FF),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.mail_outline_rounded,
+                  size: 34,
+                  color: WfDashColors.primary,
+                ),
+              ),
+            ),
           ),
           const SizedBox(height: 24),
-          DashAuthEmail(widget.email),
-          const SizedBox(height: 24),
+          const Center(
+            child: Text(
+              'Xác thực email',
+              textAlign: TextAlign.center,
+              style: EntryText.pageTitle,
+            ),
+          ),
+          const SizedBox(height: 8),
+          const Center(
+            child: Text(
+              'Nhập mã 6 số được gửi đến',
+              textAlign: TextAlign.center,
+              style: EntryText.caption,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Center(
+            child: Text(
+              widget.email,
+              textAlign: TextAlign.center,
+              style: EntryText.body.copyWith(fontWeight: FontWeight.w600),
+            ),
+          ),
+          const SizedBox(height: 28),
           LayoutBuilder(
             builder: (context, constraints) => Wrap(
               spacing: constraints.maxWidth < 304 ? 4 : 8,
@@ -297,17 +335,32 @@ class _OtpVerificationPageState extends State<OtpVerificationPage> {
             ),
           ),
           const SizedBox(height: 16),
-          DashOtpResend(
-            remainingSeconds: _remainingSeconds,
-            time: _formattedTime,
-            count: _resendCount,
-            maximum: _maxResendCount,
-            locked: _isResendLocked,
-            loading: _isResending,
-            onResend: _resendOtp,
+          Center(
+            child: _isResending
+                ? const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 14),
+                    child: SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                  )
+                : _remainingSeconds > 0 || _isResendLocked
+                ? Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    child: Text(
+                      '${_isResendLocked ? 'Tạm khóa gửi lại' : 'Gửi lại mã sau'} $_formattedTime',
+                      textAlign: TextAlign.center,
+                      style: EntryText.caption,
+                    ),
+                  )
+                : TextButton(
+                    onPressed: _resendOtp,
+                    child: const Text('Gửi lại mã'),
+                  ),
           ),
-          const SizedBox(height: 16),
-          DashEntryButton(
+          const SizedBox(height: 12),
+          SkyAuthButton(
             'Xác nhận',
             loading: _isVerifying,
             onPressed: _isResending ? null : _verifyOtp,
@@ -365,7 +418,7 @@ class _OtpVerificationPageState extends State<OtpVerificationPage> {
             semanticCounterText: 'Số thứ ${index + 1} trong mã 6 số',
             counterText: '',
             filled: true,
-            fillColor: Colors.white,
+            fillColor: const Color(0xFFF2F4F8),
             contentPadding: EdgeInsets.zero,
             border: OutlineInputBorder(
               borderRadius: EntryMockupTheme.radius,

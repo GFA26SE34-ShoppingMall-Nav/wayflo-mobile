@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 /// Decorative loading only: never actual map data or a percentage complete.
@@ -17,7 +16,7 @@ class _MapLoadingAnimationState extends State<MapLoadingAnimation>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   late final AnimationController _motion = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 3600),
+    duration: const Duration(milliseconds: 950),
   );
   bool _foreground = true;
   @override
@@ -34,7 +33,7 @@ class _MapLoadingAnimationState extends State<MapLoadingAnimation>
         TickerMode.of(context) &&
         !MediaQuery.disableAnimationsOf(context);
     if (enabled && !_motion.isAnimating) {
-      _motion.repeat();
+      _motion.repeat(reverse: true);
     } else if (!enabled && _motion.isAnimating) {
       _motion.stop();
     }
@@ -60,128 +59,134 @@ class _MapLoadingAnimationState extends State<MapLoadingAnimation>
   }
 
   @override
-  Widget build(BuildContext context) => ColoredBox(
-    color: const Color(0xFFF7F9FC),
-    child: LayoutBuilder(
-      builder: (context, box) {
-        final compact = box.maxHeight < 400;
-        return Stack(
-          children: [
-            const Positioned.fill(
-              child: ExcludeSemantics(
-                child: RepaintBoundary(
-                  child: CustomPaint(painter: _MapGhostPainter()),
-                ),
-              ),
-            ),
-            Column(
+  Widget build(BuildContext context) => Semantics(
+    liveRegion: true,
+    label: '${widget.title}. ${widget.message}',
+    child: ExcludeSemantics(
+      child: ColoredBox(
+        color: const Color(0xFFF7F9FC),
+        child: AnimatedBuilder(
+          animation: _motion,
+          builder: (context, _) {
+            final color = Color.lerp(
+              const Color(0xFFDDE5F0),
+              const Color(0xFFF1F4F8),
+              _motion.value,
+            )!;
+            return Stack(
               children: [
-                Expanded(
-                  child: Center(
-                    child: SingleChildScrollView(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 28,
-                        vertical: 24,
-                      ),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          ExcludeSemantics(
-                            child: RepaintBoundary(
-                              child: AnimatedBuilder(
-                                animation: _motion,
-                                builder: (context, _) => CustomPaint(
-                                  key: const ValueKey('map-loading-orbit'),
-                                  size: Size.square(compact ? 88 : 132),
-                                  painter: _MapOrbitPainter(_motion.value),
-                                ),
-                              ),
-                            ),
-                          ),
-                          SizedBox(height: compact ? 16 : 24),
-                          Semantics(
-                            liveRegion: true,
-                            label: '${widget.title}. ${widget.message}',
-                            child: ExcludeSemantics(
-                              child: Column(
-                                children: [
-                                  Text(
-                                    widget.title,
-                                    textAlign: TextAlign.center,
-                                    style: const TextStyle(
-                                      fontFamily: 'Geist',
-                                      fontSize: 18,
-                                      height: 1.35,
-                                      fontWeight: FontWeight.w600,
-                                      color: Color(0xFF14213D),
-                                    ),
-                                  ),
-                                  const SizedBox(height: 8),
-                                  Text(
-                                    widget.message,
-                                    textAlign: TextAlign.center,
-                                    style: const TextStyle(
-                                      fontFamily: 'Geist',
-                                      fontSize: 14,
-                                      height: 1.5,
-                                      color: Color(0xFF64748B),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                Positioned.fill(
+                  child: CustomPaint(
+                    key: const ValueKey('map-loading-skeleton-map'),
+                    painter: _MapGhostPainter(color),
                   ),
                 ),
-                if (!compact)
-                  ExcludeSemantics(
-                    child: RepaintBoundary(
-                      child: Container(
-                        width: double.infinity,
-                        decoration: const BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.vertical(
-                            top: Radius.circular(20),
-                          ),
-                        ),
-                        child: SafeArea(
-                          top: false,
-                          child: Padding(
-                            padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
-                            child: AnimatedBuilder(
-                              animation: _motion,
-                              builder: (context, child) => Opacity(
-                                opacity:
-                                    .65 +
-                                    .25 *
-                                        (1 -
-                                            math.cos(
-                                              _motion.value * math.pi * 2,
-                                            )) /
-                                        2,
-                                child: child,
-                              ),
-                              child: const _RouteSkeleton(),
-                            ),
-                          ),
-                        ),
+                Positioned(
+                  left: 16,
+                  right: 16,
+                  top: 16,
+                  child: _RouteFieldsSkeleton(color: color),
+                ),
+                Positioned(
+                  right: 18,
+                  bottom: 192,
+                  child: Column(
+                    children: [
+                      _SkeletonCircle(color: color),
+                      const SizedBox(height: 12),
+                      _SkeletonCircle(color: color),
+                    ],
+                  ),
+                ),
+                Align(
+                  alignment: Alignment.bottomCenter,
+                  child: Container(
+                    width: double.infinity,
+                    padding: EdgeInsets.fromLTRB(
+                      20,
+                      20,
+                      20,
+                      16 + MediaQuery.paddingOf(context).bottom,
+                    ),
+                    decoration: const BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.vertical(
+                        top: Radius.circular(24),
                       ),
                     ),
+                    child: _RouteSkeleton(color: color),
                   ),
+                ),
               ],
-            ),
-          ],
-        );
-      },
+            );
+          },
+        ),
+      ),
     ),
   );
 }
 
+class _RouteFieldsSkeleton extends StatelessWidget {
+  const _RouteFieldsSkeleton({required this.color});
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    key: const ValueKey('map-route-fields-skeleton'),
+    padding: const EdgeInsets.all(18),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(20),
+      boxShadow: const [
+        BoxShadow(
+          color: Color(0x12000000),
+          blurRadius: 18,
+          offset: Offset(0, 6),
+        ),
+      ],
+    ),
+    child: Column(
+      children: [
+        _row(.56),
+        const SizedBox(height: 14),
+        Divider(height: 1, color: color),
+        const SizedBox(height: 14),
+        _row(.72),
+      ],
+    ),
+  );
+
+  Widget _row(double factor) => Row(
+    children: [
+      _SkeletonCircle(color: color, size: 18),
+      const SizedBox(width: 12),
+      Expanded(
+        child: FractionallySizedBox(
+          alignment: Alignment.centerLeft,
+          widthFactor: factor,
+          child: _skeletonBar(color, double.infinity, 16),
+        ),
+      ),
+    ],
+  );
+}
+
+class _SkeletonCircle extends StatelessWidget {
+  const _SkeletonCircle({required this.color, this.size = 48});
+  final Color color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: size,
+    height: size,
+    decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+  );
+}
+
 class _RouteSkeleton extends StatelessWidget {
-  const _RouteSkeleton();
+  const _RouteSkeleton({required this.color});
+  final Color color;
   @override
   Widget build(BuildContext context) => Column(
     key: const ValueKey('map-route-skeleton'),
@@ -210,116 +215,26 @@ class _RouteSkeleton extends StatelessWidget {
         ],
       ),
       const SizedBox(height: 18),
-      _bar(double.infinity, 44, radius: 12),
+      _bar(double.infinity, 48, radius: 14),
     ],
   );
   Widget _bar(double width, double height, {double radius = 5}) => Container(
     width: width,
     height: height,
     decoration: BoxDecoration(
-      color: const Color(0xFFE3EAF3),
+      color: color,
       borderRadius: BorderRadius.circular(radius),
     ),
   );
 }
 
-/// Vector artwork, with no image decoding, blur or shader mask.
-class _MapOrbitPainter extends CustomPainter {
-  const _MapOrbitPainter(this.progress);
-  final double progress;
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = size.center(Offset.zero);
-    final unit = size.width;
-    final radius = unit * .43;
-    final stroke = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2;
-    canvas.drawCircle(center, radius, stroke..color = const Color(0xFFE2EAF6));
-    final angle = progress * math.pi * 2 - math.pi / 2;
-    canvas.drawArc(
-      Rect.fromCircle(center: center, radius: radius),
-      angle - .8,
-      .8,
-      false,
-      stroke
-        ..color = const Color(0xFFB5CFFF)
-        ..strokeCap = StrokeCap.round,
-    );
-    canvas.drawCircle(
-      center + Offset(math.cos(angle), math.sin(angle)) * radius,
-      unit * .035,
-      Paint()..color = const Color(0xFF1460FF),
-    );
-    canvas.save();
-    canvas.translate(center.dx, center.dy);
-    canvas.rotate(math.sin(progress * math.pi * 2) * .09);
-    canvas.scale(unit / 100);
-    final panels = [
-      Path()
-        ..moveTo(-27, -18)
-        ..lineTo(-9, -24)
-        ..lineTo(-9, 20)
-        ..lineTo(-27, 26)
-        ..close(),
-      Path()
-        ..moveTo(-9, -24)
-        ..lineTo(9, -18)
-        ..lineTo(9, 26)
-        ..lineTo(-9, 20)
-        ..close(),
-      Path()
-        ..moveTo(9, -18)
-        ..lineTo(27, -24)
-        ..lineTo(27, 20)
-        ..lineTo(9, 26)
-        ..close(),
-    ];
-    const fills = [Color(0xFFE0ECFF), Color(0xFFF3F7FF), Color(0xFFD2E4FF)];
-    for (var i = 0; i < panels.length; i++) {
-      canvas.drawPath(panels[i], Paint()..color = fills[i]);
-      canvas.drawPath(
-        panels[i],
-        Paint()
-          ..color = const Color(0xFF8EB6F4)
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.2
-          ..strokeJoin = StrokeJoin.round,
-      );
-    }
-    final road = Path()
-      ..moveTo(-23, 12)
-      ..lineTo(-13, 7)
-      ..lineTo(0, 11)
-      ..lineTo(18, -1);
-    canvas.drawPath(
-      road,
-      Paint()
-        ..color = const Color(0xFF1460FF)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.4
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round,
-    );
-    canvas.drawCircle(
-      const Offset(18, -1),
-      3,
-      Paint()..color = const Color(0xFF1460FF),
-    );
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(_MapOrbitPainter oldDelegate) =>
-      progress != oldDelegate.progress;
-}
-
 class _MapGhostPainter extends CustomPainter {
-  const _MapGhostPainter();
+  const _MapGhostPainter(this.color);
+  final Color color;
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = const Color(0xFFEBF0F6)
+      ..color = color
       ..style = PaintingStyle.stroke
       ..strokeWidth = 14;
     final roads = Path()
@@ -333,5 +248,20 @@ class _MapGhostPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_MapGhostPainter oldDelegate) => false;
+  bool shouldRepaint(_MapGhostPainter oldDelegate) =>
+      oldDelegate.color != color;
 }
+
+Widget _skeletonBar(
+  Color color,
+  double width,
+  double height, {
+  double radius = 6,
+}) => Container(
+  width: width,
+  height: height,
+  decoration: BoxDecoration(
+    color: color,
+    borderRadius: BorderRadius.circular(radius),
+  ),
+);

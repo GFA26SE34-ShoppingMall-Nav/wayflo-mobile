@@ -55,8 +55,8 @@ void main() {
         ),
       );
       await t.pumpAndSettle();
-      expect(find.byType(PoiDetailGallery), findsOneWidget);
-      expect(find.textContaining('Ảnh minh họa'), findsOneWidget);
+      expect(find.byType(PoiDetailGallery), findsNothing);
+      expect(find.textContaining('Ảnh minh họa'), findsNothing);
       expect(find.text('Cà phê Trung Nguyên'), findsOneWidget);
       if (large) {
         await t.scrollUntilVisible(find.text('Wayflo Demo Mall · Tầng 2'), 100);
@@ -89,7 +89,16 @@ void main() {
           image.dispose();
         });
       }
-      expect(find.text('Báo cáo sự cố'), findsNothing);
+      await t.scrollUntilVisible(
+        find.byKey(const ValueKey('visitor-poi-report-action')),
+        100,
+        scrollable: find
+            .byWidgetPredicate(
+              (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+            )
+            .first,
+      );
+      expect(find.text('Báo cáo sự cố'), findsOneWidget);
       await t.tap(find.byTooltip('Tùy chọn địa điểm'));
       await t.pumpAndSettle();
       expect(find.text('Báo cáo sự cố địa điểm'), findsOneWidget);

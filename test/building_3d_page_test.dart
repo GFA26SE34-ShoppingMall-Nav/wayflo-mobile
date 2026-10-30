@@ -1,3 +1,4 @@
+import 'support/indoor_directory_action.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -91,7 +92,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Hướng dẫn xem 3D'));
       await tester.pumpAndSettle();
-      expect(find.text('Khám phá không gian 3D'), findsOneWidget);
+      expect(find.text('Khám phá bản đồ'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }
@@ -117,10 +118,12 @@ void main() {
     await tester.tap(find.text('2'));
     await tester.pumpAndSettle();
     expect(find.text('1 địa điểm'), findsOneWidget);
+    await openIndoorDirectory(tester);
     expect(find.text('Haidilao'), findsOneWidget);
 
     await tester.tap(find.text('Tất cả'));
     await tester.pumpAndSettle();
+    await openIndoorDirectory(tester);
     await tester.enterText(find.byType(TextField), 'zara');
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
@@ -158,9 +161,11 @@ void main() {
     // floor 1 is shown, the result is on floor 2
     await tester.tap(find.text('1'));
     await tester.pumpAndSettle();
+    await openIndoorDirectory(tester);
     await tester.enterText(find.byType(TextField), 'hai');
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
+    await openIndoorDirectory(tester);
     expect(find.text('Haidilao'), findsOneWidget);
 
     await tester.testTextInput.receiveAction(TextInputAction.search);

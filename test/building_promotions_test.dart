@@ -87,7 +87,7 @@ void main() {
         ),
       );
       await t.pumpAndSettle();
-      expect(find.text('Ưu đãi trong tòa nhà'), findsOneWidget);
+      expect(find.text('Ưu đãi trong trung tâm'), findsOneWidget);
       expect(find.text('Ưu đãi cửa hàng 0'), findsOneWidget);
       await t.tap(find.text('Ưu đãi cửa hàng 0'));
       await t.pumpAndSettle();
@@ -122,6 +122,6 @@ void main() {
     fail = false;
     await t.tap(find.text('Thử lại ưu đãi'));
     await t.pumpAndSettle();
-    expect(find.text('Ưu đãi trong tòa nhà'), findsNothing);
+    expect(find.text('Ưu đãi trong trung tâm'), findsNothing);
   });
 }

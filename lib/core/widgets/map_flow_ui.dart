@@ -80,12 +80,13 @@ Future<bool> confirmStopDirections(BuildContext context) async =>
     await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        scrollable: true,
         title: const Text('Dừng chỉ đường?'),
-        content: const Text(
-          'Bạn sẽ quay lại xem địa điểm. Bạn có thể bắt đầu lại bất cứ lúc nào.',
-        ),
+        content: const Text('Bạn có thể bắt đầu lại từ địa điểm này.'),
         actions: [
-          TextButton(
+          FilledButton(
             onPressed: () => Navigator.pop(dialogContext, false),
             child: const Text('Tiếp tục đi'),
           ),
@@ -100,10 +101,10 @@ Future<bool> confirmStopDirections(BuildContext context) async =>
     false;
 
 double outdoorRoutePanelHeight(BuildContext context, double availableHeight) =>
-    (164 +
+    (202 +
             MediaQuery.paddingOf(context).bottom +
             (MediaQuery.textScalerOf(context).scale(14) / 14 - 1) * 100)
-        .clamp(0, availableHeight * .52);
+        .clamp(0, availableHeight * .56);
 
 /// White navigation dock; stop remains reachable even with large text.
 class OutdoorRoutePanel extends StatelessWidget {
@@ -113,52 +114,72 @@ class OutdoorRoutePanel extends StatelessWidget {
     required this.distance,
     required this.duration,
     required this.onStop,
+    this.onStart,
     this.rerouting = false,
     this.status,
     this.remaining = false,
+    this.arrival,
   });
   final String destination, distance, duration;
   final VoidCallback onStop;
+  final VoidCallback? onStart;
   final bool rerouting, remaining;
   final String? status;
+  final String? arrival;
 
   @override
   Widget build(BuildContext context) => Material(
     key: const ValueKey('outdoor-summary-surface'),
     color: Colors.white,
-    elevation: 2,
+    elevation: 0,
     shadowColor: const Color(0x2214213D),
-    borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+    borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
     clipBehavior: Clip.antiAlias,
     child: SafeArea(
       top: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+        padding: const EdgeInsets.fromLTRB(18, 10, 18, 14),
         child: LayoutBuilder(
           builder: (context, box) {
-            final stop = Tooltip(
-              message: 'Dừng chỉ đường',
+            final action = Tooltip(
+              message: onStart == null
+                  ? 'Dừng chỉ đường'
+                  : 'Bắt đầu điều hướng',
               child: Semantics(
-                label: 'Dừng chỉ đường',
+                label: onStart == null
+                    ? 'Dừng chỉ đường'
+                    : 'Bắt đầu điều hướng',
                 button: true,
                 excludeSemantics: true,
-                child: TextButton.icon(
-                  onPressed: onStop,
-                  icon: const Icon(Icons.stop_rounded, size: 20),
-                  label: const Text('Dừng'),
-                  style: TextButton.styleFrom(
-                    foregroundColor: const Color(0xFFD62F45),
-                    backgroundColor: const Color(0xFFFFF0F2),
-                    minimumSize: const Size(48, 48),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 12,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                ),
+                child: onStart == null
+                    ? TextButton.icon(
+                        onPressed: onStop,
+                        icon: const Icon(Icons.stop_rounded, size: 20),
+                        label: const Text('Dừng'),
+                        style: TextButton.styleFrom(
+                          foregroundColor: const Color(0xFFD62F45),
+                          backgroundColor: const Color(0xFFFFF0F2),
+                          minimumSize: const Size(104, 54),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 12,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                      )
+                    : FilledButton.icon(
+                        onPressed: onStart,
+                        icon: const Icon(Icons.navigation_rounded, size: 20),
+                        label: const Text('Bắt đầu'),
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size(132, 56),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                      ),
               ),
             );
             final estimate = Column(
@@ -168,9 +189,11 @@ class OutdoorRoutePanel extends StatelessWidget {
                 Text(
                   duration.isEmpty ? 'Đang cập nhật thời gian' : duration,
                   style: TextStyle(
-                    fontSize: box.maxWidth < 330 ? 24 : 26,
-                    fontWeight: FontWeight.w700,
-                    color: const Color(0xFF14213D),
+                    fontSize: box.maxWidth < 330 ? 30 : 34,
+                    fontWeight: FontWeight.w800,
+                    color: remaining
+                        ? const Color(0xFF006A63)
+                        : const Color(0xFF0B1836),
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -185,6 +208,16 @@ class OutdoorRoutePanel extends StatelessWidget {
                     color: Color(0xFF526481),
                   ),
                 ),
+                if (arrival case final value?) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    value,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: Color(0xFF71809A),
+                    ),
+                  ),
+                ],
               ],
             );
             final place = Row(
@@ -250,24 +283,35 @@ class OutdoorRoutePanel extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 12),
-                  stop,
+                  action,
                 ],
               );
             }
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                Center(
+                  child: Container(
+                    width: 42,
+                    height: 5,
+                    margin: const EdgeInsets.only(bottom: 10),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFD5DDEA),
+                      borderRadius: BorderRadius.circular(3),
+                    ),
+                  ),
+                ),
                 Expanded(
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       Expanded(child: SingleChildScrollView(child: estimate)),
                       const SizedBox(width: 12),
-                      stop,
+                      action,
                     ],
                   ),
                 ),
-                const Divider(height: 22, color: Color(0xFFE3EAF3)),
+                const Divider(height: 18, color: Color(0xFFE3EAF3)),
                 place,
               ],
             );

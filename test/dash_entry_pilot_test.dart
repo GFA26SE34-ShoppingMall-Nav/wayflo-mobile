@@ -90,7 +90,7 @@ void main() {
               isFalse,
             );
             expect(
-              find.byKey(const ValueKey('entry-background-image')),
+              find.byKey(const ValueKey('entry-background-tint')),
               findsOneWidget,
             );
           }
@@ -110,7 +110,11 @@ void main() {
         )) {
           expect(
             button.style!.shape!.resolve({}),
-            const RoundedRectangleBorder(borderRadius: EntryMockupTheme.radius),
+            entry.key == 'onboarding'
+                ? const StadiumBorder()
+                : const RoundedRectangleBorder(
+                    borderRadius: EntryMockupTheme.radius,
+                  ),
           );
         }
         if (const bool.fromEnvironment('DASH_ENTRY_PREVIEWS')) {

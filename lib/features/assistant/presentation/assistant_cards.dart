@@ -7,7 +7,42 @@ import 'package:wayflo_mobile/features/assistant/data/assistant_models.dart';
 /// Height of the row that holds the cards under an assistant answer.
 const assistantCardRowHeight = 204.0;
 const _cardWidth = 252.0;
-const _imageHeight = 82.0;
+
+/// Large text uses a vertical shelf so card content can grow naturally.
+class AssistantCardShelf extends StatelessWidget {
+  const AssistantCardShelf({
+    super.key,
+    required this.cards,
+    required this.onTap,
+  });
+  final List<AssistantCard> cards;
+  final ValueChanged<AssistantCard> onTap;
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.textScalerOf(context).scale(14) > 18) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final card in cards)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: AssistantCardTile(card: card, onTap: () => onTap(card)),
+            ),
+        ],
+      );
+    }
+    return SizedBox(
+      height: assistantCardRowHeight,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: cards.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 10),
+        itemBuilder: (_, i) =>
+            AssistantCardTile(card: cards[i], onTap: () => onTap(cards[i])),
+      ),
+    );
+  }
+}
 
 const _eventTypes = {
   'ENTERTAINMENT': 'Giải trí',
@@ -19,15 +54,6 @@ const _eventTypes = {
 };
 
 String? eventTypeLabel(String? type) => type == null ? null : _eventTypes[type];
-
-/// A straight-line distance as people say it: "450 m", "2,4 km", "12 km".
-String distanceText(int metres) {
-  if (metres < 1000) return '${(metres / 10).round() * 10} m';
-  if (metres < 10000) {
-    return '${(metres / 1000).toStringAsFixed(1).replaceAll('.', ',')} km';
-  }
-  return '${(metres / 1000).round()} km';
-}
 
 /// "10:00 – 19:00 · 16/10", or both dates when the event runs over several days.
 String? eventTimeText(DateTime? start, DateTime? end) {
@@ -134,35 +160,7 @@ class AssistantCardTile extends StatelessWidget {
       image: _Cover(
         url: event.imageUrl,
         icon: Icons.event_rounded,
-        child: Padding(
-          padding: const EdgeInsets.all(8),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              if (type != null)
-                Flexible(
-                  child: _Pill(
-                    type,
-                    WfColors.backgroundSurface,
-                    AppColors.primary,
-                  ),
-                ),
-              if (type != null && live != null) const SizedBox(width: 6),
-              if (live != null)
-                live
-                    ? const _Pill(
-                        'Đang diễn ra',
-                        AppColors.success,
-                        Colors.white,
-                      )
-                    : const _Pill(
-                        'Sắp diễn ra',
-                        AppColors.primary,
-                        Colors.white,
-                      ),
-            ],
-          ),
-        ),
+        child: null,
       ),
       title: event.title,
       lines: [
@@ -172,6 +170,20 @@ class AssistantCardTile extends StatelessWidget {
           event.subtitle,
         if (where.isNotEmpty) where,
       ],
+      footer: Wrap(
+        spacing: 6,
+        runSpacing: 6,
+        children: [
+          if (type != null)
+            _Pill(type, WfColors.backgroundSelected, AppColors.primary),
+          if (live != null)
+            _Pill(
+              live ? 'Đang diễn ra' : 'Sắp diễn ra',
+              WfColors.backgroundSelected,
+              AppColors.primary,
+            ),
+        ],
+      ),
     );
   }
 
@@ -183,13 +195,7 @@ class AssistantCardTile extends StatelessWidget {
       child: null,
     ),
     title: building.title,
-    // The distance says it all; the subtitle repeats whether it is open, which the footer already shows.
-    lines: [
-      if (building.distanceM case final int metres)
-        'Cách khoảng ${distanceText(metres)}'
-      else if (building.subtitle.isNotEmpty)
-        building.subtitle,
-    ],
+    lines: [if (building.subtitle.isNotEmpty) building.subtitle],
     footer: _statusRow(
       building.openNow,
       building.hours,
@@ -250,59 +256,86 @@ class _Shell extends StatelessWidget {
     color: Colors.white,
     clipBehavior: Clip.antiAlias,
     shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(20),
       side: const BorderSide(color: WfColors.borderDefault),
     ),
     child: InkWell(
       onTap: onTap,
       child: SizedBox(
         width: _cardWidth,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SizedBox(
-              height: _imageHeight,
-              width: double.infinity,
-              child: image,
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-              child: Column(
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 14,
-                      color: AppColors.textPrimary,
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: SizedBox.square(dimension: 56, child: image),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 15,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                        for (final line in lines)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: Text(
+                              line,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 13,
+                                height: 1.3,
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
                   ),
-                  for (final line in lines)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 3),
-                      child: Text(
-                        line,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          height: 1.3,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                    ),
-                  if (footer != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 8),
-                      child: footer,
-                    ),
                 ],
               ),
-            ),
-          ],
+              if (footer != null)
+                Padding(padding: const EdgeInsets.only(top: 10), child: footer),
+              const SizedBox(height: 12),
+              const Padding(
+                padding: EdgeInsets.only(top: 8),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    Text(
+                      'Xem',
+                      style: TextStyle(
+                        color: AppColors.primary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    SizedBox(width: 4),
+                    Icon(
+                      Icons.chevron_right,
+                      color: AppColors.primary,
+                      size: 18,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     ),
@@ -816,7 +849,7 @@ class _EventSheetState extends State<_EventSheet> {
     return SafeArea(
       child: ConstrainedBox(
         constraints: BoxConstraints(
-          maxHeight: MediaQuery.sizeOf(context).height * 0.8,
+          maxHeight: MediaQuery.sizeOf(context).height * 0.9,
         ),
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
@@ -836,7 +869,7 @@ class _EventSheetState extends State<_EventSheet> {
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(16),
                         child: AspectRatio(
-                          aspectRatio: 16 / 7,
+                          aspectRatio: 16 / 9,
                           child: Image.network(
                             banner,
                             fit: BoxFit.cover,
@@ -873,8 +906,8 @@ class _EventSheetState extends State<_EventSheet> {
                   Text(
                     event.title,
                     style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
+                      fontSize: 22,
+                      fontWeight: FontWeight.w700,
                       color: AppColors.textPrimary,
                     ),
                   ),

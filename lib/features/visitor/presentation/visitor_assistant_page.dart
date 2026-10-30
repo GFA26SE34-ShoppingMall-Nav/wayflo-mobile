@@ -1,14 +1,15 @@
+import 'package:geolocator/geolocator.dart';
+import 'package:wayflo_mobile/features/visitor/presentation/visitor_flow_ui.dart';
+import 'package:wayflo_mobile/features/building/presentation/widgets/building_sky_background.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'dart:async';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
-import 'package:wayflo_mobile/core/widgets/visitor_tab_ui.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/core/errors/app_exception.dart';
 import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
-import 'package:wayflo_mobile/core/widgets/discovery_ui.dart';
 import 'package:wayflo_mobile/features/assistant/data/assistant_models.dart';
 import 'package:wayflo_mobile/features/assistant/data/assistant_source.dart';
 import 'package:wayflo_mobile/features/assistant/presentation/assistant_cards.dart';
@@ -16,8 +17,6 @@ import 'package:wayflo_mobile/features/assistant/presentation/assistant_history_
 import 'package:wayflo_mobile/features/assistant/presentation/markdown_text.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
 import 'package:wayflo_mobile/features/building/presentation/pages/building_3d_page.dart';
-import 'package:wayflo_mobile/features/building/presentation/widgets/building_details_sheet.dart';
-import 'package:wayflo_mobile/features/home/presentation/pages/home_page.dart';
 import 'package:wayflo_mobile/features/navigation/presentation/controllers/route_controller.dart';
 import 'package:wayflo_mobile/features/start_point/data/parse_start_point_code.dart';
 import 'package:wayflo_mobile/features/start_point/data/qr_image_decoder.dart';
@@ -62,46 +61,21 @@ Future<Uint8List?> _takeQrPhoto({required bool camera}) async {
 
 enum _QrWay { camera, gallery, typed }
 
-/// Where the phone is, recent enough to send; [ask] may show the permission prompt. Null when it cannot be had.
-typedef AssistantLocator =
-    Future<AssistantLocation?> Function({required bool ask});
-
-Future<AssistantLocation?> _deviceLocation({required bool ask}) async {
-  try {
-    final position = await AppDependencies.locationService.recentPosition(
-      requestPermission: ask,
-      wait: Duration(seconds: ask ? 10 : 5),
-    );
-    if (position == null) return null;
-    final now = DateTime.now();
-    return AssistantLocation(
-      latitude: position.latitude,
-      longitude: position.longitude,
-      accuracyM: position.accuracy.isFinite && position.accuracy > 0
-          ? position.accuracy
-          : null,
-      at: position.timestamp.isAfter(now) ? now : position.timestamp,
-    );
-  } on Object {
-    return null;
-  }
-}
-
 class VisitorAssistantPage extends StatefulWidget {
   const VisitorAssistantPage({
     super.key,
     this.sender,
     this.source,
     this.buildingId,
+    this.locationRequester,
     this.qrPhotoPicker = _takeQrPhoto,
     this.qrPhotoReader = decodeQrFromImage,
-    this.locator = _deviceLocation,
   });
+  final Future<AssistantDeviceLocation?> Function()? locationRequester;
   final VisitorChatSender? sender;
   final AssistantSource? source;
   final QrPhotoPicker qrPhotoPicker;
   final QrPhotoReader qrPhotoReader;
-  final AssistantLocator locator;
 
   /// The building the visitor is looking at, read when a message is sent.
   final String? Function()? buildingId;
@@ -125,6 +99,8 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
   final List<VisitorChatMessage> _messages = [_welcome];
   bool _sending = false;
   bool _typingCode = false;
+  bool _locationBusy = false;
+  String? _locationNotice;
 
   /// The options picked so far in a question that allows several, and which question they belong to.
   final List<String> _picked = [];
@@ -133,56 +109,6 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
   int _generation = 0;
 
   AssistantSource get _source => widget.source ?? AppDependencies.assistant;
-
-  /// The phone's last position, sent with each turn while it is recent; looked for again in the background.
-  AssistantLocation? _fix;
-  Future<void>? _locating;
-
-  @override
-  void initState() {
-    super.initState();
-    // Without a prompt: only when the visitor already allowed it.
-    unawaited(_refreshFix());
-  }
-
-  Future<void> _refreshFix() => _locating ??= () async {
-    final fix = await widget.locator(ask: false);
-    if (fix != null) _fix = fix;
-  }().whenComplete(() => _locating = null);
-
-  /// A recent position to send with this turn, waiting a little for one being looked for.
-  Future<AssistantLocation?> _currentFix() async {
-    bool fresh() => _fix?.freshAt(DateTime.now()) ?? false;
-    if (fresh()) return _fix;
-    try {
-      await _refreshFix().timeout(const Duration(seconds: 2));
-    } on TimeoutException {
-      // Sent without it; the fix found later goes with the next turn.
-    }
-    return fresh() ? _fix : null;
-  }
-
-  /// The visitor tapped "Chia sẻ vị trí": asks for the position (the prompt may show), then answers with it.
-  Future<void> _shareLocation(
-    AssistantClarify clarify,
-    AssistantClarifyOption option,
-  ) async {
-    if (_sending) return;
-    final fix = await widget.locator(ask: true);
-    if (!mounted) return;
-    if (fix == null) {
-      AppTopNotification.showError(
-        context,
-        'Chưa lấy được vị trí của bạn. Bạn bật định vị hoặc gõ tên khu vực nhé.',
-      );
-      return;
-    }
-    _fix = fix;
-    await _send(
-      suggestion: option.label,
-      replyTo: AssistantReplyTo(clarifyId: clarify.id, value: option.value),
-    );
-  }
 
   @override
   void dispose() {
@@ -211,6 +137,7 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
     List<VisitorChatMessage> conversation, {
     AssistantReplyTo? replyTo,
     AssistantEvent? event,
+    AssistantDeviceLocation? location,
   }) async {
     final sender = widget.sender;
     if (sender != null) {
@@ -227,11 +154,8 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
       conversationId: _conversationId,
       context: AssistantContext(
         buildingId: widget.buildingId?.call(),
-        capabilities: const [
-          AssistantContext.qrStart,
-          AssistantContext.locationCapability,
-        ],
-        location: await _currentFix(),
+        location: location,
+        capabilities: const [AssistantContext.qrStart, 'LOCATION'],
       ),
       replyTo: replyTo,
       event: event,
@@ -251,7 +175,7 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
     AssistantEvent? event,
     Uint8List? picture,
   }) async {
-    if (_sending) return;
+    if (_sending || _locationBusy) return;
     final text = event is AssistantStartEvent
         ? 'Mã QR · ${formatStartPointCode(event.code)}'
         : (suggestion ?? _text.text).trim();
@@ -296,34 +220,223 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
     _scrollDown();
   }
 
+  void _enterArea() {
+    _text.text = 'Tìm trung tâm gần ';
+    _text.selection = TextSelection.collapsed(offset: _text.text.length);
+    _focus.requestFocus();
+  }
+
+  Future<void> _requestAssistantLocation() async {
+    if (_sending || _locationBusy) return;
+    final use = await showModalBottomSheet<bool>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (sheetContext) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(24, 4, 24, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.location_on_outlined,
+                size: 28,
+                color: Color(0xFF007AFF),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'Tìm quanh bạn',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+              const SizedBox(height: 12),
+              const Text(
+                'Dùng vị trí để gợi ý trung tâm gần bạn.',
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 8),
+              const Text('Chỉ dùng khi bạn yêu cầu.'),
+              const SizedBox(height: 24),
+              SizedBox(
+                width: double.infinity,
+                height: 50,
+                child: FilledButton(
+                  onPressed: () => Navigator.pop(sheetContext, true),
+                  child: const Text('Cho phép vị trí'),
+                ),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(sheetContext, false),
+                child: const Text('Nhập khu vực'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (!mounted || use == null) return;
+    if (!use) {
+      _enterArea();
+      return;
+    }
+    final generation = _generation;
+    setState(() {
+      _locationBusy = true;
+      _locationNotice = null;
+    });
+    AssistantDeviceLocation? fix;
+    try {
+      if (widget.locationRequester != null) {
+        fix = await widget.locationRequester!();
+      } else if (await Geolocator.isLocationServiceEnabled()) {
+        var permission = await Geolocator.checkPermission();
+        if (permission == LocationPermission.denied) {
+          permission = await Geolocator.requestPermission();
+        }
+        if (permission == LocationPermission.always ||
+            permission == LocationPermission.whileInUse) {
+          final p = await Geolocator.getCurrentPosition(
+            locationSettings: const LocationSettings(
+              accuracy: LocationAccuracy.high,
+              timeLimit: Duration(seconds: 15),
+            ),
+          );
+          fix = AssistantDeviceLocation(
+            latitude: p.latitude,
+            longitude: p.longitude,
+            accuracyM: p.accuracy,
+            at: p.timestamp,
+          );
+        }
+      }
+    } catch (_) {
+      /* Area entry remains available; no location logging. */
+    }
+    if (!mounted || generation != _generation) return;
+    setState(() => _locationBusy = false);
+    if (fix?.usable != true) {
+      setState(
+        () =>
+            _locationNotice = 'Chưa lấy được vị trí. Bạn có thể nhập khu vực.',
+      );
+      _enterArea();
+      return;
+    }
+    final lastUser = _messages.lastIndexWhere((m) => m.isUser);
+    if (lastUser < 0) return;
+    final request = ++_generation;
+    setState(() {
+      _sending = true;
+      _error = null;
+    });
+    try {
+      final answer = await _ask(
+        List.unmodifiable(_messages.take(lastUser + 1)),
+        replyTo: _replyTo,
+        event: _event,
+        location: fix,
+      );
+      if (!mounted || request != _generation) return;
+      if (answer.text.trim().isEmpty) throw StateError('empty response');
+      setState(() {
+        _messages.add(answer);
+        _sending = false;
+      });
+    } catch (_) {
+      if (mounted && request == _generation) {
+        setState(() {
+          _sending = false;
+          _locationNotice =
+              'Chưa gửi được vị trí. Bạn có thể nhập khu vực hoặc thử lại.';
+        });
+      }
+    }
+    _scrollDown();
+  }
+
   /// Says where the visitor stands: a photo of the QR sticker (taken now or picked), or its code typed in the box.
   Future<void> _openQrSheet() async {
-    if (_sending) return;
+    if (_sending || _locationBusy) return;
     final way = await showModalBottomSheet<_QrWay>(
       context: context,
       showDragHandle: true,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFFF0F8FF),
       builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.photo_camera_outlined),
-              title: const Text('Chụp ảnh mã QR'),
-              subtitle: const Text('Mã QR WayFlo dán gần chỗ bạn đứng'),
-              onTap: () => Navigator.of(context).pop(_QrWay.camera),
-            ),
-            ListTile(
-              leading: const Icon(Icons.photo_library_outlined),
-              title: const Text('Chọn ảnh có sẵn'),
-              onTap: () => Navigator.of(context).pop(_QrWay.gallery),
-            ),
-            ListTile(
-              leading: const Icon(Icons.keyboard_outlined),
-              title: const Text('Nhập mã in dưới tem'),
-              subtitle: const Text('Ví dụ K7Q2-M9XP'),
-              onTap: () => Navigator.of(context).pop(_QrWay.typed),
-            ),
-          ],
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  const Expanded(
+                    child: Text(
+                      'Chọn điểm bắt đầu',
+                      style: TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Đóng',
+                    onPressed: () => Navigator.pop(context),
+                    icon: const Icon(Icons.close),
+                  ),
+                ],
+              ),
+              const Text(
+                'Dùng mã QR tại trung tâm',
+                style: TextStyle(color: Color(0xFF65758C)),
+              ),
+              const SizedBox(height: 18),
+              Material(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(18),
+                clipBehavior: Clip.antiAlias,
+                child: Column(
+                  children: [
+                    ListTile(
+                      leading: const Icon(
+                        Icons.photo_camera_outlined,
+                        color: Color(0xFF007AFF),
+                        size: 22,
+                      ),
+                      title: const Text('Chụp ảnh mã QR'),
+                      subtitle: const Text('Dùng camera'),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => Navigator.pop(context, _QrWay.camera),
+                    ),
+                    const Divider(height: 1, indent: 56),
+                    ListTile(
+                      leading: const Icon(
+                        Icons.photo_library_outlined,
+                        color: Color(0xFF007AFF),
+                        size: 22,
+                      ),
+                      title: const Text('Chọn ảnh có sẵn'),
+                      subtitle: const Text('Từ thư viện ảnh'),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => Navigator.pop(context, _QrWay.gallery),
+                    ),
+                    const Divider(height: 1, indent: 56),
+                    ListTile(
+                      leading: const Icon(
+                        Icons.keyboard_outlined,
+                        color: Color(0xFF007AFF),
+                        size: 22,
+                      ),
+                      title: const Text('Nhập mã in dưới tem'),
+                      subtitle: const Text('Ví dụ: K7Q2-M9XP'),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => Navigator.pop(context, _QrWay.typed),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -378,6 +491,8 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
       _replyTo = null;
       _event = null;
       _typingCode = false;
+      _locationBusy = false;
+      _locationNotice = null;
       _text.clear();
     });
   }
@@ -455,7 +570,7 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
               : () => unawaited(_openMap(card.buildingId!, poiId: card.poiId)),
         );
       case AssistantBuildingCard():
-        await _openBuilding(card);
+        await _openMap(card.buildingId!);
       case AssistantAmenityCard():
         await _openMap(card.buildingId!, spaceId: card.spaceId);
       case AssistantItineraryCard():
@@ -480,49 +595,6 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
     }
   }
 
-  Future<BuildingModel> _loadBuilding(String buildingId) async {
-    final response = await AppDependencies.dioClient.dio
-        .get<Map<String, dynamic>>('/api/v1/buildings/$buildingId');
-    final data = response.data?['data'];
-    if (data is! Map<String, dynamic>) throw StateError('Invalid building');
-    return BuildingModel.fromJson(data);
-  }
-
-  /// A building the assistant suggested: its details, with the way there by road ("Chỉ đường").
-  Future<void> _openBuilding(AssistantBuildingCard card) async {
-    final BuildingModel building;
-    try {
-      building = await _loadBuilding(card.buildingId!);
-    } catch (_) {
-      if (mounted) {
-        AppTopNotification.showError(
-          context,
-          'Chưa mở được thông tin tòa nhà. Vui lòng thử lại.',
-        );
-      }
-      return;
-    }
-    if (!mounted) return;
-    await Navigator.of(context).push<void>(
-      MaterialPageRoute(
-        builder: (detailsContext) => BuildingDetailsPage(
-          building: building,
-          distanceMeters: card.distanceM?.toDouble(),
-          backLabel: 'Về trợ lý',
-          onStartDirections: () => Navigator.of(detailsContext).push<void>(
-            MaterialPageRoute(
-              builder: (_) => HomePage.buildingPreview(
-                building: building,
-                startDirections: true,
-                previewBackLabel: 'Quay lại chi tiết',
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
   /// Opens the building's map, centred on a place when there is one, or showing a route worked out in chat.
   Future<void> _openMap(
     String buildingId, {
@@ -531,7 +603,11 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
     PreparedRoute? route,
   }) async {
     try {
-      final building = await _loadBuilding(buildingId);
+      final response = await AppDependencies.dioClient.dio
+          .get<Map<String, dynamic>>('/api/v1/buildings/$buildingId');
+      final data = response.data?['data'];
+      if (data is! Map<String, dynamic>) throw StateError('Invalid building');
+      final building = BuildingModel.fromJson(data);
       if (!mounted) return;
       await Navigator.of(context).push<void>(
         MaterialPageRoute(
@@ -556,174 +632,209 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
   @override
   Widget build(BuildContext context) => DashVisitorTheme(
     modern: true,
-    background: 'app-soft-blue-portrait.png',
-    child: DashAssetBackdrop(
-      background: 'app-soft-blue-portrait.png',
-      child: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
-              child: Row(
-                children: [
-                  const Icon(
-                    Icons.auto_awesome_rounded,
-                    color: WfDashColors.primary,
-                    size: 26,
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Trợ lý WayFlo',
-                          style: WfDashTextStyle.pageTitle(),
+    child: BuildingSkyBackground(
+      child: Material(
+        type: MaterialType.transparency,
+        child: SafeArea(
+          bottom: false,
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.auto_awesome_rounded,
+                      color: WfDashColors.primary,
+                      size: 22,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Trợ lý WayFlo',
+                            style: WfDashTextStyle.pageTitle(),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            'Tìm địa điểm, sự kiện và đường đi',
+                            style: WfDashTextStyle.caption(
+                              color: WfDashColors.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    PopupMenuButton<_ChatChoice>(
+                      tooltip: 'Cuộc trò chuyện',
+                      icon: const Icon(
+                        Icons.edit_square,
+                        size: 22,
+                        color: WfDashColors.primary,
+                      ),
+                      onSelected: (choice) => switch (choice) {
+                        _ChatChoice.fresh => _newChat(),
+                        _ChatChoice.earlier => unawaited(_openHistory()),
+                      },
+                      itemBuilder: (_) => const [
+                        PopupMenuItem(
+                          value: _ChatChoice.fresh,
+                          child: ListTile(
+                            leading: Icon(Icons.add_comment_outlined),
+                            title: Text('Cuộc trò chuyện mới'),
+                            contentPadding: EdgeInsets.zero,
+                          ),
                         ),
-                        const SizedBox(height: 3),
-                        Text(
-                          'Tìm địa điểm, sự kiện và đường đi',
-                          style: WfDashTextStyle.caption(
-                            color: WfDashColors.textSecondary,
+                        PopupMenuItem(
+                          value: _ChatChoice.earlier,
+                          child: ListTile(
+                            leading: Icon(Icons.history_rounded),
+                            title: Text('Cuộc trò chuyện cũ'),
+                            contentPadding: EdgeInsets.zero,
                           ),
                         ),
                       ],
                     ),
-                  ),
-                  PopupMenuButton<_ChatChoice>(
-                    tooltip: 'Cuộc trò chuyện',
-                    icon: const Icon(Icons.edit_square),
-                    onSelected: (choice) => switch (choice) {
-                      _ChatChoice.fresh => _newChat(),
-                      _ChatChoice.earlier => unawaited(_openHistory()),
-                    },
-                    itemBuilder: (_) => const [
-                      PopupMenuItem(
-                        value: _ChatChoice.fresh,
-                        child: ListTile(
-                          leading: Icon(Icons.add_comment_outlined),
-                          title: Text('Cuộc trò chuyện mới'),
-                          contentPadding: EdgeInsets.zero,
-                        ),
-                      ),
-                      PopupMenuItem(
-                        value: _ChatChoice.earlier,
-                        child: ListTile(
-                          leading: Icon(Icons.history_rounded),
-                          title: Text('Cuộc trò chuyện cũ'),
-                          contentPadding: EdgeInsets.zero,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            Expanded(
-              child: ListView(
-                controller: _scroll,
-                keyboardDismissBehavior:
-                    ScrollViewKeyboardDismissBehavior.onDrag,
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-                children: [
-                  if (_messages.length == 1 &&
-                      identical(_messages.first, _welcome) &&
-                      !_sending)
-                    _welcomePanel(),
-                  for (var i = 0; i < _messages.length; i++)
-                    if (!identical(_messages[i], _welcome))
-                      _bubble(_messages[i], latest: i == _messages.length - 1),
-                  if (_sending)
-                    const Align(
-                      alignment: Alignment.centerLeft,
-                      child: Padding(
-                        padding: EdgeInsets.all(WfDashSpace.cardPadding),
-                        child: SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        ),
-                      ),
-                    ),
-                  if (_error != null)
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          _error!,
-                          style: const WfDashTextStyle.caption(
-                            color: WfDashColors.textSecondary,
-                          ),
-                        ),
-                        TextButton.icon(
-                          onPressed: () => _send(retry: true),
-                          icon: const Icon(Icons.refresh, size: 16),
-                          label: const Text('Gửi lại'),
-                        ),
-                      ],
-                    ),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: WfDashRadius.all,
-                  border: Border.all(color: WfDashColors.cardBorder),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(6, 4, 6, 4),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      IconButton(
-                        tooltip: 'Gửi ảnh mã QR',
-                        onPressed: _sending ? null : _openQrSheet,
-                        icon: const Icon(Icons.qr_code_scanner_rounded),
-                      ),
-                      Expanded(
-                        child: TextField(
-                          controller: _text,
-                          focusNode: _focus,
-                          minLines: 1,
-                          maxLines: 3,
-                          maxLength: 2000,
-                          textInputAction: TextInputAction.send,
-                          onSubmitted: (_) => _send(),
-                          decoration: InputDecoration(
-                            hintText: _typingCode
-                                ? 'Gõ mã in dưới tem, ví dụ K7Q2-M9XP'
-                                : 'Nhắn cho WayFlo…',
-                            border: InputBorder.none,
-                            enabledBorder: InputBorder.none,
-                            focusedBorder: InputBorder.none,
-                            filled: false,
-                            counterText: '',
-                          ),
-                        ),
-                      ),
-                      IconButton.filled(
-                        tooltip: 'Gửi tin nhắn',
-                        style: IconButton.styleFrom(
-                          backgroundColor: WfDashColors.primary,
-                          foregroundColor: Colors.white,
-                          minimumSize: const Size(48, 48),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: WfDashRadius.all,
-                          ),
-                        ),
-                        onPressed: _sending ? null : () => _send(),
-                        icon: const Icon(Icons.arrow_upward_rounded),
-                      ),
-                    ],
-                  ),
+                  ],
                 ),
               ),
-            ),
-          ],
+              Expanded(
+                child: ListView(
+                  controller: _scroll,
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+                  children: [
+                    if (_messages.length == 1 &&
+                        identical(_messages.first, _welcome) &&
+                        !_sending)
+                      _welcomePanel(),
+                    for (var i = 0; i < _messages.length; i++)
+                      if (!identical(_messages[i], _welcome))
+                        _bubble(
+                          _messages[i],
+                          latest: i == _messages.length - 1,
+                        ),
+                    if (_locationBusy)
+                      const Padding(
+                        padding: EdgeInsets.all(12),
+                        child: Center(
+                          child: CircularProgressIndicator.adaptive(),
+                        ),
+                      ),
+                    if (_locationNotice != null)
+                      Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(_locationNotice!),
+                            Wrap(
+                              children: [
+                                TextButton(
+                                  onPressed: _enterArea,
+                                  child: const Text('Nhập khu vực'),
+                                ),
+                                TextButton(
+                                  onPressed: () => Geolocator.openAppSettings(),
+                                  child: const Text('Mở cài đặt'),
+                                ),
+                                TextButton(
+                                  onPressed: _requestAssistantLocation,
+                                  child: const Text('Thử lại'),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    if (_sending)
+                      const Align(
+                        alignment: Alignment.centerLeft,
+                        child: VisitorTypingIndicator(),
+                      ),
+                    if (_error != null)
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _error!,
+                            style: const WfDashTextStyle.caption(
+                              color: WfDashColors.textSecondary,
+                            ),
+                          ),
+                          TextButton.icon(
+                            onPressed: () => _send(retry: true),
+                            icon: const Icon(Icons.refresh, size: 16),
+                            label: const Text('Gửi lại'),
+                          ),
+                        ],
+                      ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: WfDashRadius.all,
+                      border: Border.all(color: WfDashColors.cardBorder),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(6, 4, 6, 4),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          IconButton(
+                            tooltip: 'Gửi ảnh mã QR',
+                            onPressed: _sending ? null : _openQrSheet,
+                            icon: const Icon(Icons.qr_code_scanner_rounded),
+                          ),
+                          Expanded(
+                            child: TextField(
+                              controller: _text,
+                              focusNode: _focus,
+                              minLines: 1,
+                              maxLines: 4,
+                              maxLength: 2000,
+                              textInputAction: TextInputAction.send,
+                              onSubmitted: (_) => _send(),
+                              decoration: InputDecoration(
+                                hintText: _typingCode
+                                    ? 'Gõ mã in dưới tem, ví dụ K7Q2-M9XP'
+                                    : 'Bạn muốn tìm gì?',
+                                border: InputBorder.none,
+                                enabledBorder: InputBorder.none,
+                                focusedBorder: InputBorder.none,
+                                filled: false,
+                                counterText: '',
+                              ),
+                            ),
+                          ),
+                          IconButton.filled(
+                            tooltip: 'Gửi tin nhắn',
+                            style: IconButton.styleFrom(
+                              backgroundColor: WfDashColors.primary,
+                              foregroundColor: Colors.white,
+                              minimumSize: const Size(48, 48),
+                              shape: const CircleBorder(),
+                            ),
+                            onPressed: _sending ? null : () => _send(),
+                            icon: const Icon(Icons.arrow_upward_rounded),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     ),
@@ -732,7 +843,11 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
   Widget _welcomePanel() => Column(
     children: [
       const SizedBox(height: 28),
-      const VisitorTabArtwork(kind: VisitorArtworkKind.assistant, width: 120),
+      const Icon(
+        Icons.auto_awesome_outlined,
+        size: 28,
+        color: WfDashColors.primary,
+      ),
       const SizedBox(height: 20),
       const Text(
         'Bạn muốn khám phá gì?',
@@ -829,7 +944,11 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
           : MainAxisAlignment.start,
       children: [
         if (!message.isUser) ...[
-          const DiscoveryIcon(icon: Icons.smart_toy_outlined, size: 32),
+          const Icon(
+            Icons.auto_awesome_outlined,
+            size: 18,
+            color: WfDashColors.primary,
+          ),
           const SizedBox(width: 8),
         ],
         Flexible(
@@ -848,7 +967,12 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
                   ),
                   decoration: BoxDecoration(
                     color: message.isUser ? WfDashColors.primary : Colors.white,
-                    borderRadius: WfDashRadius.all,
+                    borderRadius: BorderRadius.only(
+                      topLeft: const Radius.circular(18),
+                      topRight: const Radius.circular(18),
+                      bottomLeft: Radius.circular(message.isUser ? 18 : 4),
+                      bottomRight: Radius.circular(message.isUser ? 4 : 18),
+                    ),
                     border: message.isUser
                         ? null
                         : Border.all(color: WfDashColors.cardBorder),
@@ -910,17 +1034,9 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
                   if (places.isNotEmpty)
                     Padding(
                       padding: const EdgeInsets.only(top: 8),
-                      child: SizedBox(
-                        height: assistantCardRowHeight,
-                        child: ListView.separated(
-                          scrollDirection: Axis.horizontal,
-                          itemCount: places.length,
-                          separatorBuilder: (_, _) => const SizedBox(width: 10),
-                          itemBuilder: (_, i) => AssistantCardTile(
-                            card: places[i],
-                            onTap: () => unawaited(_openCard(places[i])),
-                          ),
-                        ),
+                      child: AssistantCardShelf(
+                        cards: places,
+                        onTap: (card) => unawaited(_openCard(card)),
                       ),
                     ),
                   if (clarify != null && clarify.multi && options.isNotEmpty)
@@ -937,10 +1053,12 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
                         children: [
                           for (final option in options)
                             FilledButton.tonal(
-                              onPressed: option.opensQrSheet
+                              onPressed: option.action == 'REQUEST_LOCATION'
+                                  ? (_locationBusy
+                                        ? null
+                                        : _requestAssistantLocation)
+                                  : option.opensQrSheet
                                   ? _openQrSheet
-                                  : option.asksLocation
-                                  ? () => _shareLocation(clarify, option)
                                   : option.action ==
                                         AssistantClarifyOption.visit
                                   ? () => _send(
@@ -954,14 +1072,12 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
                                         value: option.value,
                                       ),
                                     ),
-                              child: option.opensQrSheet || option.asksLocation
+                              child: option.opensQrSheet
                                   ? Row(
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
-                                        Icon(
-                                          option.asksLocation
-                                              ? Icons.my_location_rounded
-                                              : Icons.qr_code_scanner_rounded,
+                                        const Icon(
+                                          Icons.qr_code_scanner_rounded,
                                           size: 18,
                                         ),
                                         const SizedBox(width: 6),

@@ -122,23 +122,37 @@ void main() {
           MaterialApp(
             home: MediaQuery(
               data: MediaQueryData(textScaler: TextScaler.linear(scale)),
-              child: EventJourneyPage(
-                event: event(poi: null),
-                store: MemoryJourneyStore(),
-                buildingLoader: (_) async => mall,
-                poiBuilder: (_, _) => throw StateError('Must not open POI'),
+              child: Builder(
+                builder: (context) => Scaffold(
+                  body: TextButton(
+                    onPressed: () => Navigator.of(context).push<void>(
+                      MaterialPageRoute(
+                        builder: (_) => EventJourneyPage(
+                          event: event(poi: null),
+                          store: MemoryJourneyStore(),
+                          buildingLoader: (_) async => mall,
+                          poiBuilder: (_, _) =>
+                              throw StateError('Must not open POI'),
+                        ),
+                      ),
+                    ),
+                    child: const Text('Event detail'),
+                  ),
+                ),
               ),
             ),
           ),
         );
+        await t.pumpAndSettle();
+        await t.tap(find.text('Event detail'));
         await t.pumpAndSettle();
         await t.ensureVisible(find.text('Tôi đã ở trong tòa nhà'));
         await t.tap(find.text('Tôi đã ở trong tòa nhà'));
         await t.pumpAndSettle();
         await t.tap(find.text('Tôi đã ở đây'));
         await t.pumpAndSettle();
-        expect(find.text('Xem bản đồ tòa nhà'), findsOneWidget);
-        expect(find.textContaining('Sự kiện chưa gắn POI'), findsOneWidget);
+        expect(find.text('Event detail'), findsOneWidget);
+        expect(find.byType(EventJourneyPage), findsNothing);
         expect(find.textContaining('Đã hoàn thành'), findsNothing);
         expect(t.takeException(), isNull);
       },

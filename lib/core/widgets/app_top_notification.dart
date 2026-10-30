@@ -158,27 +158,54 @@ class _TopNotificationCardState extends State<_TopNotificationCard>
           position: _slideAnimation,
           child: FadeTransition(
             opacity: _fadeAnimation,
-            child: Dismissible(
-              key: ValueKey('${widget.type}-${widget.message}'),
-              direction: DismissDirection.up,
-              onDismissed: (_) => widget.onDismissed(),
-              child: Material(
-                color: Colors.transparent,
-                child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: WfDashSpace.cardPadding,
-                  ),
-                  decoration: BoxDecoration(
-                    color: colors.background,
-                    borderRadius: WfDashRadius.all,
-                    border: Border.all(color: colors.border),
-                    boxShadow: WfDashOverlays.floatingShadow,
-                  ),
-                  child: Text(
-                    widget.message,
-                    style: WfDashTextStyle.button(color: colors.foreground),
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: Dismissible(
+                key: ValueKey('${widget.type}-${widget.message}'),
+                direction: DismissDirection.up,
+                onDismissed: (_) => widget.onDismissed(),
+                child: Material(
+                  color: Colors.transparent,
+                  child: Container(
+                    constraints: const BoxConstraints(maxWidth: 520),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: WfDashSpace.cardPadding,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(24),
+                      border: Border.all(color: colors.border),
+                      boxShadow: WfDashOverlays.floatingShadow,
+                    ),
+                    child: Semantics(
+                      liveRegion: true,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(
+                            switch (widget.type) {
+                              AppNotificationType.success =>
+                                Icons.check_circle_outline,
+                              AppNotificationType.error => Icons.error_outline,
+                              AppNotificationType.info => Icons.info_outline,
+                            },
+                            size: 20,
+                            color: colors.foreground,
+                          ),
+                          const SizedBox(width: 10),
+                          Flexible(
+                            child: Text(
+                              widget.message,
+                              style: WfDashTextStyle.button(
+                                color: WfDashColors.text,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
               ),

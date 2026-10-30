@@ -11,6 +11,7 @@ class DashProfilePage extends StatelessWidget {
     required this.child,
     required this.background,
     this.subtitle,
+    this.backdrop,
     this.bottom,
     this.largeHeader = false,
     this.calm = false,
@@ -19,6 +20,7 @@ class DashProfilePage extends StatelessWidget {
   final String title, background;
   final Alignment backgroundAlignment;
   final String? subtitle;
+  final Widget? backdrop;
   final Widget child;
   final Widget? bottom;
   final bool largeHeader;
@@ -42,10 +44,12 @@ class DashProfilePage extends StatelessWidget {
               right: 0,
               top: 0,
               height: MediaQuery.sizeOf(context).height,
-              child: DashAssetBackdrop(
-                background: background,
-                child: const SizedBox.expand(),
-              ),
+              child:
+                  backdrop ??
+                  DashAssetBackdrop(
+                    background: background,
+                    child: const SizedBox.expand(),
+                  ),
             ),
             SafeArea(
               bottom: bottom == null,
@@ -95,7 +99,12 @@ class DashProfilePage extends StatelessWidget {
                   ),
                   Expanded(child: child),
                   if (bottom != null)
-                    ColoredBox(color: WfDashColors.glassTint, child: bottom!),
+                    ColoredBox(
+                      color: backdrop == null
+                          ? WfDashColors.glassTint
+                          : Colors.transparent,
+                      child: bottom!,
+                    ),
                 ],
               ),
             ),
@@ -119,10 +128,10 @@ class DashProfileCard extends StatelessWidget {
     width: double.infinity,
     padding: padding,
     decoration: BoxDecoration(
-      color: const Color(0xFCFFFFFF),
-      borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: WfDashColors.cardBorder),
-      boxShadow: WfDashShadows.card,
+      color: WayFloTokens.bgPrimary,
+      borderRadius: WayFloTokens.radiusCard,
+      border: Border.all(color: WayFloTokens.borderSubtle),
+      boxShadow: WayFloTokens.shadowSoft,
     ),
     child: child,
   );
@@ -133,8 +142,15 @@ class DashProfileSection extends StatelessWidget {
   final String title;
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 24, bottom: 12),
-    child: Text(title, style: WfDashType.cardTitle),
+    padding: const EdgeInsets.only(top: 28, bottom: 10, left: 4),
+    child: Text(
+      title,
+      style: WfDashType.body.copyWith(
+        color: WayFloTokens.textSecondary,
+        fontWeight: FontWeight.w600,
+        letterSpacing: .1,
+      ),
+    ),
   );
 }
 
@@ -154,20 +170,20 @@ class DashProfileMenu extends StatelessWidget {
   @override
   Widget build(BuildContext context) => InkWell(
     onTap: onTap,
-    borderRadius: WfDashRadius.all,
+    borderRadius: WayFloTokens.radiusButton,
     child: Padding(
-      padding: EdgeInsets.symmetric(vertical: compact ? 10 : 16),
+      padding: EdgeInsets.symmetric(vertical: compact ? 11 : 13),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Container(
-            width: compact ? 36 : 44,
-            height: compact ? 36 : 44,
+            width: 40,
+            height: 40,
             decoration: BoxDecoration(
-              color: WfDashColors.tint100,
+              color: WayFloTokens.brandBlue.withValues(alpha: .09),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(icon, size: 20, color: WfDashColors.primary),
+            child: Icon(icon, size: 20, color: WayFloTokens.brandBlue),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -176,18 +192,30 @@ class DashProfileMenu extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: WfDashType.body.copyWith(fontWeight: FontWeight.w500),
+                  style: WfDashType.body.copyWith(
+                    color: WayFloTokens.textPrimary,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
-                const SizedBox(height: 4),
-                Text(subtitle, style: WfDashType.caption),
+                if (subtitle.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: WfDashType.caption.copyWith(
+                      color: WayFloTokens.textSecondary,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
           const SizedBox(width: 8),
           const Icon(
-            Icons.chevron_right,
-            size: 20,
-            color: WfDashColors.textSecondary,
+            Icons.chevron_right_rounded,
+            size: 22,
+            color: WayFloTokens.textSecondary,
           ),
         ],
       ),

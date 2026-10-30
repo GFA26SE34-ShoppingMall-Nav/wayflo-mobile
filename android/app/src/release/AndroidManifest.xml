@@ -1,4 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Local HTTP belongs to debug builds only. Production requires HTTPS. -->
-    <application android:usesCleartextTraffic="false" />
+    <!-- HTTPS by default; loopback HTTP supports the explicit adb USB tunnel. -->
+    <application android:usesCleartextTraffic="false"
+        android:networkSecurityConfig="@xml/usb_network_security_config" />
 </manifest>

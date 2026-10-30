@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/features/building/presentation/widgets/building_sky_background.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/core/network/api_response_decoder.dart';
@@ -80,34 +81,37 @@ class _VisitorEventBuildingPageState extends State<VisitorEventBuildingPage> {
           onJourneyCompleted: widget.onJourneyCompleted,
         );
       }
-      return DashVisitorScaffold(
-        modern: true,
-        background: 'soft-waves-portrait.png',
-        appBar: AppBar(
-          title: Text(
-            widget.openDirections
-                ? 'Chỉ đường đến cửa hàng'
-                : 'Tòa nhà tổ chức',
+      return BuildingSkyBackground(
+        child: DashVisitorScaffold(
+          modern: true,
+          background: null,
+          backgroundColor: Colors.transparent,
+          appBar: AppBar(
+            title: Text(
+              widget.openDirections
+                  ? 'Chỉ đường đến cửa hàng'
+                  : 'Tòa nhà tổ chức',
+            ),
           ),
-        ),
-        body: Center(
-          child: snapshot.hasError
-              ? VisitorStateCard(
-                  icon: Icons.apartment_outlined,
-                  title: widget.poiId == null
-                      ? 'Chưa mở được tòa nhà'
-                      : widget.openDirections
-                      ? 'Chưa mở được vị trí cửa hàng'
-                      : 'Chưa mở được vị trí sự kiện',
-                  message: widget.poiId == null
-                      ? 'Tòa nhà có thể không còn được hiển thị. Vui lòng thử lại.'
-                      : 'POI chưa có vị trí trên bản đồ hoặc chưa tải được dữ liệu. Vui lòng thử lại.',
-                  action: 'Thử lại',
-                  onAction: () => setState(() {
-                    _building = _read();
-                  }),
-                )
-              : const CircularProgressIndicator(),
+          body: Center(
+            child: snapshot.hasError
+                ? VisitorStateCard(
+                    icon: Icons.apartment_outlined,
+                    title: widget.poiId == null
+                        ? 'Chưa mở được tòa nhà'
+                        : widget.openDirections
+                        ? 'Chưa mở được vị trí cửa hàng'
+                        : 'Chưa mở được vị trí sự kiện',
+                    message: widget.poiId == null
+                        ? 'Tòa nhà có thể không còn được hiển thị. Vui lòng thử lại.'
+                        : 'POI chưa có vị trí trên bản đồ hoặc chưa tải được dữ liệu. Vui lòng thử lại.',
+                    action: 'Thử lại',
+                    onAction: () => setState(() {
+                      _building = _read();
+                    }),
+                  )
+                : const CircularProgressIndicator(),
+          ),
         ),
       );
     },

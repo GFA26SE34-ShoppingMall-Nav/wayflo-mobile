@@ -1,6 +1,5 @@
-import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:wayflo_mobile/features/start_point/data/qr_image_decoder.dart';
@@ -40,6 +39,8 @@ class _QrScanPageState extends State<QrScanPage> {
   String? _problem;
   bool _done = false;
   bool _released = false;
+  bool _readingImage = false;
+  bool _manualOpen = false;
 
   @override
   void initState() {
@@ -60,7 +61,7 @@ class _QrScanPageState extends State<QrScanPage> {
   }
 
   void _take(String raw) {
-    if (_done) return;
+    if (_done || _manualOpen || _readingImage) return;
     final code = parseStartPointCode(raw);
     if (code == null) {
       setState(
@@ -87,24 +88,120 @@ class _QrScanPageState extends State<QrScanPage> {
     await camera.dispose();
   }
 
-  void _submitTyped() => _take(_typed.text);
+  Future<void> _showManual() async {
+    _manualOpen = true;
+    String? problem;
+    final raw = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      backgroundColor: const Color(0xFFF0F8FF),
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (context, update) {
+          void submit() {
+            if (parseStartPointCode(_typed.text) == null) {
+              update(() => problem = 'Mã chưa đúng. Hãy kiểm tra lại.');
+            } else {
+              Navigator.pop(sheetContext, _typed.text);
+            }
+          }
+
+          return SafeArea(
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                20,
+                8,
+                20,
+                MediaQuery.viewInsetsOf(context).bottom + 20,
+              ),
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      children: [
+                        const Expanded(
+                          child: Text(
+                            'Mã điểm bắt đầu',
+                            style: TextStyle(
+                              fontSize: 22,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: 'Đóng',
+                          onPressed: () => Navigator.pop(sheetContext),
+                          icon: const Icon(Icons.close),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    const Text('Nhập mã bên dưới QR tại trung tâm.'),
+                    const SizedBox(height: 20),
+                    TextField(
+                      key: const ValueKey('qr-code-input'),
+                      controller: _typed,
+                      autofocus: true,
+                      textCapitalization: TextCapitalization.characters,
+                      textInputAction: TextInputAction.done,
+                      onSubmitted: (_) => submit(),
+                      decoration: InputDecoration(
+                        labelText: 'Mã điểm bắt đầu',
+                        hintText: 'K7Q2-M9XP',
+                        errorText: problem,
+                        filled: true,
+                        fillColor: Colors.white,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'Ví dụ: K7Q2-M9XP',
+                      style: TextStyle(color: Color(0xFF65758C)),
+                    ),
+                    const SizedBox(height: 20),
+                    FilledButton(
+                      key: const ValueKey('qr-code-submit'),
+                      onPressed: submit,
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(50),
+                        backgroundColor: const Color(0xFF007AFF),
+                      ),
+                      child: const Text('Xác nhận'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+    _manualOpen = false;
+    if (raw != null && mounted) _take(raw);
+  }
 
   Future<void> _fromPicture() async {
-    final Uint8List? bytes;
+    if (_readingImage || _done) return;
+    setState(() => _readingImage = true);
+    String? raw;
     try {
-      bytes = await widget.pickImage();
+      final bytes = await widget.pickImage();
+      if (bytes == null || !mounted) return;
+      raw = await widget.readImage(bytes);
+      if (mounted && raw == null) {
+        setState(() => _problem = 'Không tìm thấy mã QR trong ảnh này.');
+      }
     } catch (_) {
       if (mounted) setState(() => _problem = 'Không mở được ảnh đã chọn.');
-      return;
+    } finally {
+      if (mounted) setState(() => _readingImage = false);
     }
-    if (bytes == null || !mounted) return;
-    final raw = await widget.readImage(bytes);
-    if (!mounted) return;
-    if (raw == null) {
-      setState(() => _problem = 'Không tìm thấy mã QR trong ảnh này.');
-      return;
-    }
-    _take(raw);
+    if (mounted && raw != null) _take(raw);
   }
 
   Widget _view(BuildContext context) {
@@ -127,102 +224,100 @@ class _QrScanPageState extends State<QrScanPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Quét mã QR'),
-        actions: [
-          if (_camera != null)
-            IconButton(
-              tooltip: 'Bật / tắt đèn flash',
-              icon: const Icon(Icons.flashlight_on_rounded),
-              onPressed: () => _camera?.toggleTorch(),
-            ),
-        ],
-      ),
-      body: Column(
-        children: [
-          Expanded(
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                _view(context),
-                IgnorePointer(
-                  child: Center(
-                    child: Container(
-                      width: 240,
-                      height: 240,
-                      decoration: BoxDecoration(
-                        border: Border.all(color: Colors.white, width: 3),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                    ),
-                  ),
-                ),
-                Positioned(
-                  left: 24,
-                  right: 24,
-                  bottom: 16,
-                  child: Text(
-                    _problem ?? 'Đưa mã QR dán trong tòa nhà vào khung.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: _problem == null
-                          ? Colors.white
-                          : Colors.red.shade200,
-                      fontWeight: FontWeight.w600,
-                      shadows: const [Shadow(blurRadius: 6)],
-                    ),
-                  ),
-                ),
-              ],
-            ),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: Colors.black,
+        extendBodyBehindAppBar: true,
+        appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          surfaceTintColor: Colors.transparent,
+          foregroundColor: Colors.white,
+          elevation: 0,
+          centerTitle: true,
+          title: const Text(
+            'Quét mã QR',
+            style: TextStyle(color: Colors.white),
           ),
-          SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 10, 20, 14),
+        ),
+        body: Stack(
+          fit: StackFit.expand,
+          children: [
+            _view(context),
+            const IgnorePointer(child: ColoredBox(color: Color(0x33000000))),
+            SafeArea(
               child: Column(
-                mainAxisSize: MainAxisSize.min,
                 children: [
-                  SizedBox(
-                    width: double.infinity,
-                    child: OutlinedButton.icon(
-                      key: const ValueKey('qr-from-picture'),
-                      onPressed: _fromPicture,
-                      icon: const Icon(Icons.image_outlined),
-                      label: const Text('Chọn ảnh có mã QR'),
+                  const SizedBox(height: 64),
+                  Expanded(
+                    child: Center(
+                      child: LayoutBuilder(
+                        builder: (context, box) {
+                          final side = (box.maxWidth * .72)
+                              .clamp(100.0, 260.0)
+                              .clamp(0.0, box.maxHeight);
+                          return SizedBox(
+                            width: side,
+                            height: side,
+                            child: const IgnorePointer(
+                              child: CustomPaint(painter: _QrCorners()),
+                            ),
+                          );
+                        },
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          key: const ValueKey('qr-code-input'),
-                          controller: _typed,
-                          textCapitalization: TextCapitalization.characters,
-                          textInputAction: TextInputAction.done,
-                          onSubmitted: (_) => _submitTyped(),
-                          decoration: const InputDecoration(
-                            labelText: 'Hoặc nhập mã',
-                            hintText: 'K7Q2-M9XP',
-                            border: OutlineInputBorder(),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+                    child: Text(
+                      _problem ?? 'Quét mã QR tại trung tâm',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: _problem == null
+                            ? Colors.white
+                            : Colors.red.shade200,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 24),
+                    child: Wrap(
+                      alignment: WrapAlignment.center,
+                      spacing: 12,
+                      runSpacing: 8,
+                      children: [
+                        if (_camera != null)
+                          _ScanAction(
+                            icon: Icons.flashlight_on_outlined,
+                            label: 'Đèn pin',
+                            onTap: () => _camera?.toggleTorch(),
                           ),
+                        _ScanAction(
+                          key: const ValueKey('qr-from-picture'),
+                          icon: Icons.image_outlined,
+                          label: 'Chọn ảnh',
+                          onTap: _readingImage ? null : _fromPicture,
                         ),
-                      ),
-                      const SizedBox(width: 12),
-                      FilledButton(
-                        key: const ValueKey('qr-code-submit'),
-                        onPressed: _submitTyped,
-                        child: const Text('Dùng mã'),
-                      ),
-                    ],
+                        _ScanAction(
+                          key: const ValueKey('qr-manual-open'),
+                          icon: Icons.keyboard_outlined,
+                          label: 'Nhập mã',
+                          onTap: _showManual,
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),
             ),
-          ),
-        ],
+            if (_readingImage)
+              const Center(
+                child: CircularProgressIndicator(color: Colors.white),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -247,4 +342,64 @@ class _CameraUnavailable extends StatelessWidget {
       ),
     );
   }
+}
+
+class _ScanAction extends StatelessWidget {
+  const _ScanAction({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+  final IconData icon;
+  final String label;
+  final VoidCallback? onTap;
+  @override
+  Widget build(BuildContext context) => OutlinedButton.icon(
+    onPressed: onTap,
+    style:
+        OutlinedButton.styleFrom(
+          foregroundColor: Colors.white,
+          backgroundColor: const Color(0x55000000),
+          minimumSize: const Size(48, 50),
+          side: const BorderSide(color: Colors.white70),
+          shape: const StadiumBorder(),
+        ).copyWith(
+          backgroundBuilder: (_, _, child) => child ?? const SizedBox.shrink(),
+        ),
+    icon: Icon(icon, size: 22),
+    label: Text(label),
+  );
+}
+
+class _QrCorners extends CustomPainter {
+  const _QrCorners();
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = Colors.white
+      ..strokeWidth = 4
+      ..strokeCap = StrokeCap.round
+      ..style = PaintingStyle.stroke;
+    const arm = 28.0;
+    for (final offset in [
+      Offset.zero,
+      Offset(size.width, 0),
+      Offset(0, size.height),
+      Offset(size.width, size.height),
+    ]) {
+      final dx = offset.dx == 0 ? 1.0 : -1.0;
+      final dy = offset.dy == 0 ? 1.0 : -1.0;
+      canvas.drawPath(
+        Path()
+          ..moveTo(offset.dx + dx * arm, offset.dy)
+          ..lineTo(offset.dx, offset.dy)
+          ..lineTo(offset.dx, offset.dy + dy * arm),
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_QrCorners oldDelegate) => false;
 }

@@ -51,7 +51,7 @@ const dashboardSources = <String>[
   'lib/features/building/presentation/pages/building_search_page.dart',
   'lib/features/building/presentation/pages/building_poi_list_page.dart',
   'lib/features/building/presentation/pages/building_3d_page.dart',
-  'lib/features/blocks/presentation/widgets/quick_block_sheet.dart',
+  'lib/features/blocks/presentation/widgets/quick_block_page.dart',
   'lib/features/search/presentation/recent_searches_list.dart',
   'lib/features/personalization/presentation/widgets/setup_theme.dart',
   'lib/features/personalization/presentation/widgets/setup_step_header.dart',

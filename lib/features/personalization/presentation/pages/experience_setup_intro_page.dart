@@ -1,3 +1,5 @@
+import '../widgets/dash_setup_ui.dart' show DashSetupButton;
+import '../widgets/mall_setup_background.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/core/widgets/dash_entry.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
@@ -63,75 +65,144 @@ class _ExperienceSetupIntroPageState extends State<ExperienceSetupIntroPage> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    return DashEntryPage(
-      plainBackground: true,
-      footer: Row(
-        children: [
-          Expanded(
-            flex: 2,
-            child: DashEntryButton(
-              'Để sau',
-              outlined: true,
-              loading: _skipping,
-              onPressed: _skipping ? null : _skip,
-            ),
+  Widget build(BuildContext context) => DashEntryPage(
+    backgroundLayer: const MallSetupBackground(),
+    footer: Row(
+      children: [
+        Expanded(
+          flex: 2,
+          child: DashSetupButton(
+            'Để sau',
+            outlined: true,
+            loading: _skipping,
+            onPressed: _skipping ? null : _skip,
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            flex: 3,
-            child: DashEntryButton(
-              'Bắt đầu',
-              icon: const Icon(Icons.arrow_forward_rounded, size: 20),
-              onPressed: _skipping ? null : () => _start(context),
-            ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          flex: 3,
+          child: DashSetupButton(
+            'Khám phá ngay',
+            onPressed: _skipping ? null : () => _start(context),
           ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const DashEntryBrand(),
-          const SizedBox(height: 32),
-          Text('Chào $_displayName!', style: EntryText.pageTitle),
-          const SizedBox(height: 12),
-          Text(
-            'Khám phá theo\ncách bạn thích',
-            style: EntryText.pageTitle.copyWith(
-              fontSize: 32,
-              height: 1.2,
-              fontWeight: FontWeight.w700,
-            ),
+        ),
+      ],
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const DashEntryBrand(size: 24),
+        SizedBox(
+          height: (MediaQuery.sizeOf(context).height * .09).clamp(28.0, 72.0),
+        ),
+        Text(
+          'Chào $_displayName!',
+          style: EntryText.body.copyWith(
+            color: WfDashColors.primary,
+            fontSize: 20,
+            fontWeight: FontWeight.w600,
           ),
-          const SizedBox(height: 24),
-          const _IntroArtwork(),
-        ],
-      ),
-    );
-  }
+        ),
+        const SizedBox(height: 12),
+        Text(
+          'Điểm đến nào\ndành cho bạn?',
+          style: EntryText.pageTitle.copyWith(fontSize: 30, height: 1.2),
+        ),
+        const SizedBox(height: 16),
+        Text(
+          'Vài lựa chọn. Thêm bất ngờ.',
+          style: EntryText.body.copyWith(color: WfDashColors.textSecondary),
+        ),
+        const SizedBox(height: 20),
+        _MallDiscoveryHero(
+          height: (MediaQuery.sizeOf(context).height * .38).clamp(190.0, 330.0),
+        ),
+        const SizedBox(height: 8),
+      ],
+    ),
+  );
 }
 
-class _IntroArtwork extends StatelessWidget {
-  const _IntroArtwork();
+class _MallDiscoveryHero extends StatelessWidget {
+  const _MallDiscoveryHero({required this.height});
+
+  final double height;
 
   @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: AspectRatio(
-      aspectRatio: 1,
-      child: ShaderMask(
-        blendMode: BlendMode.dstIn,
-        shaderCallback: (bounds) => const RadialGradient(
-          radius: .72,
-          colors: [Colors.white, Colors.white, Colors.transparent],
-          stops: [0, .72, 1],
-        ).createShader(bounds),
-        child: Image.asset(
-          'assets/backgrounds/entry/personalization-discovery-map.png',
-          fit: BoxFit.contain,
-          cacheWidth: 1080,
-          filterQuality: FilterQuality.medium,
+  Widget build(BuildContext context) => Semantics(
+    image: true,
+    label: 'Bản đồ trung tâm thương mại với tuyến đường đến điểm mua sắm',
+    child: SizedBox(
+      height: height,
+      child: MallArtworkFade(
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Image.asset(
+              'assets/backgrounds/entry/location-mall-diorama.png',
+              fit: BoxFit.contain,
+              filterQuality: FilterQuality.high,
+              cacheWidth: 1080,
+            ),
+            const CustomPaint(painter: _DiscoveryRoutePainter()),
+          ],
         ),
       ),
     ),
   );
+}
+
+class _DiscoveryRoutePainter extends CustomPainter {
+  const _DiscoveryRoutePainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final route = Path()
+      ..moveTo(size.width * .19, size.height * .82)
+      ..cubicTo(
+        size.width * .22,
+        size.height * .70,
+        size.width * .46,
+        size.height * .76,
+        size.width * .49,
+        size.height * .64,
+      )
+      ..cubicTo(
+        size.width * .52,
+        size.height * .54,
+        size.width * .64,
+        size.height * .62,
+        size.width * .68,
+        size.height * .55,
+      );
+
+    canvas.drawPath(
+      route,
+      Paint()
+        ..color = const Color(0x5534B7FF)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 12
+        ..strokeCap = StrokeCap.round
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8),
+    );
+    canvas.drawPath(
+      route,
+      Paint()
+        ..shader = const LinearGradient(
+          colors: [Color(0xFF007AFF), Color(0xFF35C7FF)],
+        ).createShader(Offset.zero & size)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 4
+        ..strokeCap = StrokeCap.round,
+    );
+
+    final start = Offset(size.width * .19, size.height * .82);
+    canvas
+      ..drawCircle(start, 12, Paint()..color = const Color(0x44FFFFFF))
+      ..drawCircle(start, 7, Paint()..color = const Color(0xFF007AFF))
+      ..drawCircle(start, 3, Paint()..color = Colors.white);
+  }
+
+  @override
+  bool shouldRepaint(covariant _DiscoveryRoutePainter oldDelegate) => false;
 }

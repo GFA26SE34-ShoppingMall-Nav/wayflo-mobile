@@ -1,3 +1,4 @@
+import '../widgets/sky_auth_ui.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
 import 'package:wayflo_mobile/core/widgets/dash_entry.dart';
 import 'package:flutter/material.dart';
@@ -167,6 +168,21 @@ class _LoginPageState extends State<LoginPage> {
     }
     bool isCompleted = false;
 
+    if (role == 'VISITOR' &&
+        await AppDependencies.onboardingStorage.resetForDemoIfRequested(
+          email,
+        )) {
+      if (!mounted) return;
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute<void>(
+          builder: (_) =>
+              ExperienceSetupIntroPage(fullName: fullName, email: email),
+        ),
+        (route) => false,
+      );
+      return;
+    }
+
     try {
       final prefResult = await AppDependencies.getUserPreferences();
       if (prefResult case Success(:final data)) {
@@ -208,21 +224,21 @@ class _LoginPageState extends State<LoginPage> {
   @override
   Widget build(BuildContext context) => DashEntryPage(
     background: 'app-soft-blue-portrait.png',
+    backgroundLayer: const SkyAuthBackground(),
     backgroundOpacity: 1,
-    header: Row(
-      children: [
-        dashEntryBack(context),
-        const SizedBox(width: 8),
-        const Expanded(child: DashEntryBrand()),
-      ],
-    ),
+    header: const SkyAuthHeader(),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text('Đăng nhập', style: EntryText.pageTitle),
+        const Text(
+          'Đăng nhập',
+          textAlign: TextAlign.center,
+          style: EntryText.pageTitle,
+        ),
         const SizedBox(height: 8),
         Text(
-          'Chào mừng bạn quay lại',
+          'Chào mừng bạn quay lại WayFlo.',
+          textAlign: TextAlign.center,
           style: EntryText.body.copyWith(color: WfDashColors.textSecondary),
         ),
         const SizedBox(height: 24),
@@ -237,7 +253,7 @@ class _LoginPageState extends State<LoginPage> {
               ],
               _buildLabel('Email'),
               _buildEmailField(),
-              const SizedBox(height: 8),
+              const SizedBox(height: 16),
               _buildLabel('Mật khẩu'),
               _buildPasswordField(),
               Align(
@@ -254,7 +270,7 @@ class _LoginPageState extends State<LoginPage> {
               ],
               _buildLoginButton(),
               const Padding(
-                padding: EdgeInsets.symmetric(vertical: 10),
+                padding: EdgeInsets.symmetric(vertical: 20),
                 child: Row(
                   children: [
                     Expanded(child: Divider(color: WfDashColors.cardBorder)),
@@ -363,19 +379,22 @@ class _LoginPageState extends State<LoginPage> {
       suffix: suffixIcon,
       error: errorText,
     ).copyWith(
-      constraints: const BoxConstraints(minHeight: 48),
+      filled: true,
+      fillColor: const Color(0xFFF2F4F8),
+      prefixIconColor: WfDashColors.textSecondary,
+      constraints: const BoxConstraints(minHeight: 52),
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       hintStyle: EntryText.input.copyWith(color: WfDashSemantic.placeholder),
     );
   }
 
-  Widget _buildLoginButton() => DashEntryButton(
+  Widget _buildLoginButton() => SkyAuthButton(
     'Đăng nhập',
     loading: _isLoading,
     onPressed: _isGoogleLoading ? null : _handleLogin,
   );
 
-  Widget _buildGoogleButton() => DashEntryButton(
+  Widget _buildGoogleButton() => SkyAuthButton(
     'Tiếp tục với Google',
     outlined: true,
     loading: _isGoogleLoading,

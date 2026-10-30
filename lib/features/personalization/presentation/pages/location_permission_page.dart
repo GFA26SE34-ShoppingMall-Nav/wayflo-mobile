@@ -1,6 +1,8 @@
-import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
-import 'package:wayflo_mobile/features/personalization/presentation/widgets/dash_setup_ui.dart';
+import '../widgets/dash_setup_ui.dart' show DashSetupButton;
 import 'package:flutter/material.dart';
+import 'package:wayflo_mobile/core/widgets/dash_entry.dart';
+import '../widgets/mall_setup_background.dart';
+
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/core/location/location_request_result.dart';
 import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
@@ -78,76 +80,85 @@ class _LocationPermissionPageState extends State<LocationPermissionPage> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    return DashSetupPage(
-      background: 'ice-minimal-portrait.png',
-      centerContent: true,
-      footer: Row(
-        children: [
-          Expanded(
-            flex: 2,
-            child: DashSetupButton(
-              'Để sau',
-              outlined: true,
-              onPressed: _isRequesting
-                  ? null
-                  : () => _finish(context, allowed: false),
-            ),
+  Widget build(BuildContext context) => DashEntryPage(
+    backgroundLayer: const MallSetupBackground(),
+    footer: Row(
+      children: [
+        Expanded(
+          flex: 2,
+          child: DashSetupButton(
+            'Để sau',
+            outlined: true,
+            onPressed: _isRequesting
+                ? null
+                : () => _finish(context, allowed: false),
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            flex: 3,
-            child: DashSetupButton(
-              'Cho phép vị trí',
-              loading: _isRequesting,
-              onPressed: _requestLocation,
-            ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          flex: 3,
+          child: DashSetupButton(
+            'Bật vị trí',
+            loading: _isRequesting,
+            onPressed: _isRequesting ? null : _requestLocation,
           ),
-        ],
+        ),
+      ],
+    ),
+    child: Column(
+      children: [
+        const Align(
+          alignment: Alignment.centerLeft,
+          child: DashEntryBrand(size: 24),
+        ),
+        const SizedBox(height: 56),
+        const ExcludeSemantics(
+          child: Icon(
+            Icons.my_location_outlined,
+            size: 48,
+            color: WfDashColors.primary,
+          ),
+        ),
+        const SizedBox(height: 32),
+        Text(
+          'Trung tâm gần bạn',
+          textAlign: TextAlign.center,
+          style: EntryText.pageTitle,
+        ),
+        const SizedBox(height: 12),
+        Text(
+          'Bật vị trí để tìm trung tâm thương mại gần bạn.',
+          textAlign: TextAlign.center,
+          style: EntryText.body.copyWith(color: WfDashColors.textSecondary),
+        ),
+        const SizedBox(height: 36),
+        const _LocationBenefit(
+          Icons.location_on_outlined,
+          'Khám phá quanh bạn',
+        ),
+        const SizedBox(height: 20),
+        const _LocationBenefit(
+          Icons.near_me_outlined,
+          'Dẫn đường đến trung tâm',
+        ),
+        const SizedBox(height: 24),
+      ],
+    ),
+  );
+}
+
+class _LocationBenefit extends StatelessWidget {
+  const _LocationBenefit(this.icon, this.label);
+  final IconData icon;
+  final String label;
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      ExcludeSemantics(
+        child: Icon(icon, size: 22, color: WfDashColors.primary),
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const DashSetupHeading(
-            'Tìm tòa nhà gần bạn',
-            'Cho phép WayFlo sử dụng vị trí của bạn để hiển thị các tòa nhà và địa điểm gần đây trên bản đồ.',
-            center: true,
-          ),
-          const SizedBox(height: 24),
-          const DashVisitorCard(
-            child: Column(
-              children: [
-                DashSetupInfoRow(
-                  icon: Icons.near_me_outlined,
-                  title: 'Vị trí ngoài trời',
-                  description:
-                      'Sử dụng GPS để tìm tòa nhà gần vị trí hiện tại của bạn.',
-                ),
-                Padding(
-                  padding: EdgeInsets.symmetric(vertical: 16),
-                  child: Divider(color: WfDashColors.cardBorder),
-                ),
-                DashSetupInfoRow(
-                  icon: Icons.shield_outlined,
-                  title: 'Bạn luôn kiểm soát',
-                  description:
-                      'Bạn có thể thay đổi quyền truy cập vị trí trong cài đặt thiết bị.',
-                ),
-                Padding(
-                  padding: EdgeInsets.symmetric(vertical: 16),
-                  child: Divider(color: WfDashColors.cardBorder),
-                ),
-                DashSetupInfoRow(
-                  icon: Icons.explore_outlined,
-                  title: 'Không bắt buộc',
-                  description:
-                      'Bạn vẫn có thể khám phá bản đồ khi chưa cho phép vị trí.',
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+      const SizedBox(width: 16),
+      Expanded(child: Text(label, style: EntryText.body)),
+    ],
+  );
 }

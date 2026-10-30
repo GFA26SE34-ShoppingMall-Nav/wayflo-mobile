@@ -13,59 +13,54 @@ class AssistantTurn {
   };
 }
 
-/// Where the phone is, sent so the assistant can answer "toà nào gần tôi". Only the server's tools read it.
-class AssistantLocation {
-  const AssistantLocation({
-    required this.latitude,
-    required this.longitude,
-    required this.at,
-    this.accuracyM,
-  });
-
-  final double latitude, longitude;
-  final double? accuracyM;
-
-  final DateTime at;
-
-  /// A fix older than this is not sent: the visitor may have moved.
-  static const maxAge = Duration(minutes: 2);
-
-  bool freshAt(DateTime now) {
-    final age = now.difference(at);
-    return !age.isNegative && age <= maxAge;
-  }
-
-  Map<String, Object?> toJson() => {
-    'latitude': latitude,
-    'longitude': longitude,
-    'accuracyM': ?accuracyM,
-    'at': at.toUtc().toIso8601String(),
-  };
-}
-
 /// What the app already knows about the visitor's situation.
 class AssistantContext {
   const AssistantContext({
     this.buildingId,
     this.floorId,
-    this.capabilities = const [],
     this.location,
+    this.capabilities = const [],
   });
 
   final String? buildingId;
   final String? floorId;
+  final AssistantDeviceLocation? location;
 
   /// What this app can do for the chat, such as [qrStart].
   final List<String> capabilities;
 
-  /// The phone's position, when the visitor allowed it and the fix is recent.
-  final AssistantLocation? location;
-
   /// The app reads a start-point QR from a photo and sends its code.
   static const qrStart = 'QR_START';
+}
 
-  /// The app can ask for the phone's position when the assistant needs it.
-  static const locationCapability = 'LOCATION';
+/// Ephemeral per-turn position; never saved in conversation text or storage.
+class AssistantDeviceLocation {
+  const AssistantDeviceLocation({
+    required this.latitude,
+    required this.longitude,
+    required this.at,
+    this.accuracyM,
+  });
+  final double latitude, longitude;
+  final double? accuracyM;
+  final DateTime at;
+  bool get usable {
+    final age = DateTime.now().difference(at);
+    return !age.isNegative &&
+        age <= const Duration(minutes: 2) &&
+        latitude.isFinite &&
+        latitude.abs() <= 90 &&
+        longitude.isFinite &&
+        longitude.abs() <= 180 &&
+        (accuracyM == null || (accuracyM!.isFinite && accuracyM! > 0));
+  }
+
+  Map<String, Object> toJson() => {
+    'latitude': latitude,
+    'longitude': longitude,
+    'at': at.toUtc().toIso8601String(),
+    'accuracyM': ?accuracyM,
+  };
 }
 
 /// Something the visitor did instead of (or as well as) typing, sent with the turn.
@@ -219,7 +214,6 @@ sealed class AssistantCard {
           imageUrl: _image(json['imageUrl']),
           hours: _text(json['hours']),
           openNow: json['openNow'] is bool ? json['openNow'] as bool : null,
-          distanceM: (json['distanceM'] as num?)?.round(),
         );
     }
     return null;
@@ -291,14 +285,10 @@ class AssistantBuildingCard extends AssistantCard {
     this.imageUrl,
     this.hours,
     this.openNow,
-    this.distanceM,
   }) : super(buildingId: buildingId);
 
   final String? imageUrl, hours;
   final bool? openNow;
-
-  /// Straight-line distance from the visitor or the place asked about, when the question was about one.
-  final int? distanceM;
 }
 
 /// A walk the assistant worked out from where the visitor stands: shown in the chat, opened on the map at once.
@@ -511,15 +501,13 @@ class AssistantClarifyOption {
   final String? group;
 
   /// [sendQr]: the button opens the photo sheet instead of answering with [value]. [visit]: it sends [value] as an
-  /// [AssistantVisitAction]. [requestLocation]: it asks for the phone's position, then answers with it.
+  /// [AssistantVisitAction].
   final String? action;
 
   static const sendQr = 'SEND_QR';
   static const visit = 'VISIT';
-  static const requestLocation = 'REQUEST_LOCATION';
 
   bool get opensQrSheet => action == sendQr;
-  bool get asksLocation => action == requestLocation;
 }
 
 /// The one question the assistant asks back (which building, where you stand, keep this in mind?).

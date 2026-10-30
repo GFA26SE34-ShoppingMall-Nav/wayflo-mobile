@@ -18,12 +18,20 @@ class BuildingFeaturedPois extends StatefulWidget {
     this.source,
     this.onOpenPoi,
     this.photoLoader,
+    this.title = 'Cửa hàng & tiện ích',
+    this.subtitle,
+    this.showViewAll = true,
+    this.onLoadSettled,
   });
   final BuildingModel building;
+  final String title;
+  final String? subtitle;
+  final bool showViewAll;
   final VoidCallback onViewAll;
   final RecommendationSource? source;
   final ValueChanged<PoiRecommendation>? onOpenPoi;
   final Future<List<String>> Function(PoiRecommendation)? photoLoader;
+  final VoidCallback? onLoadSettled;
 
   @override
   State<BuildingFeaturedPois> createState() => _BuildingFeaturedPoisState();
@@ -32,6 +40,8 @@ class BuildingFeaturedPois extends StatefulWidget {
 class _BuildingFeaturedPoisState extends State<BuildingFeaturedPois> {
   final _photos = <String, String?>{};
   final _requestedPhotos = <String>{};
+  var _pendingPhotos = 0;
+  var _settledNotified = false;
   late final RecommendationController _controller = RecommendationController(
     source: widget.source ?? AppDependencies.recommendations,
     surface: RecommendationSurface.building,
@@ -55,6 +65,10 @@ class _BuildingFeaturedPoisState extends State<BuildingFeaturedPois> {
   }
 
   void _loadPhotos() {
+    if (_controller.status == RecommendationStatus.failed) {
+      _notifySettled();
+      return;
+    }
     if (_controller.status != RecommendationStatus.ready) return;
     final unique = <String, PoiRecommendation>{};
     for (final kind in [
@@ -77,8 +91,10 @@ class _BuildingFeaturedPoisState extends State<BuildingFeaturedPois> {
       if (poi.imageUrl?.isNotEmpty == true || !_requestedPhotos.add(poi.id)) {
         continue;
       }
+      _pendingPhotos++;
       unawaited(_loadPhoto(poi));
     }
+    _notifySettledIfReady();
   }
 
   Future<void> _loadPhoto(PoiRecommendation poi) async {
@@ -97,7 +113,23 @@ class _BuildingFeaturedPoisState extends State<BuildingFeaturedPois> {
       }
     } catch (_) {
       if (mounted) setState(() => _photos[poi.id] = null);
+    } finally {
+      _pendingPhotos--;
+      _notifySettledIfReady();
     }
+  }
+
+  void _notifySettledIfReady() {
+    if (_controller.status == RecommendationStatus.ready &&
+        _pendingPhotos == 0) {
+      _notifySettled();
+    }
+  }
+
+  void _notifySettled() {
+    if (_settledNotified) return;
+    _settledNotified = true;
+    widget.onLoadSettled?.call();
   }
 
   String? _photo(PoiRecommendation poi) => poi.imageUrl ?? _photos[poi.id];
@@ -144,17 +176,40 @@ class _BuildingFeaturedPoisState extends State<BuildingFeaturedPois> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              const Text('Cửa hàng & tiện ích', style: MapText.cardTitle()),
-              TextButton(
-                onPressed: widget.onViewAll,
-                child: const Text('Xem tất cả'),
-              ),
-            ],
-          ),
+          if (widget.showViewAll)
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 12,
+              children: [
+                Text(widget.title, style: const MapText.cardTitle()),
+                TextButton(
+                  onPressed: widget.onViewAll,
+                  child: const Text('Xem tất cả'),
+                ),
+              ],
+            )
+          else
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                Text(widget.title, style: const MapText.cardTitle()),
+                if (widget.subtitle case final subtitle?) ...[
+                  const SizedBox(width: 5),
+                  Flexible(
+                    child: Text(
+                      '· $subtitle',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const MapText.body(
+                        color: WfDashColors.textSecondary,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
           if (items.isEmpty)
             Padding(
               padding: const EdgeInsets.only(bottom: 16),
@@ -166,18 +221,16 @@ class _BuildingFeaturedPoisState extends State<BuildingFeaturedPois> {
               ),
             )
           else ...[
-            const Text(
-              'Địa điểm nổi bật',
-              style: MapText.caption(color: WfDashColors.textSecondary),
-            ),
             const SizedBox(height: 12),
             LayoutBuilder(
               builder: (context, constraints) {
-                final width = (constraints.maxWidth * .44).clamp(140.0, 180.0);
+                final width = ((constraints.maxWidth - 20) / 3).clamp(
+                  112.0,
+                  150.0,
+                );
                 final scale = MediaQuery.textScalerOf(context);
                 return SizedBox(
-                  height:
-                      124 + 48 + scale.scale(16) * 1.5 + scale.scale(13) * 3,
+                  height: 306 + (scale.scale(16) - 16).clamp(0, 24) * 5,
                   child: ListView.separated(
                     key: const ValueKey('building-featured-pois'),
                     scrollDirection: Axis.horizontal,
@@ -217,7 +270,7 @@ class _BuildingFeaturedPoisState extends State<BuildingFeaturedPois> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             SizedBox(
-              height: 124,
+              height: 132,
               child: Stack(
                 fit: StackFit.expand,
                 children: [
@@ -302,6 +355,28 @@ class _BuildingFeaturedPoisState extends State<BuildingFeaturedPois> {
                       overflow: TextOverflow.ellipsis,
                       style: MapText.caption(color: WfDashColors.textSecondary),
                     ),
+                  const SizedBox(height: 8),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(
+                        Icons.auto_awesome_rounded,
+                        color: Color(0xFFFFA800),
+                        size: 15,
+                      ),
+                      const SizedBox(width: 5),
+                      Expanded(
+                        child: Text(
+                          _reason(poi),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const MapText.caption(
+                            color: WfDashColors.textSecondary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ],
               ),
             ),
@@ -310,6 +385,13 @@ class _BuildingFeaturedPoisState extends State<BuildingFeaturedPois> {
       ),
     ),
   );
+
+  String _reason(PoiRecommendation poi) {
+    final reason = poi.reason?.trim();
+    if (reason?.isNotEmpty == true) return reason!;
+    final category = poi.subtitle.trim();
+    return category.isEmpty ? 'Phù hợp với bạn' : 'Hợp sở thích $category';
+  }
 
   Widget _fallback() => const ColoredBox(
     color: Color(0xFFEAF3FF),

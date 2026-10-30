@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/features/visitor/presentation/visitor_flow_ui.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -7,7 +8,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:wayflo_mobile/app/theme/app_theme.dart';
-import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:wayflo_mobile/features/reviews/presentation/visitor_review_pages.dart';
 import 'visitor_reviews_flow_test.dart' show FakeReviews;
 
@@ -78,18 +78,18 @@ void main() {
       );
       await t.pumpAndSettle();
       expect(find.text('4 sao · Hài lòng'), findsOneWidget);
-      expect(find.byType(DashVisitorCard), findsOneWidget);
+      expect(find.byType(VisitorFlowCard), findsOneWidget);
       expect(
         find.ancestor(
           of: find.text('Wayflo Demo Mall'),
-          matching: find.byType(DashVisitorCard),
+          matching: find.byType(VisitorFlowCard),
         ),
         findsNothing,
       );
       expect(
         find.ancestor(
           of: find.byTooltip('1 sao'),
-          matching: find.byType(DashVisitorCard),
+          matching: find.byType(VisitorFlowCard),
         ),
         findsNothing,
       );

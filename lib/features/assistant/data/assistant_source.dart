@@ -73,10 +73,11 @@ class ApiAssistantSource implements AssistantSource {
           'context': {
             'buildingId': ?context.buildingId,
             'floorId': ?context.floorId,
+            if (context.location?.usable == true)
+              'location': context.location!.toJson(),
             'localTime': localTime(_now()),
             if (context.capabilities.isNotEmpty)
               'capabilities': context.capabilities,
-            'location': ?context.location?.toJson(),
           },
           'replyTo': ?replyTo?.toJson(),
           'event': ?event?.toJson(),

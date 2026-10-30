@@ -6,23 +6,27 @@ class SetupBottomActions extends StatelessWidget {
     super.key,
     required this.primaryText,
     required this.onPrimary,
-    this.onSkip,
+    this.onBack,
     this.primaryEnabled = true,
     this.horizontal = false,
   });
   final String primaryText;
   final VoidCallback onPrimary;
-  final VoidCallback? onSkip;
+  final VoidCallback? onBack;
   final bool primaryEnabled;
   final bool horizontal;
   @override
   Widget build(BuildContext context) {
-    if (horizontal && onSkip != null) {
+    if (horizontal && onBack != null) {
       return Row(
         children: [
           Expanded(
             flex: 2,
-            child: DashSetupButton('Bỏ qua', outlined: true, onPressed: onSkip),
+            child: DashSetupButton(
+              'Quay lại',
+              outlined: true,
+              onPressed: onBack,
+            ),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -41,8 +45,8 @@ class SetupBottomActions extends StatelessWidget {
           primaryText,
           onPressed: primaryEnabled ? onPrimary : null,
         ),
-        if (onSkip != null)
-          TextButton(onPressed: onSkip, child: const Text('Bỏ qua')),
+        if (onBack != null)
+          TextButton(onPressed: onBack, child: const Text('Quay lại')),
       ],
     );
   }

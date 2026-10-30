@@ -57,13 +57,13 @@ void main() {
               primaryText: 'Tiếp tục',
               primaryEnabled: false,
               onPrimary: () {},
-              onSkip: () => skipped = true,
+              onBack: () => skipped = true,
             ),
           ),
         ),
       ),
     );
-    final skip = find.widgetWithText(OutlinedButton, 'Bỏ qua');
+    final skip = find.widgetWithText(OutlinedButton, 'Quay lại');
     final next = find.widgetWithText(ElevatedButton, 'Tiếp tục');
     expect(tester.getCenter(skip).dy, tester.getCenter(next).dy);
     expect(tester.getSize(skip).height, greaterThanOrEqualTo(48));

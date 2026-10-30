@@ -52,7 +52,14 @@ void main() {
         );
         await t.pumpAndSettle();
         expect(find.byType(CircularProgressIndicator), findsNothing);
-        expect(find.byKey(const ValueKey('map-loading-orbit')), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('map-route-fields-skeleton')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('map-route-skeleton')),
+          findsOneWidget,
+        );
         expect(t.binding.transientCallbackCount, 0);
         expect(t.takeException(), isNull);
         if (const bool.fromEnvironment('MAP_LOADING_PREVIEW') &&
@@ -77,7 +84,7 @@ void main() {
   }
 
   testWidgets(
-    'orbit animates, respects reduce motion and offstage ticker mode',
+    'skeleton pulses, respects reduce motion and offstage ticker mode',
     (t) async {
       var reduce = false, visible = true;
       late StateSetter update;
@@ -99,10 +106,10 @@ void main() {
           ),
         ),
       );
-      final key = find.byKey(const ValueKey('map-loading-orbit'));
-      final first = t.widget<CustomPaint>(key).painter;
+      final mapPaint = find.byKey(const ValueKey('map-loading-skeleton-map'));
+      final first = t.widget<CustomPaint>(mapPaint).painter;
       await t.pump(const Duration(milliseconds: 900));
-      expect(t.widget<CustomPaint>(key).painter, isNot(same(first)));
+      expect(t.widget<CustomPaint>(mapPaint).painter, isNot(same(first)));
       expect(t.binding.transientCallbackCount, greaterThan(0));
       update(() => reduce = true);
       await t.pumpAndSettle();
@@ -155,7 +162,10 @@ void main() {
       ),
     );
     await t.pumpAndSettle();
-    expect(find.byKey(const ValueKey('map-loading-orbit')), findsNothing);
+    expect(
+      find.byKey(const ValueKey('map-route-fields-skeleton')),
+      findsNothing,
+    );
     expect(find.byKey(const ValueKey('map-route-skeleton')), findsNothing);
     expect(find.text('Vui lòng bật GPS.'), findsOneWidget);
     await t.tap(find.text('Thử lại'));

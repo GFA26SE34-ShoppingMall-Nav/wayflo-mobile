@@ -167,17 +167,17 @@ void main() {
         expect(tester.takeException(), isNull);
         expect(find.text('Vào Nguyễn Xiển'), findsOneWidget);
         expect(find.text('Rẽ trái sau 120 m'), findsOneWidget);
-        expect(find.text('Chỉ đường ngoài trời'), findsOneWidget);
+        expect(find.text('Chỉ đường ngoài trời'), findsNothing);
         expect(
           tester
               .widget<Material>(
                 find.byKey(const ValueKey('outdoor-guidance-surface')),
               )
               .color,
-          Colors.white,
+          const Color(0xFF063B63),
         );
-        await tester.tap(find.byTooltip('Quay lại chi tiết'));
-        expect(backs, 1);
+        expect(find.byTooltip('Quay lại chi tiết'), findsNothing);
+        expect(backs, 0);
         await tester.tap(find.text('Dừng'));
         await tester.pumpAndSettle();
         expect(stops, 1);

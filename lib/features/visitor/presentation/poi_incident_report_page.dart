@@ -1,3 +1,6 @@
+import 'package:flutter/cupertino.dart';
+import 'package:wayflo_mobile/features/incidents/presentation/visitor_incident_pages.dart';
+import 'package:wayflo_mobile/features/visitor/presentation/visitor_flow_ui.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'dart:typed_data';
@@ -6,7 +9,6 @@ import 'package:image_picker/image_picker.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/features/incidents/data/incident_source.dart';
 import 'package:wayflo_mobile/core/widgets/app_primary_button.dart';
-import '../../building/presentation/widgets/store_catalog_backdrop.dart';
 import '../../building/presentation/pages/building_poi_list_page.dart'
     show catalogFloorLabel;
 
@@ -209,6 +211,7 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
       _sending = true;
       _sendError = null;
     });
+    String? createdId;
     try {
       final sender = widget.demoSender;
       if (sender != null) {
@@ -218,7 +221,7 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
         if (buildingId == null || buildingId.isEmpty) {
           throw StateError('missing building id');
         }
-        await AppDependencies.incidents.create(
+        final created = await AppDependencies.incidents.create(
           buildingId,
           IncidentCreateInput(
             category: _category(draft.type),
@@ -231,6 +234,7 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
             photos: draft.photos,
           ),
         );
+        createdId = created['incidentReportId']?.toString();
       }
       if (mounted) setState(() => _sent = true);
     } catch (_) {
@@ -242,6 +246,44 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
       }
     } finally {
       if (mounted) setState(() => _sending = false);
+    }
+    if (!_sent) return;
+    if (!mounted) return;
+    final open = await showCupertinoDialog<bool>(
+      context: context,
+      builder: (ctx) => CupertinoAlertDialog(
+        title: const Column(
+          children: [
+            Icon(
+              Icons.check_circle_outline,
+              color: WfDashColors.primary,
+              size: 36,
+            ),
+            SizedBox(height: 12),
+            Text('Đã tiếp nhận báo cáo'),
+          ],
+        ),
+        content: const Text('Bạn có thể theo dõi trong Báo cáo của tôi.'),
+        actions: [
+          CupertinoDialogAction(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Đóng'),
+          ),
+          if (createdId?.isNotEmpty == true)
+            CupertinoDialogAction(
+              isDefaultAction: true,
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Xem báo cáo'),
+            ),
+        ],
+      ),
+    );
+    if (open == true && mounted && createdId != null) {
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute(
+          builder: (_) => VisitorIncidentDetailPage(reportId: createdId!),
+        ),
+      );
     }
   }
 
@@ -308,9 +350,7 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
     onPopInvokedWithResult: (didPop, _) {
       if (!didPop) _leave();
     },
-    child: DashVisitorScaffold(
-      modern: true,
-      backgroundColor: Colors.white,
+    child: VisitorFlowScaffold(
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         foregroundColor: WfDashColors.text,
@@ -326,10 +366,11 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
           icon: const Icon(Icons.arrow_back_rounded),
         ),
       ),
-      bottomNavigationBar: _sent ? null : _actions(),
+      bottom: _sent ? null : _actions(),
       body: _sent
           ? _successView()
-          : StoreCatalogBackdrop(
+          : ColoredBox(
+              color: Colors.transparent,
               child: AbsorbPointer(
                 absorbing: _sending,
                 child: Form(
@@ -342,7 +383,7 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        _placeContext(),
+                        VisitorFlowCard(child: _placeContext()),
                         const Divider(height: 28),
                         const Text(
                           'Bạn gặp vấn đề gì? *',
@@ -401,7 +442,7 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
                         Container(
                           decoration: BoxDecoration(
                             color: const Color(0xFFFAFBFE),
-                            borderRadius: BorderRadius.circular(10),
+                            borderRadius: BorderRadius.circular(16),
                             border: Border.all(color: WfDashColors.cardBorder),
                           ),
                           padding: const EdgeInsets.only(bottom: 8),
@@ -538,7 +579,7 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: WfDashColors.tint50,
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(16),
         ),
         child: const Icon(
           Icons.storefront_outlined,
@@ -580,9 +621,9 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
       button: true,
       child: Material(
         color: selected ? WfDashColors.tint50 : Colors.transparent,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(16),
         child: InkWell(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(16),
           onTap: () {
             setState(() => _type = type);
             field.didChange(type);
@@ -640,7 +681,7 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
             children: [
               Positioned.fill(
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(16),
                   child: Semantics(
                     label: 'Xem ảnh ${i + 1}',
                     button: true,
@@ -681,14 +722,14 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
 
   Widget _addPhotoAction() => Material(
     color: Colors.white,
-    borderRadius: BorderRadius.circular(10),
+    borderRadius: BorderRadius.circular(16),
     child: InkWell(
       onTap: _picking || _photos.length >= 3 ? null : _choosePhotoSource,
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(16),
       child: Container(
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(16),
           border: Border.all(color: WfDashColors.cardBorder),
         ),
         child: Row(
@@ -699,7 +740,7 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 color: WfDashColors.tint50,
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(16),
                 border: Border.all(
                   color: WfDashColors.primary.withValues(alpha: .3),
                 ),
@@ -757,7 +798,7 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
     padding: const EdgeInsets.all(10),
     decoration: BoxDecoration(
       color: WfDashColors.tint50,
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(16),
     ),
     child: const Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -776,7 +817,7 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
 
   Widget _actions() => Container(
     decoration: const BoxDecoration(
-      color: Colors.white,
+      color: Colors.transparent,
       border: Border(top: BorderSide(color: WfDashColors.cardBorder)),
     ),
     child: SafeArea(
@@ -842,7 +883,7 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
             const Icon(
               Icons.check_circle_rounded,
               color: WfDashColors.primary,
-              size: 64,
+              size: 40,
             ),
             const SizedBox(height: 20),
             const Text(

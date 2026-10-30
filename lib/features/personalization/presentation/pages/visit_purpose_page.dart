@@ -132,21 +132,16 @@ class _VisitPurposePageState extends State<VisitPurposePage> {
             primaryText: 'Tiếp tục',
             primaryEnabled: widget.draft.visitPurposeCodes.isNotEmpty,
             onPrimary: _next,
-            onSkip: _next,
+            onBack: () => Navigator.of(context).pop(),
           ),
         ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const DashSetupBack(),
-          const SizedBox(height: 16),
           const SetupStepHeader(step: 2, total: 3, trailing: ''),
           const SizedBox(height: 20),
-          const DashSetupHeading(
-            'Bạn thường đến đây để làm gì?',
-            'Chọn một hoặc nhiều mục đích ghé thăm để chúng tôi gợi ý phù hợp hơn.',
-          ),
+          const DashSetupHeading('Bạn muốn làm gì?', 'Chọn một hoặc nhiều.'),
           const SizedBox(height: 16),
           Column(
             children: [

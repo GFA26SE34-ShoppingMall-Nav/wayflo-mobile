@@ -91,13 +91,32 @@ void main() {
             Response(requestOptions: r, data: {'success': true, 'data': []}),
           );
         } else {
-          h.next(r);
+          // Keep child-page supplementary reads isolated from the real server.
+          h.resolve(
+            Response(requestOptions: r, data: {'success': true, 'data': []}),
+          );
         }
       },
     );
     AppDependencies.dioClient.dio.interceptors.insert(0, detailApi);
   });
   tearDown(() => AppDependencies.dioClient.dio.interceptors.remove(detailApi));
+  testWidgets(
+    'cancelling clear history preserves entries and sends no deletion',
+    (tester) async {
+      final source = FakeSearchSource(
+        recent: [const RecentSearch('Starbucks', 'starbucks')],
+      );
+      await _open(tester, source);
+      await tester.tap(find.text('Xóa tất cả'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Hủy'));
+      await tester.pumpAndSettle();
+      expect(source.cleared, false);
+      expect(find.text('Starbucks'), findsOneWidget);
+    },
+  );
+
   group('the home search calls GET /api/v1/search', () {
     testWidgets('keystrokes send one TYPING call after the pause', (
       tester,
@@ -294,6 +313,9 @@ void main() {
       await _open(tester, source);
 
       await tester.tap(find.text('Xóa tất cả'));
+      await tester.pumpAndSettle();
+      expect(source.cleared, isFalse);
+      await tester.tap(find.widgetWithText(TextButton, 'Xóa tất cả').last);
       await tester.pumpAndSettle();
 
       expect(source.cleared, isTrue);

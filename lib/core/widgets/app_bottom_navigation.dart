@@ -47,7 +47,9 @@ class AppBottomNavigation extends StatelessWidget {
               )
             : null,
         borderRadius: visitorStyle
-            ? const BorderRadius.vertical(top: Radius.circular(22))
+            ? mapStyle
+                  ? BorderRadius.zero
+                  : const BorderRadius.vertical(top: Radius.circular(22))
             : null,
         border: ContinuousPageBackground.active(context) && !mapStyle
             ? null
@@ -111,7 +113,10 @@ class AppBottomNavigation extends StatelessWidget {
                                     vertical: mapStyle ? 0 : 2,
                                   ),
                             decoration: BoxDecoration(
-                              color: selected && (!mapStyle || visitorStyle)
+                              color:
+                                  selected &&
+                                      (!mapStyle || visitorStyle) &&
+                                      !(visitorStyle && mapStyle)
                                   ? visitorStyle
                                         ? WfDashColors.primary
                                         : WfDashColors.selectedBackground
@@ -124,7 +129,9 @@ class AppBottomNavigation extends StatelessWidget {
                                 ? _VisitorNavGlyph(
                                     index: index,
                                     color: selected
-                                        ? Colors.white
+                                        ? mapStyle
+                                              ? WfDashColors.primary
+                                              : Colors.white
                                         : const Color(0xFF18365F),
                                   )
                                 : Icon(

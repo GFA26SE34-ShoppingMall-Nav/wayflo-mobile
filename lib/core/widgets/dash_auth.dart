@@ -127,7 +127,18 @@ Future<void> showDashAuthDialog(
   required VoidCallback onAction,
   bool success = false,
   bool allowClose = false,
-}) => showDialog<void>(
+}) {
+  if (success) {
+    return _showDashAuthSuccessSheet(
+      context,
+      title: title,
+      description: description,
+      action: action,
+      onAction: onAction,
+    );
+  }
+
+  return showDialog<void>(
   context: context,
   barrierDismissible: false,
   builder: (dialogContext) => Dialog(
@@ -143,10 +154,10 @@ Future<void> showDashAuthDialog(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(
-              success ? Icons.check_circle_outline : Icons.error_outline,
+            const Icon(
+              Icons.error_outline,
               size: 32,
-              color: success ? WfDashColors.success : WfDashColors.danger,
+              color: WfDashColors.danger,
             ),
             const SizedBox(height: 16),
             Text(
@@ -183,3 +194,156 @@ Future<void> showDashAuthDialog(
     ),
   ),
 );
+}
+
+Future<void> _showDashAuthSuccessSheet(
+  BuildContext context, {
+  required String title,
+  required String description,
+  required String action,
+  required VoidCallback onAction,
+}) => showModalBottomSheet<void>(
+  context: context,
+  isDismissible: false,
+  enableDrag: false,
+  isScrollControlled: true,
+  useSafeArea: true,
+  backgroundColor: Colors.transparent,
+  barrierColor: const Color(0x8A0A1830),
+  builder: (sheetContext) => PopScope(
+    canPop: false,
+    child: Container(
+      width: double.infinity,
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(sheetContext).height * .78,
+      ),
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        boxShadow: [
+          BoxShadow(
+            color: Color(0x2406172E),
+            blurRadius: 32,
+            offset: Offset(0, -8),
+          ),
+        ],
+      ),
+      child: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(
+          24,
+          10,
+          24,
+          24 + MediaQuery.paddingOf(sheetContext).bottom,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 42,
+              height: 5,
+              decoration: BoxDecoration(
+                color: const Color(0xFFD4DCEE),
+                borderRadius: BorderRadius.circular(99),
+              ),
+            ),
+            const SizedBox(height: 30),
+            const _SuccessMedallion(),
+            const SizedBox(height: 28),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: EntryText.pageTitle.copyWith(
+                fontFamily: 'Geist',
+                fontSize: 28,
+                height: 1.15,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              description,
+              textAlign: TextAlign.center,
+              style: EntryText.body.copyWith(
+                fontFamily: 'Geist',
+                color: WfDashColors.textSecondary,
+                height: 1.5,
+              ),
+            ),
+            const SizedBox(height: 28),
+            DashEntryButton(
+              action,
+              onPressed: () {
+                Navigator.of(sheetContext).pop();
+                onAction();
+              },
+            ),
+          ],
+        ),
+      ),
+    ),
+  ),
+);
+
+class _SuccessMedallion extends StatelessWidget {
+  const _SuccessMedallion();
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: 'Xác thực hoàn tất',
+    child: TweenAnimationBuilder<double>(
+      duration: const Duration(milliseconds: 650),
+      curve: Curves.easeOutBack,
+      tween: Tween(begin: .7, end: 1),
+      builder: (context, scale, child) => Transform.scale(
+        scale: scale,
+        child: Opacity(opacity: scale.clamp(0, 1).toDouble(), child: child),
+      ),
+      child: SizedBox(
+        width: 132,
+        height: 132,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            Container(
+              width: 132,
+              height: 132,
+              decoration: const BoxDecoration(
+                color: Color(0xFFE8FFF5),
+                shape: BoxShape.circle,
+              ),
+            ),
+            Container(
+              width: 94,
+              height: 94,
+              decoration: BoxDecoration(
+                color: const Color(0xFFD4FBEA),
+                shape: BoxShape.circle,
+                border: Border.all(color: Colors.white, width: 2),
+              ),
+            ),
+            Container(
+              width: 66,
+              height: 66,
+              decoration: const BoxDecoration(
+                color: Color(0xFF08C779),
+                shape: BoxShape.circle,
+                boxShadow: [
+                  BoxShadow(
+                    color: Color(0x3D08C779),
+                    blurRadius: 18,
+                    offset: Offset(0, 8),
+                  ),
+                ],
+              ),
+              child: const Icon(
+                Icons.check_rounded,
+                color: Colors.white,
+                size: 40,
+                weight: 700,
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}

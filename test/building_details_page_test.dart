@@ -182,7 +182,19 @@ void main() {
         expect(find.text('Liên hệ'), findsNothing);
         expect(find.byType(DraggableScrollableSheet), findsNothing);
         expect(find.text('Address'), findsOneWidget);
+        await t.scrollUntilVisible(
+          find.text('Cửa hàng & tiện ích'),
+          120,
+          scrollable: find
+              .descendant(
+                of: find.byKey(const ValueKey('building-details-scroll')),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        );
         expect(find.text('Cửa hàng & tiện ích'), findsOneWidget);
+        await t.drag(find.byType(ListView).first, const Offset(0, 2000));
+        await t.pumpAndSettle();
         await t.tap(find.byTooltip('Lưu tòa nhà'));
         await t.pumpAndSettle();
         expect((await favorites.ids()).buildingIds, contains('b2'));

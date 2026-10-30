@@ -1,3 +1,5 @@
+import 'package:wayflo_mobile/features/visitor/presentation/visitor_flow_ui.dart';
+import 'package:wayflo_mobile/features/building/presentation/widgets/building_sky_background.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/core/widgets/dash_profile.dart';
@@ -159,24 +161,12 @@ class _EditProfilePageState extends State<EditProfilePage> {
 
   Future<void> _deleteAvatar() async {
     if (_isSaving || _isUpdatingAvatar) return;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        shape: const RoundedRectangleBorder(borderRadius: WfDashRadius.all),
-        title: const Text('Xóa ảnh đại diện?'),
-        content: const Text('Ảnh hiện tại sẽ bị xóa khỏi tài khoản của bạn.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Huỷ'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            style: TextButton.styleFrom(foregroundColor: WfDashColors.danger),
-            child: const Text('Xóa ảnh'),
-          ),
-        ],
-      ),
+    final confirmed = await confirmVisitorAction(
+      context,
+      title: 'Xóa ảnh đại diện?',
+      message: 'Ảnh hiện tại sẽ được gỡ khỏi hồ sơ.',
+      confirmLabel: 'Xóa ảnh',
+      cancelLabel: 'Giữ ảnh',
     );
     if (confirmed != true || !mounted) return;
 
@@ -271,6 +261,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
 
   @override
   Widget build(BuildContext context) => DashProfilePage(
+    backdrop: const BuildingSkyBackground(child: SizedBox.expand()),
     title: 'Thông tin cá nhân',
     background: 'ice-glass-landscape.png',
     backgroundAlignment: Alignment.centerRight,

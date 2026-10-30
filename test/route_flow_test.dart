@@ -1,3 +1,5 @@
+import 'package:wayflo_mobile/features/building/presentation/widgets/indoor_map_ui.dart';
+import 'support/indoor_directory_action.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wayflo_mobile/core/errors/app_exception.dart';
@@ -77,6 +79,7 @@ Future<void> _open(WidgetTester tester, Widget app) async {
 
 /// Opens the details of a POI from the list under the map.
 Future<void> _openPoi(WidgetTester tester, String name) async {
+  await openIndoorDirectory(tester);
   await tester.scrollUntilVisible(
     find.text(name),
     80,
@@ -109,10 +112,7 @@ void main() {
         await tester.pumpAndSettle();
         final scaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
         expect(scaffold.extendBodyBehindAppBar, true);
-        expect(
-          tester.widget<AppBar>(find.byType(AppBar)).backgroundColor,
-          Colors.transparent,
-        );
+        expect(find.byType(IndoorGlass), findsWidgets);
         expect(
           tester.getTopLeft(find.text('map-surface')).dy,
           tester.getTopLeft(find.byType(Scaffold).first).dy,
@@ -121,7 +121,7 @@ void main() {
           expect(
             tester.getTopLeft(find.byKey(ValueKey(key))).dy,
             greaterThanOrEqualTo(
-              tester.getBottomLeft(find.byType(AppBar)).dy + 8,
+              tester.getBottomLeft(find.byType(IndoorMapHeader)).dy + 8,
             ),
           );
         }
@@ -162,7 +162,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.textContaining('Triển lãm · Bước'), findsOneWidget);
       for (var i = 0; i < 3; i++) {
-        await tester.tap(find.text('Tiếp theo'));
+        await tester.ensureVisible(
+          find.byKey(const ValueKey('route-next-step')),
+        );
+        await tester.tap(find.byKey(const ValueKey('route-next-step')));
         await tester.pumpAndSettle();
       }
       expect(completed, false);
@@ -203,12 +206,14 @@ void main() {
     await tester.tap(find.text('Bắt đầu'));
     await tester.pumpAndSettle();
     expect(map!.view2D, isFalse);
-    await tester.tap(find.text('Tiếp theo'));
+    await tester.ensureVisible(find.byKey(const ValueKey('route-next-step')));
+    await tester.tap(find.byKey(const ValueKey('route-next-step')));
     await tester.pumpAndSettle();
     expect(map!.selectedFloorId, original.floorIds.first);
     await tester.tap(find.byKey(const ValueKey('route-view-2d')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Tiếp theo'));
+    await tester.ensureVisible(find.byKey(const ValueKey('route-next-step')));
+    await tester.tap(find.byKey(const ValueKey('route-next-step')));
     await tester.pumpAndSettle();
     expect(map!.selectedFloorId, original.floorIds.last);
     expect(routes.asked, hasLength(1));
@@ -221,7 +226,8 @@ void main() {
 
     await _openPoi(tester, 'Zara');
 
-    expect(find.text('Ẩm thực · Tầng 1'), findsOneWidget);
+    expect(find.text('Ẩm thực'), findsOneWidget);
+    expect(find.text('Tầng 1'), findsOneWidget);
     expect(find.text('Đang mở cửa'), findsOneWidget);
     expect(find.text('09:00 – 22:00'), findsOneWidget);
     expect(find.text('Chỉ đường'), findsOneWidget);
@@ -330,12 +336,14 @@ void main() {
     expect(find.text('Bước 1/4 · Tầng 1'), findsOneWidget);
     expect(find.text('Trước'), findsNothing);
 
-    await tester.tap(find.text('Tiếp theo'));
+    await tester.ensureVisible(find.byKey(const ValueKey('route-next-step')));
+    await tester.tap(find.byKey(const ValueKey('route-next-step')));
     await tester.pumpAndSettle();
     expect(find.text('Bước 2/4 · Tầng 1'), findsOneWidget);
     expect(find.textContaining('Dùng thang máy lên Tầng 2'), findsOneWidget);
 
-    await tester.tap(find.text('Tiếp theo'));
+    await tester.ensureVisible(find.byKey(const ValueKey('route-next-step')));
+    await tester.tap(find.byKey(const ValueKey('route-next-step')));
     await tester.pumpAndSettle();
     expect(find.text('Bước 3/4 · Tầng 2'), findsOneWidget);
 
@@ -343,16 +351,18 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Bước 2/4 · Tầng 1'), findsOneWidget);
 
-    await tester.tap(find.text('Tiếp theo'));
+    await tester.ensureVisible(find.byKey(const ValueKey('route-next-step')));
+    await tester.tap(find.byKey(const ValueKey('route-next-step')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Tiếp theo'));
+    await tester.ensureVisible(find.byKey(const ValueKey('route-next-step')));
+    await tester.tap(find.byKey(const ValueKey('route-next-step')));
     await tester.pumpAndSettle();
     expect(find.text('Đã đến nơi'), findsOneWidget);
     await tester.tap(find.text('Đã đến nơi'));
     await tester.pumpAndSettle();
 
     expect(find.text('Bạn đã đến Haidilao'), findsOneWidget);
-    await tester.tap(find.text('Để sau'));
+    await tester.tap(find.text('Hoàn thành'));
     await tester.pumpAndSettle();
 
     expect(find.text('Chỉ đường'), findsOneWidget);
@@ -485,7 +495,7 @@ void main() {
     await _openPoi(tester, 'Haidilao');
     await tester.tap(find.text('Chỉ đường'));
     await tester.pumpAndSettle();
-    expect(find.text('Chỉ đường trong nhà'), findsOneWidget);
+    expect(find.text('Thiết lập lộ trình'), findsOneWidget);
     await _chooseStart(tester, 'Zara');
     await tester.tap(find.text('Xem lộ trình'));
     await tester.pumpAndSettle();
@@ -500,7 +510,7 @@ void main() {
     await tester.tap(find.text('Tiếp tục đi'));
     await tester.pumpAndSettle();
     expect(find.text('Tiếp theo'), findsOneWidget);
-    await tester.tap(find.text('Kết thúc'));
+    await tester.tap(find.text('Dừng'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(TextButton, 'Dừng chỉ đường'));
     await tester.pumpAndSettle();
@@ -531,7 +541,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     for (var i = 0; i < 4; i++) {
-      await tester.tap(find.text(i == 3 ? 'Đã đến nơi' : 'Tiếp theo'));
+      await tester.ensureVisible(find.byKey(const ValueKey('route-next-step')));
+      await tester.tap(find.byKey(const ValueKey('route-next-step')));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
     }

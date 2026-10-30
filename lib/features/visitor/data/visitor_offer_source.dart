@@ -35,11 +35,15 @@ class ApiVisitorOfferSource implements VisitorOfferSource {
       if (body?['success'] != true || content is! List) {
         throw const ServerException('Dữ liệu ưu đãi chưa hợp lệ.');
       }
-      return VisitorOfferFeed([
-        for (final raw in content)
-          if (raw is Map)
-            _offer(Map<String, dynamic>.from(raw), fallback: null),
-      ], const []);
+      return VisitorOfferFeed(
+        [
+          for (final raw in content)
+            if (raw is Map)
+              _offer(Map<String, dynamic>.from(raw), fallback: null),
+        ],
+        const [],
+        hasMore: data?['last'] == false,
+      );
     } on DioException catch (error) {
       throw ApiErrorResponseMapper.toException(
         error.response?.data,
@@ -155,7 +159,12 @@ class ApiVisitorOfferSource implements VisitorOfferSource {
 }
 
 class VisitorOfferFeed {
-  const VisitorOfferFeed(this.offers, this.failedBuildings);
+  const VisitorOfferFeed(
+    this.offers,
+    this.failedBuildings, {
+    this.hasMore = false,
+  });
+  final bool hasMore;
   final List<VisitorOffer> offers;
   final List<BuildingModel> failedBuildings;
 }

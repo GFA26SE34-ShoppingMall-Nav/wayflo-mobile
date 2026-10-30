@@ -311,6 +311,16 @@ void main() {
           await tester.tap(find.byTooltip('Xem chi tiết tòa nhà'));
           await tester.pumpAndSettle();
           expect(sheet.controller!.size, greaterThan(resting));
+          await tester.scrollUntilVisible(
+            find.text('Giới thiệu'),
+            160,
+            scrollable: find
+                .descendant(
+                  of: find.byKey(const ValueKey('building-details-scroll')),
+                  matching: find.byType(Scrollable),
+                )
+                .first,
+          );
           expect(find.text('Giới thiệu'), findsOneWidget);
 
           Future<void> back() async {

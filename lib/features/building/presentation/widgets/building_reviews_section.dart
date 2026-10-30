@@ -1,8 +1,8 @@
+import 'package:wayflo_mobile/features/visitor/presentation/visitor_flow_ui.dart';
+import 'package:wayflo_mobile/features/reviews/presentation/review_report_sheet.dart';
 import 'package:flutter/material.dart';
-import 'package:wayflo_mobile/core/widgets/continuous_page_background.dart';
 import 'package:wayflo_mobile/app/theme/map_experience_theme.dart';
 import 'package:wayflo_mobile/core/widgets/map_flow_ui.dart';
-import 'package:wayflo_mobile/features/search/presentation/search_discovery_ui.dart';
 import '../../data/models/building_review.dart';
 import 'building_photo_gallery.dart';
 
@@ -43,6 +43,7 @@ Future<void> _openReviews(
   String? myReviewId,
   VoidCallback? onEditMyReview,
   VoidCallback? onDeleteMyReview,
+  VoidCallback? onWriteReview,
 }) => Navigator.of(context).push<void>(
   MaterialPageRoute(
     builder: (_) => _BuildingReviewsPage(
@@ -51,6 +52,7 @@ Future<void> _openReviews(
       myReviewId: myReviewId,
       onEditMyReview: onEditMyReview,
       onDeleteMyReview: onDeleteMyReview,
+      onWriteReview: onWriteReview,
     ),
   ),
 );
@@ -145,6 +147,7 @@ class BuildingReviewsSection extends StatelessWidget {
               myReviewId: myReviewId,
               onEditMyReview: onEditMyReview,
               onDeleteMyReview: onDeleteMyReview,
+              onWriteReview: onWriteReview,
             ),
             style: TextButton.styleFrom(
               foregroundColor: _blue,
@@ -168,6 +171,10 @@ class BuildingReviewsSection extends StatelessWidget {
                 );
         },
       ),
+      if (reviews.items.isNotEmpty) ...[
+        _BuildingRatingOverview(reviews: reviews, compact: true),
+        const SizedBox(height: 8),
+      ],
       if (onWriteReview != null) ...[
         Padding(
           padding: const EdgeInsets.only(bottom: 12),
@@ -219,6 +226,106 @@ class BuildingReviewsSection extends StatelessWidget {
         ),
     ],
   );
+}
+
+class _BuildingRatingOverview extends StatelessWidget {
+  const _BuildingRatingOverview({required this.reviews, this.compact = false});
+
+  final BuildingReviewCollection reviews;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final counts = <int, int>{
+      for (var star = 1; star <= 5; star++)
+        star: reviews.items.where((review) => review.stars == star).length,
+    };
+    final loadedCount = reviews.items.length;
+    final visibleStars = compact ? const [5, 4, 3] : const [5, 4, 3, 2, 1];
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF8FAFE),
+        border: Border.all(color: const Color(0xFFDCE6F5)),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 92,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  reviews.average.toStringAsFixed(1).replaceAll('.', ','),
+                  style: const TextStyle(
+                    color: _ink,
+                    fontSize: 36,
+                    height: 1,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                BuildingRatingStars(rating: reviews.average, size: 17),
+                const SizedBox(height: 6),
+                Text(
+                  '${reviews.count} đánh giá',
+                  style: const TextStyle(color: _muted, fontSize: 12),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              children: [
+                for (final star in visibleStars)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 3),
+                    child: Row(
+                      children: [
+                        SizedBox(
+                          width: 38,
+                          child: Text(
+                            '$star sao',
+                            style: const TextStyle(color: _muted, fontSize: 12),
+                          ),
+                        ),
+                        Expanded(
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(99),
+                            child: LinearProgressIndicator(
+                              minHeight: 7,
+                              value: loadedCount == 0
+                                  ? 0
+                                  : counts[star]! / loadedCount,
+                              color: _blue,
+                              backgroundColor: const Color(0xFFE5ECF7),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        SizedBox(
+                          width: 18,
+                          child: Text(
+                            '${counts[star]}',
+                            textAlign: TextAlign.end,
+                            style: const TextStyle(color: _muted, fontSize: 12),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class BuildingReviewTile extends StatelessWidget {
@@ -318,15 +425,30 @@ class BuildingReviewTile extends StatelessWidget {
               ],
             ),
           ),
-          if (isMine && (onEdit != null || onDelete != null))
+          if ((isMine && (onEdit != null || onDelete != null)) ||
+              (!isMine && review.id?.isNotEmpty == true))
             PopupMenuButton<_ReviewAction>(
               key: const ValueKey('my-review-menu'),
-              tooltip: 'Tùy chọn đánh giá của bạn',
+              tooltip: isMine
+                  ? 'Tùy chọn đánh giá của bạn'
+                  : 'Tùy chọn đánh giá',
               onSelected: (action) {
                 if (action == _ReviewAction.edit) onEdit?.call();
                 if (action == _ReviewAction.delete) onDelete?.call();
+                if (action == _ReviewAction.report && review.id != null) {
+                  showVisitorReviewReportSheet(context, reviewId: review.id!);
+                }
               },
               itemBuilder: (context) => [
+                if (!isMine && review.id?.isNotEmpty == true)
+                  const PopupMenuItem(
+                    value: _ReviewAction.report,
+                    child: ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: Icon(Icons.flag_outlined, color: _blue),
+                      title: Text('Báo cáo đánh giá'),
+                    ),
+                  ),
                 if (onEdit != null)
                   const PopupMenuItem(
                     value: _ReviewAction.edit,
@@ -436,7 +558,7 @@ class BuildingReviewTile extends StatelessWidget {
   );
 }
 
-enum _ReviewAction { edit, delete }
+enum _ReviewAction { edit, delete, report }
 
 class _BuildingReviewsPage extends StatefulWidget {
   const _BuildingReviewsPage({
@@ -445,12 +567,14 @@ class _BuildingReviewsPage extends StatefulWidget {
     this.myReviewId,
     this.onEditMyReview,
     this.onDeleteMyReview,
+    this.onWriteReview,
   });
   final String buildingName;
   final BuildingReviewCollection reviews;
   final String? myReviewId;
   final VoidCallback? onEditMyReview;
   final VoidCallback? onDeleteMyReview;
+  final VoidCallback? onWriteReview;
   @override
   State<_BuildingReviewsPage> createState() => _BuildingReviewsPageState();
 }
@@ -461,6 +585,8 @@ class _BuildingReviewsPageState extends State<_BuildingReviewsPage> {
   String? get myReviewId => widget.myReviewId;
   VoidCallback? get onEditMyReview => widget.onEditMyReview;
   VoidCallback? get onDeleteMyReview => widget.onDeleteMyReview;
+  VoidCallback? get onWriteReview => widget.onWriteReview;
+  int? _ratingFilter;
   bool _loadingMore = false;
   String? _loadError;
 
@@ -500,7 +626,7 @@ class _BuildingReviewsPageState extends State<_BuildingReviewsPage> {
 
   @override
   Widget build(BuildContext context) => MapExperienceTheme(
-    child: ContinuousPageScaffold(
+    child: VisitorFlowScaffold(
       appBar: MapFlowAppBar(
         title: 'Đánh giá khách hàng',
         subtitle: buildingName,
@@ -508,17 +634,33 @@ class _BuildingReviewsPageState extends State<_BuildingReviewsPage> {
         backLabel: 'Quay lại chi tiết tòa nhà',
         onBack: () => Navigator.pop(context),
       ),
-      body: SearchDiscoveryBackground(
+      body: ColoredBox(
+        color: Colors.transparent,
         child: SafeArea(
           top: false,
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              BuildingRatingSummary(
-                buildingName: buildingName,
-                reviews: reviews,
-                openOnTap: false,
+              _BuildingRatingOverview(reviews: reviews),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  ChoiceChip(
+                    label: const Text('Tất cả'),
+                    selected: _ratingFilter == null,
+                    onSelected: (_) => setState(() => _ratingFilter = null),
+                  ),
+                  for (var star = 5; star >= 1; star--)
+                    ChoiceChip(
+                      label: Text('$star sao'),
+                      selected: _ratingFilter == star,
+                      onSelected: (_) => setState(() => _ratingFilter = star),
+                    ),
+                ],
               ),
+              const SizedBox(height: 16),
               if (reviews.isMock)
                 const Padding(
                   padding: EdgeInsets.only(bottom: 20),
@@ -530,18 +672,21 @@ class _BuildingReviewsPageState extends State<_BuildingReviewsPage> {
               if (reviews.items.isEmpty)
                 const Text('Chưa có đánh giá cho tòa nhà này.'),
               for (var index = 0; index < reviews.items.length; index++) ...[
-                BuildingReviewTile(
-                  review: reviews.items[index],
-                  isMine: reviews.items[index].id == myReviewId,
-                  onEdit: reviews.items[index].id == myReviewId
-                      ? onEditMyReview
-                      : null,
-                  onDelete: reviews.items[index].id == myReviewId
-                      ? onDeleteMyReview
-                      : null,
-                ),
-                if (index != reviews.items.length - 1)
-                  const Divider(height: 40),
+                if (_ratingFilter == null ||
+                    reviews.items[index].stars == _ratingFilter)
+                  VisitorFlowCard(
+                    child: BuildingReviewTile(
+                      review: reviews.items[index],
+                      isMine: reviews.items[index].id == myReviewId,
+                      onEdit: reviews.items[index].id == myReviewId
+                          ? onEditMyReview
+                          : null,
+                      onDelete: reviews.items[index].id == myReviewId
+                          ? onDeleteMyReview
+                          : null,
+                    ),
+                  ),
+                const SizedBox(height: 12),
               ],
               if (_loadError != null)
                 Text(_loadError!, style: const TextStyle(color: Colors.red)),
@@ -550,6 +695,14 @@ class _BuildingReviewsPageState extends State<_BuildingReviewsPage> {
                   onPressed: _loadingMore ? null : _loadMore,
                   child: Text(_loadingMore ? 'Đang tải…' : 'Xem thêm đánh giá'),
                 ),
+              if (onWriteReview != null) ...[
+                const SizedBox(height: 8),
+                FilledButton.icon(
+                  onPressed: onWriteReview,
+                  icon: const Icon(Icons.edit_outlined),
+                  label: const Text('Viết đánh giá'),
+                ),
+              ],
             ],
           ),
         ),

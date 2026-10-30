@@ -19,133 +19,66 @@ class HomeMapToolbar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: Colors.white,
+    color: Colors.transparent,
     child: SafeArea(
       bottom: false,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            margin: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-            decoration: BoxDecoration(
-              border: Border.all(color: WfDashColors.cardBorder),
-              borderRadius: BorderRadius.circular(12),
-            ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
             child: Row(
               children: [
                 Expanded(
-                  child: InkWell(
-                    onTap: onSearch,
-                    borderRadius: BorderRadius.circular(12),
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 16, 0, 16),
-                      child: Row(
-                        children: [
-                          const Icon(
-                            Icons.search_rounded,
-                            color: WfDashColors.primary,
-                            size: 22,
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              'Tìm tòa nhà, địa điểm',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w500,
-                                color: WfDashColors.textSecondary,
+                  child: _MapToolbarSurface(
+                    child: InkWell(
+                      onTap: onSearch,
+                      borderRadius: BorderRadius.circular(18),
+                      child: const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 16),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.search_rounded,
+                              color: WfDashColors.primary,
+                              size: 25,
+                            ),
+                            SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                'Tìm trung tâm, cửa hàng…',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w500,
+                                  color: WfDashColors.textSecondary,
+                                ),
                               ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
                 ),
-                IconButton(
-                  tooltip: 'Tìm kiếm bằng giọng nói',
-                  onPressed: onVoice,
-                  constraints: const BoxConstraints(
-                    minWidth: 48,
-                    minHeight: 48,
-                  ),
-                  icon: const Icon(
-                    Icons.mic_none_rounded,
-                    color: WfDashColors.primary,
-                    size: 22,
-                  ),
-                ),
-                const SizedBox(
-                  height: 24,
-                  child: VerticalDivider(
-                    width: 1,
-                    color: WfDashColors.cardBorder,
-                  ),
-                ),
-                IconButton(
-                  tooltip: 'Quét mã',
-                  onPressed: onScan,
-                  constraints: const BoxConstraints(
-                    minWidth: 48,
-                    minHeight: 48,
-                  ),
-                  icon: const Icon(
-                    Icons.qr_code_scanner_rounded,
-                    color: WfDashColors.primary,
-                    size: 22,
+                const SizedBox(width: 10),
+                SizedBox(
+                  width: 56,
+                  child: _MapToolbarSurface(
+                    child: IconButton(
+                      tooltip: 'Quét mã',
+                      onPressed: onScan,
+                      icon: const Icon(
+                        Icons.qr_code_scanner_rounded,
+                        color: WfDashColors.primary,
+                        size: 26,
+                      ),
+                    ),
                   ),
                 ),
               ],
             ),
-          ),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final stacked =
-                  constraints.maxWidth < 350 ||
-                  MediaQuery.textScalerOf(context).scale(12) > 16;
-              return DecoratedBox(
-                decoration: const BoxDecoration(
-                  border: Border(
-                    bottom: BorderSide(color: WfDashColors.cardBorder),
-                  ),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _Shortcut(
-                        'Tòa nhà 3D',
-                        Icons.apartment_rounded,
-                        onBuildings,
-                        selected: true,
-                        stacked: stacked,
-                      ),
-                      _Shortcut(
-                        'Gần tôi',
-                        Icons.near_me_outlined,
-                        onNearby,
-                        stacked: stacked,
-                      ),
-                      _Shortcut(
-                        'Sự kiện',
-                        Icons.event_outlined,
-                        onEvents,
-                        stacked: stacked,
-                      ),
-                      _Shortcut(
-                        'Gợi ý',
-                        Icons.auto_awesome_outlined,
-                        onRecommendations,
-                        stacked: stacked,
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            },
           ),
         ],
       ),
@@ -153,60 +86,26 @@ class HomeMapToolbar extends StatelessWidget {
   );
 }
 
-class _Shortcut extends StatelessWidget {
-  const _Shortcut(
-    this.label,
-    this.icon,
-    this.onTap, {
-    required this.stacked,
-    this.selected = false,
-  });
-  final String label;
-  final IconData icon;
-  final VoidCallback onTap;
-  final bool stacked, selected;
+class _MapToolbarSurface extends StatelessWidget {
+  const _MapToolbarSurface({required this.child});
+
+  final Widget child;
 
   @override
-  Widget build(BuildContext context) {
-    final color = selected ? WfDashColors.primary : WfDashColors.textSecondary;
-    final glyph = Icon(icon, size: 18, color: color);
-    final text = Text(
-      label,
-      textAlign: TextAlign.center,
-      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: color),
-    );
-    return Expanded(
-      child: Semantics(
-        button: true,
-        child: InkWell(
-          onTap: onTap,
-          child: Container(
-            constraints: BoxConstraints(minHeight: stacked ? 68 : 48),
-            padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 10),
-            decoration: BoxDecoration(
-              border: Border(
-                bottom: BorderSide(
-                  width: 2,
-                  color: selected ? WfDashColors.primary : Colors.transparent,
-                ),
-              ),
-            ),
-            child: stacked
-                ? Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [glyph, const SizedBox(height: 4), text],
-                  )
-                : Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      glyph,
-                      const SizedBox(width: 4),
-                      Flexible(child: text),
-                    ],
-                  ),
-          ),
+  Widget build(BuildContext context) => Container(
+    height: 56,
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(18),
+      border: Border.all(color: const Color(0x14000000)),
+      boxShadow: const [
+        BoxShadow(
+          color: Color(0x1A102A56),
+          blurRadius: 18,
+          offset: Offset(0, 5),
         ),
-      ),
-    );
-  }
+      ],
+    ),
+    child: child,
+  );
 }

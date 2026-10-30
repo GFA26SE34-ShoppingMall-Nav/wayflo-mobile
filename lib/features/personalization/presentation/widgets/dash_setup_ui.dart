@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'mall_setup_background.dart';
 export 'package:wayflo_mobile/app/theme/entry_mockup_theme.dart';
 import 'package:wayflo_mobile/core/widgets/dash_entry.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
@@ -43,6 +44,7 @@ class DashSetupPage extends StatelessWidget {
   Widget build(BuildContext context) => DashVisitorTheme(
     child: DashEntryPage(
       background: background,
+      backgroundLayer: const MallSetupBackground(),
       plainBackground: plainBackground,
       centerContent: centerContent,
       backgroundOpacity: 1,
@@ -119,12 +121,57 @@ class DashSetupButton extends StatelessWidget {
   final VoidCallback? onPressed;
   final bool outlined, loading;
   @override
-  Widget build(BuildContext context) => DashEntryButton(
-    text,
-    onPressed: onPressed,
-    outlined: outlined,
-    loading: loading,
-  );
+  Widget build(BuildContext context) {
+    final style = ElevatedButton.styleFrom(
+      minimumSize: const Size(double.infinity, 52),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+      elevation: 0,
+      shadowColor: Colors.transparent,
+      backgroundColor: const Color(0xFF007AFF),
+      foregroundColor: Colors.white,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      textStyle: EntryText.button,
+    );
+    final child = Row(
+      mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        if (loading) ...[
+          const SizedBox(
+            width: 16,
+            height: 16,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
+          const SizedBox(width: 8),
+        ],
+        Flexible(child: Text(text, textAlign: TextAlign.center)),
+      ],
+    );
+    return SizedBox(
+      width: double.infinity,
+      child: outlined
+          ? OutlinedButton(
+              onPressed: loading ? null : onPressed,
+              style: style.copyWith(
+                backgroundColor: const WidgetStatePropertyAll(
+                  Colors.transparent,
+                ),
+                foregroundColor: const WidgetStatePropertyAll(
+                  Color(0xFF007AFF),
+                ),
+                side: const WidgetStatePropertyAll(
+                  BorderSide(color: Color(0xFF007AFF)),
+                ),
+              ),
+              child: child,
+            )
+          : ElevatedButton(
+              onPressed: loading ? null : onPressed,
+              style: style,
+              child: child,
+            ),
+    );
+  }
 }
 
 class DashSetupInfoRow extends StatelessWidget {

@@ -65,6 +65,7 @@ void main() {
                                 destination: 'Wayflo Demo Mall',
                                 duration: '4 giờ 13 phút',
                                 distance: '166,63 km',
+                                arrival: 'Đến lúc 02:42',
                                 onStop: () => stops++,
                               ),
                             ),
@@ -81,6 +82,7 @@ void main() {
           expect(tester.takeException(), isNull);
           expect(find.text('Dừng').hitTestable(), findsOneWidget);
           expect(find.byTooltip('Dừng chỉ đường'), findsOneWidget);
+          expect(find.text('Đến lúc 02:42'), findsOneWidget);
           expect(find.byType(OutlinedButton), findsNothing);
           await tester.tap(find.text('Dừng'));
           await tester.pumpAndSettle();

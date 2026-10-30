@@ -63,7 +63,7 @@ void main() {
       await tester.tap(find.text('Âm nhạc từ BE'));
       await tester.pumpAndSettle();
       expect(find.text('Sân khấu tại sảnh trung tâm'), findsOneWidget);
-      await tester.tap(find.text('Đóng'));
+      await tester.pageBack();
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Xóa tìm kiếm'));
       await tester.pumpAndSettle();

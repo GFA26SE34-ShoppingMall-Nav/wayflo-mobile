@@ -112,18 +112,28 @@ void main() {
       await t.pumpAndSettle();
       expect(find.byType(StoreCatalogBackdrop), findsOneWidget);
       expect(find.text('Chưa có ảnh'), findsNothing);
+      expect(find.widgetWithText(ChoiceChip, 'Tất cả'), findsOneWidget);
+      expect(
+        t.getSize(find.byTooltip('Lọc theo danh mục')).height,
+        greaterThanOrEqualTo(44),
+      );
+      await t.scrollUntilVisible(
+        find.text('Trung Nguyên Legend'),
+        140,
+        scrollable: find
+            .descendant(
+              of: find.byKey(const PageStorageKey('catalog-view:0')),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
       expect(find.text('Cà phê · Tầng 2'), findsOneWidget);
-      expect(find.text('Tất cả tầng'), findsOneWidget);
       expect(
         t
             .widgetList<FlowPoiRow>(find.byType(FlowPoiRow))
             .every((r) => r.catalog),
         isTrue,
       );
-      final floor = t.getSize(find.byTooltip('Lọc theo tầng'));
-      final category = t.getSize(find.byTooltip('Lọc theo danh mục'));
-      expect(floor.width, closeTo(category.width, .1));
-      expect(floor.height, greaterThanOrEqualTo(44));
       expect(t.takeException(), isNull);
       if (!large && const bool.fromEnvironment('STORE_CATALOG_PREVIEW')) {
         await t.runAsync(() async {

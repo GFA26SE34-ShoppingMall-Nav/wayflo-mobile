@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/features/building/presentation/widgets/building_sky_background.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
@@ -44,21 +45,24 @@ class _VisitorOfferPoiPageState extends State<VisitorOfferPoiPage> {
         );
         return VisitorPoiDetailPage(poi: poi, detailLoader: (_) async => poi);
       }
-      return DashVisitorScaffold(
-        modern: true,
-        background: 'soft-waves-portrait.png',
-        appBar: AppBar(title: const Text('Nơi áp dụng ưu đãi')),
-        body: Center(
-          child: snapshot.hasError
-              ? VisitorStateCard(
-                  icon: Icons.storefront_outlined,
-                  title: 'Chưa tải được địa điểm',
-                  message:
-                      'Cửa hàng có thể đã thay đổi hoặc không còn được hiển thị.',
-                  action: 'Thử lại',
-                  onAction: () => setState(() => _poi = _read()),
-                )
-              : const CircularProgressIndicator(),
+      return BuildingSkyBackground(
+        child: DashVisitorScaffold(
+          modern: true,
+          background: null,
+          backgroundColor: Colors.transparent,
+          appBar: AppBar(title: const Text('Nơi áp dụng ưu đãi')),
+          body: Center(
+            child: snapshot.hasError
+                ? VisitorStateCard(
+                    icon: Icons.storefront_outlined,
+                    title: 'Chưa tải được địa điểm',
+                    message:
+                        'Cửa hàng có thể đã thay đổi hoặc không còn được hiển thị.',
+                    action: 'Thử lại',
+                    onAction: () => setState(() => _poi = _read()),
+                  )
+                : const CircularProgressIndicator(),
+          ),
         ),
       );
     },

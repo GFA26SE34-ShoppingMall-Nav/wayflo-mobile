@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../location/outdoor_guidance.dart';
 
 double outdoorBannerHeight(BuildContext context, double available) =>
-    (142 + (MediaQuery.textScalerOf(context).scale(16) / 16 - 1) * 90).clamp(
+    (190 + (MediaQuery.textScalerOf(context).scale(16) / 16 - 1) * 100).clamp(
       56,
       (available * .44).clamp(56, double.infinity),
     );
@@ -73,6 +73,7 @@ class OutdoorGuidanceBanner extends StatelessWidget {
     final String title;
     final String subtitle;
     final IconData icon;
+    String? nextInstruction;
     if (rerouting) {
       title = 'Đang tính lại tuyến';
       subtitle = 'Chờ tuyến mới trước khi tiếp tục theo chỉ dẫn.';
@@ -90,6 +91,10 @@ class OutdoorGuidanceBanner extends StatelessWidget {
       title = copy.$1;
       subtitle = copy.$2;
       icon = maneuverIcon(g.progress!.maneuver);
+      final nextIndex = g.progress!.stepIndex + 2;
+      if (nextIndex < g.route.steps.length) {
+        nextInstruction = g.route.steps[nextIndex].instruction;
+      }
     } else if (g?.state == OutdoorFixState.offRoute) {
       title = 'Bạn đang ngoài tuyến';
       subtitle = 'Đang xác định vị trí để cập nhật tuyến.';
@@ -103,95 +108,77 @@ class OutdoorGuidanceBanner extends StatelessWidget {
     }
     return Material(
       key: const ValueKey('outdoor-guidance-surface'),
-      color: Colors.white,
-      elevation: 2,
-      shadowColor: const Color(0x2214213D),
-      borderRadius: BorderRadius.circular(16),
+      color: const Color(0xFF063B63),
+      elevation: 6,
+      shadowColor: const Color(0x4404213D),
+      borderRadius: BorderRadius.circular(22),
       clipBehavior: Clip.antiAlias,
-      child: Column(
+      child: Stack(
         children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-            child: Row(
-              children: [
-                if (onBack != null)
-                  IconButton(
-                    tooltip: backLabel,
-                    onPressed: onBack,
-                    icon: const Icon(
-                      Icons.arrow_back_rounded,
-                      color: Color(0xFF14213D),
-                    ),
-                  )
-                else
-                  const SizedBox(width: 12),
-                const Expanded(
-                  child: Text(
-                    'Chỉ đường ngoài trời',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w600,
-                      color: Color(0xFF14213D),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-              ],
-            ),
-          ),
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 16),
-            child: Divider(height: 1, color: Color(0xFFE3EAF3)),
-          ),
-          Expanded(
+          Positioned.fill(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
+              padding: const EdgeInsets.fromLTRB(22, 20, 22, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  ExcludeSemantics(
-                    child: Container(
-                      width: 52,
-                      height: 52,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFEAF1FF),
-                        borderRadius: BorderRadius.circular(12),
+                  Row(
+                    children: [
+                      ExcludeSemantics(
+                        child: Icon(icon, color: Colors.white, size: 60),
                       ),
-                      child: Icon(
-                        icon,
-                        color: const Color(0xFF1460FF),
-                        size: 34,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          title,
-                          style: const TextStyle(
-                            color: Color(0xFF14213D),
-                            fontSize: 22,
-                            fontWeight: FontWeight.w700,
-                          ),
+                      const SizedBox(width: 20),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              title,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 28,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              subtitle,
+                              style: const TextStyle(
+                                color: Color(0xFFC8D9E8),
+                                fontSize: 17,
+                                height: 1.3,
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(height: 4),
-                        Text(
-                          subtitle,
-                          style: const TextStyle(
-                            color: Color(0xFF526481),
-                            fontSize: 16,
-                            height: 1.3,
+                      ),
+                    ],
+                  ),
+                  if (nextInstruction != null) ...[
+                    const Divider(height: 26, color: Color(0x446E9ABB)),
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.straight_rounded,
+                          color: Colors.white,
+                          size: 28,
+                        ),
+                        const SizedBox(width: 18),
+                        Expanded(
+                          child: Text(
+                            'Sau đó $nextInstruction',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Color(0xFFE3EEF7),
+                              fontSize: 17,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                       ],
                     ),
-                  ),
+                  ],
                 ],
               ),
             ),
