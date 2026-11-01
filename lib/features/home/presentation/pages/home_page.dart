@@ -1739,15 +1739,15 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     const items = [
       AppNavItem(Icons.map_outlined, 'Bản đồ', activeIcon: Icons.map_rounded),
       AppNavItem(
-        Icons.chat_bubble_outline_rounded,
+        Icons.auto_awesome_outlined,
         'Trợ lý',
-        activeIcon: Icons.chat_bubble_rounded,
+        activeIcon: Icons.auto_awesome_rounded,
       ),
       AppNavItem(Icons.sell_outlined, 'Ưu đãi', activeIcon: Icons.sell_rounded),
       AppNavItem(
-        Icons.favorite_border_rounded,
+        Icons.bookmark_border_rounded,
         'Đã lưu',
-        activeIcon: Icons.favorite_rounded,
+        activeIcon: Icons.bookmark_rounded,
       ),
       AppNavItem(
         Icons.person_outline_rounded,

@@ -116,6 +116,7 @@ class BuildingReviewsSection extends StatelessWidget {
     this.onDeleteMyReview,
     this.onWriteReview,
     this.hasOwnReview = false,
+    this.minimalPreview = false,
   });
   final String buildingName;
   final BuildingReviewCollection reviews;
@@ -124,6 +125,7 @@ class BuildingReviewsSection extends StatelessWidget {
   final VoidCallback? onDeleteMyReview;
   final VoidCallback? onWriteReview;
   final bool hasOwnReview;
+  final bool minimalPreview;
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
@@ -172,7 +174,11 @@ class BuildingReviewsSection extends StatelessWidget {
         },
       ),
       if (reviews.items.isNotEmpty) ...[
-        _BuildingRatingOverview(reviews: reviews, compact: true),
+        _BuildingRatingOverview(
+          reviews: reviews,
+          compact: true,
+          showCounts: !minimalPreview,
+        ),
         const SizedBox(height: 8),
       ],
       if (onWriteReview != null) ...[
@@ -218,6 +224,8 @@ class BuildingReviewsSection extends StatelessWidget {
       else
         BuildingReviewTile(
           review: reviews.items.first,
+          showReply: !minimalPreview,
+          maxCommentLines: minimalPreview ? 1 : null,
           isMine: reviews.items.first.id == myReviewId,
           onEdit: reviews.items.first.id == myReviewId ? onEditMyReview : null,
           onDelete: reviews.items.first.id == myReviewId
@@ -229,10 +237,15 @@ class BuildingReviewsSection extends StatelessWidget {
 }
 
 class _BuildingRatingOverview extends StatelessWidget {
-  const _BuildingRatingOverview({required this.reviews, this.compact = false});
+  const _BuildingRatingOverview({
+    required this.reviews,
+    this.compact = false,
+    this.showCounts = true,
+  });
 
   final BuildingReviewCollection reviews;
   final bool compact;
+  final bool showCounts;
 
   @override
   Widget build(BuildContext context) {
@@ -307,15 +320,20 @@ class _BuildingRatingOverview extends StatelessWidget {
                             ),
                           ),
                         ),
-                        const SizedBox(width: 8),
-                        SizedBox(
-                          width: 18,
-                          child: Text(
-                            '${counts[star]}',
-                            textAlign: TextAlign.end,
-                            style: const TextStyle(color: _muted, fontSize: 12),
+                        if (showCounts) ...[
+                          const SizedBox(width: 8),
+                          SizedBox(
+                            width: 18,
+                            child: Text(
+                              '${counts[star]}',
+                              textAlign: TextAlign.end,
+                              style: const TextStyle(
+                                color: _muted,
+                                fontSize: 12,
+                              ),
+                            ),
                           ),
-                        ),
+                        ],
                       ],
                     ),
                   ),
@@ -335,11 +353,15 @@ class BuildingReviewTile extends StatelessWidget {
     this.isMine = false,
     this.onEdit,
     this.onDelete,
+    this.showReply = true,
+    this.maxCommentLines,
   });
   final BuildingReview review;
   final bool isMine;
   final VoidCallback? onEdit;
   final VoidCallback? onDelete;
+  final bool showReply;
+  final int? maxCommentLines;
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
@@ -477,6 +499,8 @@ class BuildingReviewTile extends StatelessWidget {
       const SizedBox(height: 10),
       Text(
         review.comment,
+        maxLines: maxCommentLines,
+        overflow: maxCommentLines == null ? null : TextOverflow.ellipsis,
         style: const TextStyle(fontSize: 14, height: 1.5, color: _ink),
       ),
       if (review.photos.isNotEmpty) ...[
@@ -513,7 +537,7 @@ class BuildingReviewTile extends StatelessWidget {
           ),
         ),
       ],
-      if (review.replyContent?.trim().isNotEmpty == true) ...[
+      if (showReply && review.replyContent?.trim().isNotEmpty == true) ...[
         const SizedBox(height: 12),
         Container(
           width: double.infinity,

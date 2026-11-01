@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
-import 'package:wayflo_mobile/core/widgets/flow_ui.dart';
+import 'package:wayflo_mobile/app/theme/map_experience_theme.dart';
+import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
+import 'package:wayflo_mobile/core/widgets/app_design_widgets.dart';
 import 'package:wayflo_mobile/features/recommendation/data/recommendation_models.dart';
 import 'package:wayflo_mobile/features/recommendation/data/recommendation_source.dart';
 import 'package:wayflo_mobile/features/recommendation/presentation/recommendation_controller.dart';
@@ -149,11 +151,46 @@ class _CatalogRecommendationsState extends State<CatalogRecommendations>
       final hasMore =
           allItems.length > visibleLimit || controller.hasMore(widget.kind);
       if (items.isEmpty && !hasMore) {
-        return const SliverToBoxAdapter(
+        return SliverToBoxAdapter(
           child: Padding(
-            padding: EdgeInsets.symmetric(vertical: 20),
-            child: Text(
-              'Chưa có gợi ý phù hợp. Thử bỏ bộ lọc hoặc xem tab Tất cả.',
+            padding: const EdgeInsets.only(top: 4, bottom: 24),
+            child: Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: .78),
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: WfDashColors.cardBorder),
+              ),
+              child: Column(
+                children: [
+                  Container(
+                    width: 52,
+                    height: 52,
+                    decoration: BoxDecoration(
+                      color: WfDashColors.tint100,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: const Icon(
+                      Icons.auto_awesome_rounded,
+                      color: WfDashColors.primary,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  const Text(
+                    'Chưa tìm thấy gợi ý phù hợp',
+                    textAlign: TextAlign.center,
+                    style: MapText.cardTitle(),
+                  ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Thử chọn Tất cả tầng, bỏ lọc danh mục hoặc xem danh sách Tất cả.',
+                    textAlign: TextAlign.center,
+                    style: MapText.caption(
+                      color: WfDashColors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         );
@@ -218,10 +255,9 @@ class _CatalogRecommendationsState extends State<CatalogRecommendations>
                 : const Divider(indent: 76, height: 1);
           }
           final item = items[index ~/ 2];
-          return FlowPoiRow(
+          return _PersonalizedPoiCard(
             key: ValueKey('${widget.kind.name}:${item.id}'),
-            catalog: true,
-            title: item.name,
+            item: item,
             subtitle: [
               categoryNames[item.categoryId],
               catalogFloorLabel(
@@ -230,7 +266,7 @@ class _CatalogRecommendationsState extends State<CatalogRecommendations>
                     'Chưa cập nhật tầng',
               ),
             ].whereType<String>().join(' · '),
-            imageUrl: item.logoUrl,
+            imageUrl: item.imageUrl ?? item.logoUrl,
             onTap: () {
               controller.pick(item, widget.kind);
               widget.onOpen(item);
@@ -246,5 +282,166 @@ class _CatalogRecommendationsState extends State<CatalogRecommendations>
             SliverOpacity(opacity: _fade.value, sliver: child!),
       );
     },
+  );
+}
+
+class _PersonalizedPoiCard extends StatelessWidget {
+  const _PersonalizedPoiCard({
+    super.key,
+    required this.item,
+    required this.subtitle,
+    required this.onTap,
+    this.imageUrl,
+  });
+
+  final PoiRecommendation item;
+  final String subtitle;
+  final String? imageUrl;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final rating = item.rating;
+    final reason = item.reason?.trim();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Material(
+        color: Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: const BorderSide(color: WfDashColors.cardBorder),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 142),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SizedBox(
+                  width: 126,
+                  child: imageUrl?.trim().isNotEmpty == true
+                      ? AppImageThumbnail(
+                          url: imageUrl,
+                          width: 126,
+                          height: 142,
+                          radius: 0,
+                          decodeWidth: 378,
+                        )
+                      : _PoiImageFallback(name: item.name),
+                ),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          item.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const MapText.cardTitle(),
+                        ),
+                        const SizedBox(height: 5),
+                        Text(
+                          subtitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const MapText.body(
+                            color: WfDashColors.textSecondary,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        if (rating != null && rating > 0)
+                          Row(
+                            children: [
+                              const Icon(
+                                Icons.star_rounded,
+                                color: Color(0xFFFFB000),
+                                size: 19,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                rating.toStringAsFixed(1).replaceAll('.', ','),
+                                style: const MapText.button(),
+                              ),
+                            ],
+                          )
+                        else
+                          const Text(
+                            'Chưa có đánh giá',
+                            style: MapText.caption(
+                              color: WfDashColors.textSecondary,
+                            ),
+                          ),
+                        const SizedBox(height: 9),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: WfDashColors.tint100,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.auto_awesome_rounded,
+                                size: 14,
+                                color: WfDashColors.primary,
+                              ),
+                              const SizedBox(width: 5),
+                              Flexible(
+                                child: Text(
+                                  reason?.isNotEmpty == true
+                                      ? reason!
+                                      : 'Hợp sở thích của bạn',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const MapText.caption(
+                                    color: WfDashColors.primary,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const Padding(
+                  padding: EdgeInsets.only(right: 8),
+                  child: Icon(
+                    Icons.chevron_right_rounded,
+                    color: WfDashColors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PoiImageFallback extends StatelessWidget {
+  const _PoiImageFallback({required this.name});
+  final String name;
+
+  @override
+  Widget build(BuildContext context) => ColoredBox(
+    color: WfDashColors.tint100,
+    child: Center(
+      child: Text(
+        name.trim().isEmpty ? 'WF' : name.trim().characters.first.toUpperCase(),
+        style: const MapText.pageTitle(color: WfDashColors.primary),
+      ),
+    ),
   );
 }

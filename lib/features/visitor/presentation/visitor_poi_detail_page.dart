@@ -2,9 +2,9 @@ import '../../building/presentation/widgets/building_sky_background.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
-import 'package:wayflo_mobile/core/widgets/flow_ui.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_map_models.dart';
 import 'package:wayflo_mobile/core/errors/app_exception.dart';
 import '../../building/presentation/widgets/store_catalog_backdrop.dart';
@@ -131,6 +131,22 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
           poiId: widget.poi.id,
           placeName: _poi.name,
           initialRating: mine.isEmpty ? 5 : mine.first.stars,
+        ),
+      ),
+    );
+    if (changed == true) await _loadReviews();
+  }
+
+  Future<void> _writeReview() async {
+    final buildingId = widget.poi.buildingId;
+    if (buildingId == null || buildingId.isEmpty) return;
+    final changed = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => VisitorReviewComposerPage(
+          buildingId: buildingId,
+          poiId: widget.poi.id,
+          placeName: _poi.name,
+          initialRating: 5,
         ),
       ),
     );
@@ -319,6 +335,32 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
     );
   }
 
+  Future<void> _sharePlace() async {
+    final poi = _poi;
+    final location = [
+      poi.buildingName,
+      poi.floorName,
+    ].whereType<String>().where((value) => value.trim().isNotEmpty).join(' · ');
+    await Clipboard.setData(
+      ClipboardData(text: [poi.name, location].where((s) => s.isNotEmpty).join('\n')),
+    );
+    if (mounted) {
+      AppTopNotification.showSuccess(
+        context,
+        'Đã sao chép thông tin địa điểm.',
+      );
+    }
+  }
+
+  void _handlePlaceAction(_PoiPlaceAction action) {
+    switch (action) {
+      case _PoiPlaceAction.report:
+        _reportIncident();
+      case _PoiPlaceAction.share:
+        _sharePlace();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final poi = _poi;
@@ -344,47 +386,20 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
         modern: true,
         background: null,
         backgroundColor: Colors.transparent,
-        appBar: AppBar(
-          toolbarHeight: MediaQuery.textScalerOf(context).scale(14) > 20
-              ? 100
-              : 56,
-          backgroundColor: Colors.transparent,
-          title: const Text('Chi tiết địa điểm'),
-          actions: [
-            IconButton(
-              tooltip: 'Tùy chọn địa điểm',
-              icon: const Icon(Icons.more_vert),
-              onPressed: () async {
-                final report = await showModalBottomSheet<bool>(
-                  context: context,
-                  showDragHandle: true,
-                  useSafeArea: true,
-                  builder: (sheetContext) => Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      ListTile(
-                        leading: const Icon(
-                          Icons.outlined_flag,
-                          color: WfDashColors.primary,
-                        ),
-                        title: const Text('Báo cáo sự cố địa điểm'),
-                        onTap: () => Navigator.pop(sheetContext, true),
-                      ),
-                      TextButton(
-                        onPressed: () => Navigator.pop(sheetContext, false),
-                        child: const Text('Hủy'),
-                      ),
-                      const SizedBox(height: 12),
-                    ],
-                  ),
-                );
-                if (report == true && mounted) _reportIncident();
-              },
-            ),
-          ],
-        ),
-        bottomNavigationBar: FlowActionBar(
+        appBar: null,
+        bottomNavigationBar: _PoiBottomActionBar(
           child: FilledButton.icon(
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(48),
+              padding: const EdgeInsets.symmetric(horizontal: 18),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+              textStyle: const TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
             onPressed: canOpen && !_opening
                 ? widget.onDirections ?? _openMap
                 : null,
@@ -393,7 +408,7 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
                     dimension: 18,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
-                : const Icon(Icons.map_outlined),
+                : const Icon(Icons.navigation_rounded, size: 18),
             label: Text(
               _opening
                   ? 'Đang mở bản đồ…'
@@ -403,8 +418,10 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
         ),
         body: StoreCatalogBackdrop(
           plain: true,
-          child: ListView(
-            padding: const EdgeInsets.all(16),
+          child: SafeArea(
+            bottom: false,
+            child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
             children: [
               if (widget.journeyTitle != null) ...[
                 Text(
@@ -448,13 +465,14 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
                   child: const Text('Tải lại chi tiết'),
                 ),
               ],
-              if (images.isNotEmpty)
-                PoiDetailGallery(
-                  photos: images.map((url) => BuildingPhoto(url)).toList(),
-                ),
-              const SizedBox(height: 20),
-              DashVisitorCard(
-                padding: const EdgeInsets.all(16),
+              _PoiHero(
+                images: images,
+                onBack: () => Navigator.maybePop(context),
+                onAction: _handlePlaceAction,
+              ),
+              const SizedBox(height: 18),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 2),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -485,37 +503,21 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
                         ),
                       ],
                     ),
-                    const Divider(height: 28),
+                    const Divider(height: 26),
                     _information(
                       Icons.location_on_outlined,
-                      location.isEmpty ? poi.locationLabel : location,
+                      [
+                        location.isEmpty ? poi.locationLabel : location,
+                        widget.categoryName ?? poi.categoryName,
+                      ].whereType<String>().where((s) => s.trim().isNotEmpty).join(' · '),
                     ),
-                    const SizedBox(height: 12),
-                    _information(
-                      Icons.category_outlined,
-                      widget.categoryName ??
-                          poi.categoryName ??
-                          'Chưa cập nhật danh mục',
-                    ),
-                    const SizedBox(height: 12),
+                    const Divider(height: 22, indent: 34),
                     _hoursDisclosure(),
-                    TextButton.icon(
-                      key: const ValueKey('visitor-poi-report-action'),
-                      onPressed: _reportIncident,
-                      icon: const Icon(Icons.report_problem_outlined, size: 18),
-                      label: const Text('Báo cáo sự cố'),
-                    ),
                   ],
                 ),
               ),
-              const SizedBox(height: 14),
-              if (poi.buildingId?.isNotEmpty == true)
-                PoiPromotionsSection(
-                  buildingId: poi.buildingId!,
-                  poiId: poi.id,
-                  poiName: poi.name,
-                ),
-              DashVisitorCard(
+              const SizedBox(height: 18),
+              _PoiSection(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -558,8 +560,8 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
                   ],
                 ),
               ),
-              const SizedBox(height: 14),
-              DashVisitorCard(
+              const SizedBox(height: 18),
+              _PoiSection(
                 child: BuildingReviewsSection(
                   buildingName: poi.name,
                   reviews: _reviews,
@@ -568,8 +570,21 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
                   onDeleteMyReview: _myReviewId == null || _deletingReview
                       ? null
                       : _deleteMyReview,
+                  onWriteReview: _myReviewId == null
+                      ? _writeReview
+                      : _editMyReview,
+                  hasOwnReview: _myReviewId != null,
+                  minimalPreview: true,
                 ),
               ),
+              if (poi.buildingId?.isNotEmpty == true) ...[
+                const SizedBox(height: 18),
+                PoiPromotionsSection(
+                  buildingId: poi.buildingId!,
+                  poiId: poi.id,
+                  poiName: poi.name,
+                ),
+              ],
               if (!canOpen && !_detailLoading) ...[
                 const SizedBox(height: 16),
                 const Text(
@@ -581,6 +596,7 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
               ],
               const SizedBox(height: 16),
             ],
+          ),
           ),
         ),
       ),
@@ -597,6 +613,16 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
     final now = DateTime.now();
     final today = detail.hoursTextOn(now);
     final open = detail.isOpenAt(now);
+    final status = open == true
+        ? 'Đang mở cửa'
+        : open == false
+        ? 'Đã đóng cửa'
+        : 'Hôm nay';
+    final statusColor = open == true
+        ? WfDashColors.success
+        : open == false
+        ? WfDashColors.danger
+        : WfDashColors.textSecondary;
     return ExpansionTile(
       tilePadding: EdgeInsets.zero,
       childrenPadding: const EdgeInsets.only(bottom: 12),
@@ -607,19 +633,28 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
         size: 22,
         color: WfDashColors.primary,
       ),
-      title: const Text(
-        'Giờ mở cửa',
-        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-      ),
-      subtitle: Text(
-        today.isEmpty
-            ? 'Chưa cập nhật giờ hôm nay'
-            : '${open == true
-                  ? 'Đang mở cửa'
-                  : open == false
-                  ? 'Đã đóng cửa'
-                  : 'Hôm nay'} · $today',
-        style: const TextStyle(fontSize: 14, color: WfDashColors.textSecondary),
+      title: Text.rich(
+        TextSpan(
+          children: [
+            TextSpan(
+              text: today.isEmpty ? 'Chưa cập nhật giờ hôm nay' : status,
+              style: TextStyle(
+                color: statusColor,
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            if (today.isNotEmpty)
+              TextSpan(
+                text: ' · $today',
+                style: const TextStyle(
+                  color: WfDashColors.textSecondary,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w400,
+                ),
+              ),
+          ],
+        ),
       ),
       children: [
         Align(
@@ -648,5 +683,154 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
         ),
       ),
     ],
+  );
+}
+
+enum _PoiPlaceAction { report, share }
+
+class _PoiHero extends StatelessWidget {
+  const _PoiHero({
+    required this.images,
+    required this.onBack,
+    required this.onAction,
+  });
+
+  final List<String> images;
+  final VoidCallback onBack;
+  final ValueChanged<_PoiPlaceAction> onAction;
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    children: [
+      if (images.isEmpty)
+        Container(
+          height: (MediaQuery.sizeOf(context).width * .49).clamp(155, 225),
+          decoration: BoxDecoration(
+            color: WfDashColors.tint100,
+            borderRadius: BorderRadius.circular(16),
+          ),
+          alignment: Alignment.center,
+          child: const Icon(
+            Icons.storefront_outlined,
+            size: 42,
+            color: WfDashColors.textSecondary,
+          ),
+        )
+      else
+        PoiDetailGallery(
+          photos: images.map((url) => BuildingPhoto(url)).toList(),
+        ),
+      Positioned(
+        left: 12,
+        top: 12,
+        child: _HeroCircleButton(
+          tooltip: 'Quay lại',
+          icon: Icons.arrow_back_ios_new_rounded,
+          onPressed: onBack,
+        ),
+      ),
+      Positioned(
+        right: 12,
+        top: 12,
+        child: Material(
+          color: Colors.white,
+          shape: const CircleBorder(),
+          elevation: 1,
+          child: PopupMenuButton<_PoiPlaceAction>(
+            tooltip: 'Tùy chọn địa điểm',
+            onSelected: onAction,
+            icon: const Icon(Icons.more_horiz_rounded),
+            position: PopupMenuPosition.under,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+            ),
+            itemBuilder: (context) => const [
+              PopupMenuItem(
+                value: _PoiPlaceAction.report,
+                child: ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(
+                    Icons.report_problem_outlined,
+                    color: WfDashColors.danger,
+                  ),
+                  title: Text(
+                    'Báo cáo sự cố',
+                    style: TextStyle(color: WfDashColors.danger),
+                  ),
+                ),
+              ),
+              PopupMenuDivider(),
+              PopupMenuItem(
+                value: _PoiPlaceAction.share,
+                child: ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(Icons.ios_share_outlined),
+                  title: Text('Chia sẻ địa điểm'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ],
+  );
+}
+
+class _HeroCircleButton extends StatelessWidget {
+  const _HeroCircleButton({
+    required this.tooltip,
+    required this.icon,
+    required this.onPressed,
+  });
+
+  final String tooltip;
+  final IconData icon;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: Colors.white,
+    shape: const CircleBorder(),
+    elevation: 1,
+    child: IconButton(
+      tooltip: tooltip,
+      onPressed: onPressed,
+      icon: Icon(icon, size: 20),
+    ),
+  );
+}
+
+class _PoiSection extends StatelessWidget {
+  const _PoiSection({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.fromLTRB(2, 18, 2, 0),
+    decoration: const BoxDecoration(
+      border: Border(top: BorderSide(color: WfDashColors.tint100, width: 7)),
+    ),
+    child: child,
+  );
+}
+
+class _PoiBottomActionBar extends StatelessWidget {
+  const _PoiBottomActionBar({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: const BoxDecoration(
+      color: Colors.white,
+      border: Border(top: BorderSide(color: WfDashColors.cardBorder)),
+    ),
+    child: SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+        child: child,
+      ),
+    ),
   );
 }

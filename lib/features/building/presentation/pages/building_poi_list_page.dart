@@ -519,8 +519,15 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
                           ),
                         const SizedBox(height: 12),
                         if (!widget.staff) ...[
-                          SingleChildScrollView(
-                            scrollDirection: Axis.horizontal,
+                          Container(
+                            padding: const EdgeInsets.all(4),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: .82),
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(
+                                color: WfDashColors.cardBorder,
+                              ),
+                            ),
                             child: Row(
                               children: [
                                 for (final (index, label) in [
@@ -528,37 +535,41 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
                                   'Dành cho bạn',
                                   'Nhiều người ghé',
                                 ].indexed)
-                                  Semantics(
-                                    selected: _tab == index,
-                                    button: true,
-                                    child: InkWell(
-                                      key: ValueKey('catalog-tab-$index'),
-                                      onTap: () => _selectTab(index),
-                                      child: Container(
-                                        constraints: const BoxConstraints(
-                                          minHeight: 48,
-                                        ),
-                                        alignment: Alignment.center,
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 14,
-                                          vertical: 12,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          border: Border(
-                                            bottom: BorderSide(
-                                              color: _tab == index
-                                                  ? WfDashColors.primary
-                                                  : Colors.transparent,
-                                              width: 2,
-                                            ),
+                                  Expanded(
+                                    child: Semantics(
+                                      selected: _tab == index,
+                                      button: true,
+                                      child: Material(
+                                        color: _tab == index
+                                            ? WfDashColors.primary
+                                            : Colors.transparent,
+                                        borderRadius: BorderRadius.circular(13),
+                                        child: InkWell(
+                                          key: ValueKey('catalog-tab-$index'),
+                                          borderRadius: BorderRadius.circular(
+                                            13,
                                           ),
-                                        ),
-                                        child: Text(
-                                          label,
-                                          style: MapText.button(
-                                            color: _tab == index
-                                                ? WfDashColors.primary
-                                                : WfDashColors.textSecondary,
+                                          onTap: () => _selectTab(index),
+                                          child: Container(
+                                            constraints: const BoxConstraints(
+                                              minHeight: 44,
+                                            ),
+                                            alignment: Alignment.center,
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 6,
+                                              vertical: 10,
+                                            ),
+                                            child: Text(
+                                              label,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: MapText.button(
+                                                color: _tab == index
+                                                    ? Colors.white
+                                                    : WfDashColors
+                                                          .textSecondary,
+                                              ),
+                                            ),
                                           ),
                                         ),
                                       ),
@@ -677,12 +688,50 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
                       if (_tab != 0) ...[
                         SliverToBoxAdapter(
                           child: Padding(
-                            padding: const EdgeInsets.only(bottom: 12),
-                            child: Text(
-                              _tab == 1
-                                  ? 'Gợi ý theo sở thích'
-                                  : 'Nhiều người ghé',
-                              style: const MapText.cardTitle(),
+                            padding: const EdgeInsets.only(bottom: 16),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Container(
+                                  width: 38,
+                                  height: 38,
+                                  decoration: BoxDecoration(
+                                    color: WfDashColors.tint100,
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Icon(
+                                    _tab == 1
+                                        ? Icons.auto_awesome_rounded
+                                        : Icons.local_fire_department_rounded,
+                                    color: WfDashColors.primary,
+                                    size: 21,
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        _tab == 1
+                                            ? 'Dành riêng cho bạn'
+                                            : 'Nhiều người ghé',
+                                        style: const MapText.cardTitle(),
+                                      ),
+                                      const SizedBox(height: 3),
+                                      Text(
+                                        _tab == 1
+                                            ? 'Dựa trên sở thích và hoạt động của bạn'
+                                            : 'Những địa điểm được quan tâm gần đây',
+                                        style: const MapText.caption(
+                                          color: WfDashColors.textSecondary,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ),
