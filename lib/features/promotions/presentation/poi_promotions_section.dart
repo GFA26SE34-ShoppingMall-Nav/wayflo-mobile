@@ -3,7 +3,10 @@ import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:wayflo_mobile/core/widgets/app_design_widgets.dart';
 import '../data/promotion_source.dart';
-import 'package:wayflo_mobile/features/visitor/presentation/visitor_event_building_page.dart';
+import 'package:wayflo_mobile/features/visitor/presentation/offer_detail_page.dart';
+import 'package:wayflo_mobile/features/visitor/data/visitor_offer.dart';
+import 'package:wayflo_mobile/features/building/presentation/widgets/building_sky_background.dart';
+import 'package:wayflo_mobile/features/visitor/presentation/visitor_editorial_ui.dart';
 
 class PoiPromotionsSection extends StatefulWidget {
   const PoiPromotionsSection({
@@ -210,28 +213,44 @@ class PromotionListPage extends StatelessWidget {
   final List<StorePromotion> items;
   final String poiName;
   @override
-  Widget build(BuildContext context) => DashVisitorScaffold(
-    modern: true,
-    background: 'soft-waves-portrait.png',
-    appBar: AppBar(
-      title: Text(
-        buildingMode ? 'Ưu đãi trong tòa nhà' : 'Ưu đãi tại cửa hàng',
-      ),
-    ),
-    body: ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        Text(
-          poiName,
-          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+  Widget build(BuildContext context) => BuildingSkyBackground(
+    child: DashVisitorScaffold(
+      modern: true,
+      background: null,
+      backgroundColor: Colors.transparent,
+      appBar: AppBar(
+        title: Text(
+          buildingMode ? 'Ưu đãi trong trung tâm' : 'Ưu đãi tại cửa hàng',
         ),
-        const SizedBox(height: 16),
-        for (final p in items)
-          _PromotionTile(
-            promotion: p,
-            poiName: buildingMode ? p.poiName : poiName,
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Text(
+            poiName,
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
           ),
-      ],
+          const SizedBox(height: 16),
+          for (final p in items)
+            VisitorEditorialCard(
+              title: p.title,
+              eyebrow: buildingMode ? p.poiName : poiName,
+              imageUrl: p.bannerUrl,
+              schedule: p.dates,
+              location: buildingMode ? null : p.buildingName,
+              badge: p.phaseLabel,
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute<void>(
+                  builder: (_) => PromotionDetailsPage(
+                    promotion: p,
+                    poiName: buildingMode ? p.poiName : poiName,
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
     ),
   );
 }
@@ -245,78 +264,21 @@ class PromotionDetailsPage extends StatelessWidget {
   final StorePromotion promotion;
   final String poiName;
   @override
-  Widget build(BuildContext context) => DashVisitorScaffold(
-    modern: true,
-    background: 'soft-waves-portrait.png',
-    appBar: AppBar(title: const Text('Chi tiết ưu đãi')),
-    body: Column(
-      children: [
-        Expanded(
-          child: ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              if (promotion.bannerUrl?.isNotEmpty == true) ...[
-                AppImageThumbnail(
-                  url: promotion.bannerUrl,
-                  width: double.infinity,
-                  height: 210,
-                  radius: 14,
-                  icon: Icons.local_offer_outlined,
-                ),
-                const SizedBox(height: 20),
-              ],
-              Text(
-                promotion.phaseLabel,
-                style: const TextStyle(color: WfDashColors.primary),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                promotion.title,
-                style: const TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text(poiName),
-              const SizedBox(height: 8),
-              Text(promotion.dates),
-              const Divider(height: 32),
-              Text(
-                promotion.description.isEmpty
-                    ? 'Chưa có mô tả ưu đãi.'
-                    : promotion.description,
-                style: const TextStyle(fontSize: 15, height: 1.6),
-              ),
-            ],
-          ),
-        ),
-        SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-            child: SizedBox(
-              width: double.infinity,
-              child: FilledButton.icon(
-                onPressed:
-                    promotion.buildingId.isEmpty || promotion.poiId.isEmpty
-                    ? null
-                    : () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => VisitorEventBuildingPage(
-                            buildingId: promotion.buildingId,
-                            poiId: promotion.poiId,
-                            openDirections: true,
-                          ),
-                        ),
-                      ),
-                icon: const Icon(Icons.directions_outlined),
-                label: const Text('Chỉ đường đến cửa hàng'),
-              ),
-            ),
-          ),
-        ),
-      ],
+  Widget build(BuildContext context) => OfferDetailPage(
+    offer: VisitorOffer(
+      id: promotion.id,
+      title: promotion.title,
+      description: promotion.description,
+      merchantName: poiName,
+      buildingName: promotion.buildingName,
+      terms: '',
+      validityLabel: promotion.dates,
+      bannerUrl: promotion.bannerUrl,
+      buildingId: promotion.buildingId,
+      poiId: promotion.poiId,
+      startTime: promotion.startTime,
+      endTime: promotion.endTime,
+      isOngoing: promotion.phase == 'ONGOING',
     ),
   );
 }

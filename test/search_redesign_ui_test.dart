@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/features/building/presentation/widgets/building_sky_background.dart';
 import 'dart:io';
 import 'dart:ui' as ui;
 import 'package:dio/dio.dart';
@@ -183,11 +184,7 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
       await tester.pumpWidget(page(scale: scale));
       await tester.pumpAndSettle();
-      final background = tester.widget<Image>(find.byType(Image));
-      expect(
-        (background.image as AssetImage).assetName,
-        'assets/backgrounds/entry/app-soft-blue-portrait.png',
-      );
+      expect(find.byType(BuildingSkyBackground), findsWidgets);
       expect(find.byType(BackdropFilter), findsNothing);
       expect(tester.takeException(), isNull);
       if (scale == 1) await capture(tester, 'search');

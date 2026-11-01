@@ -1,3 +1,5 @@
+import 'visitor_editorial_ui.dart';
+import 'visitor_flow_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/core/widgets/discovery_ui.dart';
@@ -32,11 +34,15 @@ class VisitorOffersPage extends StatefulWidget {
 }
 
 class _VisitorOffersPageState extends State<VisitorOffersPage> {
-  bool _loading = false;
+  bool _loading = false, _loadingMore = false, _hasMore = false;
+  int _page = 0, _request = 0;
+  String? _moreError;
+  ApiVisitorOfferSource? _pagedSource;
   String? _error, _warning;
   List<VisitorOffer> _offers = const [];
   int _filter = 0;
   String _query = '';
+  String? _buildingId;
   bool get _live =>
       widget.live || widget.source != null || widget.buildings.isNotEmpty;
   @override
@@ -47,6 +53,7 @@ class _VisitorOffersPageState extends State<VisitorOffersPage> {
 
   Future<void> _load() async {
     if (_loading) return;
+    final request = ++_request;
     setState(() {
       _loading = true;
       _error = null;
@@ -69,8 +76,12 @@ class _VisitorOffersPageState extends State<VisitorOffersPage> {
       if (unique.isNotEmpty && feed.failedBuildings.length == unique.length) {
         throw StateError('All promotion feeds failed');
       }
-      if (!mounted) return;
+      if (!mounted || request != _request) return;
       setState(() {
+        _page = 0;
+        _moreError = null;
+        _hasMore = feed.hasMore;
+        _pagedSource = source is ApiVisitorOfferSource ? source : null;
         _offers = feed.offers;
         _warning = feed.failedBuildings.isEmpty
             ? null
@@ -85,20 +96,46 @@ class _VisitorOffersPageState extends State<VisitorOffersPage> {
     }
   }
 
+  Future<void> _loadMore() async {
+    final source = _pagedSource;
+    if (source == null || _loading || _loadingMore || !_hasMore) return;
+    final request = _request, page = _page + 1;
+    setState(() {
+      _loadingMore = true;
+      _moreError = null;
+    });
+    try {
+      final feed = await source.feed(const [], page: page);
+      if (!mounted || request != _request) return;
+      setState(() {
+        final ids = _offers.map((e) => e.id).toSet();
+        _offers = [..._offers, ...feed.offers.where((e) => ids.add(e.id))];
+        _page = page;
+        _hasMore = feed.hasMore;
+      });
+    } catch (_) {
+      if (mounted && request == _request) {
+        setState(() => _moreError = 'Chưa tải được ưu đãi tiếp theo.');
+      }
+    } finally {
+      if (mounted) setState(() => _loadingMore = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final offers = (_live ? _offers : widget.offers)
         .where(
           (o) =>
+              (_buildingId == null || o.buildingId == _buildingId) &&
               (_filter == 0 || (_filter == 1 ? o.isOngoing : !o.isOngoing)) &&
               normalizeEventQuery(
                 '${o.title} ${o.merchantName} ${o.buildingName} ${o.floorName ?? ''}',
               ).contains(normalizeEventQuery(_query)),
         )
         .toList();
-    return VisitorTabPage(
+    return VisitorEditorialPage(
       title: 'Ưu đãi',
-      subtitle: 'Khám phá ưu đãi từ cửa hàng',
       action: _live
           ? IconButton(
               tooltip: 'Tải lại ưu đãi',
@@ -118,6 +155,41 @@ class _VisitorOffersPageState extends State<VisitorOffersPage> {
                 sliver: SliverToBoxAdapter(
                   child: Column(
                     children: [
+                      DropdownButtonFormField<String>(
+                        initialValue: _buildingId ?? '',
+                        isExpanded: true,
+                        decoration: const InputDecoration(
+                          filled: true,
+                          fillColor: Colors.white,
+                          prefixIcon: Icon(
+                            Icons.location_on_outlined,
+                            size: 22,
+                          ),
+                        ),
+                        items: [
+                          const DropdownMenuItem(
+                            value: '',
+                            child: Text('Tất cả trung tâm'),
+                          ),
+                          for (final entry in {
+                            for (final o in (_live ? _offers : widget.offers))
+                              if (o.buildingId?.isNotEmpty == true)
+                                o.buildingId!: o.buildingName,
+                          }.entries)
+                            DropdownMenuItem(
+                              value: entry.key,
+                              child: Text(
+                                entry.value,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                        ],
+                        onChanged: (value) => setState(
+                          () => _buildingId = value == '' ? null : value,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
                       TextField(
                         onChanged: (value) => setState(() => _query = value),
                         decoration: const InputDecoration(
@@ -181,17 +253,18 @@ class _VisitorOffersPageState extends State<VisitorOffersPage> {
                     itemCount: offers.length,
                     itemBuilder: (context, index) {
                       final offer = offers[index];
-                      return FlowFeedCard(
+                      return VisitorEditorialCard(
                         title: offer.title,
-                        subtitle:
-                            '${offer.merchantName} · ${offer.buildingName}',
+                        eyebrow: offer.merchantName,
+                        location: offer.buildingName,
+                        schedule: offer.validityLabel,
                         imageUrl: offer.bannerUrl,
-                        icon: Icons.confirmation_number_outlined,
                         badge: offer.isDemo
                             ? 'DỮ LIỆU XEM TRƯỚC'
-                            : offer.isOngoing
-                            ? 'Đang diễn ra'
-                            : 'Sắp diễn ra',
+                            : offer.benefitLabel ??
+                                  (offer.isOngoing
+                                      ? 'Đang diễn ra'
+                                      : 'Sắp diễn ra'),
                         onTap: () => Navigator.of(context).push(
                           MaterialPageRoute<void>(
                             builder: (_) => OfferDetailPage(offer: offer),
@@ -199,6 +272,26 @@ class _VisitorOffersPageState extends State<VisitorOffersPage> {
                         ),
                       );
                     },
+                  ),
+                ),
+              if (_live && _hasMore && !_loading)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+                    child: _loadingMore
+                        ? const Center(
+                            child: CircularProgressIndicator.adaptive(),
+                          )
+                        : _moreError != null
+                        ? VisitorConnectionNotice(
+                            title: 'Chưa tải thêm được',
+                            message: _moreError!,
+                            onRetry: _loadMore,
+                          )
+                        : TextButton(
+                            onPressed: _loadMore,
+                            child: const Text('Xem thêm ưu đãi'),
+                          ),
                   ),
                 ),
             ],

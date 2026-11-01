@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/features/visitor/presentation/visitor_editorial_ui.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'dart:async';
@@ -30,6 +31,7 @@ class RecommendationBlock extends StatefulWidget {
     this.onPoiOpened,
     this.maxSections,
     this.showStatus = false,
+    this.editorial = false,
   });
 
   final RecommendationSurface surface;
@@ -43,7 +45,7 @@ class RecommendationBlock extends StatefulWidget {
   final EdgeInsetsGeometry padding;
   final VoidCallback? onPoiOpened;
   final int? maxSections;
-  final bool showStatus;
+  final bool showStatus, editorial;
 
   @override
   State<RecommendationBlock> createState() => _RecommendationBlockState();
@@ -247,7 +249,16 @@ class _RecommendationBlockState extends State<RecommendationBlock> {
       children: [
         for (final item in section.items)
           if (item is PoiRecommendation)
-            _PoiTile(poi: item, onTap: () => _openPoi(item, kind)),
+            if (widget.editorial)
+              VisitorEditorialCard(
+                title: item.name,
+                imageUrl: item.logoUrl,
+                location: item.subtitle,
+                eyebrow: item.reason,
+                onTap: () => _openPoi(item, kind),
+              )
+            else
+              _PoiTile(poi: item, onTap: () => _openPoi(item, kind)),
       ],
     );
   }

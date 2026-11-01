@@ -93,7 +93,10 @@ class ApiIncidentSource implements IncidentSource {
       'Không thể tải báo cáo sự cố.',
     );
     final map = ApiResponseDecoder.tryDecodeMap(data);
-    final items = map?['content'] is List ? map!['content'] as List : const [];
+    if (map == null || map['content'] is! List) {
+      throw const ServerException('Dữ liệu danh sách báo cáo không hợp lệ.');
+    }
+    final items = map['content'] as List;
     return [
       for (final item in items)
         if (item is Map) Map<String, dynamic>.from(item),

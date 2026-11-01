@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'building_events_section_test.dart' show Events;
 import 'package:flutter_test/flutter_test.dart';
@@ -432,7 +433,9 @@ void main() {
     await tester.tap(find.text('Xóa đánh giá'));
     await tester.pumpAndSettle();
     expect(find.text('Xóa đánh giá?'), findsOneWidget);
-    await tester.tap(find.widgetWithText(FilledButton, 'Xóa đánh giá'));
+    await tester.tap(
+      find.widgetWithText(CupertinoDialogAction, 'Xóa đánh giá'),
+    );
     await tester.pumpAndSettle();
     expect(source.deletedId, 'r1');
   });

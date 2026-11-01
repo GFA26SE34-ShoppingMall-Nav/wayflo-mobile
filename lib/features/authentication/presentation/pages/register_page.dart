@@ -1,3 +1,4 @@
+import '../widgets/sky_auth_ui.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
 import 'package:wayflo_mobile/core/widgets/dash_entry.dart';
 import 'package:flutter/gestures.dart';
@@ -28,6 +29,18 @@ class _RegisterPageState extends State<RegisterPage> {
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
 
+  final _fullNameFocusNode = FocusNode();
+  final _emailFocusNode = FocusNode();
+  final _fieldKeys =
+      <TextEditingController, GlobalKey<FormFieldState<String>>>{};
+  bool _confirmTouched = false;
+  GlobalKey<FormFieldState<String>> _fieldKey(
+    TextEditingController controller,
+  ) => _fieldKeys.putIfAbsent(
+    controller,
+    () => GlobalKey<FormFieldState<String>>(),
+  );
+
   final _passwordFocusNode = FocusNode();
   final _confirmPasswordFocusNode = FocusNode();
 
@@ -45,6 +58,18 @@ class _RegisterPageState extends State<RegisterPage> {
   void initState() {
     super.initState();
 
+    for (final (controller, focus) in [
+      (_fullNameController, _fullNameFocusNode),
+      (_emailController, _emailFocusNode),
+      (_passwordController, _passwordFocusNode),
+      (_confirmPasswordController, _confirmPasswordFocusNode),
+    ]) {
+      focus.addListener(() {
+        if (!mounted || focus.hasFocus) return;
+        if (controller == _confirmPasswordController) _confirmTouched = true;
+        _fieldKeys[controller]?.currentState?.validate();
+      });
+    }
     _passwordController.addListener(_refreshPasswordRules);
     _confirmPasswordController.addListener(_refreshPasswordRules);
 
@@ -77,6 +102,8 @@ class _RegisterPageState extends State<RegisterPage> {
     _passwordController.dispose();
     _confirmPasswordController.dispose();
 
+    _fullNameFocusNode.dispose();
+    _emailFocusNode.dispose();
     _passwordFocusNode.dispose();
     _confirmPasswordFocusNode.dispose();
 
@@ -89,6 +116,9 @@ class _RegisterPageState extends State<RegisterPage> {
   void _refreshPasswordRules() {
     if (!mounted) return;
 
+    if (_confirmTouched) {
+      _fieldKeys[_confirmPasswordController]?.currentState?.validate();
+    }
     setState(() {});
   }
 
@@ -108,7 +138,10 @@ class _RegisterPageState extends State<RegisterPage> {
   }
 
   bool _isValidEmail(String email) {
-    return RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email);
+    return email.length <= 254 &&
+        RegExp(
+          r'^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$',
+        ).hasMatch(email);
   }
 
   bool _isStrongPassword(String password) {
@@ -267,29 +300,35 @@ class _RegisterPageState extends State<RegisterPage> {
   @override
   Widget build(BuildContext context) => DashEntryPage(
     background: 'app-soft-blue-portrait.png',
+    backgroundLayer: const SkyAuthBackground(),
     backgroundOpacity: 1,
 
-    header: Row(
-      children: [
-        dashEntryBack(context),
-        const SizedBox(width: 8),
-        const Expanded(child: DashEntryBrand()),
-      ],
-    ),
+    header: const SkyAuthHeader(),
     child: Form(
       key: _formKey,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Tạo tài khoản', style: EntryText.pageTitle),
+          const SizedBox(
+            width: double.infinity,
+            child: Text(
+              'Tạo tài khoản',
+              textAlign: TextAlign.center,
+              style: EntryText.pageTitle,
+            ),
+          ),
           if (_requestError != null) ...[
             const SizedBox(height: 12),
             AppInlineNotice(_requestError!, error: true),
           ],
           const SizedBox(height: 4),
-          const Text(
-            'Khám phá và lưu địa điểm yêu thích với WayFlo.',
-            style: EntryText.caption,
+          const SizedBox(
+            width: double.infinity,
+            child: Text(
+              'Bắt đầu cùng WayFlo.',
+              textAlign: TextAlign.center,
+              style: EntryText.caption,
+            ),
           ),
           const SizedBox(height: 12),
           _buildLabel('Họ và tên'),
@@ -307,6 +346,10 @@ class _RegisterPageState extends State<RegisterPage> {
 
               if (name.isEmpty) {
                 return 'Vui lòng nhập họ và tên';
+              }
+
+              if (name.length > 255) {
+                return 'Họ và tên tối đa 255 ký tự';
               }
 
               if (name.length < 2) {
@@ -371,8 +414,12 @@ class _RegisterPageState extends State<RegisterPage> {
                 return 'Vui lòng nhập mật khẩu';
               }
 
+              if (password.length > 255) {
+                return 'Mật khẩu tối đa 255 ký tự';
+              }
+
               if (!_isStrongPassword(password)) {
-                return 'Tối thiểu 8 ký tự, có chữ hoa, chữ thường và số';
+                return 'Từ 8 ký tự, có chữ hoa, chữ thường và số hoặc ký tự đặc biệt';
               }
 
               return null;
@@ -462,6 +509,11 @@ class _RegisterPageState extends State<RegisterPage> {
     required String? Function(String?) validator,
   }) {
     return TextFormField(
+      key: _fieldKey(controller),
+      focusNode: controller == _fullNameController
+          ? _fullNameFocusNode
+          : _emailFocusNode,
+      autovalidateMode: AutovalidateMode.onUserInteraction,
       controller: controller,
       keyboardType: keyboardType,
       textInputAction: textInputAction,
@@ -484,7 +536,7 @@ class _RegisterPageState extends State<RegisterPage> {
     required VoidCallback onVisibilityPressed,
     required ValueChanged<String> onSubmitted,
     required String? Function(String?) validator,
-    AutovalidateMode autovalidateMode = AutovalidateMode.disabled,
+    AutovalidateMode autovalidateMode = AutovalidateMode.onUserInteraction,
   }) {
     return Focus(
       onKeyEvent: (node, event) {
@@ -500,6 +552,10 @@ class _RegisterPageState extends State<RegisterPage> {
         return KeyEventResult.ignored;
       },
       child: TextFormField(
+        key: _fieldKey(controller),
+        onChanged: (_) {
+          if (controller == _confirmPasswordController) _confirmTouched = true;
+        },
         controller: controller,
         focusNode: focusNode,
         obscureText: obscureText,
@@ -544,7 +600,11 @@ class _RegisterPageState extends State<RegisterPage> {
       icon: prefixIcon,
       suffix: suffixIcon,
     ).copyWith(
-      constraints: const BoxConstraints(minHeight: 48),
+      filled: true,
+      fillColor: const Color(0xFFF2F4F8),
+      prefixIconColor: WfDashColors.textSecondary,
+      errorMaxLines: 3,
+      constraints: const BoxConstraints(minHeight: 52),
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       hintStyle: EntryText.input.copyWith(color: WfDashSemantic.placeholder),
     );
@@ -630,13 +690,13 @@ class _RegisterPageState extends State<RegisterPage> {
     );
   }
 
-  Widget _buildRegisterButton() => DashEntryButton(
+  Widget _buildRegisterButton() => SkyAuthButton(
     'Đăng ký',
     loading: _isRegistering,
     onPressed: _isGoogleLoading ? null : _handleRegister,
   );
 
-  Widget _buildGoogleButton() => DashEntryButton(
+  Widget _buildGoogleButton() => SkyAuthButton(
     'Đăng ký với Google',
     outlined: true,
     loading: _isGoogleLoading,

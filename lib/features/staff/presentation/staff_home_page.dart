@@ -9,6 +9,7 @@ import 'staff_password_change_page.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/core/widgets/app_bottom_navigation.dart';
 import 'package:wayflo_mobile/core/widgets/app_logout_button.dart';
+import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
 import 'package:wayflo_mobile/features/authentication/presentation/pages/login_page.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
 import 'package:wayflo_mobile/features/building/presentation/pages/building_3d_page.dart';
@@ -259,7 +260,7 @@ class _StaffHomePageState extends State<StaffHomePage> {
   @override
   Widget build(BuildContext context) {
     if (_account?.mustChangePassword == true) {
-      return const StaffPasswordChangePage();
+      return StaffPasswordChangePage(email: _account!.email);
     }
     final building = _building;
     if (_tab == 5 && building != null) {
@@ -865,8 +866,29 @@ class _StaffHomePageState extends State<StaffHomePage> {
             onTap: () => Navigator.push<void>(
               context,
               MaterialPageRoute(
-                builder: (_) =>
-                    const VisitorPreviewSettingsPage(notifications: true),
+                builder: (_) => VisitorPreviewSettingsPage(
+                  notifications: true,
+                  onIncidentSelected: (reportId, buildingId) async {
+                    if (buildingId != _building?.id || _account == null) {
+                      AppTopNotification.showError(
+                        context,
+                        'Sự cố không thuộc tòa nhà đang được phân công.',
+                      );
+                      return;
+                    }
+                    await Navigator.of(context).push<void>(
+                      MaterialPageRoute(
+                        builder: (_) => StaffIncidentDetailPage(
+                          buildingId: buildingId!,
+                          accountId: _account!.id,
+                          reportId: reportId,
+                          source: widget.incidents ?? AppDependencies.incidents,
+                          onMap: _openMap,
+                        ),
+                      ),
+                    );
+                  },
+                ),
               ),
             ),
           ),

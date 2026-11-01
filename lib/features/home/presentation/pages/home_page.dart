@@ -15,6 +15,7 @@ import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/core/constants/goong_config.dart';
 import 'package:wayflo_mobile/core/errors/app_exception.dart';
 import 'package:wayflo_mobile/core/location/device_location.dart';
+import 'package:wayflo_mobile/core/location/device_location_service.dart';
 import 'package:wayflo_mobile/core/location/goong_directions_service.dart';
 import 'package:wayflo_mobile/core/location/location_request_result.dart';
 import 'package:wayflo_mobile/core/location/route_tracking.dart';
@@ -38,8 +39,11 @@ class HomePage extends StatefulWidget {
       searchQuery = null,
       previewBackLabel = null,
       startDirections = false,
+      autoStartNavigation = false,
       onBuildingArrived = null,
       journeyTitle = null,
+      routeLocationService = null,
+      directionsService = null,
       mapBuilder = null;
 
   const HomePage.searchPreview({
@@ -49,8 +53,11 @@ class HomePage extends StatefulWidget {
     this.mapBuilder,
   }) : searchBuilding = building,
        startDirections = false,
+       autoStartNavigation = false,
        onBuildingArrived = null,
        journeyTitle = null,
+       routeLocationService = null,
+       directionsService = null,
        previewBackLabel = 'Về kết quả tìm kiếm',
        searchQuery = query;
 
@@ -60,8 +67,11 @@ class HomePage extends StatefulWidget {
     this.previewBackLabel = 'Quay lại bản đồ',
     this.mapBuilder,
     this.startDirections = false,
+    this.autoStartNavigation = false,
     this.onBuildingArrived,
     this.journeyTitle,
+    this.routeLocationService,
+    this.directionsService,
   }) : searchBuilding = building,
        searchQuery = null;
 
@@ -69,8 +79,11 @@ class HomePage extends StatefulWidget {
   final String? searchQuery;
   final String? previewBackLabel;
   final bool startDirections;
+  final bool autoStartNavigation;
   final VoidCallback? onBuildingArrived;
   final String? journeyTitle;
+  final DeviceLocationService? routeLocationService;
+  final GoongDirectionsService? directionsService;
 
   /// Supplies a lightweight map surface for widget tests and visual previews.
   @visibleForTesting
@@ -105,6 +118,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   int _routeGeneration = 0;
   bool _isRerouting = false;
   bool _followLocation = false;
+  bool _navigationStarted = false;
   bool _foreground = true;
   bool _isCalculatingRoute = false;
   int _selectedNavigationIndex = 0;
@@ -132,11 +146,19 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   Future<void> _stopOutdoorRoute() async {
     if (_confirmingStop) return;
+    if (!_navigationStarted) {
+      await _clearDirections(updateView: !widget.startDirections);
+      if (widget.startDirections && mounted) Navigator.of(context).pop();
+      return;
+    }
     _confirmingStop = true;
     try {
       if (await confirmStopDirections(context) && mounted) {
         final building = _routeDestination;
-        await _clearDirections();
+        // A route opened from a marker/detail returns to that same screen.
+        // Do not resize its native map (by removing the route dock/app bar)
+        // immediately before disposing it during the Navigator transition.
+        await _clearDirections(updateView: !widget.startDirections);
         if (widget.startDirections && mounted) {
           Navigator.of(context).pop();
           return;
@@ -155,7 +177,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     _handlingPreviewBack = true;
     try {
       if (_isCalculatingRoute) {
-        await _clearDirections();
+        await _clearDirections(updateView: !widget.startDirections);
         if (widget.startDirections && mounted) Navigator.of(context).pop();
         return;
       }
@@ -322,7 +344,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     }
     final route = _activeRouteInfo;
     final destination = _routeDestination;
-    if (route != null &&
+    if (_navigationStarted &&
+        route != null &&
         destination != null &&
         !_isRerouting &&
         _routeTracking.shouldReroute(
@@ -516,11 +539,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     }
   }
 
-  void _followMyHeading() {
-    if (mounted) setState(() => _followLocation = true);
-    unawaited(_moveToCurrentArea());
-  }
-
   Future<void> _useLocation(
     DeviceLocation location, {
     required bool updatePermission,
@@ -624,6 +642,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           'wayflo-building-pin',
           await _createBuildingMarkerImage(),
         );
+        await controller.addImage(
+          'wayflo-destination-pin',
+          await _createDestinationMarkerImage(),
+        );
         await controller.setSymbolIconAllowOverlap(true);
         _markerImageAdded = true;
       }
@@ -653,9 +675,13 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         options.add(
           SymbolOptions(
             geometry: LatLng(building.latitude!, building.longitude!),
-            iconImage: 'wayflo-building-pin',
-            iconAnchor: 'bottom',
-            iconSize: 2.2,
+            iconImage: building.id == _routeDestination?.id
+                ? 'wayflo-destination-pin'
+                : 'wayflo-building-pin',
+            iconAnchor: building.id == _routeDestination?.id
+                ? 'center'
+                : 'bottom',
+            iconSize: building.id == _routeDestination?.id ? 1.7 : 2.2,
             iconOffset: Offset(horizontalOffset, 0),
           ),
         );
@@ -684,7 +710,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       '${building.latitude!.toStringAsFixed(6)},${building.longitude!.toStringAsFixed(6)}';
 
   void _onBuildingSymbolTapped(Symbol symbol) {
-    if (_inBuildingFlow) return;
+    if (_activeRouteInfo != null || _isSearchPreview) return;
     final building = _buildingsBySymbolId[symbol.id];
     if (building == null || !mounted) return;
     unawaited(_openBuildingDetails(building));
@@ -705,15 +731,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             building: building,
             distanceMeters: _calculateDistanceTo(building),
             backLabel: backLabel,
-            onStartDirections: () => Navigator.of(context).push<void>(
-              MaterialPageRoute(
-                builder: (_) => HomePage.buildingPreview(
-                  building: building,
-                  startDirections: true,
-                  previewBackLabel: 'Quay lại chi tiết',
-                ),
-              ),
-            ),
+            onStartDirections: () => _openOutdoorRoute(building),
+            onStartNavigation: () =>
+                _openOutdoorRoute(building, autoStart: true),
           ),
         ),
       );
@@ -721,6 +741,20 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       _buildingDetailsOpen = false;
     }
   }
+
+  Future<void> _openOutdoorRoute(
+    BuildingModel building, {
+    bool autoStart = false,
+  }) => Navigator.of(context).push<void>(
+    MaterialPageRoute(
+      builder: (_) => HomePage.buildingPreview(
+        building: building,
+        startDirections: true,
+        autoStartNavigation: autoStart,
+        previewBackLabel: 'Quay lại chi tiết',
+      ),
+    ),
+  );
 
   void _selectTab(int index) {
     FocusScope.of(context).unfocus();
@@ -805,11 +839,15 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       child: MapExperienceTheme(
         child: Scaffold(
           backgroundColor: WfDashColors.background,
-          appBar: _inBuildingFlow && _activeRouteInfo == null
+          appBar:
+              !_navigationStarted &&
+                  (_activeRouteInfo != null ||
+                      widget.startDirections ||
+                      _isSearchPreview)
               ? MapFlowAppBar(
                   height: MapFlowAppBar.heightFor(context),
                   title: _activeRouteInfo != null || widget.startDirections
-                      ? 'Chỉ đường ngoài trời'
+                      ? 'Chỉ đường'
                       : 'Tòa nhà',
                   subtitle:
                       widget.journeyTitle ??
@@ -855,10 +893,12 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                                             12 +
                                             (box.maxWidth > box.maxHeight
                                                 ? 0
-                                                : outdoorBannerHeight(
+                                                : _navigationStarted
+                                                ? outdoorBannerHeight(
                                                     context,
                                                     box.maxHeight,
-                                                  )),
+                                                  )
+                                                : 126),
                                         box.maxWidth > box.maxHeight ? 80 : 12,
                                         _outdoorPanelHeight(
                                               context,
@@ -892,32 +932,37 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                             child: LayoutBuilder(
                               builder: (context, box) => Padding(
                                 padding: EdgeInsets.fromLTRB(
-                                  12,
+                                  24,
                                   MediaQuery.paddingOf(context).top + 12,
                                   box.maxWidth > box.maxHeight
                                       ? max(88, box.maxWidth - 372)
-                                      : 12,
+                                      : 24,
                                   0,
                                 ),
                                 child: Align(
                                   alignment: Alignment.topLeft,
                                   child: SizedBox(
                                     width: double.infinity,
-                                    height: outdoorBannerHeight(
-                                      context,
-                                      box.maxHeight,
-                                    ),
-                                    child: OutdoorGuidanceBanner(
-                                      guidance: _guidance,
-                                      destination:
-                                          _routeDestination?.name ?? 'Tòa nhà',
-                                      rerouting: _isRerouting,
-                                      onBack: _backToSearch,
-                                      backLabel: widget.startDirections
-                                          ? widget.previewBackLabel ??
-                                                'Quay lại chi tiết'
-                                          : 'Quay lại tòa nhà',
-                                    ),
+                                    height: _navigationStarted
+                                        ? outdoorBannerHeight(
+                                            context,
+                                            box.maxHeight,
+                                          )
+                                        : 118,
+                                    child: _navigationStarted
+                                        ? OutdoorGuidanceBanner(
+                                            guidance: _guidance,
+                                            destination:
+                                                _routeDestination?.name ??
+                                                'Tòa nhà',
+                                            rerouting: _isRerouting,
+                                            onBack: _backToSearch,
+                                            backLabel: widget.startDirections
+                                                ? widget.previewBackLabel ??
+                                                      'Quay lại chi tiết'
+                                                : 'Quay lại tòa nhà',
+                                          )
+                                        : _buildRoutePreviewBanner(),
                                   ),
                                 ),
                               ),
@@ -948,23 +993,30 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                             ),
                           )
                         else if (_selectedBuilding != null)
-                          BuildingDetailsSheet(
-                            key: ValueKey(
-                              '${_selectedBuilding!.id}:$_buildingExpanded',
+                          Positioned.fill(
+                            bottom: navigationHeight,
+                            child: BuildingDetailsSheet(
+                              key: ValueKey(
+                                '${_selectedBuilding!.id}:$_buildingExpanded',
+                              ),
+                              building: _selectedBuilding!,
+                              navigationController: _sheetNavigation,
+                              dismissible: true,
+                              initiallyExpanded: _buildingExpanded,
+                              distanceMeters: _calculateDistanceTo(
+                                _selectedBuilding!,
+                              ),
+                              onClose: () =>
+                                  setState(() => _selectedBuilding = null),
+                              onStartDirections: () =>
+                                  _startDirectionsTo(_selectedBuilding!),
+                              onStartNavigation: () => _startDirectionsTo(
+                                _selectedBuilding!,
+                                autoStart: true,
+                              ),
+                              isRouting: _isCalculatingRoute,
+                              bottomInset: 0,
                             ),
-                            building: _selectedBuilding!,
-                            navigationController: _sheetNavigation,
-                            dismissible: false,
-                            initiallyExpanded: _buildingExpanded,
-                            distanceMeters: _calculateDistanceTo(
-                              _selectedBuilding!,
-                            ),
-                            onClose: () =>
-                                setState(() => _selectedBuilding = null),
-                            onStartDirections: () =>
-                                _startDirectionsTo(_selectedBuilding!),
-                            isRouting: _isCalculatingRoute,
-                            bottomInset: MediaQuery.paddingOf(context).bottom,
                           ),
                       ],
                     ),
@@ -982,7 +1034,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                     ),
                   ),
                 ),
-              if (!keyboardOpen && !_inBuildingFlow) _buildBottomNavigation(),
+              if (!keyboardOpen && _activeRouteInfo == null)
+                _buildBottomNavigation(),
             ],
           ),
         ),
@@ -1013,9 +1066,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       onStyleLoadedCallback: _onMapStyleLoaded,
       myLocationEnabled: _locationPermissionGranted,
       locationEnginePlatforms: LocationEnginePlatforms.android(
-        enableHighAccuracy: _activeRouteInfo != null,
-        interval: _activeRouteInfo != null ? 1000 : 3000,
-        displacement: _activeRouteInfo != null ? 0 : 5,
+        enableHighAccuracy: _navigationStarted,
+        interval: _navigationStarted ? 1000 : 3000,
+        displacement: _navigationStarted ? 0 : 5,
       ),
       onUserLocationUpdated: _onUserLocationUpdated,
       myLocationRenderMode: _locationPermissionGranted
@@ -1032,7 +1085,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         if (mounted && _followLocation) setState(() => _followLocation = false);
       },
       compassEnabled: false,
-      rotateGesturesEnabled: _activeRouteInfo != null,
+      rotateGesturesEnabled: _navigationStarted,
       tiltGesturesEnabled: false,
       attributionButtonMargins: Point(8, 120),
       attributionButtonPosition: AttributionButtonPosition.bottomLeft,
@@ -1142,6 +1195,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               ? _outdoorPanelHeight(context, box.maxHeight) + 16
               : _selectedBuilding != null
               ? (buildingPreviewRestingHeight(context) +
+                            dashVisitorNavigationHeight(context) +
                             MediaQuery.paddingOf(context).bottom)
                         .clamp(box.maxHeight * .2, box.maxHeight * .88) +
                     16
@@ -1181,17 +1235,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                         onTap: _moveToCurrentArea,
                       ),
                     ),
-                    if (_activeRouteInfo == null) ...[
-                      const SizedBox(height: 10),
-                      Tooltip(
-                        message: 'Theo hướng di chuyển',
-                        child: _RoundMapButton(
-                          icon: Icons.navigation_rounded,
-                          iconColor: const Color(0xFF29446F),
-                          onTap: _followMyHeading,
-                        ),
-                      ),
-                    ],
                   ],
                 ),
               ),
@@ -1221,7 +1264,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     if (!widget.startDirections) AppTopNotification.showError(context, message);
   }
 
-  Future<void> _startDirectionsTo(BuildingModel building) async {
+  Future<void> _startDirectionsTo(
+    BuildingModel building, {
+    bool autoStart = false,
+  }) async {
     if (!building.hasCoordinates) {
       _showDirectionsError('Tòa nhà chưa có tọa độ vị trí để chỉ đường.');
       return;
@@ -1238,8 +1284,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       await _clearDirections(resetCalculating: false);
       generation = _routeGeneration;
       if (!mounted || generation != _routeGeneration) return;
-      final locationResult = await AppDependencies.locationService
-          .getCurrentLocation(requestPermission: true, forRouting: true);
+      final locationResult =
+          await (widget.routeLocationService ?? AppDependencies.locationService)
+              .getCurrentLocation(requestPermission: true, forRouting: true);
       if (!mounted || generation != _routeGeneration) return;
       if (locationResult.status != LocationRequestStatus.success ||
           locationResult.location == null) {
@@ -1266,10 +1313,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
       final destination = LatLng(building.latitude!, building.longitude!);
 
-      final route = await AppDependencies.directionsService.getDirections(
-        origin: origin,
-        destination: destination,
-      );
+      final route =
+          await (widget.directionsService ?? AppDependencies.directionsService)
+              .getDirections(origin: origin, destination: destination);
 
       if (!mounted || generation != _routeGeneration) return;
 
@@ -1280,16 +1326,21 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
       await _drawRoute(route);
       if (!mounted || generation != _routeGeneration) return;
+      final startImmediately = autoStart || widget.autoStartNavigation;
       setState(() {
         _activeRouteInfo = route;
-        _setGuidance(route);
         _routeDestination = building;
-        _followLocation = true;
+        _navigationStarted = startImmediately;
+        _followLocation = startImmediately;
         _selectedBuilding = building;
       });
+      await _renderBuildingMarkers();
+      if (startImmediately) _setGuidance(route);
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && generation == _routeGeneration) {
-          unawaited(_centerMapOn(origin));
+          unawaited(
+            startImmediately ? _centerMapOn(origin) : _fitOutdoorRoute(route),
+          );
         }
       });
     } catch (_) {
@@ -1303,17 +1354,21 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     }
   }
 
-  Future<void> _clearDirections({bool resetCalculating = true}) async {
+  Future<void> _clearDirections({
+    bool resetCalculating = true,
+    bool updateView = true,
+  }) async {
     _routeGeneration++;
     _routeTracking.reset();
     _guidanceFreshnessTimer?.cancel();
     _guidanceFreshnessTimer = null;
     _guidance = null;
     _outdoorMapInsets = EdgeInsets.zero;
-    unawaited(_applyOutdoorMapInsets());
+    if (updateView) unawaited(_applyOutdoorMapInsets());
     _routeDestination = null;
     _isRerouting = false;
     _followLocation = false;
+    _navigationStarted = false;
     final line = _activeRouteLine;
     _activeRouteLine = null;
     if (line != null && _mapController != null) {
@@ -1321,11 +1376,12 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         await _mapController!.removeLine(line);
       } catch (_) {}
     }
-    if (mounted) {
+    if (mounted && updateView) {
       setState(() {
         _activeRouteInfo = null;
         if (resetCalculating) _isCalculatingRoute = false;
       });
+      unawaited(_renderBuildingMarkers());
     }
   }
 
@@ -1440,7 +1496,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         bottom: 0,
         child: Material(
           color: Colors.white,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
           child: SafeArea(
             top: false,
             child: ConstrainedBox(
@@ -1452,12 +1508,23 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    Center(
+                      child: Container(
+                        width: 36,
+                        height: 4,
+                        margin: const EdgeInsets.only(bottom: 16),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFBCCBDD),
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                    ),
                     Text(
                       arrived
                           ? 'Bạn đã đến ${_routeDestination?.name ?? 'tòa nhà'}'
-                          : 'Chặng 1 · Đến ${_routeDestination?.name ?? 'tòa nhà'}',
+                          : _routeDestination?.name ?? 'Đến trung tâm',
                       style: const TextStyle(
-                        fontSize: 17,
+                        fontSize: 22,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -1500,11 +1567,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                         }
                         widget.onBuildingArrived?.call();
                       },
-                      child: const Text('Tiếp tục đến địa điểm'),
+                      child: const Text('Đã đến trung tâm'),
                     ),
                     TextButton(
                       onPressed: _stopOutdoorRoute,
-                      child: const Text('Tạm dừng chỉ đường'),
+                      child: const Text('Dừng'),
                     ),
                   ],
                 ),
@@ -1529,11 +1596,17 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               duration: progress != null && fresh
                   ? outdoorDuration(progress.remainingSeconds)
                   : route.durationText,
-              status: progress != null && fresh
+              status: !_navigationStarted
+                  ? 'Xem trước tuyến đường'
+                  : progress != null && fresh
                   ? 'Thời gian ước tính'
                   : 'Đang chờ vị trí chính xác',
               remaining: progress != null && fresh,
               rerouting: _isRerouting,
+              onStart: _navigationStarted ? null : _beginOutdoorNavigation,
+              arrival: _navigationStarted
+                  ? _arrivalTime(route.durationSeconds)
+                  : null,
               onStop: _stopOutdoorRoute,
             ),
           ),
@@ -1551,6 +1624,96 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       _guidance!.expire(DateTime.now());
       if (previous != _guidance!.state) setState(() {});
     });
+  }
+
+  String _arrivalTime(int remainingSeconds) {
+    final arrival = DateTime.now().add(Duration(seconds: remainingSeconds));
+    return 'Đến lúc ${arrival.hour.toString().padLeft(2, '0')}:${arrival.minute.toString().padLeft(2, '0')}';
+  }
+
+  Widget _buildRoutePreviewBanner() => Material(
+    key: const ValueKey('outdoor-route-preview-header'),
+    color: Colors.white,
+    elevation: 2,
+    shadowColor: const Color(0x2214213D),
+    borderRadius: BorderRadius.circular(18),
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Padding(
+            padding: EdgeInsets.only(top: 3),
+            child: Column(
+              children: [
+                Icon(
+                  Icons.my_location_rounded,
+                  color: Color(0xFF1677FF),
+                  size: 19,
+                ),
+                SizedBox(height: 4),
+                SizedBox(
+                  height: 22,
+                  child: VerticalDivider(
+                    width: 1,
+                    thickness: 1.5,
+                    color: Color(0xFFB7C4D8),
+                  ),
+                ),
+                SizedBox(height: 4),
+                Icon(
+                  Icons.location_on_rounded,
+                  color: Color(0xFFEA4335),
+                  size: 21,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Vị trí của bạn',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                ),
+                const Divider(height: 25, color: Color(0xFFE3EAF3)),
+                Text(
+                  _routeDestination?.name ?? 'Tòa nhà',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          IconButton.filledTonal(
+            tooltip: 'Đổi điểm đi và điểm đến',
+            onPressed: () => _showComingSoon('Đổi điểm đi và điểm đến'),
+            icon: const Icon(Icons.swap_vert_rounded),
+            style: IconButton.styleFrom(
+              backgroundColor: const Color(0xFFF0F4FA),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+
+  void _beginOutdoorNavigation() {
+    final route = _activeRouteInfo;
+    if (route == null || _navigationStarted) return;
+    setState(() {
+      _navigationStarted = true;
+      _followLocation = true;
+      _setGuidance(route);
+    });
+    final location = _locationTarget;
+    if (location != null) unawaited(_centerMapOn(location));
   }
 
   void _scheduleOutdoorMapInsets(EdgeInsets insets) {
@@ -1574,17 +1737,17 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   Widget _buildBottomNavigation() {
     const items = [
-      AppNavItem(Icons.home_outlined, 'Bản đồ', activeIcon: Icons.home_rounded),
+      AppNavItem(Icons.map_outlined, 'Bản đồ', activeIcon: Icons.map_rounded),
       AppNavItem(
-        Icons.chat_bubble_outline_rounded,
+        Icons.auto_awesome_outlined,
         'Trợ lý',
-        activeIcon: Icons.chat_bubble_rounded,
+        activeIcon: Icons.auto_awesome_rounded,
       ),
       AppNavItem(Icons.sell_outlined, 'Ưu đãi', activeIcon: Icons.sell_rounded),
       AppNavItem(
-        Icons.favorite_border_rounded,
+        Icons.bookmark_border_rounded,
         'Đã lưu',
-        activeIcon: Icons.favorite_rounded,
+        activeIcon: Icons.bookmark_rounded,
       ),
       AppNavItem(
         Icons.person_outline_rounded,
@@ -1637,38 +1800,27 @@ Future<Uint8List> _createBuildingMarkerImage() async {
   const height = 82.0;
   final recorder = ui.PictureRecorder();
   final canvas = ui.Canvas(recorder);
-  final pin = ui.Path()
-    ..moveTo(32, 79)
-    ..cubicTo(25, 67, 6, 49, 6, 31)
-    ..cubicTo(6, 16, 17, 5, 32, 5)
-    ..cubicTo(47, 5, 58, 16, 58, 31)
-    ..cubicTo(58, 49, 39, 67, 32, 79)
-    ..close();
-
-  canvas.drawShadow(pin, const ui.Color(0x55122555), 4, true);
-  canvas.drawPath(pin, ui.Paint()..color = WfDashColors.primary);
-  canvas.drawPath(
-    pin,
-    ui.Paint()
-      ..color = Colors.white
-      ..style = ui.PaintingStyle.stroke
-      ..strokeWidth = 2,
-  );
-
-  final buildingPaint = ui.Paint()..color = Colors.white;
+  final circle = ui.Path()..addOval(const ui.Rect.fromLTWH(7, 8, 50, 50));
+  canvas.drawShadow(circle, const ui.Color(0x22122555), 4, true);
+  canvas.drawPath(circle, ui.Paint()..color = Colors.white);
+  final blue = ui.Paint()..color = WfDashColors.primary;
   canvas.drawRRect(
     ui.RRect.fromRectAndRadius(
-      const ui.Rect.fromLTWH(22, 18, 20, 25),
-      const ui.Radius.circular(2),
+      const ui.Rect.fromLTWH(21, 29, 22, 22),
+      const ui.Radius.circular(4),
     ),
-    buildingPaint,
+    blue,
   );
-  final windowPaint = ui.Paint()..color = WfDashColors.primary;
-  for (final x in [26.0, 33.0]) {
-    for (final y in [23.0, 30.0, 37.0]) {
-      canvas.drawRect(ui.Rect.fromLTWH(x, y, 3, 3), windowPaint);
-    }
-  }
+  canvas.drawArc(
+    const ui.Rect.fromLTWH(26, 20, 12, 19),
+    pi,
+    pi,
+    false,
+    ui.Paint()
+      ..color = WfDashColors.primary
+      ..style = ui.PaintingStyle.stroke
+      ..strokeWidth = 3,
+  );
 
   final picture = recorder.endRecording();
   final image = await picture.toImage(width.toInt(), height.toInt());
@@ -1677,6 +1829,28 @@ Future<Uint8List> _createBuildingMarkerImage() async {
   picture.dispose();
 
   if (png == null) throw StateError('Could not render building marker image.');
+  return png.buffer.asUint8List(png.offsetInBytes, png.lengthInBytes);
+}
+
+Future<Uint8List> _createDestinationMarkerImage() async {
+  const size = 72.0;
+  final recorder = ui.PictureRecorder();
+  final canvas = ui.Canvas(recorder);
+  const center = ui.Offset(size / 2, size / 2);
+  canvas.drawCircle(center, 32, ui.Paint()..color = const ui.Color(0x1F007AFF));
+  canvas.drawCircle(center, 24, ui.Paint()..color = const ui.Color(0x2E007AFF));
+  final shadow = ui.Path()
+    ..addOval(ui.Rect.fromCircle(center: center, radius: 15));
+  canvas.drawShadow(shadow, const ui.Color(0x44005FCC), 4, true);
+  canvas.drawCircle(center, 15, ui.Paint()..color = Colors.white);
+  canvas.drawCircle(center, 11, ui.Paint()..color = const ui.Color(0xFF007AFF));
+
+  final picture = recorder.endRecording();
+  final image = await picture.toImage(size.toInt(), size.toInt());
+  final png = await image.toByteData(format: ui.ImageByteFormat.png);
+  image.dispose();
+  picture.dispose();
+  if (png == null) throw StateError('Could not render destination marker.');
   return png.buffer.asUint8List(png.offsetInBytes, png.lengthInBytes);
 }
 

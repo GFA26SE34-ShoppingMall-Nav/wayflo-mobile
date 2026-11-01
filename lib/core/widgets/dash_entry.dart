@@ -17,6 +17,7 @@ class DashEntryPage extends StatelessWidget {
     this.centerContent = false,
     this.header,
     this.plainBackground = false,
+    this.backgroundLayer,
   });
   final Widget child;
   final Widget? footer;
@@ -31,6 +32,7 @@ class DashEntryPage extends StatelessWidget {
 
   /// Forms with dense text use the solid page color for clear reading.
   final bool plainBackground;
+  final Widget? backgroundLayer;
 
   @override
   Widget build(BuildContext context) {
@@ -54,18 +56,20 @@ class DashEntryPage extends StatelessWidget {
                 child: ExcludeSemantics(
                   child: Opacity(
                     opacity: backgroundOpacity,
-                    child: Image.asset(
-                      'assets/backgrounds/entry/app-soft-blue-portrait.png',
-                      key: const ValueKey('entry-background-image'),
-                      fit: BoxFit.cover,
-                      cacheWidth:
-                          (MediaQuery.sizeOf(context).width *
-                                  MediaQuery.devicePixelRatioOf(context))
-                              .round()
-                              .clamp(360, 1080),
-                      alignment: backgroundAlignment,
-                      filterQuality: FilterQuality.medium,
-                    ),
+                    child:
+                        backgroundLayer ??
+                        Image.asset(
+                          'assets/backgrounds/entry/$background',
+                          key: const ValueKey('entry-background-image'),
+                          fit: BoxFit.cover,
+                          cacheWidth:
+                              (MediaQuery.sizeOf(context).width *
+                                      MediaQuery.devicePixelRatioOf(context))
+                                  .round()
+                                  .clamp(360, 1080),
+                          alignment: backgroundAlignment,
+                          filterQuality: FilterQuality.medium,
+                        ),
                   ),
                 ),
               ),
@@ -226,8 +230,13 @@ class DashEntryButton extends StatelessWidget {
 }
 
 class DashEntryBrand extends StatelessWidget {
-  const DashEntryBrand({super.key, this.size = 28});
+  const DashEntryBrand({
+    super.key,
+    this.size = 28,
+    this.color = WfDashColors.primary,
+  });
   final double size;
+  final Color color;
   @override
   Widget build(BuildContext context) => Text(
     'WayFlo',
@@ -237,7 +246,7 @@ class DashEntryBrand extends StatelessWidget {
       fontFamily: 'Geist',
       fontSize: size,
       fontWeight: FontWeight.w600,
-      color: WfDashColors.primary,
+      color: color,
       letterSpacing: -.5,
     ),
   );

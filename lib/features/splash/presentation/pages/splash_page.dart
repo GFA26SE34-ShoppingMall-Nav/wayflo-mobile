@@ -1,12 +1,15 @@
+import 'package:wayflo_mobile/features/onboarding/presentation/widgets/approved_entry_background.dart';
 import 'dart:async';
 import 'package:wayflo_mobile/core/widgets/dash_entry.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:wayflo_mobile/features/authentication/data/session_restore_diagnostics.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/features/authentication/presentation/pages/login_page.dart';
 import 'package:wayflo_mobile/features/home/presentation/pages/home_page.dart';
 import 'package:wayflo_mobile/features/onboarding/presentation/pages/onboarding_page.dart';
 import 'package:wayflo_mobile/features/staff/presentation/staff_home_page.dart';
+import 'package:wayflo_mobile/features/personalization/presentation/pages/experience_setup_intro_page.dart';
 
 class SplashPage extends StatefulWidget {
   const SplashPage({super.key});
@@ -45,11 +48,23 @@ class _SplashPageState extends State<SplashPage> {
     Widget destination;
     try {
       final user = await AppDependencies.sessionRestorer.restore();
+      final resetSurvey =
+          user != null &&
+          user.role == 'VISITOR' &&
+          await AppDependencies.onboardingStorage.resetForDemoIfRequested(
+            user.email,
+          );
       destination = user == null
           ? const OnboardingPage()
           : user.role == 'BUILDING_STAFF'
           ? const StaffHomePage()
           : const HomePage();
+      if (resetSurvey && user != null) {
+        destination = ExperienceSetupIntroPage(
+          fullName: user.fullName,
+          email: user.email,
+        );
+      }
     } catch (error) {
       debugPrint(
         '[SessionRestore] ${SessionRestoreDiagnostics.metadata(error)}',
@@ -93,59 +108,98 @@ class _SplashPageState extends State<SplashPage> {
 
   @override
   Widget build(BuildContext context) => DashEntryPage(
-    background: 'app-soft-blue-portrait.png',
-    child: SizedBox(
-      height:
-          (MediaQuery.sizeOf(context).height -
-                  MediaQuery.paddingOf(context).vertical -
-                  32)
-              .clamp(560, 1000),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          const DashEntryBrand(size: 48),
-          const SizedBox(height: 12),
-          const Text(
-            'Mọi điểm đến, trong tầm tay.',
-            style: EntryText.body,
-            textAlign: TextAlign.center,
+    backgroundLayer: const ApprovedEntryBackground(),
+    centerContent: true,
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ExcludeSemantics(
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(20),
+            child: Image.asset(
+              'assets/backgrounds/entry/approved-navigation-mark.png',
+              width: 88,
+              height: 88,
+              fit: BoxFit.cover,
+            ),
           ),
-          const SizedBox(height: 48),
-          if (!_restoreFailed)
-            const SizedBox(
-              width: 24,
-              height: 24,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                color: WfDashColors.primary,
-              ),
-            ),
-          const SizedBox(height: 16),
-          Text(
-            _restoreFailed ? 'Chưa thể mở WayFlo' : 'Đang khởi động…',
-            style: EntryText.caption,
+        ),
+        const SizedBox(height: 20),
+        Text('WayFlo', style: EntryText.pageTitle.copyWith(fontSize: 34)),
+        const SizedBox(height: 8),
+        Text(
+          'Mọi điểm đến, trong tầm tay.',
+          style: EntryText.body.copyWith(
+            fontSize: 15,
+            color: WfDashColors.textSecondary,
           ),
-          if (_restoreFailed) ...[
-            const SizedBox(height: 16),
-            Text(
-              _restoreFailureMessage,
-              textAlign: TextAlign.center,
-              style: EntryText.body,
-            ),
-            const SizedBox(height: 24),
-            DashEntryButton(
-              'Thử lại',
-              onPressed: _isRestoring ? null : _navigateToApp,
-            ),
-            const SizedBox(height: 12),
-            DashEntryButton(
-              'Đăng nhập lại',
-              outlined: true,
-              onPressed: _isRestoring ? null : _signInAgain,
-            ),
-          ],
-        ],
-      ),
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: 48),
+        AnimatedSwitcher(
+          duration: WfDashMotion.duration(
+            WfDashMotion.normal,
+            reduceMotion: MediaQuery.disableAnimationsOf(context),
+          ),
+          child: _restoreFailed
+              ? Container(
+                  key: const ValueKey('splash-error'),
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: WfDashColors.tint50,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.wifi_off_rounded,
+                        color: WfDashColors.textSecondary,
+                      ),
+                      const SizedBox(height: 12),
+                      const Text(
+                        'Chưa thể mở WayFlo',
+                        style: EntryText.cardTitle,
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        _restoreFailureMessage,
+                        style: EntryText.body,
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 20),
+                      DashEntryButton(
+                        'Thử lại',
+                        onPressed: _isRestoring ? null : _navigateToApp,
+                      ),
+                      const SizedBox(height: 12),
+                      DashEntryButton(
+                        'Đăng nhập lại',
+                        outlined: true,
+                        onPressed: _isRestoring ? null : _signInAgain,
+                      ),
+                    ],
+                  ),
+                )
+              : Column(
+                  key: const ValueKey('splash-loading'),
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    CupertinoActivityIndicator(
+                      radius: 11,
+                      color: const Color(0xFF007AFF),
+                      animating: !MediaQuery.disableAnimationsOf(context),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      'Đang khởi động…',
+                      style: EntryText.caption.copyWith(fontSize: 13),
+                    ),
+                  ],
+                ),
+        ),
+      ],
     ),
   );
 }

@@ -4,7 +4,6 @@ import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/features/favorites/data/favorites_source.dart';
 import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
-import 'package:wayflo_mobile/core/widgets/map_poi_identity.dart';
 import 'package:wayflo_mobile/core/widgets/app_sheet_handle.dart';
 import 'package:wayflo_mobile/core/errors/route_notice.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_map_models.dart';
@@ -27,6 +26,7 @@ class PoiDetailSheet extends StatefulWidget {
     this.onRetry,
     this.onOpenMaps,
     this.onReport,
+    this.onDetails,
     this.poiId,
     this.favorites,
   });
@@ -42,6 +42,7 @@ class PoiDetailSheet extends StatefulWidget {
   final VoidCallback? onRetry;
   final ValueChanged<String>? onOpenMaps;
   final VoidCallback? onReport;
+  final VoidCallback? onDetails;
   final String? poiId;
   final FavoritesSource? favorites;
 
@@ -94,6 +95,7 @@ class _PoiDetailSheetState extends State<PoiDetailSheet> {
                 onRetry: widget.onRetry,
                 onOpenMaps: widget.onOpenMaps,
                 onReport: widget.onReport,
+                onDetails: widget.onDetails,
                 savedAction: widget.poiId != null && widget.favorites != null
                     ? _PoiSavedButton(
                         key: ValueKey(widget.poiId),
@@ -123,6 +125,7 @@ class _Sheet extends StatelessWidget {
     required this.onRetry,
     required this.onOpenMaps,
     required this.onReport,
+    required this.onDetails,
     this.savedAction,
   });
 
@@ -137,6 +140,7 @@ class _Sheet extends StatelessWidget {
   final VoidCallback? onRetry;
   final ValueChanged<String>? onOpenMaps;
   final VoidCallback? onReport;
+  final VoidCallback? onDetails;
   final Widget? savedAction;
 
   @override
@@ -166,52 +170,40 @@ class _Sheet extends StatelessWidget {
                 ),
                 children: [
                   const AppSheetHandle(),
+                  if ((category ?? '').isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Text(
+                        category!,
+                        style: const MapText.caption(color: NavColors.blue),
+                      ),
+                    ),
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      MapPoiIdentity(name: name, size: 56),
-                      const SizedBox(width: 12),
                       Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              name,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: const MapText.pageTitle(
-                                color: NavColors.ink,
-                              ),
-                            ),
-                            Text(
-                              [
-                                if ((category ?? '').isNotEmpty) category!,
-                                if (floorTitle.isNotEmpty)
-                                  indoorFloorLabel(floorTitle),
-                              ].join(' · '),
-                              style: const MapText.caption(
-                                color: NavColors.muted,
-                              ),
-                            ),
-                          ],
+                        child: Text(
+                          name,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w700,
+                            color: NavColors.ink,
+                          ),
                         ),
                       ),
                       ?savedAction,
                     ],
                   ),
-                  if (onReport != null)
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: TextButton.icon(
-                        key: const ValueKey('poi-report-action'),
-                        onPressed: onReport,
-                        icon: const Icon(
-                          Icons.report_problem_outlined,
-                          size: 18,
-                        ),
-                        label: const Text('Báo cáo sự cố'),
-                      ),
+                  if (floorTitle.isNotEmpty)
+                    Text(
+                      indoorFloorLabel(floorTitle),
+                      style: const MapText.caption(color: NavColors.muted),
                     ),
+                  if (detail != null) _Hours(detail: detail, now: now),
+                  if (detail != null && detail.googleRating != null)
+                    _Rating(detail: detail),
                   if (loading)
                     const Padding(
                       padding: EdgeInsets.only(top: 8),
@@ -237,9 +229,7 @@ class _Sheet extends StatelessWidget {
                     ),
                   if (detail?.closure != null)
                     _Closure(notice: detail!.closure!),
-                  if (detail != null && detail.googleRating != null)
-                    _Rating(detail: detail),
-                  if (detail != null) _Hours(detail: detail, now: now),
+
                   if (detail != null && detail.images.isNotEmpty)
                     Padding(
                       padding: const EdgeInsets.only(top: 16),
@@ -266,6 +256,19 @@ class _Sheet extends StatelessWidget {
                       style: const MapText.body(color: NavColors.ink),
                     ),
                   ],
+                  if (onReport != null)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        key: const ValueKey('poi-report-action'),
+                        onPressed: onReport,
+                        icon: const Icon(
+                          Icons.report_problem_outlined,
+                          size: 18,
+                        ),
+                        label: const Text('Báo cáo sự cố'),
+                      ),
+                    ),
                   if (detail != null && detail.openingHours.isNotEmpty)
                     Padding(
                       padding: const EdgeInsets.only(top: 20),
@@ -318,17 +321,57 @@ class _Sheet extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      FilledButton.icon(
-                        onPressed: onDirections,
-                        style: FilledButton.styleFrom(
-                          backgroundColor: NavColors.blue,
-                          minimumSize: const Size.fromHeight(48),
-                          shape: const RoundedRectangleBorder(
-                            borderRadius: MapGeometry.control,
-                          ),
-                        ),
-                        icon: const Icon(Icons.directions_rounded, size: 20),
-                        label: const Text('Chỉ đường', style: MapText.button()),
+                      LayoutBuilder(
+                        builder: (context, box) {
+                          final primary = FilledButton.icon(
+                            onPressed: onDirections,
+                            style: FilledButton.styleFrom(
+                              backgroundColor: NavColors.blue,
+                              minimumSize: const Size.fromHeight(48),
+                              shape: const RoundedRectangleBorder(
+                                borderRadius: MapGeometry.control,
+                              ),
+                            ),
+                            icon: const Icon(
+                              Icons.directions_rounded,
+                              size: 20,
+                            ),
+                            label: const Text(
+                              'Chỉ đường',
+                              style: MapText.button(),
+                            ),
+                          );
+                          if (onDetails == null) return primary;
+                          final secondary = TextButton(
+                            onPressed: onDetails,
+                            style: TextButton.styleFrom(
+                              minimumSize: const Size(0, 48),
+                              backgroundColor: const Color(0xFFF0F5FC),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                            ),
+                            child: const Text('Chi tiết'),
+                          );
+                          if (box.maxWidth < 280 ||
+                              MediaQuery.textScalerOf(context).scale(14) > 22) {
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                secondary,
+                                const SizedBox(height: 8),
+                                primary,
+                              ],
+                            );
+                          }
+                          return Row(
+                            children: [
+                              Expanded(flex: 2, child: secondary),
+                              const SizedBox(width: 10),
+                              Expanded(flex: 3, child: primary),
+                            ],
+                          );
+                        },
                       ),
                       if ((mapsUrl ?? '').isNotEmpty && onOpenMaps != null)
                         TextButton.icon(
@@ -403,7 +446,7 @@ class _PoiSavedButtonState extends State<_PoiSavedButton> {
   }
 
   @override
-  Widget build(BuildContext context) => IconButton.outlined(
+  Widget build(BuildContext context) => IconButton(
     tooltip: _failed
         ? 'Thử lại trạng thái đã lưu'
         : _saved == true
@@ -420,8 +463,8 @@ class _PoiSavedButtonState extends State<_PoiSavedButton> {
             _failed
                 ? Icons.refresh
                 : _saved == true
-                ? Icons.bookmark
-                : Icons.bookmark_border,
+                ? Icons.favorite_rounded
+                : Icons.favorite_border_rounded,
           ),
   );
 }

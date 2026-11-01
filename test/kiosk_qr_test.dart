@@ -1,3 +1,5 @@
+import 'package:wayflo_mobile/features/navigation/presentation/controllers/route_controller.dart';
+import 'support/indoor_directory_action.dart';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
@@ -121,6 +123,7 @@ Widget _page({
   required FakeRouteSource routes,
   _FakeStartPoints? startPoints,
   ScannerBuilder? scanner,
+  PreparedRoute? prepared,
 }) => MaterialApp(
   home: Building3DPage(
     building: _building,
@@ -128,6 +131,7 @@ Widget _page({
     routeDataSource: routes,
     startPointDataSource: startPoints,
     scannerBuilder: scanner,
+    preparedRoute: prepared,
     defaultRouteMode: RouteMode.fastest,
     clock: () => _monday10,
     mapBuilder: (context, controller, onTap) =>
@@ -145,6 +149,7 @@ Future<void> _open(WidgetTester tester, Widget app) async {
 }
 
 Future<void> _openFromList(WidgetTester tester, String name) async {
+  await openIndoorDirectory(tester);
   await tester.scrollUntilVisible(
     find.text(name),
     80,
@@ -340,6 +345,8 @@ void main() {
         tester,
         scanner: (context, onCode) => const ColoredBox(color: Colors.black),
         act: () async {
+          await tester.tap(find.byKey(const ValueKey('qr-manual-open')));
+          await tester.pumpAndSettle();
           await tester.enterText(
             find.byKey(const ValueKey('qr-code-input')),
             'k7q2-m9xp',
@@ -407,6 +414,8 @@ void main() {
         tester,
         scanner: (context, onCode) => const ColoredBox(color: Colors.black),
         act: () async {
+          await tester.tap(find.byKey(const ValueKey('qr-manual-open')));
+          await tester.pumpAndSettle();
           await tester.enterText(
             find.byKey(const ValueKey('qr-code-input')),
             'K7Q2',
@@ -507,6 +516,56 @@ void main() {
       expect(routes.asked, isEmpty);
     });
   });
+
+  for (final wrongBuilding in [false, true]) {
+    testWidgets(
+      'relocalization preserves route until a valid same-building QR ($wrongBuilding)',
+      (tester) async {
+        final routes = FakeRouteSource();
+        await _open(
+          tester,
+          _page(
+            map: FakeMapSource(),
+            routes: routes,
+            startPoints: _FakeStartPoints(
+              spot: _spot(
+                buildingId: wrongBuilding ? 'other' : 'test-building',
+              ),
+            ),
+            scanner: _cameraThatReads('K7Q2M9XP'),
+            prepared: const PreparedRoute(
+              destination: RouteDestination(
+                poiId: 'Haidilao',
+                name: 'Haidilao',
+              ),
+              start: StartPoint(endpoint: PoiEndpoint('Zara'), title: 'Zara'),
+            ),
+          ),
+        );
+        await tester.tap(find.text('Bắt đầu'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Xác định lại vị trí'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Tiếp tục lộ trình'));
+        await tester.pumpAndSettle();
+        expect(routes.asked, hasLength(1));
+        expect(find.byKey(const ValueKey('route-next-step')), findsOneWidget);
+        await tester.tap(find.text('Xác định lại vị trí'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Quét mã QR'));
+        await tester.pumpAndSettle();
+        expect(routes.asked, hasLength(wrongBuilding ? 1 : 2));
+        if (wrongBuilding) {
+          expect(find.byKey(const ValueKey('route-next-step')), findsOneWidget);
+        } else {
+          expect(routes.asked.last.from, isA<PointEndpoint>());
+          expect((routes.asked.last.from as PointEndpoint).x, 12.5);
+          expect(find.text('Bắt đầu'), findsOneWidget);
+        }
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
 
   group('kiosks', () {
     test('a room can hold a kiosk, which names it', () {

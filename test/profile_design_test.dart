@@ -171,7 +171,7 @@ void main() {
           );
           expect(
             (box.decoration! as BoxDecoration).borderRadius,
-            BorderRadius.circular(16),
+            WayFloTokens.radiusCard,
           );
         }
         for (final button in t.widgetList<ElevatedButton>(

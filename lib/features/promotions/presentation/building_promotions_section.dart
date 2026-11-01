@@ -11,9 +11,11 @@ class BuildingPromotionsSection extends StatefulWidget {
     required this.buildingId,
     required this.buildingName,
     this.loader,
+    this.onLoadSettled,
   });
   final String buildingId, buildingName;
   final Future<List<StorePromotion>> Function(String)? loader;
+  final VoidCallback? onLoadSettled;
   @override
   State<BuildingPromotionsSection> createState() =>
       _BuildingPromotionsSectionState();
@@ -21,11 +23,16 @@ class BuildingPromotionsSection extends StatefulWidget {
 
 class _BuildingPromotionsSectionState extends State<BuildingPromotionsSection> {
   late Future<List<StorePromotion>> _feed = _load();
-  Future<List<StorePromotion>> _load() =>
-      widget.loader?.call(widget.buildingId) ??
-      ApiPromotionSource(
-        AppDependencies.dioClient.dio,
-      ).forBuilding(widget.buildingId);
+  Future<List<StorePromotion>> _load() async {
+    try {
+      return await (widget.loader?.call(widget.buildingId) ??
+          ApiPromotionSource(
+            AppDependencies.dioClient.dio,
+          ).forBuilding(widget.buildingId));
+    } finally {
+      widget.onLoadSettled?.call();
+    }
+  }
   @override
   void didUpdateWidget(covariant BuildingPromotionsSection oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -51,7 +58,7 @@ class _BuildingPromotionsSectionState extends State<BuildingPromotionsSection> {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               const Text(
-                'Ưu đãi trong tòa nhà',
+                'Ưu đãi trong trung tâm',
                 style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
               ),
               if (items.isNotEmpty)
@@ -85,10 +92,13 @@ class _BuildingPromotionsSectionState extends State<BuildingPromotionsSection> {
             ),
           ] else if (!snapshot.hasData)
             const Padding(
-              padding: EdgeInsets.all(12),
-              child: Text(
-                'Đang tải ưu đãi…',
-                style: TextStyle(color: WfDashColors.textSecondary),
+              padding: EdgeInsets.symmetric(vertical: 12),
+              child: Row(
+                children: [
+                  Expanded(child: _OfferSkeleton()),
+                  SizedBox(width: 12),
+                  Expanded(child: _OfferSkeleton()),
+                ],
               ),
             )
           else ...[
@@ -97,18 +107,14 @@ class _BuildingPromotionsSectionState extends State<BuildingPromotionsSection> {
               builder: (context, box) {
                 final scaler = MediaQuery.textScalerOf(context);
                 return SizedBox(
-                  height:
-                      130 +
-                      48 +
-                      scaler.scale(13) * 4.5 +
-                      scaler.scale(15) * 2.6,
+                  height: 232 + (scaler.scale(15) - 15).clamp(0, 24) * 3,
                   child: ListView.separated(
                     key: const ValueKey('building-promotions'),
                     scrollDirection: Axis.horizontal,
                     itemCount: items.length > 5 ? 5 : items.length,
                     separatorBuilder: (_, _) => const SizedBox(width: 12),
                     itemBuilder: (context, index) => SizedBox(
-                      width: (box.maxWidth * .76).clamp(220, 320),
+                      width: (box.maxWidth * .48).clamp(170.0, 240.0),
                       child: _PromotionCard(promotion: items[index]),
                     ),
                   ),
@@ -147,14 +153,14 @@ class _PromotionCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SizedBox(
-            height: 130,
+            height: 104,
             child: Stack(
               fit: StackFit.expand,
               children: [
                 AppImageThumbnail(
                   url: promotion.bannerUrl,
                   width: double.infinity,
-                  height: 130,
+                  height: 104,
                   radius: 0,
                   icon: Icons.local_offer_outlined,
                 ),
@@ -184,7 +190,7 @@ class _PromotionCard extends StatelessWidget {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.all(10),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -238,6 +244,29 @@ class _PromotionCard extends StatelessWidget {
           ),
         ],
       ),
+    ),
+  );
+}
+
+class _OfferSkeleton extends StatelessWidget {
+  const _OfferSkeleton();
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          height: 110,
+          decoration: BoxDecoration(
+            color: const Color(0xFFECEFF4),
+            borderRadius: BorderRadius.circular(20),
+          ),
+        ),
+        const SizedBox(height: 10),
+        Container(height: 14, color: const Color(0xFFECEFF4)),
+        const SizedBox(height: 8),
+        Container(height: 12, width: 100, color: const Color(0xFFECEFF4)),
+      ],
     ),
   );
 }

@@ -65,6 +65,33 @@ class _UserTypePageState extends State<UserTypePage> {
     );
   }
 
+  IconData _visitorTypeIcon(OptionItem item) {
+    final code = item.code.trim().toUpperCase();
+    final iconByCode = switch (code) {
+      'OFFICE_WORKER' => Icons.badge_outlined,
+      'FAMILY' => Icons.family_restroom_rounded,
+      'STUDENT' => Icons.school_outlined,
+      'TOURIST' => Icons.travel_explore_rounded,
+      'FREELANCER' => Icons.person_outline_rounded,
+      'REMOTE_WORKER' => Icons.laptop_mac_rounded,
+      'BUSINESS_OWNER' => Icons.storefront_outlined,
+      'SENIOR_VISITOR' => Icons.elderly_rounded,
+      'LOCAL_RESIDENT' => Icons.home_outlined,
+      'CONTENT_CREATOR' => Icons.photo_camera_outlined,
+      'CAREGIVER' => Icons.volunteer_activism_outlined,
+      'BUSINESS_GUEST' => Icons.handshake_outlined,
+      'FIRST_TIME_VISITOR' => Icons.waving_hand_outlined,
+      'REGULAR_VISITOR' => Icons.replay_rounded,
+      'SOLO_VISITOR' => Icons.person_pin_circle_outlined,
+      _ => null,
+    };
+    return iconByCode ??
+        personalizationOptionIcon(
+          item.iconKey,
+          fallback: Icons.person_outline_rounded,
+        );
+  }
+
   @override
   Widget build(BuildContext context) {
     return DashSetupPage(
@@ -77,21 +104,16 @@ class _UserTypePageState extends State<UserTypePage> {
             primaryText: 'Tiếp tục',
             primaryEnabled: widget.draft.occupationCode != null,
             onPrimary: _next,
-            onSkip: _next,
+            onBack: () => Navigator.of(context).pop(),
           ),
         ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const DashSetupBack(),
-          const SizedBox(height: 16),
           const SetupStepHeader(step: 1, total: 3, trailing: ''),
           const SizedBox(height: 20),
-          const DashSetupHeading(
-            'Bạn là ai?',
-            'Chọn nhóm phù hợp nhất để WayFlo gợi ý trải nghiệm dành cho bạn.',
-          ),
+          const DashSetupHeading('Bạn là ai?', 'Chọn nhóm phù hợp.'),
           const SizedBox(height: 16),
           _buildOptions(),
           const SizedBox(height: 12),
@@ -132,10 +154,7 @@ class _UserTypePageState extends State<UserTypePage> {
         final item = items[index];
         return SetupOptionTile(
           compact: true,
-          icon: personalizationOptionIcon(
-            item.iconKey,
-            fallback: Icons.person_outline_rounded,
-          ),
+          icon: _visitorTypeIcon(item),
           title: item.title,
           selected: widget.draft.occupationCode == item.code,
           onTap: () {

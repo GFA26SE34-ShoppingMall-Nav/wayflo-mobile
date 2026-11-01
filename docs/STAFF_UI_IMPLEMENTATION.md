@@ -6,6 +6,7 @@
 - Dùng AppColors, AppPrimaryButton và các component thẻ/trạng thái/địa điểm hiện có; nền sáng, thẻ trắng, nút xanh.
 - Login email/Google và Splash phân nhánh BUILDING_STAFF trước onboarding Visitor.
 - GET accounts/me lấy role/buildingId. Không tự gán tòa nhà khi tài khoản chưa có buildingId.
+- Đổi mật khẩu bắt buộc thành công: xóa phiên cũ, tự đăng nhập bằng mật khẩu mới, kiểm tra đúng email/role Staff và `mustChangePassword=false`, lưu token mới rồi mở Tổng quan. Mật khẩu mới chỉ giữ trong bộ nhớ đến khi xong/rời màn; lỗi xác thực lại chỉ thử tạo phiên mới, không POST đổi mật khẩu lần nữa.
 - Lỗi mạng có thử lại, không đổi dữ liệu thật thành mock. UI Staff tự kiểm tra role; BE vẫn phải bảo vệ quyền truy cập.
 - Bản đồ tái sử dụng Building3DPage, chỉ khởi tạo khi mở tab và giữ instance khi đổi tab. Dùng map/POI/route API hiện có, route mặc định FASTEST, không gọi sở thích Visitor.
 - Hồ sơ và ảnh đại diện tái sử dụng EditProfilePage; logout dùng refresh token và secure storage hiện có.

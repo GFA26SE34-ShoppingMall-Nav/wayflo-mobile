@@ -260,7 +260,7 @@ void main() {
     testWidgets('shows the empty state when nothing is saved', (tester) async {
       await open(tester, FakeFavoritesSource());
 
-      expect(find.text('Chưa lưu tòa nhà nào'), findsOneWidget);
+      expect(find.text('Chưa lưu địa điểm nào'), findsOneWidget);
     });
   });
 

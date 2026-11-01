@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -59,6 +60,18 @@ class PerBuildingEvents implements VisitorEventSource {
 }
 
 void main() {
+  late Interceptor supplemental;
+  setUp(() {
+    supplemental = InterceptorsWrapper(
+      onRequest: (r, h) => h.resolve(
+        Response(requestOptions: r, data: {'success': true, 'data': []}),
+      ),
+    );
+    AppDependencies.dioClient.dio.interceptors.insert(0, supplemental);
+  });
+  tearDown(
+    () => AppDependencies.dioClient.dio.interceptors.remove(supplemental),
+  );
   testWidgets(
     'Event destination uses visitor scoped POI GET and retains correct building',
     (tester) async {
@@ -262,10 +275,15 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Sự kiện từ BE'), findsOneWidget);
-      expect(find.text(building.name), findsOneWidget);
+      expect(find.textContaining(building.name), findsWidgets);
       expect(find.textContaining('Dữ liệu sự kiện mẫu'), findsNothing);
       await tester.tap(find.text('Sự kiện từ BE'));
       await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('Nội dung thật'),
+        160,
+        scrollable: find.byType(Scrollable).last,
+      );
       expect(find.text('Nội dung thật'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },

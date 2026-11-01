@@ -135,37 +135,19 @@ void main() {
         await mount(t, entry.value(), large);
         final page = t.widget<DashEntryPage>(find.byType(DashEntryPage));
         expect(page.padding, const EdgeInsets.all(24));
-        final expectedBackgrounds = {
-          '09-setup-intro': 'ice-minimal-portrait.png',
-          '10-user-type': 'ice-minimal-portrait.png',
-          '11-visit-purpose': 'ice-minimal-portrait.png',
-          '12-interests': 'ice-minimal-portrait.png',
-          '13-location-permission': 'ice-minimal-portrait.png',
-          '14-profile-ready': 'ice-minimal-portrait.png',
-        };
+        expect(
+          find.byKey(const ValueKey('mall-setup-background')),
+          findsOneWidget,
+        );
         if (entry.key == '09-setup-intro') {
-          expect(page.plainBackground, isTrue);
-          expect(find.text('Khám phá theo\ncách bạn thích'), findsOneWidget);
+          expect(find.text('Điểm đến nào\ndành cho bạn?'), findsOneWidget);
           expect(find.text('3 bước để tìm điều bạn thích.'), findsNothing);
-        } else {
-          expect(page.background, expectedBackgrounds[entry.key]);
         }
         expect(page.backgroundOpacity, 1);
-        final centered =
-            entry.key == '13-location-permission' ||
-            entry.key == '14-profile-ready';
-        expect(page.centerContent, centered);
-        if (centered && !large) {
-          final content = find.byWidget(page.child);
-          final viewport = find.ancestor(
-            of: content,
-            matching: find.byType(SingleChildScrollView),
-          );
-          expect(t.getCenter(content).dy, closeTo(t.getCenter(viewport).dy, 1));
-        }
+        expect(page.centerContent, isFalse);
         expect(
           find.byKey(const ValueKey('entry-background-image')),
-          entry.key == '09-setup-intro' ? findsNothing : findsOneWidget,
+          findsNothing,
         );
         for (final button in t.widgetList<DashSetupButton>(
           find.byType(DashSetupButton),

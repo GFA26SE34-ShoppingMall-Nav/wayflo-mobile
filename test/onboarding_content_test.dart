@@ -17,14 +17,14 @@ void main() {
       expect(find.text('Tìm đường dễ dàng'), findsOneWidget);
       expect(
         tester.widget<DashEntryPage>(find.byType(DashEntryPage)).background,
-        'mall-navigation-portrait.png',
+        'approved-mall-route.png',
       );
       pageView.controller!.jumpToPage(2);
       await tester.pump();
       expect(find.text('Thêm điểm đến, thêm niềm vui'), findsOneWidget);
       expect(find.text('Đăng ký'), findsOneWidget);
       expect(find.text('Đăng nhập'), findsOneWidget);
-      expect(find.text('Bỏ qua'), findsOneWidget);
+      expect(find.text('Bỏ qua'), findsNothing);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
     },

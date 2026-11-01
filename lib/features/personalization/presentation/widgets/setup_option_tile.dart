@@ -30,18 +30,18 @@ class SetupOptionTile extends StatelessWidget {
     button: true,
     child: Material(
       color: selected ? WfDashColors.tint100 : Colors.white,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(14),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(14),
         child: Container(
-          constraints: BoxConstraints(minHeight: compact ? 64 : 80),
+          constraints: BoxConstraints(minHeight: compact ? 60 : 80),
           padding: const EdgeInsets.all(WfDashSpace.cardPadding),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(14),
             border: Border.all(
               color: selected ? WfDashColors.primary : WfDashColors.cardBorder,
-              width: selected ? 2 : 1,
+              width: selected ? 1.5 : 1,
             ),
           ),
           child: grid
@@ -82,32 +82,27 @@ class SetupOptionTile extends StatelessWidget {
                 )
               : Row(
                   children: [
-                    Container(
-                      width: compact ? 40 : 56,
-                      height: compact ? 40 : 56,
-                      decoration: BoxDecoration(
-                        color: WfDashColors.tint100,
-                        borderRadius: BorderRadius.circular(16),
-                      ),
+                    SizedBox(
+                      width: compact ? 24 : 32,
                       child: Icon(
                         icon,
                         color: WfDashColors.primary,
-                        size: compact ? 24 : 30,
+                        size: compact ? 22 : 28,
                       ),
                     ),
-                    SizedBox(width: compact ? 12 : 16),
+                    const SizedBox(width: 16),
                     Expanded(
                       child: Text(
                         title,
-                        style: compact ? EntryText.button : EntryText.cardTitle,
+                        style: compact ? EntryText.body : EntryText.cardTitle,
                       ),
                     ),
                     const SizedBox(width: 12),
                     Icon(
                       multiSelect
                           ? (selected
-                                ? Icons.check_box_rounded
-                                : Icons.check_box_outline_blank_rounded)
+                                ? Icons.check_circle
+                                : Icons.radio_button_unchecked)
                           : (selected
                                 ? Icons.radio_button_checked
                                 : Icons.radio_button_unchecked),

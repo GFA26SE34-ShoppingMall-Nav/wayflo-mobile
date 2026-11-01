@@ -16,6 +16,17 @@ import 'package:wayflo_mobile/features/staff/presentation/staff_home_page.dart';
 import 'package:wayflo_mobile/features/staff/presentation/staff_activation_page.dart';
 import 'staff_ui_test.dart' show FakeStaff;
 
+Future<void> _authenticate({
+  required String email,
+  required String password,
+}) async {
+  expect(email, 'staff@example.com');
+  expect(password, 'NewPass@123');
+}
+
+Widget _workspace(BuildContext context) =>
+    const Scaffold(body: Text('Staff workspace'));
+
 const staff = UserAccount(
   id: 'staff',
   email: 'staff@example.com',
@@ -166,6 +177,9 @@ void main() {
                 context,
                 MaterialPageRoute<void>(
                   builder: (_) => StaffPasswordChangePage(
+                    email: staff.email,
+                    authenticate: _authenticate,
+                    homeBuilder: _workspace,
                     changePassword:
                         ({
                           required oldPassword,
@@ -200,6 +214,9 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: StaffPasswordChangePage(
+          email: staff.email,
+          authenticate: _authenticate,
+          homeBuilder: _workspace,
           changePassword:
               ({
                 required oldPassword,
@@ -233,12 +250,15 @@ void main() {
   });
 
   testWidgets(
-    'session cleanup failure retries deletion only, never password POST',
+    'session cleanup failure retries session establishment only, never password POST',
     (tester) async {
       var posts = 0, deletions = 0;
       await tester.pumpWidget(
         MaterialApp(
           home: StaffPasswordChangePage(
+            email: staff.email,
+            authenticate: _authenticate,
+            homeBuilder: _workspace,
             changePassword:
                 ({
                   required oldPassword,
@@ -259,16 +279,16 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(TextFormField), findsNothing);
       expect(find.byType(LoginPage), findsNothing);
-      await tester.tap(find.text('Thử kết thúc phiên lại'));
+      await tester.tap(find.text('Thử tiếp tục'));
       await tester.pumpAndSettle();
       expect(posts, 1);
       expect(deletions, 2);
-      expect(find.byType(LoginPage), findsOneWidget);
+      expect(find.text('Staff workspace'), findsOneWidget);
     },
   );
 
   testWidgets(
-    'successful change deletes both tokens and replaces stack with login',
+    'successful change deletes both tokens and replaces stack with staff workspace',
     (tester) async {
       FlutterSecureStorage.setMockInitialValues({
         'access_token': 'old-access',
@@ -283,6 +303,9 @@ void main() {
               onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
                   builder: (_) => StaffPasswordChangePage(
+                    email: staff.email,
+                    authenticate: _authenticate,
+                    homeBuilder: _workspace,
                     changePassword:
                         ({
                           required oldPassword,
@@ -308,15 +331,12 @@ void main() {
       expect(posts, 1);
       expect(await storage.readAccessToken(), isNull);
       expect(await storage.readRefreshToken(), isNull);
-      expect(find.byType(LoginPage), findsOneWidget);
-      expect(
-        find.text('Mật khẩu đã đổi. Vui lòng đăng nhập lại bằng mật khẩu mới.'),
-        findsOneWidget,
-      );
+      expect(find.text('Staff workspace'), findsOneWidget);
+      expect(find.byType(LoginPage), findsNothing);
       expect(find.byType(StaffHomePage), findsNothing);
       expect(find.byType(StaffPasswordChangePage), findsNothing);
       expect(
-        Navigator.of(tester.element(find.byType(LoginPage))).canPop(),
+        Navigator.of(tester.element(find.text('Staff workspace'))).canPop(),
         isFalse,
       );
       await tester.binding.handlePopRoute();
@@ -324,6 +344,48 @@ void main() {
       expect(find.text('Old workspace'), findsNothing);
     },
   );
+
+  testWidgets('auto-login failure retries login only using the new password', (
+    tester,
+  ) async {
+    var posts = 0, logins = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: StaffPasswordChangePage(
+          email: staff.email,
+          homeBuilder: _workspace,
+          clearSession: () async {},
+          changePassword:
+              ({
+                required oldPassword,
+                required newPassword,
+                required confirmPassword,
+              }) async {
+                posts++;
+              },
+          authenticate: ({required email, required password}) async {
+            logins++;
+            expect(email, staff.email);
+            expect(password, 'NewPass@123');
+            if (logins == 1) throw const NetworkException();
+          },
+        ),
+      ),
+    );
+    await fill(tester);
+    await tester.tap(find.text('Đổi mật khẩu và tiếp tục'));
+    await tester.pumpAndSettle();
+    expect(posts, 1);
+    expect(logins, 1);
+    expect(find.byType(TextFormField), findsNothing);
+    expect(find.text('Staff workspace'), findsNothing);
+    expect(find.byType(LoginPage), findsNothing);
+    await tester.tap(find.text('Thử tiếp tục'));
+    await tester.pumpAndSettle();
+    expect(posts, 1);
+    expect(logins, 2);
+    expect(find.text('Staff workspace'), findsOneWidget);
+  });
 
   testWidgets(
     'double submission sends one POST and clears only after success',
@@ -333,6 +395,9 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: StaffPasswordChangePage(
+            email: staff.email,
+            authenticate: _authenticate,
+            homeBuilder: _workspace,
             changePassword:
                 ({
                   required oldPassword,
@@ -357,7 +422,7 @@ void main() {
       pending.complete();
       await tester.pumpAndSettle();
       expect(deletions, 1);
-      expect(find.byType(LoginPage), findsOneWidget);
+      expect(find.text('Staff workspace'), findsOneWidget);
     },
   );
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:wayflo_mobile/app/theme/map_experience_theme.dart';
 import '../../data/models/building_review.dart';
 
@@ -84,7 +85,12 @@ Future<void> openBuildingPhotos(
 }
 
 class BuildingPhotoGallery extends StatefulWidget {
-  const BuildingPhotoGallery({super.key, required this.photos});
+  const BuildingPhotoGallery({
+    super.key,
+    required this.photos,
+    this.title = 'Ảnh trung tâm',
+  });
+  final String title;
   final List<BuildingPhoto> photos;
   @override
   State<BuildingPhotoGallery> createState() => _BuildingPhotoGalleryState();
@@ -126,6 +132,7 @@ class _BuildingPhotoGalleryState extends State<BuildingPhotoGallery> {
                         context,
                         widget.photos,
                         initialIndex: i,
+                        title: widget.title,
                       ),
                       borderRadius: BorderRadius.circular(12),
                       child: ClipRRect(
@@ -202,16 +209,35 @@ class _BuildingPhotoViewerState extends State<_BuildingPhotoViewer> {
   @override
   Widget build(BuildContext context) => MapExperienceTheme(
     child: Scaffold(
-      backgroundColor: const Color(0xFF101A2C),
+      backgroundColor: Colors.black,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF101A2C),
+        backgroundColor: Colors.black,
         foregroundColor: Colors.white,
+        systemOverlayStyle: SystemUiOverlayStyle.light,
+        toolbarHeight: MediaQuery.textScalerOf(context).scale(14) > 20
+            ? 112
+            : 76,
         leading: IconButton(
           tooltip: 'Đóng ảnh',
-          icon: const Icon(Icons.close_rounded),
+          icon: const Icon(Icons.chevron_left_rounded),
           onPressed: () => Navigator.pop(context),
         ),
-        title: Text(widget.title),
+        centerTitle: true,
+        title: Column(
+          children: [
+            Text(
+              widget.title,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              '${_index + 1} / ${widget.photos.length}',
+              style: const TextStyle(fontSize: 14, color: Colors.white70),
+            ),
+          ],
+        ),
       ),
       body: SafeArea(
         child: Column(
@@ -229,7 +255,7 @@ class _BuildingPhotoViewerState extends State<_BuildingPhotoViewer> {
                       width: double.infinity,
                       child: BuildingPhotoImage(
                         photo: widget.photos[i],
-                        decodeWidth: 1200,
+                        decodeWidth: 900,
                         fit: BoxFit.contain,
                       ),
                     ),
@@ -237,14 +263,43 @@ class _BuildingPhotoViewerState extends State<_BuildingPhotoViewer> {
                 ),
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.all(16),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(16, 12, 16, 16),
               child: Text(
-                '${_index + 1}/${widget.photos.length}${widget.photos[_index].isMock ? ' · Ảnh minh họa' : ''}',
+                'Chụm hai ngón để thu phóng',
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: Colors.white, fontSize: 14),
+                style: TextStyle(color: Colors.white60, fontSize: 13),
               ),
             ),
+            if (widget.photos[_index].isMock)
+              const Text(
+                'Ảnh minh họa',
+                style: TextStyle(color: Colors.white60),
+              ),
+            SizedBox(
+              height: 32,
+              child: Center(
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (var i = 0; i < widget.photos.length; i++)
+                        Container(
+                          width: 6,
+                          height: 6,
+                          margin: const EdgeInsets.symmetric(horizontal: 4),
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: i == _index ? Colors.white : Colors.white38,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
           ],
         ),
       ),

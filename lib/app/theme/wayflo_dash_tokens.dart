@@ -5,6 +5,39 @@
 // chỉ chấm trạng thái, avatar, spinner, công tắc và thanh tiến độ tròn hẳn.
 import 'package:flutter/material.dart';
 
+/// Design tokens tối giản theo Apple HIG dành cho các màn hình WayFlo mới.
+///
+/// Lớp này được bổ sung song song với hệ `WfDash*` hiện tại để các màn hình
+/// đang chạy không bị thay đổi giao diện ngoài ý muốn. Khi xây dựng hoặc làm
+/// mới một widget, ưu tiên dùng các token này thay vì hard-code màu, bán kính
+/// và bóng đổ trong widget.
+abstract final class WayFloTokens {
+  // Bảng màu tối giản.
+  static const Color bgPrimary = Color(0xFFFFFFFF);
+  static const Color bgSecondary = Color(0xFFF2F2F7);
+  static const Color bgTint = Color(0xFFF3F8FF); // Nền xanh nhạt phẳng.
+  static const Color brandBlue = Color(0xFF007AFF);
+  static const Color textPrimary = Color(0xFF000000);
+  static const Color textSecondary = Color(0xFF8E8E93);
+  static const Color borderSubtle = Color(0x0F000000); // Viền mờ 6%.
+
+  // Bo góc theo phong cách iOS.
+  static const BorderRadius radiusButton = BorderRadius.all(
+    Radius.circular(14),
+  );
+  static const BorderRadius radiusCard = BorderRadius.all(Radius.circular(18));
+  static const BorderRadius radiusSheet = BorderRadius.all(Radius.circular(28));
+
+  // Đổ bóng mờ dịu.
+  static const List<BoxShadow> shadowSoft = <BoxShadow>[
+    BoxShadow(
+      color: Color(0x0A000000), // Black at 4% opacity.
+      blurRadius: 20,
+      offset: Offset(0, 8),
+    ),
+  ];
+}
+
 abstract final class WfDashColors {
   static const text = Color(0xFF14213D);
   static const textSecondary = Color(0xFF64748B);

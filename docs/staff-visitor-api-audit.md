@@ -2,6 +2,8 @@
 
 Scope: local backend controller/service contracts versus mobile data sources and their production call sites. This is a static integration audit, not a claim that every endpoint has been exercised live. Owner/Manager/Admin-only CRUD is intentionally excluded. API wrappers without UI call sites are not considered fully integrated.
 
+Update 2026-10-27: Visitor incident history/detail/cancel and INCIDENT_REPORT notification routing are now implemented. The table below is the earlier snapshot; see `MOBILE_API_ROADMAP_2026_10_27.md` for current gaps including assistant-building discovery in BE e0b0884. Other notification targets and FCM remain incomplete.
+
 ## Implemented change
 
 - Auto-completed shift badge now reads `Hệ thống đóng`.
@@ -38,7 +40,7 @@ Scope: local backend controller/service contracts versus mobile data sources and
 
 - ShiftResponse does not expose entity startedAt/autoClosedAt. Add structured closure metadata to avoid deriving auto-close from notes.
 - Shift list and live events currently return lists without a page contract. Server-side shift date filtering is already available; pagination requires a BE change.
-- First-login password change clears the old session and returns to Login. To enter Home directly, establish a new valid session (re-login workflow or revised BE token contract); never reuse the mustChangePassword token.
+- Updated 2026-10-24: first-login password change clears the old session and automatically authenticates with the new password, validates the Staff identity and cleared mandatory-change flag, saves fresh tokens and replaces the stack with Staff Home. Re-authentication failures retry session establishment only; the mandatory-change token is never reused.
 - Building review UI intentionally uses aggregated POI reviews. Direct building review create/list/summary APIs are not used for that UX and should not automatically be treated as missing features.
 - Manager-only assignment/rejection, shift planning and handover dispute resolution are outside Staff scope.
 

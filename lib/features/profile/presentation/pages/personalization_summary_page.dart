@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/features/building/presentation/widgets/building_sky_background.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/core/widgets/dash_profile.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
@@ -74,7 +75,8 @@ class _PersonalizationSummaryPageState
 
   @override
   Widget build(BuildContext context) => DashProfilePage(
-    title: 'AI hiểu gì về bạn',
+    backdrop: const BuildingSkyBackground(child: SizedBox.expand()),
+    title: 'Dữ liệu cá nhân hóa',
     background: 'glass-loop-portrait.png',
     child: _loading
         ? const Center(child: CircularProgressIndicator())
@@ -102,12 +104,12 @@ class _PersonalizationSummaryPageState
                         ),
                         const SizedBox(height: 16),
                         const Text(
-                          'Trải nghiệm bắt đầu từ bạn',
-                          style: WfDashType.pageTitle,
+                          'Những điều bạn đã chia sẻ',
+                          style: WfDashType.cardTitle,
                         ),
                         const SizedBox(height: 8),
                         const Text(
-                          'Đây là những thông tin bạn đã chọn và lưu trên WayFlo, không phải kết luận do AI suy luận.',
+                          'Dùng để gợi ý địa điểm phù hợp với bạn.',
                           style: WfDashType.body,
                         ),
                         const SizedBox(height: 16),
@@ -188,12 +190,6 @@ class _PersonalizationSummaryPageState
                     outlined: true,
                     onPressed: _edit,
                     icon: const Icon(Icons.tune_outlined, size: 18),
-                  ),
-                  const SizedBox(height: 24),
-                  const DashProfileState(
-                    title: 'Về dữ liệu AI',
-                    message:
-                        'Máy chủ chưa cung cấp kết quả phân tích AI hoặc độ tin cậy. WayFlo không tự tạo các nhận định này.',
                   ),
                 ],
               ],

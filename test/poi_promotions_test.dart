@@ -111,10 +111,22 @@ void main() {
       expect(find.text('Ưu đãi 2'), findsNothing);
       await t.tap(find.text('Xem tất cả'));
       await t.pumpAndSettle();
+      await t.scrollUntilVisible(
+        find.text('Ưu đãi 2'),
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
       expect(find.text('Ưu đãi 2'), findsOneWidget);
+      await t.pumpAndSettle();
       await t.ensureVisible(find.text('Ưu đãi 2'));
+      await t.pumpAndSettle();
       await t.tap(find.text('Ưu đãi 2'));
       await t.pumpAndSettle();
+      await t.scrollUntilVisible(
+        find.text('Nội dung thật 2'),
+        180,
+        scrollable: find.byType(Scrollable).last,
+      );
       expect(find.text('Nội dung thật 2'), findsOneWidget);
       expect(find.text('Chỉ đường đến cửa hàng'), findsOneWidget);
       expect(find.text('Nhận voucher'), findsNothing);

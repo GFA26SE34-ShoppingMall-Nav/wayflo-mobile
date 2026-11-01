@@ -1,3 +1,5 @@
+import 'package:wayflo_mobile/features/building/presentation/widgets/building_sky_background.dart';
+import 'package:wayflo_mobile/core/widgets/indoor_place_labels.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
@@ -62,130 +64,160 @@ class _PoiPickerPageState extends State<PoiPickerPage> {
 
   @override
   Widget build(BuildContext context) {
-    final shown = _shown;
+    final shown = _shown
+      ..sort((a, b) {
+        final ai = widget.floors.indexWhere((f) => f.floorId == a.floorId);
+        final bi = widget.floors.indexWhere((f) => f.floorId == b.floorId);
+        return ai.compareTo(bi);
+      });
     return DashVisitorTheme(
       modern: true,
-      background: 'glass-loop-landscape.png',
-      child: DashVisitorScaffold(
-        background: 'glass-loop-landscape.png',
-        backgroundColor: WfDashColors.background,
-        appBar: AppBar(
+      child: BuildingSkyBackground(
+        child: Scaffold(
           backgroundColor: Colors.transparent,
-          surfaceTintColor: Colors.transparent,
-          foregroundColor: NavColors.ink,
-          elevation: 0,
-          title: const Text(
-            'Chọn nơi bạn đang đứng',
-            style: WfDashTextStyle.pageTitle(),
+          appBar: AppBar(
+            backgroundColor: Colors.transparent,
+            surfaceTintColor: Colors.transparent,
+            foregroundColor: NavColors.ink,
+            elevation: 0,
+            title: const Text(
+              'Chọn điểm đi',
+              style: WfDashTextStyle.pageTitle(),
+            ),
           ),
-        ),
-        body: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-              child: TextField(
-                controller: _search,
-                onChanged: (value) => setState(() => _query = value),
-                decoration: InputDecoration(
-                  hintText: 'Tìm cửa hàng, tiện ích',
-                  prefixIcon: const Icon(
-                    Icons.search_rounded,
-                    color: NavColors.blue,
-                  ),
-                  suffixIcon: _query.isEmpty
-                      ? null
-                      : IconButton(
-                          tooltip: 'Xóa',
-                          icon: const Icon(Icons.clear_rounded, size: 18),
-                          onPressed: () {
-                            _search.clear();
-                            setState(() => _query = '');
-                          },
-                        ),
-                  filled: true,
-                  fillColor: Colors.white,
-                  contentPadding: const EdgeInsets.symmetric(vertical: 10),
-                  border: OutlineInputBorder(
-                    borderRadius: WfDashRadius.all,
-                    borderSide: BorderSide.none,
+          body: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                child: TextField(
+                  controller: _search,
+                  onChanged: (value) => setState(() => _query = value),
+                  decoration: InputDecoration(
+                    hintText: 'Tìm cửa hàng, tiện ích',
+                    prefixIcon: const Icon(
+                      Icons.search_rounded,
+                      color: NavColors.blue,
+                    ),
+                    suffixIcon: _query.isEmpty
+                        ? null
+                        : IconButton(
+                            tooltip: 'Xóa',
+                            icon: const Icon(Icons.clear_rounded, size: 18),
+                            onPressed: () {
+                              _search.clear();
+                              setState(() => _query = '');
+                            },
+                          ),
+                    filled: true,
+                    fillColor: Colors.white,
+                    contentPadding: const EdgeInsets.symmetric(vertical: 10),
+                    border: OutlineInputBorder(
+                      borderRadius: WfDashRadius.all,
+                      borderSide: BorderSide.none,
+                    ),
                   ),
                 ),
               ),
-            ),
-            SizedBox(
-              height: 52,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                children: [
-                  _FloorChip(
-                    label: 'Tất cả',
-                    selected: _floorId == null,
-                    onTap: () => setState(() => _floorId = null),
-                  ),
-                  for (final floor in widget.floors)
+              SizedBox(
+                height: 52,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  children: [
                     _FloorChip(
-                      label: floor.title,
-                      selected: _floorId == floor.floorId,
-                      onTap: () => setState(() => _floorId = floor.floorId),
+                      label: 'Tất cả',
+                      selected: _floorId == null,
+                      onTap: () => setState(() => _floorId = null),
                     ),
-                ],
-              ),
-            ),
-            const Divider(height: 1, color: NavColors.line),
-            Expanded(
-              child: shown.isEmpty
-                  ? Center(
-                      child: Text(
-                        _query.isEmpty
-                            ? 'Chưa có địa điểm nào.'
-                            : 'Không tìm thấy địa điểm phù hợp.',
-                        style: const WfDashTextStyle.body(
-                          color: NavColors.muted,
-                        ),
+                    for (final floor in widget.floors)
+                      _FloorChip(
+                        label: indoorFloorLabel(floor.title),
+                        selected: _floorId == floor.floorId,
+                        onTap: () => setState(() => _floorId = floor.floorId),
                       ),
-                    )
-                  : ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                      itemCount: shown.length,
-                      separatorBuilder: (context, index) =>
-                          const SizedBox(height: 8),
-                      itemBuilder: (context, index) {
-                        final space = shown[index];
-                        return ListTile(
-                          tileColor: Colors.white,
-                          minTileHeight: 76,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: WfDashRadius.all,
-                            side: const BorderSide(
-                              color: WfDashColors.cardBorder,
-                            ),
-                          ),
-                          leading: const NavBadge(Icons.storefront_rounded),
-                          title: Text(
-                            space.title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const WfDashTextStyle.button(
-                              color: NavColors.ink,
-                            ),
-                          ),
-                          subtitle: Text(
-                            _floorTitle(space.floorId),
-                            style: const WfDashTextStyle.caption(
-                              color: NavColors.muted,
-                            ),
-                          ),
-                          trailing: const Icon(
-                            Icons.chevron_right_rounded,
+                  ],
+                ),
+              ),
+              const Divider(height: 1, color: NavColors.line),
+              Expanded(
+                child: shown.isEmpty
+                    ? Center(
+                        child: Text(
+                          _query.isEmpty
+                              ? 'Chưa có địa điểm nào.'
+                              : 'Không tìm thấy địa điểm phù hợp.',
+                          style: const WfDashTextStyle.body(
                             color: NavColors.muted,
                           ),
-                          onTap: () => _pick(space),
-                        );
-                      },
-                    ),
-            ),
-          ],
+                        ),
+                      )
+                    : ListView.separated(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                        itemCount: shown.length,
+                        separatorBuilder: (context, index) =>
+                            const SizedBox(height: 8),
+                        itemBuilder: (context, index) {
+                          final space = shown[index];
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              if (index == 0 ||
+                                  shown[index - 1].floorId != space.floorId)
+                                Padding(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    2,
+                                    16,
+                                    2,
+                                    10,
+                                  ),
+                                  child: Text(
+                                    indoorFloorLabel(
+                                      _floorTitle(space.floorId),
+                                    ),
+                                    style: const WfDashTextStyle.pageTitle(),
+                                  ),
+                                ),
+                              ListTile(
+                                tileColor: Colors.white,
+                                minTileHeight: 76,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: WfDashRadius.all,
+                                  side: const BorderSide(
+                                    color: WfDashColors.cardBorder,
+                                  ),
+                                ),
+                                leading: const Icon(
+                                  Icons.storefront_outlined,
+                                  size: 22,
+                                  color: NavColors.blue,
+                                ),
+                                title: Text(
+                                  space.title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const WfDashTextStyle.button(
+                                    color: NavColors.ink,
+                                  ),
+                                ),
+                                subtitle: Text(
+                                  _floorTitle(space.floorId),
+                                  style: const WfDashTextStyle.caption(
+                                    color: NavColors.muted,
+                                  ),
+                                ),
+                                trailing: const Icon(
+                                  Icons.chevron_right_rounded,
+                                  color: NavColors.muted,
+                                ),
+                                onTap: () => _pick(space),
+                              ),
+                            ],
+                          );
+                        },
+                      ),
+              ),
+            ],
+          ),
         ),
       ),
     );

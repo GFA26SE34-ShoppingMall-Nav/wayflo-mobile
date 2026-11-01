@@ -239,13 +239,22 @@ void main() {
       expect(find.text('Chưa có ưu đãi'), findsOneWidget);
       await t.tap(find.text('Tất cả'));
       await t.pumpAndSettle();
+      FocusManager.instance.primaryFocus?.unfocus();
+      await t.pumpAndSettle();
+      await t.ensureVisible(find.text(offer.title));
+      await t.pumpAndSettle();
       await t.tap(find.text(offer.title));
       await t.pumpAndSettle();
       expect(find.byType(OfferDetailPage), findsOneWidget);
+      await t.scrollUntilVisible(
+        find.text('Nội dung công bố'),
+        160,
+        scrollable: find.byType(Scrollable).last,
+      );
       expect(find.text('Nội dung công bố'), findsOneWidget);
       expect(find.text('Điều kiện áp dụng'), findsNothing);
-      await t.scrollUntilVisible(find.text('Xem nơi áp dụng / chỉ đường'), 180);
-      expect(find.text('Xem nơi áp dụng / chỉ đường'), findsOneWidget);
+      expect(find.text('Xem cửa hàng'), findsOneWidget);
+      expect(find.text('Chỉ đường đến cửa hàng'), findsOneWidget);
       expect(find.text('Đổi ưu đãi'), findsNothing);
       expect(t.takeException(), isNull);
     },
@@ -336,7 +345,7 @@ void main() {
         expect(page.poi.floorName, 'L2');
         expect(page.poi.placed, placed);
         final mapButton = find.ancestor(
-          of: find.text('Xem trên bản đồ 3D'),
+          of: find.text('Chỉ đường đến đây'),
           matching: find.byWidgetPredicate((widget) => widget is FilledButton),
         );
         // The map action is pinned below the detail list.

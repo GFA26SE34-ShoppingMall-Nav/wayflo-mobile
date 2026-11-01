@@ -1,3 +1,6 @@
+import 'package:wayflo_mobile/features/search/presentation/search_discovery_ui.dart';
+import '../widgets/building_sky_background.dart';
+import 'package:wayflo_mobile/features/promotions/data/promotion_source.dart';
 import 'package:wayflo_mobile/app/theme/map_experience_theme.dart';
 import 'package:wayflo_mobile/core/widgets/flow_ui.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
@@ -62,6 +65,7 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
           ? ApiBuildingPoiSource.staff(AppDependencies.dioClient.dio)
           : ApiBuildingPoiSource.visitor(AppDependencies.dioClient.dio));
   final _text = TextEditingController();
+  final Set<String> _promotionPoiIds = {};
   Timer? _debounce;
   List<BuildingPoi> _items = [];
   List<PoiOption> _floors = [], _categories = [];
@@ -94,6 +98,31 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
     super.initState();
     if (_tab == 0) _load();
     _options();
+    if (!widget.staff) unawaited(_loadPromotionBadges());
+  }
+
+  Future<void> _loadPromotionBadges() async {
+    try {
+      final offers = await ApiPromotionSource(
+        AppDependencies.dioClient.dio,
+      ).forBuilding(widget.building.id);
+      if (!mounted) return;
+      setState(() {
+        _promotionPoiIds.addAll(
+          offers
+              .where(
+                (p) =>
+                    p.phase == 'ONGOING' &&
+                    (p.buildingId.isEmpty ||
+                        p.buildingId == widget.building.id),
+              )
+              .map((p) => p.poiId)
+              .where((id) => id.isNotEmpty),
+        );
+      });
+    } catch (_) {
+      // Optional badges must not block the independent store directory.
+    }
   }
 
   @override
@@ -156,7 +185,7 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
       } else {
         _loading = true;
         _moreLoading = false;
-        _items = [];
+        if (_loadedQuery != queryKey) _items = [];
         _total = 0;
         _hasMore = false;
         _page = 0;
@@ -388,295 +417,477 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
   }
 
   @override
-  Widget build(BuildContext context) => DashVisitorScaffold(
-    modern: true,
-    background: 'app-soft-blue-portrait.png',
-    backgroundColor: Colors.white,
-    appBar: AppBar(
-      toolbarHeight: MediaQuery.textScalerOf(context).scale(14) > 20 ? 132 : 64,
-      backgroundColor: Colors.transparent,
-      title: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Cửa hàng & tiện ích',
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
+  Widget build(BuildContext context) {
+    final visible = _orderedItems;
+    return BuildingSkyBackground(
+      child: DashVisitorScaffold(
+        modern: true,
+        background: null,
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(
+          toolbarHeight: MediaQuery.textScalerOf(context).scale(14) > 20
+              ? 132
+              : 64,
+          backgroundColor: Colors.transparent,
+          title: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Cửa hàng & tiện ích',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+              Text(
+                widget.building.name,
+                style: const MapText.caption(color: WfDashColors.textSecondary),
+              ),
+            ],
           ),
-          Text(
-            widget.building.name,
-            style: const MapText.caption(color: WfDashColors.textSecondary),
-          ),
-        ],
-      ),
-    ),
-    body: StoreCatalogBackdrop(
-      child: RefreshIndicator(
-        onRefresh: () async {
-          if (_tab == 0) {
-            await _load();
-          } else {
-            await _recommendations.load();
-          }
-        },
-        child: CustomScrollView(
-          key: PageStorageKey('catalog-view:$_tab'),
-          controller: _scrolls[_tab],
-          cacheExtent: 120,
-          physics: const AlwaysScrollableScrollPhysics(),
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          slivers: [
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-              sliver: SliverToBoxAdapter(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    TextField(
-                      controller: _text,
-                      onChanged: (_) => _search(),
-                      onSubmitted: (_) {
-                        _debounce?.cancel();
-                        if (_tab == 0) _load();
-                      },
-                      textInputAction: TextInputAction.search,
-                      decoration: InputDecoration(
-                        hintText: 'Tìm cửa hàng, tiện ích',
-                        prefixIcon: const Icon(Icons.search_rounded),
-                        suffixIcon: _text.text.isEmpty
-                            ? null
-                            : IconButton(
-                                tooltip: 'Xóa tìm kiếm',
-                                icon: const Icon(Icons.close, size: 20),
-                                onPressed: () {
-                                  _text.clear();
-                                  _search();
-                                },
+        ),
+        body: StoreCatalogBackdrop(
+          plain: true,
+          child: RefreshIndicator(
+            onRefresh: () async {
+              if (_tab == 0) {
+                await _load();
+              } else {
+                await _recommendations.load();
+              }
+            },
+            child: CustomScrollView(
+              key: PageStorageKey('catalog-view:$_tab'),
+              controller: _scrolls[_tab],
+              cacheExtent: 120,
+              physics: const AlwaysScrollableScrollPhysics(),
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              slivers: [
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                  sliver: SliverToBoxAdapter(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (widget.staff)
+                          TextField(
+                            controller: _text,
+                            onChanged: (_) => _search(),
+                            onSubmitted: (_) {
+                              _debounce?.cancel();
+                              if (_tab == 0) _load();
+                            },
+                            textInputAction: TextInputAction.search,
+                            decoration: InputDecoration(
+                              hintText: 'Tìm cửa hàng, tiện ích…',
+                              filled: true,
+                              fillColor: Colors.white.withValues(alpha: .9),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(16),
+                                borderSide: BorderSide.none,
                               ),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    if (!widget.staff) ...[
-                      SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(
-                          children: [
-                            for (final (index, label) in [
-                              'Tất cả',
-                              'Dành cho bạn',
-                              'Nhiều người ghé',
-                            ].indexed)
-                              Semantics(
-                                selected: _tab == index,
-                                button: true,
-                                child: InkWell(
-                                  key: ValueKey('catalog-tab-$index'),
-                                  onTap: () => _selectTab(index),
-                                  child: Container(
-                                    constraints: const BoxConstraints(
-                                      minHeight: 48,
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(16),
+                                borderSide: BorderSide.none,
+                              ),
+                              prefixIcon: const Icon(Icons.search_rounded),
+                              suffixIcon: _text.text.isEmpty
+                                  ? null
+                                  : IconButton(
+                                      tooltip: 'Xóa tìm kiếm',
+                                      icon: const Icon(Icons.close, size: 20),
+                                      onPressed: () {
+                                        _text.clear();
+                                        _search();
+                                      },
                                     ),
-                                    alignment: Alignment.center,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 14,
-                                      vertical: 12,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      border: Border(
-                                        bottom: BorderSide(
-                                          color: _tab == index
-                                              ? WfDashColors.primary
-                                              : Colors.transparent,
-                                          width: 2,
+                            ),
+                          )
+                        else
+                          DiscoverySearchField(
+                            controller: _text,
+                            hint: 'Tìm cửa hàng, tiện ích…',
+                            onChanged: (_) => _search(),
+                            onSubmitted: (_) {
+                              _debounce?.cancel();
+                              if (_tab == 0) _load();
+                            },
+                            onClear: _text.text.isEmpty
+                                ? null
+                                : () {
+                                    _text.clear();
+                                    _search();
+                                  },
+                          ),
+                        const SizedBox(height: 12),
+                        if (!widget.staff) ...[
+                          Container(
+                            padding: const EdgeInsets.all(4),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: .82),
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(
+                                color: WfDashColors.cardBorder,
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                for (final (index, label) in [
+                                  'Tất cả',
+                                  'Dành cho bạn',
+                                  'Nhiều người ghé',
+                                ].indexed)
+                                  Expanded(
+                                    child: Semantics(
+                                      selected: _tab == index,
+                                      button: true,
+                                      child: Material(
+                                        color: _tab == index
+                                            ? WfDashColors.primary
+                                            : Colors.transparent,
+                                        borderRadius: BorderRadius.circular(13),
+                                        child: InkWell(
+                                          key: ValueKey('catalog-tab-$index'),
+                                          borderRadius: BorderRadius.circular(
+                                            13,
+                                          ),
+                                          onTap: () => _selectTab(index),
+                                          child: Container(
+                                            constraints: const BoxConstraints(
+                                              minHeight: 44,
+                                            ),
+                                            alignment: Alignment.center,
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 6,
+                                              vertical: 10,
+                                            ),
+                                            child: Text(
+                                              label,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: MapText.button(
+                                                color: _tab == index
+                                                    ? Colors.white
+                                                    : WfDashColors
+                                                          .textSecondary,
+                                              ),
+                                            ),
+                                          ),
                                         ),
                                       ),
                                     ),
-                                    child: Text(
-                                      label,
-                                      style: MapText.button(
-                                        color: _tab == index
-                                            ? WfDashColors.primary
-                                            : WfDashColors.textSecondary,
-                                      ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                        ],
+                        SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            children: [
+                              for (final option in [
+                                const PoiOption('', 'Tất cả'),
+                                ..._floors,
+                              ])
+                                Padding(
+                                  padding: const EdgeInsets.only(right: 8),
+                                  child: ChoiceChip(
+                                    showCheckmark: false,
+                                    selectedColor: const Color(0xFF007AFF),
+                                    backgroundColor: Colors.white.withValues(
+                                      alpha: .85,
                                     ),
+                                    labelStyle: TextStyle(
+                                      color: (_floor ?? '') == option.id
+                                          ? Colors.white
+                                          : WfDashColors.text,
+                                    ),
+                                    shape: const StadiumBorder(),
+                                    side: BorderSide.none,
+                                    label: Text(catalogFloorLabel(option.name)),
+                                    selected: (_floor ?? '') == option.id,
+                                    onSelected: (_) {
+                                      _debounce?.cancel();
+                                      setState(
+                                        () => _floor = option.id.isEmpty
+                                            ? null
+                                            : option.id,
+                                      );
+                                      if (_tab == 0) _load();
+                                    },
                                   ),
                                 ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            if (widget.staff) ...[
+                              Expanded(
+                                child: _filter(
+                                  'Tầng',
+                                  _floor,
+                                  _floors,
+                                  (v) => setState(() => _floor = v),
+                                ),
                               ),
+                              const SizedBox(width: 10),
+                            ],
+                            Expanded(
+                              child: _filter(
+                                'Danh mục',
+                                _category,
+                                _categories,
+                                (v) => setState(() => _category = v),
+                              ),
+                            ),
                           ],
                         ),
-                      ),
-                      const SizedBox(height: 12),
-                    ],
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _filter(
-                            'Tầng',
-                            _floor,
-                            _floors,
-                            (v) => setState(() => _floor = v),
+                        if (widget.staff) ...[
+                          const SizedBox(height: 10),
+                          _filter('Trạng thái', _status, const [
+                            PoiOption('VISIBLE', 'Đang hiển thị'),
+                            PoiOption('HIDDEN', 'Đã ẩn'),
+                            PoiOption('PENDING_REVIEW', 'Chờ xét duyệt'),
+                          ], (v) => setState(() => _status = v)),
+                        ],
+                        if (_floor != null ||
+                            _category != null ||
+                            _status != null ||
+                            _text.text.isNotEmpty)
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: TextButton(
+                              onPressed: _resetFilters,
+                              child: const Text('Xóa bộ lọc'),
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: _filter(
-                            'Danh mục',
-                            _category,
-                            _categories,
-                            (v) => setState(() => _category = v),
+                        const SizedBox(height: 20),
+                        if (_optionsError != null) ...[
+                          StaffNotice(
+                            '$_optionsError Danh sách POI vẫn tải độc lập.',
                           ),
-                        ),
+                          TextButton(
+                            onPressed: _options,
+                            child: const Text('Tải lại tên tầng / danh mục'),
+                          ),
+                        ],
                       ],
                     ),
-                    if (widget.staff) ...[
-                      const SizedBox(height: 10),
-                      _filter('Trạng thái', _status, const [
-                        PoiOption('VISIBLE', 'Đang hiển thị'),
-                        PoiOption('HIDDEN', 'Đã ẩn'),
-                        PoiOption('PENDING_REVIEW', 'Chờ xét duyệt'),
-                      ], (v) => setState(() => _status = v)),
-                    ],
-                    if (_floor != null ||
-                        _category != null ||
-                        _status != null ||
-                        _text.text.isNotEmpty)
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: TextButton(
-                          onPressed: _resetFilters,
-                          child: const Text('Xóa bộ lọc'),
-                        ),
-                      ),
-                    const SizedBox(height: 20),
-                    if (_optionsError != null) ...[
-                      StaffNotice(
-                        '$_optionsError Danh sách POI vẫn tải độc lập.',
-                      ),
-                      TextButton(
-                        onPressed: _options,
-                        child: const Text('Tải lại tên tầng / danh mục'),
-                      ),
-                    ],
-                  ],
+                  ),
                 ),
-              ),
-            ),
-            SliverPadding(
-              padding: EdgeInsets.fromLTRB(
-                16,
-                0,
-                16,
-                16 + MediaQuery.paddingOf(context).bottom,
-              ),
-              sliver: SliverMainAxisGroup(
-                slivers: [
-                  if (_tab != 0) ...[
-                    SliverToBoxAdapter(
-                      child: Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: Text(
-                          _tab == 1 ? 'Gợi ý theo sở thích' : 'Nhiều người ghé',
-                          style: const MapText.cardTitle(),
+                SliverPadding(
+                  padding: EdgeInsets.fromLTRB(
+                    16,
+                    0,
+                    16,
+                    16 + MediaQuery.paddingOf(context).bottom,
+                  ),
+                  sliver: SliverMainAxisGroup(
+                    slivers: [
+                      if (_tab != 0) ...[
+                        SliverToBoxAdapter(
+                          child: Padding(
+                            padding: const EdgeInsets.only(bottom: 16),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Container(
+                                  width: 38,
+                                  height: 38,
+                                  decoration: BoxDecoration(
+                                    color: WfDashColors.tint100,
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Icon(
+                                    _tab == 1
+                                        ? Icons.auto_awesome_rounded
+                                        : Icons.local_fire_department_rounded,
+                                    color: WfDashColors.primary,
+                                    size: 21,
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        _tab == 1
+                                            ? 'Dành riêng cho bạn'
+                                            : 'Nhiều người ghé',
+                                        style: const MapText.cardTitle(),
+                                      ),
+                                      const SizedBox(height: 3),
+                                      Text(
+                                        _tab == 1
+                                            ? 'Dựa trên sở thích và hoạt động của bạn'
+                                            : 'Những địa điểm được quan tâm gần đây',
+                                        style: const MapText.caption(
+                                          color: WfDashColors.textSecondary,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
-                    CatalogRecommendations(
-                      key: ValueKey(
-                        'catalog-recommendations:$_recommendationView',
-                      ),
-                      controller: _recommendations,
-                      visibleLimit:
-                          _shownRecommendations[_recommendationView] ?? 8,
-                      onShowMore: () => setState(() {
-                        _shownRecommendations[_recommendationView] =
-                            (_shownRecommendations[_recommendationView] ?? 8) +
-                            8;
-                      }),
-                      buildingId: widget.building.id,
-                      source: widget.recommendationSource,
-                      kind: _tab == 1
-                          ? RecommendationSectionKind.forYou
-                          : RecommendationSectionKind.popular,
-                      floorId: _floor,
-                      categoryId: _category,
-                      keyword: _text.text,
-                      floors: _floors,
-                      categories: _categories,
-                      onOpen: _openRecommendation,
-                    ),
-                  ] else if (_loading)
-                    const SliverToBoxAdapter(child: CatalogListSkeleton())
-                  else
-                    SliverList(
-                      delegate: SliverChildListDelegate([
-                        Text('$_total địa điểm', style: const MapText.button()),
-                        const SizedBox(height: 12),
-                        if (_error != null) ...[
-                          StaffNotice(_error!, error: true),
-                          TextButton(
-                            onPressed: () =>
-                                _load(more: _items.isNotEmpty && _hasMore),
-                            child: const Text('Thử lại'),
+                        CatalogRecommendations(
+                          key: ValueKey(
+                            'catalog-recommendations:$_recommendationView',
                           ),
-                        ],
-                        if (_visibleItems.isEmpty && _error == null)
-                          const VisitorStateCard(
-                            icon: Icons.storefront_outlined,
-                            title: 'Chưa có địa điểm phù hợp',
-                            message:
-                                'Thử thay đổi bộ lọc hoặc quay lại sau khi tòa nhà cập nhật POI.',
-                          ),
-                        for (final (index, poi) in _visibleItems.indexed) ...[
-                          FlowPoiRow(
-                            catalog: true,
-                            title: poi.name,
-                            subtitle: [
-                              _categories
-                                  .where((c) => c.id == poi.categoryId)
-                                  .firstOrNull
-                                  ?.name,
-                              catalogFloorLabel(
-                                _floors
-                                        .where((f) => f.id == poi.floorId)
-                                        .firstOrNull
-                                        ?.name ??
-                                    'Chưa cập nhật tầng',
+                          controller: _recommendations,
+                          visibleLimit:
+                              _shownRecommendations[_recommendationView] ?? 8,
+                          onShowMore: () => setState(() {
+                            _shownRecommendations[_recommendationView] =
+                                (_shownRecommendations[_recommendationView] ??
+                                    8) +
+                                8;
+                          }),
+                          buildingId: widget.building.id,
+                          source: widget.recommendationSource,
+                          kind: _tab == 1
+                              ? RecommendationSectionKind.forYou
+                              : RecommendationSectionKind.popular,
+                          floorId: _floor,
+                          categoryId: _category,
+                          keyword: _text.text,
+                          floors: _floors,
+                          categories: _categories,
+                          onOpen: _openRecommendation,
+                        ),
+                      ] else if (_loading && _items.isEmpty)
+                        const SliverToBoxAdapter(child: CatalogListSkeleton())
+                      else
+                        SliverList(
+                          delegate: SliverChildListDelegate([
+                            Text(
+                              '$_total địa điểm',
+                              style: const MapText.button(),
+                            ),
+                            const SizedBox(height: 12),
+                            if (_error != null) ...[
+                              StaffNotice(_error!, error: true),
+                              TextButton(
+                                onPressed: () =>
+                                    _load(more: _items.isNotEmpty && _hasMore),
+                                child: const Text('Thử lại'),
                               ),
-                            ].whereType<String>().join(' · '),
-                            imageUrl: poi.metadata.images.firstOrNull,
-                            badge: widget.staff
-                                ? '${poi.statusLabel} · ${poi.placed ? 'Đã gắn bản đồ' : 'Chưa gắn bản đồ'}'
-                                : null,
-                            badgeColor: poi.status == 'VISIBLE'
-                                ? WfDashColors.success
-                                : WfDashColors.textSecondary,
-                            onTap: () => _open(poi),
-                          ),
-                          if (index < _visibleItems.length - 1)
-                            const Divider(indent: 76, height: 1),
-                        ],
-                        if (_hasMore) ...[
-                          const SizedBox(height: 16),
-                          if (_moreLoading) const CatalogListSkeleton(count: 2),
-                          AppPrimaryButton(
-                            text: _moreLoading
-                                ? 'Đang tải…'
-                                : 'Xem thêm địa điểm',
-                            icon: Icons.expand_more,
-                            onPressed: _moreLoading
-                                ? null
-                                : () => _load(more: true),
-                          ),
-                        ],
-                      ]),
-                    ),
-                ],
-              ),
+                            ],
+                            if (visible.isEmpty && _error == null)
+                              const VisitorStateCard(
+                                icon: Icons.storefront_outlined,
+                                title: 'Chưa có địa điểm phù hợp',
+                                message:
+                                    'Thử thay đổi bộ lọc hoặc quay lại sau khi tòa nhà cập nhật POI.',
+                              ),
+                            for (final (index, poi) in visible.indexed) ...[
+                              if (index == 0 ||
+                                  visible[index - 1].floorId != poi.floorId)
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 12,
+                                  ),
+                                  child: Text(
+                                    catalogFloorLabel(
+                                      _floors
+                                              .where((f) => f.id == poi.floorId)
+                                              .firstOrNull
+                                              ?.name ??
+                                          'Chưa cập nhật tầng',
+                                    ),
+                                    style: const MapText.cardTitle(),
+                                  ),
+                                ),
+                              Container(
+                                margin: const EdgeInsets.only(bottom: 10),
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(14),
+                                  border: Border.all(
+                                    color: WfDashColors.cardBorder,
+                                  ),
+                                ),
+                                clipBehavior: Clip.antiAlias,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                ),
+                                child: FlowPoiRow(
+                                  catalog: true,
+                                  title: poi.name,
+                                  subtitle: [
+                                    _categories
+                                        .where((c) => c.id == poi.categoryId)
+                                        .firstOrNull
+                                        ?.name,
+                                    catalogFloorLabel(
+                                      _floors
+                                              .where((f) => f.id == poi.floorId)
+                                              .firstOrNull
+                                              ?.name ??
+                                          'Chưa cập nhật tầng',
+                                    ),
+                                    if (poi.spaceName.isNotEmpty) poi.spaceName,
+                                  ].whereType<String>().join(' · '),
+                                  imageUrl: poi.metadata.images.firstOrNull,
+                                  badge: widget.staff
+                                      ? '${poi.statusLabel} · ${poi.placed ? 'Đã gắn bản đồ' : 'Chưa gắn bản đồ'}'
+                                      : (_promotionPoiIds.contains(poi.id)
+                                            ? 'Có ưu đãi'
+                                            : null),
+                                  badgeColor: !widget.staff
+                                      ? WfDashColors.primary
+                                      : poi.status == 'VISIBLE'
+                                      ? WfDashColors.success
+                                      : WfDashColors.textSecondary,
+                                  onTap: () => _open(poi),
+                                ),
+                              ),
+                            ],
+                            if (_hasMore) ...[
+                              const SizedBox(height: 16),
+                              if (_moreLoading)
+                                const CatalogListSkeleton(count: 2),
+                              AppPrimaryButton(
+                                text: _moreLoading
+                                    ? 'Đang tải…'
+                                    : 'Xem thêm địa điểm',
+                                icon: Icons.expand_more,
+                                onPressed: _moreLoading
+                                    ? null
+                                    : () => _load(more: true),
+                              ),
+                            ],
+                          ]),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
-    ),
-  );
-  List<BuildingPoi> get _visibleItems => _items;
+    );
+  }
+
+  List<BuildingPoi> get _orderedItems {
+    final order = {for (final (i, floor) in _floors.indexed) floor.id: i};
+    final groups = <String, List<BuildingPoi>>{};
+    for (final poi in _items) {
+      (groups[poi.floorId] ??= []).add(poi);
+    }
+    final keys = groups.keys.toList()
+      ..sort((a, b) {
+        final rank = (order[a] ?? _floors.length).compareTo(
+          order[b] ?? _floors.length,
+        );
+        return rank != 0 ? rank : a.compareTo(b);
+      });
+    return [for (final id in keys) ...groups[id]!];
+  }
 }

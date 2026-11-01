@@ -1,3 +1,4 @@
+import 'support/indoor_directory_action.dart';
 import 'dart:io';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
@@ -68,6 +69,7 @@ void main() {
       if (config.$2 == 1 && config.$1.width == 393) {
         await t.tap(find.text('1'));
         await t.pumpAndSettle();
+        await openIndoorDirectory(t);
         expect(find.text('Địa điểm tầng 1'), findsOneWidget);
         final panel = find.byKey(const ValueKey('building-3d-explore-sheet'));
         final height = t.getSize(panel).height;
@@ -101,7 +103,7 @@ void main() {
         await t.pumpAndSettle();
         expect(controller.view2D, false);
         expect(controller.selectedFloorId, isNull);
-        expect(find.text('Địa điểm trong tòa nhà'), findsOneWidget);
+        expect(find.text('Địa điểm'), findsOneWidget);
         expect(find.text('3 địa điểm'), findsOneWidget);
         await t.tap(find.text('2'));
         await t.pumpAndSettle();

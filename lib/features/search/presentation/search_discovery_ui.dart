@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:wayflo_mobile/core/widgets/continuous_page_background.dart';
+import 'package:wayflo_mobile/features/building/presentation/widgets/building_sky_background.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:wayflo_mobile/features/personalization/data/models/poi_category_model.dart';
 
@@ -8,24 +8,7 @@ class SearchDiscoveryBackground extends StatelessWidget {
   const SearchDiscoveryBackground({super.key, required this.child});
   final Widget child;
   @override
-  Widget build(BuildContext context) => ContinuousPageBackground.active(context)
-      ? child
-      : Stack(
-          fit: StackFit.expand,
-          children: [
-            Positioned.fill(
-              child: ExcludeSemantics(
-                child: Image.asset(
-                  'assets/backgrounds/entry/app-soft-blue-portrait.png',
-                  fit: BoxFit.cover,
-                  alignment: Alignment.topCenter,
-                  filterQuality: FilterQuality.medium,
-                ),
-              ),
-            ),
-            child,
-          ],
-        );
+  Widget build(BuildContext context) => BuildingSkyBackground(child: child);
 }
 
 IconData searchCategoryIcon(String name) {
@@ -77,10 +60,11 @@ class SearchCategoryShortcut extends StatelessWidget {
     button: true,
     selected: selected,
     child: Material(
-      color: Colors.transparent,
+      color: Colors.white.withValues(alpha: .85),
+      borderRadius: BorderRadius.circular(16),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(16),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
           child: Column(
@@ -93,11 +77,11 @@ class SearchCategoryShortcut extends StatelessWidget {
                   color: selected
                       ? WfDashColors.primary
                       : const Color(0xFFEAF2FF),
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(16),
                 ),
                 child: Icon(
                   icon,
-                  size: 23,
+                  size: 22,
                   color: selected ? Colors.white : WfDashColors.primary,
                 ),
               ),
@@ -156,8 +140,8 @@ class SearchCategoryRow extends StatelessWidget {
             children: [
               Icon(
                 searchCategoryIcon(category.name),
-                size: 20,
-                color: selected ? WfDashColors.primary : WfDashColors.text,
+                size: 22,
+                color: WfDashColors.primary,
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -204,10 +188,10 @@ class SearchBuildingResult extends StatelessWidget {
     padding: const EdgeInsets.only(bottom: 12),
     child: Material(
       color: Colors.white,
-      elevation: 2,
+      elevation: 0,
       shadowColor: const Color(0x16214E8A),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
         side: const BorderSide(color: WfDashColors.cardBorder),
       ),
       clipBehavior: Clip.antiAlias,
@@ -422,35 +406,44 @@ class _SearchCategorySheetState extends State<SearchCategorySheet> {
                     child: Center(child: Text('Chưa có danh mục.')),
                   )
                 : SingleChildScrollView(
-                    child: LayoutBuilder(
-                      builder: (context, box) {
-                        final columns =
-                            box.maxWidth < 260 ||
-                                MediaQuery.textScalerOf(context).scale(14) > 22
-                            ? 1
-                            : 2;
-                        return Wrap(
-                          spacing: 8,
-                          runSpacing: 0,
-                          children: [
-                            for (final category in _items)
-                              SizedBox(
-                                width:
-                                    (box.maxWidth - (columns - 1) * 8) /
-                                    columns,
-                                child: SearchCategoryRow(
-                                  category: category,
-                                  selected:
-                                      category.categoryId == widget.selectedId,
-                                  onTap: () => Navigator.pop(
-                                    context,
-                                    SearchCategorySelection(category),
-                                  ),
-                                ),
+                    child: Material(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                      child: Column(
+                        children: [
+                          ListTile(
+                            leading: const Icon(
+                              Icons.grid_view_outlined,
+                              color: WfDashColors.primary,
+                              size: 22,
+                            ),
+                            title: const Text('Tất cả'),
+                            trailing: Icon(
+                              widget.selectedId == null
+                                  ? Icons.radio_button_checked
+                                  : Icons.radio_button_off,
+                              color: widget.selectedId == null
+                                  ? WfDashColors.primary
+                                  : WfDashColors.textSecondary,
+                              size: 22,
+                            ),
+                            onTap: () => Navigator.pop(
+                              context,
+                              const SearchCategorySelection(null),
+                            ),
+                          ),
+                          for (final category in _items)
+                            SearchCategoryRow(
+                              category: category,
+                              selected:
+                                  category.categoryId == widget.selectedId,
+                              onTap: () => Navigator.pop(
+                                context,
+                                SearchCategorySelection(category),
                               ),
-                          ],
-                        );
-                      },
+                            ),
+                        ],
+                      ),
                     ),
                   ),
           ),
@@ -462,5 +455,104 @@ class _SearchCategorySheetState extends State<SearchCategorySheet> {
         ],
       ),
     ),
+  );
+}
+
+/// Search-only field; callbacks preserve query/debounce ownership in the page.
+class DiscoverySearchField extends StatefulWidget {
+  const DiscoverySearchField({
+    super.key,
+    required this.controller,
+    required this.hint,
+    required this.onChanged,
+    required this.onSubmitted,
+    this.onClear,
+    this.onFilter,
+  });
+  final TextEditingController controller;
+  final String hint;
+  final ValueChanged<String> onChanged, onSubmitted;
+  final VoidCallback? onClear, onFilter;
+  @override
+  State<DiscoverySearchField> createState() => _DiscoverySearchFieldState();
+}
+
+class _DiscoverySearchFieldState extends State<DiscoverySearchField> {
+  final _focus = FocusNode();
+  @override
+  void initState() {
+    super.initState();
+    _focus.addListener(_changed);
+  }
+
+  void _changed() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    _focus.removeListener(_changed);
+    _focus.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Expanded(
+        child: TextField(
+          controller: widget.controller,
+          focusNode: _focus,
+          textInputAction: TextInputAction.search,
+          onChanged: widget.onChanged,
+          onSubmitted: widget.onSubmitted,
+          decoration: InputDecoration(
+            hintText: widget.hint,
+            filled: true,
+            fillColor: Colors.white.withValues(alpha: .94),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: 13,
+            ),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: BorderSide.none,
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: BorderSide.none,
+            ),
+            prefixIcon: const Icon(
+              Icons.search_rounded,
+              size: 22,
+              color: WfDashColors.textSecondary,
+            ),
+            suffixIcon: widget.onClear == null
+                ? null
+                : IconButton(
+                    tooltip: 'Xóa tìm kiếm',
+                    onPressed: widget.onClear,
+                    icon: const Icon(
+                      Icons.cancel_outlined,
+                      size: 20,
+                      color: WfDashColors.textSecondary,
+                    ),
+                  ),
+          ),
+        ),
+      ),
+      if (widget.onFilter != null && !_focus.hasFocus)
+        IconButton(
+          tooltip: 'Lọc danh mục',
+          onPressed: widget.onFilter,
+          icon: const Icon(
+            Icons.tune_rounded,
+            color: WfDashColors.primary,
+            size: 22,
+          ),
+        ),
+      if (_focus.hasFocus)
+        TextButton(onPressed: _focus.unfocus, child: const Text('Hủy')),
+    ],
   );
 }

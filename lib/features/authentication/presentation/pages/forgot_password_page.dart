@@ -1,5 +1,5 @@
+import '../widgets/sky_auth_ui.dart';
 import 'package:wayflo_mobile/core/widgets/dash_entry.dart';
-import 'package:wayflo_mobile/core/widgets/dash_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/core/utils/result.dart';
@@ -73,18 +73,19 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
   Widget build(BuildContext context) {
     return DashEntryPage(
       background: 'app-soft-blue-portrait.png',
+      backgroundLayer: const SkyAuthBackground(),
       backgroundOpacity: 1,
-      header: const DashAuthHeader(),
+      header: const SkyAuthHeader(),
       child: Form(
         key: _formKey,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const DashAuthHeading(
+            const SkyAuthHeading(
               'Quên mật khẩu',
-              'Chúng tôi sẽ gửi mã xác nhận (OTP) qua email để bạn đặt lại mật khẩu.',
+              'Nhập email để nhận mã xác thực.',
             ),
-            const SizedBox(height: 32),
+            const SizedBox(height: 24),
             dashEntryLabel('Email'),
             TextFormField(
               controller: _emailController,
@@ -92,10 +93,15 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
               textInputAction: TextInputAction.done,
               autofillHints: const [AutofillHints.email],
               onFieldSubmitted: (_) => _continueToOtp(),
-              decoration: dashEntryInput(
-                hint: 'Nhập email của bạn',
-                icon: Icons.mail_outline,
-              ),
+              decoration:
+                  dashEntryInput(
+                    hint: 'Nhập email của bạn',
+                    icon: Icons.mail_outline,
+                  ).copyWith(
+                    fillColor: const Color(0xFFF2F4F8),
+                    constraints: const BoxConstraints(minHeight: 52),
+                    prefixIconColor: WfDashColors.textSecondary,
+                  ),
               validator: (value) {
                 final email = value?.trim() ?? '';
                 if (email.isEmpty) {
@@ -108,7 +114,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
               },
             ),
             const SizedBox(height: 24),
-            DashEntryButton(
+            SkyAuthButton(
               'Gửi mã xác nhận',
               loading: _isSending,
               onPressed: _continueToOtp,

@@ -1,3 +1,7 @@
+import 'visitor_flow_ui.dart';
+import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
+import 'package:wayflo_mobile/core/widgets/app_design_widgets.dart';
+import 'visitor_editorial_ui.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
@@ -7,7 +11,6 @@ import 'package:wayflo_mobile/features/building/data/models/building_model.dart'
 import 'package:wayflo_mobile/features/favorites/data/favorites_source.dart';
 import '../data/visitor_poi_source.dart';
 import 'visitor_poi_detail_page.dart';
-import 'visitor_widgets.dart';
 import 'package:wayflo_mobile/core/widgets/flow_ui.dart';
 import 'package:wayflo_mobile/core/widgets/visitor_tab_ui.dart';
 
@@ -34,6 +37,7 @@ class _SavedPlacesPageState extends State<SavedPlacesPage> {
   List<BuildingModel> _buildings = [];
   List<VisitorPoi> _pois = [];
   int _unavailable = 0;
+  final _removing = <String>{};
   @override
   void initState() {
     super.initState();
@@ -81,10 +85,41 @@ class _SavedPlacesPageState extends State<SavedPlacesPage> {
     }
   }
 
+  Future<void> _remove(String id, {required bool building}) async {
+    final key = '${building ? 'building' : 'poi'}:$id';
+    if (!_removing.add(key)) return;
+    setState(() {});
+    try {
+      final source = widget.favorites ?? AppDependencies.favorites;
+      if (building) {
+        await source.setBuilding(id, false);
+      } else {
+        await source.setPoi(id, false);
+      }
+      if (mounted) {
+        setState(() {
+          if (building) {
+            _buildings.removeWhere((b) => b.id == id);
+          } else {
+            _pois.removeWhere((p) => p.id == id);
+          }
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        AppTopNotification.showError(
+          context,
+          'Chưa bỏ lưu được. Vui lòng thử lại.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _removing.remove(key));
+    }
+  }
+
   @override
-  Widget build(BuildContext context) => VisitorTabPage(
+  Widget build(BuildContext context) => VisitorEditorialPage(
     title: 'Đã lưu',
-    subtitle: 'Những nơi bạn muốn quay lại',
     action: IconButton(
       tooltip: 'Tải lại danh sách',
       onPressed: _loading ? null : _load,
@@ -95,7 +130,7 @@ class _SavedPlacesPageState extends State<SavedPlacesPage> {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: VisitorTextTabs(
-            labels: const ['Tòa nhà', 'Địa điểm'],
+            labels: const ['Tất cả', 'Tòa nhà', 'Địa điểm'],
             selected: _tab,
             onSelected: (index) => setState(() => _tab = index),
           ),
@@ -113,22 +148,23 @@ class _SavedPlacesPageState extends State<SavedPlacesPage> {
                     children: [
                       if (_loading) const FlowListSkeleton(),
                       if (_error != null)
-                        VisitorStateCard(
-                          icon: Icons.wifi_off_rounded,
+                        VisitorConnectionNotice(
                           title: 'Chưa tải được danh sách',
                           message: _error!,
-                          action: 'Thử lại',
-                          onAction: _load,
+                          onRetry: _loading ? null : _load,
                         ),
-                      if (!_loading && _tab == 0) ...[
+                      if (!_loading && (_tab == 0 || _tab == 1)) ...[
                         for (final building in _buildings)
-                          VisitorPlaceTile(
+                          _SavedPlaceCard(
                             title: building.name,
                             subtitle: building.address,
                             icon: Icons.apartment_rounded,
                             imageUrl:
                                 building.images.firstOrNull ?? building.logoUrl,
-                            badge: '♥ Đã lưu',
+                            onRemove:
+                                _removing.contains('building:${building.id}')
+                                ? null
+                                : () => _remove(building.id, building: true),
                             onTap: () => widget.onBuilding(building),
                           ),
                       ],
@@ -142,12 +178,15 @@ class _SavedPlacesPageState extends State<SavedPlacesPage> {
                             ),
                           ),
                         ),
-                      if (!_loading && _tab == 1)
+                      if (!_loading && (_tab == 0 || _tab == 2))
                         for (final poi in _pois)
-                          VisitorPlaceTile(
+                          _SavedPlaceCard(
                             title: poi.name,
                             subtitle: poi.locationLabel,
-                            badge: '♥ Đã lưu',
+                            imageUrl: poi.metadata.images.firstOrNull,
+                            onRemove: _removing.contains('poi:${poi.id}')
+                                ? null
+                                : () => _remove(poi.id, building: false),
                             onTap: () async {
                               await Navigator.of(context).push(
                                 MaterialPageRoute<void>(
@@ -165,7 +204,11 @@ class _SavedPlacesPageState extends State<SavedPlacesPage> {
                 ),
                 if (!_loading &&
                     _error == null &&
-                    (_tab == 0 ? _buildings.isEmpty : _pois.isEmpty))
+                    (_tab == 0
+                        ? _buildings.isEmpty && _pois.isEmpty
+                        : _tab == 1
+                        ? _buildings.isEmpty
+                        : _pois.isEmpty))
                   VisitorFillSpace(
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
@@ -173,7 +216,7 @@ class _SavedPlacesPageState extends State<SavedPlacesPage> {
                         Center(
                           child: VisitorEmptyState(
                             kind: VisitorArtworkKind.saved,
-                            title: _tab == 0
+                            title: _tab == 1
                                 ? 'Chưa lưu tòa nhà nào'
                                 : 'Chưa lưu địa điểm nào',
                             message:
@@ -213,6 +256,79 @@ class _SavedPlacesPageState extends State<SavedPlacesPage> {
           ),
         ),
       ],
+    ),
+  );
+}
+
+class _SavedPlaceCard extends StatelessWidget {
+  const _SavedPlaceCard({
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+    required this.onRemove,
+    this.imageUrl,
+    this.icon = Icons.storefront_outlined,
+  });
+  final String title, subtitle;
+  final String? imageUrl;
+  final IconData icon;
+  final VoidCallback onTap;
+  final VoidCallback? onRemove;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 14),
+    child: Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(20),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (imageUrl?.isNotEmpty == true)
+              AspectRatio(
+                aspectRatio: 16 / 9,
+                child: AppImageThumbnail(
+                  url: imageUrl,
+                  width: double.infinity,
+                  height: double.infinity,
+                  icon: icon,
+                ),
+              ),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                children: [
+                  if (imageUrl?.isNotEmpty != true) ...[
+                    Icon(icon, size: 24, color: WfDashColors.primary),
+                    const SizedBox(width: 12),
+                  ],
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(title, style: WfDashType.cardTitle),
+                        const SizedBox(height: 6),
+                        Text(subtitle, style: WfDashType.caption),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Bỏ lưu $title',
+                    onPressed: onRemove,
+                    icon: const Icon(
+                      Icons.favorite_rounded,
+                      size: 22,
+                      color: WfDashColors.primary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
     ),
   );
 }

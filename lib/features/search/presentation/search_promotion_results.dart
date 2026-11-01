@@ -6,8 +6,14 @@ import 'package:wayflo_mobile/features/promotions/data/promotion_source.dart';
 import 'package:wayflo_mobile/features/promotions/presentation/poi_promotions_section.dart';
 
 class SearchPromotionResults extends StatefulWidget {
-  const SearchPromotionResults({super.key, this.buildingId, this.loader});
+  const SearchPromotionResults({
+    super.key,
+    this.buildingId,
+    this.loader,
+    this.compactPreview = false,
+  });
   final String? buildingId;
+  final bool compactPreview;
   final Future<PromotionFeedPage> Function(int page)? loader;
   @override
   State<SearchPromotionResults> createState() => _SearchPromotionResultsState();
@@ -55,28 +61,45 @@ class _SearchPromotionResultsState extends State<SearchPromotionResults> {
     for (final p in _items) {
       unique.putIfAbsent('${p.buildingId}/${p.poiId}', () => p);
     }
-    final preview = unique.values.take(5).toList();
+    final preview = unique.values.take(widget.compactPreview ? 2 : 5).toList();
     final scale = MediaQuery.textScalerOf(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            const Expanded(
-              child: Text(
-                'Ưu đãi nổi bật',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-              ),
-            ),
-            if (!_all && (_items.isNotEmpty || _more))
-              TextButton(
-                onPressed: () => setState(() => _all = true),
-                child: const Text('Xem tất cả'),
-              ),
-          ],
+        LayoutBuilder(
+          builder: (context, box) {
+            final heading = const Text(
+              'Ưu đãi nổi bật',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+            );
+            final more = !_all && (_items.isNotEmpty || _more)
+                ? TextButton(
+                    onPressed: () => setState(() => _all = true),
+                    child: const Text('Xem tất cả'),
+                  )
+                : null;
+            if (MediaQuery.textScalerOf(context).scale(14) > 20) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [heading, ?more],
+              );
+            }
+            return Row(
+              children: [
+                Expanded(child: heading),
+                ?more,
+              ],
+            );
+          },
         ),
         const SizedBox(height: 12),
-        if (!_all && preview.isNotEmpty)
+        if (!_all && preview.isNotEmpty && widget.compactPreview)
+          for (final p in preview)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: _compactCard(p),
+            ),
+        if (!_all && preview.isNotEmpty && !widget.compactPreview)
           SizedBox(
             height: 110 + 48 + scale.scale(15) * 3 + scale.scale(13) * 2,
             child: ListView.separated(
@@ -116,6 +139,72 @@ class _SearchPromotionResultsState extends State<SearchPromotionResults> {
       ],
     );
   }
+
+  Widget _compactCard(StorePromotion p) => Material(
+    color: Colors.white,
+    borderRadius: BorderRadius.circular(16),
+    clipBehavior: Clip.antiAlias,
+    child: InkWell(
+      onTap: () {
+        FocusScope.of(context).unfocus();
+        Navigator.push(
+          context,
+          MaterialPageRoute<void>(
+            builder: (_) =>
+                PromotionDetailsPage(promotion: p, poiName: p.poiName),
+          ),
+        );
+      },
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Row(
+          children: [
+            AppImageThumbnail(
+              url: p.bannerUrl,
+              width: 64,
+              height: 64,
+              radius: 10,
+              decodeWidth: 192,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    p.poiName,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 16,
+                    ),
+                  ),
+                  Text(
+                    p.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: WfDashColors.primary),
+                  ),
+                  if (p.buildingName.isNotEmpty)
+                    Text(
+                      p.buildingName,
+                      style: const TextStyle(
+                        color: WfDashColors.textSecondary,
+                        fontSize: 13,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const Icon(
+              Icons.chevron_right,
+              size: 20,
+              color: WfDashColors.textSecondary,
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 
   Widget _card(StorePromotion p) => Material(
     color: Colors.white,

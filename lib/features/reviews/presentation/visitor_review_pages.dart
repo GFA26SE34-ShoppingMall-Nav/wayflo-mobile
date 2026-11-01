@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/features/visitor/presentation/visitor_flow_ui.dart';
 import 'package:flutter/material.dart';
 import 'dart:typed_data';
 import 'package:image_picker/image_picker.dart';
@@ -245,13 +246,11 @@ class _VisitorReviewComposerPageState extends State<VisitorReviewComposerPage> {
     'Không hài lòng',
     'Bình thường',
     'Hài lòng',
-    'Rất hài lòng',
+    'Tuyệt vời!',
   ][_rating - 1];
 
   @override
-  Widget build(BuildContext context) => DashVisitorPage(
-    modern: true,
-    background: 'app-soft-blue-portrait.png',
+  Widget build(BuildContext context) => VisitorFlowPage(
     title: 'Viết đánh giá',
     bottom: SafeArea(
       top: false,
@@ -359,7 +358,7 @@ class _VisitorReviewComposerPageState extends State<VisitorReviewComposerPage> {
         Semantics(
           label: 'Đã chọn $_rating sao',
           child: Row(
-            mainAxisAlignment: MainAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
               for (var value = 1; value <= 5; value++)
                 SizedBox(
@@ -374,7 +373,7 @@ class _VisitorReviewComposerPageState extends State<VisitorReviewComposerPage> {
                       value <= _rating
                           ? Icons.star_rounded
                           : Icons.star_border_rounded,
-                      size: 32,
+                      size: 36,
                       color: const Color(0xFFFFA800),
                     ),
                   ),
@@ -394,7 +393,7 @@ class _VisitorReviewComposerPageState extends State<VisitorReviewComposerPage> {
           Text(_existingError!, style: const TextStyle(color: Colors.red)),
           TextButton(onPressed: _loadExisting, child: const Text('Thử lại')),
         ],
-        DashVisitorCard(
+        VisitorFlowCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -561,7 +560,9 @@ class VisitorMyReviewsPage extends StatefulWidget {
 }
 
 class _VisitorMyReviewsPageState extends State<VisitorMyReviewsPage> {
-  bool _loading = true;
+  bool _loading = true, _loadingMore = false, _hasMore = false;
+  int _page = 0, _request = 0;
+  String? _moreError;
   String? _error;
   List<Map<String, dynamic>> _items = const [];
 
@@ -574,13 +575,21 @@ class _VisitorMyReviewsPageState extends State<VisitorMyReviewsPage> {
   }
 
   Future<void> _load() async {
+    final request = ++_request;
     setState(() {
       _loading = true;
       _error = null;
     });
     try {
-      final items = await _source.mine(size: 50);
-      if (mounted) setState(() => _items = items);
+      final items = await _source.mine(size: 20);
+      if (mounted && request == _request) {
+        setState(() {
+          _items = items;
+          _page = 0;
+          _hasMore = items.length == 20;
+          _moreError = null;
+        });
+      }
     } catch (_) {
       if (mounted) setState(() => _error = 'Chưa tải được đánh giá của bạn.');
     } finally {
@@ -588,10 +597,33 @@ class _VisitorMyReviewsPageState extends State<VisitorMyReviewsPage> {
     }
   }
 
+  Future<void> _loadMore() async {
+    if (_loading || _loadingMore || !_hasMore) return;
+    final request = _request, page = _page + 1;
+    setState(() {
+      _loadingMore = true;
+      _moreError = null;
+    });
+    try {
+      final items = await _source.mine(page: page, size: 20);
+      if (!mounted || request != _request) return;
+      setState(() {
+        final ids = _items.map((e) => e['reviewId']).toSet();
+        _items = [..._items, ...items.where((e) => ids.add(e['reviewId']))];
+        _page = page;
+        _hasMore = items.length == 20;
+      });
+    } catch (_) {
+      if (mounted && request == _request) {
+        setState(() => _moreError = 'Chưa tải được đánh giá tiếp theo.');
+      }
+    } finally {
+      if (mounted) setState(() => _loadingMore = false);
+    }
+  }
+
   @override
-  Widget build(BuildContext context) => DashVisitorPage(
-    modern: true,
-    background: 'app-soft-blue-portrait.png',
+  Widget build(BuildContext context) => VisitorFlowPage(
     title: 'Đánh giá của tôi',
     child: RefreshIndicator(
       onRefresh: _load,
@@ -599,11 +631,6 @@ class _VisitorMyReviewsPageState extends State<VisitorMyReviewsPage> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
         children: [
-          const Text(
-            'Xem lại những địa điểm bạn đã đánh giá và phản hồi từ cửa hàng.',
-            style: WfDashType.body,
-          ),
-          const SizedBox(height: 18),
           if (_loading)
             const Center(child: CircularProgressIndicator())
           else if (_error != null)
@@ -639,6 +666,20 @@ class _VisitorMyReviewsPageState extends State<VisitorMyReviewsPage> {
               ),
               const SizedBox(height: 12),
             ],
+          if (_loadingMore)
+            const Center(child: CircularProgressIndicator.adaptive()),
+          if (_moreError != null)
+            _ReviewState(
+              icon: Icons.cloud_off_outlined,
+              title: 'Chưa tải thêm được',
+              message: _moreError!,
+              onRetry: _loadMore,
+            ),
+          if (_hasMore && !_loadingMore && _moreError == null)
+            TextButton(
+              onPressed: _loadMore,
+              child: const Text('Xem thêm đánh giá'),
+            ),
         ],
       ),
     ),
@@ -723,25 +764,12 @@ class _VisitorReviewDetailPageState extends State<VisitorReviewDetailPage> {
 
   Future<void> _delete() async {
     if (_deleting || widget.reviewId.isEmpty) return;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Xóa đánh giá?'),
-        content: const Text(
-          'Đánh giá này sẽ bị xóa vĩnh viễn và không thể hoàn tác.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Hủy'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Colors.red),
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Xóa đánh giá'),
-          ),
-        ],
-      ),
+    final confirmed = await confirmVisitorAction(
+      context,
+      title: 'Xóa đánh giá?',
+      message: 'Bạn không thể khôi phục đánh giá đã xóa.',
+      confirmLabel: 'Xóa đánh giá',
+      cancelLabel: 'Hủy',
     );
     if (confirmed != true || !mounted) return;
     setState(() => _deleting = true);
@@ -763,9 +791,7 @@ class _VisitorReviewDetailPageState extends State<VisitorReviewDetailPage> {
   }
 
   @override
-  Widget build(BuildContext context) => DashVisitorPage(
-    modern: true,
-    background: 'app-soft-blue-portrait.png',
+  Widget build(BuildContext context) => VisitorFlowPage(
     title: 'Chi tiết đánh giá',
     child: RefreshIndicator(
       onRefresh: _load,
@@ -785,7 +811,7 @@ class _VisitorReviewDetailPageState extends State<VisitorReviewDetailPage> {
           else if (_review case final review?) ...[
             _TargetCard(review: review),
             const SizedBox(height: 16),
-            DashVisitorCard(
+            VisitorFlowCard(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -877,7 +903,7 @@ class _ReviewListCard extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => DashVisitorCard(
+  Widget build(BuildContext context) => VisitorFlowCard(
     padding: EdgeInsets.zero,
     child: ListTile(
       onTap: onTap,
@@ -915,7 +941,7 @@ class _TargetCard extends StatelessWidget {
   const _TargetCard({required this.review});
   final Map<String, dynamic> review;
   @override
-  Widget build(BuildContext context) => DashVisitorCard(
+  Widget build(BuildContext context) => VisitorFlowCard(
     child: Row(
       children: [
         const CircleAvatar(
@@ -947,7 +973,7 @@ class _ReplyCard extends StatelessWidget {
   const _ReplyCard({required this.reply});
   final Map<String, dynamic> reply;
   @override
-  Widget build(BuildContext context) => DashVisitorCard(
+  Widget build(BuildContext context) => VisitorFlowCard(
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -990,7 +1016,7 @@ class _ReviewState extends StatelessWidget {
   final String title, message;
   final VoidCallback? onRetry;
   @override
-  Widget build(BuildContext context) => DashVisitorCard(
+  Widget build(BuildContext context) => VisitorFlowCard(
     child: Column(
       children: [
         Icon(icon, size: 42, color: WfDashColors.primary),

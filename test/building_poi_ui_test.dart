@@ -1,3 +1,5 @@
+import 'package:dio/dio.dart';
+import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:flutter/material.dart';
 import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
@@ -157,7 +159,42 @@ Future<void> tapVisible(WidgetTester t, Finder f) async {
 }
 
 void main() {
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  late List<Interceptor> originalInterceptors;
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    final dio = AppDependencies.dioClient.dio;
+    originalInterceptors = dio.interceptors.toList();
+    // These are supplemental read-only sections of the Visitor detail, not the
+    // FakePois API under test. Never depend on a live backend for their completion.
+    dio.interceptors.insert(
+      0,
+      InterceptorsWrapper(
+        onRequest: (request, handler) {
+          if (request.method != 'GET') {
+            handler.reject(
+              DioException(
+                requestOptions: request,
+                error: 'Unexpected mutation in read-only UI fixture',
+              ),
+            );
+            return;
+          }
+          handler.resolve(
+            Response(
+              requestOptions: request,
+              statusCode: 200,
+              data: {'success': true, 'data': <String, dynamic>{}},
+            ),
+          );
+        },
+      ),
+    );
+  });
+  tearDown(() {
+    AppDependencies.dioClient.dio.interceptors
+      ..clear(keepImplyContentTypeInterceptor: false)
+      ..addAll(originalInterceptors);
+  });
   testWidgets(
     'Visitor server search and floor reset pagination; clearing search reloads',
     (t) async {
@@ -179,11 +216,7 @@ void main() {
       await t.pumpAndSettle();
       expect(source.lastKeyword, 'Cửa hàng');
       expect(source.lastPage, 0);
-      await tapVisible(t, find.byTooltip('Lọc theo tầng'));
-      await tapVisible(
-        t,
-        find.widgetWithText(CheckedPopupMenuItem<String>, 'Tầng 1'),
-      );
+      await tapVisible(t, find.widgetWithText(ChoiceChip, 'Tầng 1'));
       expect(source.lastFloor, 'f');
       expect(source.lastPage, 0);
       await tapVisible(t, find.byTooltip('Xóa tìm kiếm'));

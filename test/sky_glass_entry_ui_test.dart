@@ -232,7 +232,7 @@ void main() {
     });
   }
 
-  testWidgets('setup intro keeps Skip and Start visible together', (
+  testWidgets('setup intro keeps Start and defer actions on the same row', (
     tester,
   ) async {
     await mount(
@@ -242,8 +242,8 @@ void main() {
         email: 'quan@example.com',
       ),
     );
-    final skip = find.widgetWithText(OutlinedButton, 'Bỏ qua');
-    final start = find.widgetWithText(ElevatedButton, 'Bắt đầu');
+    final skip = find.widgetWithText(OutlinedButton, 'Để sau');
+    final start = find.widgetWithText(ElevatedButton, 'Khám phá ngay');
     expect(skip, findsOneWidget);
     expect(tester.widget<OutlinedButton>(skip).onPressed, isNotNull);
     expect(tester.getCenter(skip).dy, tester.getCenter(start).dy);
@@ -253,35 +253,70 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('profile ready shows a completion mark above the heading', (
+  testWidgets(
+    'profile ready blocks repeated saves and recovers after failure',
+    (tester) async {
+      RequestInterceptorHandler? pending;
+      RequestOptions? request;
+      var calls = 0;
+      AppDependencies.dioClient.dio.interceptors
+        ..clear(keepImplyContentTypeInterceptor: false)
+        ..add(
+          InterceptorsWrapper(
+            onRequest: (options, handler) {
+              calls++;
+              request = options;
+              pending = handler;
+            },
+          ),
+        );
+      await mount(tester, ProfileReadyPage(draft: draft()));
+      final start = find.widgetWithText(ElevatedButton, 'Hoàn thành');
+      final startPosition = tester.getCenter(start);
+      await tester.tap(start);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(
+        find.byKey(const ValueKey('profile-saving-status')),
+        findsOneWidget,
+      );
+      expect(find.byType(BackdropFilter), findsOneWidget);
+      await tester.tapAt(startPosition);
+      await tester.pump(const Duration(seconds: 7));
+      expect(calls, 1);
+      expect(find.text('Đang lưu…'), findsNothing);
+      pending!.reject(
+        DioException(
+          requestOptions: request!,
+          type: DioExceptionType.connectionError,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('profile-saving-status')), findsNothing);
+      expect(tester.widget<ElevatedButton>(start).onPressed, isNotNull);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('profile ready summarizes actual selections without artwork', (
     tester,
   ) async {
     await mount(tester, ProfileReadyPage(draft: draft()));
-    final mark = find.byIcon(Icons.check_rounded);
-    expect(mark, findsOneWidget);
-    final icon = tester.widget<Icon>(mark);
-    expect(icon.semanticLabel, 'Hoàn tất thiết lập');
-    expect(icon.color, const Color(0xFF16A060));
-    final badge = tester.widget<Container>(
-      find.byKey(const ValueKey('profile-ready-success-mark')),
-    );
-    final decoration = badge.decoration! as BoxDecoration;
-    expect(decoration.color, const Color(0xFFE9F8EF));
-    expect(decoration.border, isNotNull);
-    expect(decoration.boxShadow, isNotEmpty);
-    expect(
-      tester.getBottomLeft(mark).dy,
-      lessThan(tester.getTopLeft(find.text('Hồ sơ của bạn\nđã sẵn sàng')).dy),
-    );
-    expect(find.text('Bắt đầu khám phá'), findsOneWidget);
+    expect(find.text('Sẵn sàng khám phá!'), findsOneWidget);
+    expect(find.text('Bạn là'), findsOneWidget);
+    expect(find.text('Bạn muốn'), findsOneWidget);
+    expect(find.text('Bạn thích'), findsOneWidget);
+    expect(find.text('Hoàn thành'), findsOneWidget);
     expect(find.text('Sửa lại'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
-
   testWidgets('purpose choices update the same draft and can be deselected', (
     tester,
   ) async {
     final value = draft();
     await mount(tester, VisitPurposePage(draft: value, options: catalog));
+    expect(find.byIcon(Icons.check_box_rounded), findsNothing);
+    expect(find.byIcon(Icons.check_box_outline_blank_rounded), findsNothing);
+    expect(find.byIcon(Icons.check_circle), findsWidgets);
     await tester.ensureVisible(find.text('Ăn uống'));
     await tester.tap(find.text('Ăn uống'));
     await tester.pump();
@@ -305,7 +340,7 @@ void main() {
         findsNothing,
       );
       expect(
-        find.byKey(const ValueKey('entry-background-image')),
+        find.byKey(const ValueKey('mall-setup-background')),
         findsOneWidget,
       );
       for (final tile in tester.widgetList<SetupOptionTile>(
@@ -351,7 +386,7 @@ void main() {
     expect(find.byIcon(Icons.family_restroom_rounded), findsOneWidget);
     expect(find.byIcon(Icons.shopping_bag_outlined), findsOneWidget);
     expect(find.byType(SetupOptionTile), findsNWidgets(4));
-    final skip = find.widgetWithText(OutlinedButton, 'Bỏ qua');
+    final skip = find.widgetWithText(OutlinedButton, 'Quay lại');
     final next = find.widgetWithText(ElevatedButton, 'Tiếp tục');
     expect(tester.getCenter(skip).dy, tester.getCenter(next).dy);
   });
