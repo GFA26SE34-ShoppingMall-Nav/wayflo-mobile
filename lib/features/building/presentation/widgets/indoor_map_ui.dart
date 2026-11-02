@@ -38,96 +38,74 @@ class IndoorMapHeader extends StatelessWidget implements PreferredSizeWidget {
   Widget build(BuildContext context) => SafeArea(
     bottom: false,
     child: Padding(
-      padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
-      child: Column(
+      padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
+      child: Row(
         children: [
           IndoorGlass(
             radius: 24,
-            child: Row(
-              children: [
-                IconButton(
-                  tooltip: backLabel,
-                  onPressed: onBack,
-                  icon: const Icon(
-                    Icons.chevron_left_rounded,
-                    color: Color(0xFF007AFF),
-                  ),
-                ),
-                Expanded(
-                  child: InkWell(
-                    onTap: onSearch,
-                    child: const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 6),
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.search,
-                            size: 18,
-                            color: Color(0xFF64748B),
-                          ),
-                          SizedBox(width: 6),
-                          Expanded(
-                            child: Text(
-                              'Tìm gian hàng, tiện ích…',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 13,
+            child: IconButton(
+              tooltip: backLabel,
+              onPressed: onBack,
+              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+              icon: const Icon(
+                Icons.chevron_left_rounded,
+                color: Color(0xFF007AFF),
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: IndoorGlass(
+              radius: 24,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: InkWell(
+                      onTap: onSearch,
+                      child: const SizedBox(
+                        height: 48,
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 14),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.search_rounded,
+                                size: 20,
                                 color: Color(0xFF64748B),
                               ),
-                            ),
+                              SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  'Tìm gian hàng, tiện ích…',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    color: Color(0xFF64748B),
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
-                        ],
+                        ),
                       ),
                     ),
                   ),
-                ),
-                IconButton(
-                  tooltip: 'Quét QR điểm xuất phát',
-                  onPressed: onQr,
-                  icon: const Icon(
-                    Icons.qr_code_scanner_rounded,
-                    size: 22,
-                    color: Color(0xFF007AFF),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          SizedBox(
-            height: height - 52,
-            child: Row(
-              children: [
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    buildingName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      color: Color(0xFF334155),
+                  IconButton(
+                    tooltip: 'Quét QR điểm xuất phát',
+                    onPressed: onQr,
+                    constraints: const BoxConstraints(
+                      minWidth: 48,
+                      minHeight: 48,
+                    ),
+                    icon: const Icon(
+                      Icons.qr_code_scanner_rounded,
+                      size: 22,
+                      color: Color(0xFF007AFF),
                     ),
                   ),
-                ),
-                PopupMenuButton<String>(
-                  tooltip: 'Tùy chọn bản đồ',
-                  padding: EdgeInsets.zero,
-                  iconSize: 18,
-                  icon: const Icon(Icons.more_horiz),
-                  onSelected: (v) => v == 'help' ? onHelp() : onOverview(),
-                  itemBuilder: (_) => const [
-                    PopupMenuItem(
-                      value: 'help',
-                      child: Text('Hướng dẫn xem 3D'),
-                    ),
-                    PopupMenuItem(
-                      value: 'overview',
-                      child: Text('Tổng quát 3D'),
-                    ),
-                  ],
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ],

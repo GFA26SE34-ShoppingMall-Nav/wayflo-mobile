@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
+import 'package:wayflo_mobile/core/widgets/place_detail_primitives.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_map_models.dart';
 import 'package:wayflo_mobile/core/errors/app_exception.dart';
 import '../../building/presentation/widgets/store_catalog_backdrop.dart';
@@ -342,7 +343,9 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
       poi.floorName,
     ].whereType<String>().where((value) => value.trim().isNotEmpty).join(' · ');
     await Clipboard.setData(
-      ClipboardData(text: [poi.name, location].where((s) => s.isNotEmpty).join('\n')),
+      ClipboardData(
+        text: [poi.name, location].where((s) => s.isNotEmpty).join('\n'),
+      ),
     );
     if (mounted) {
       AppTopNotification.showSuccess(
@@ -421,182 +424,153 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
           child: SafeArea(
             bottom: false,
             child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-            children: [
-              if (widget.journeyTitle != null) ...[
-                Text(
-                  'Chặng 2 · Địa điểm tổ chức',
-                  style: const TextStyle(
-                    color: WfDashColors.primary,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  widget.journeyTitle!,
-                  style: const TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 16),
-              ],
-              if (_detailLoading) const LinearProgressIndicator(minHeight: 2),
-              if (widget.journeyTitle != null &&
-                  !_detailLoading &&
-                  _detailError == null &&
-                  !canOpen)
-                const Padding(
-                  padding: EdgeInsets.only(bottom: 16),
-                  child: Text(
-                    'Địa điểm chưa có vị trí trên bản đồ trong nhà. Bạn vẫn có thể xem thông tin POI nhưng chưa thể chỉ đường đến đây.',
-                    style: TextStyle(color: WfDashColors.textSecondary),
-                  ),
-                ),
-              if (_detailError != null) ...[
-                Text(
-                  _detailError!,
-                  style: const WfDashTextStyle.caption(
-                    color: WfDashColors.danger,
-                  ),
-                ),
-                TextButton(
-                  onPressed: _loadDetail,
-                  child: const Text('Tải lại chi tiết'),
-                ),
-              ],
-              _PoiHero(
-                images: images,
-                onBack: () => Navigator.maybePop(context),
-                onAction: _handlePlaceAction,
-              ),
-              const SizedBox(height: 18),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 2),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(poi.name, style: WfDashType.pageTitle),
-                              const SizedBox(height: 6),
-                              PoiDetailRating(
-                                rating: poi.metadata.rating,
-                                count: poi.metadata.reviewCount,
-                              ),
-                            ],
-                          ),
-                        ),
-                        IconButton(
-                          tooltip: _saved ? 'Bỏ lưu địa điểm' : 'Lưu địa điểm',
-                          onPressed: _ready && !_saving ? _save : null,
-                          icon: Icon(
-                            _saved
-                                ? Icons.favorite_rounded
-                                : Icons.favorite_border_rounded,
-                          ),
-                        ),
-                      ],
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+              children: [
+                if (widget.journeyTitle != null) ...[
+                  Text(
+                    'Chặng 2 · Địa điểm tổ chức',
+                    style: const TextStyle(
+                      color: WfDashColors.primary,
+                      fontWeight: FontWeight.w600,
                     ),
-                    const Divider(height: 26),
-                    _information(
-                      Icons.location_on_outlined,
-                      [
-                        location.isEmpty ? poi.locationLabel : location,
-                        widget.categoryName ?? poi.categoryName,
-                      ].whereType<String>().where((s) => s.trim().isNotEmpty).join(' · '),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    widget.journeyTitle!,
+                    style: const TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w700,
                     ),
-                    const Divider(height: 22, indent: 34),
-                    _hoursDisclosure(),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 18),
-              _PoiSection(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text('Giới thiệu', style: WfDashType.cardTitle),
-                    const SizedBox(height: 8),
-                    Text(
-                      poi.description.trim().isEmpty
-                          ? preview.description
-                          : poi.description,
-                      maxLines: _expandedDescription ? null : 2,
-                      overflow: _expandedDescription
-                          ? null
-                          : TextOverflow.ellipsis,
-                      style: const WfDashTextStyle.body(
-                        color: WfDashColors.textSecondary,
-                      ),
+                  ),
+                  const SizedBox(height: 16),
+                ],
+                if (_detailLoading) const LinearProgressIndicator(minHeight: 2),
+                if (widget.journeyTitle != null &&
+                    !_detailLoading &&
+                    _detailError == null &&
+                    !canOpen)
+                  const Padding(
+                    padding: EdgeInsets.only(bottom: 16),
+                    child: Text(
+                      'Địa điểm chưa có vị trí trên bản đồ trong nhà. Bạn vẫn có thể xem thông tin POI nhưng chưa thể chỉ đường đến đây.',
+                      style: TextStyle(color: WfDashColors.textSecondary),
                     ),
-                    if (poi.description.trim().isEmpty)
-                      const Text(
-                        'Mô tả minh họa',
-                        style: WfDashTextStyle.caption(
-                          color: WfDashColors.textSecondary,
-                        ),
-                      ),
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: TextButton(
-                        style: TextButton.styleFrom(
-                          padding: EdgeInsets.zero,
-                          alignment: Alignment.centerLeft,
-                        ),
-                        onPressed: () => setState(
-                          () => _expandedDescription = !_expandedDescription,
-                        ),
-                        child: Text(
-                          _expandedDescription ? 'Thu gọn' : 'Xem thêm',
-                        ),
-                      ),
+                  ),
+                if (_detailError != null) ...[
+                  Text(
+                    _detailError!,
+                    style: const WfDashTextStyle.caption(
+                      color: WfDashColors.danger,
                     ),
-                  ],
+                  ),
+                  TextButton(
+                    onPressed: _loadDetail,
+                    child: const Text('Tải lại chi tiết'),
+                  ),
+                ],
+                _PoiHero(
+                  images: images,
+                  onBack: () => Navigator.maybePop(context),
+                  onAction: _handlePlaceAction,
                 ),
-              ),
-              const SizedBox(height: 18),
-              _PoiSection(
-                child: BuildingReviewsSection(
-                  buildingName: poi.name,
-                  reviews: _reviews,
-                  myReviewId: _myReviewId,
-                  onEditMyReview: _myReviewId == null ? null : _editMyReview,
-                  onDeleteMyReview: _myReviewId == null || _deletingReview
-                      ? null
-                      : _deleteMyReview,
-                  onWriteReview: _myReviewId == null
-                      ? _writeReview
-                      : _editMyReview,
-                  hasOwnReview: _myReviewId != null,
-                  minimalPreview: true,
-                ),
-              ),
-              if (poi.buildingId?.isNotEmpty == true) ...[
                 const SizedBox(height: 18),
-                PoiPromotionsSection(
-                  buildingId: poi.buildingId!,
-                  poiId: poi.id,
-                  poiName: poi.name,
-                ),
-              ],
-              if (!canOpen && !_detailLoading) ...[
-                const SizedBox(height: 16),
-                const Text(
-                  'Chưa đủ thông tin tòa nhà và vị trí trên bản đồ để mở địa điểm này.',
-                  style: WfDashTextStyle.caption(
-                    color: WfDashColors.textSecondary,
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 2),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(poi.name, style: WfDashType.pageTitle),
+                                const SizedBox(height: 6),
+                                PoiDetailRating(
+                                  rating: poi.metadata.rating,
+                                  count: poi.metadata.reviewCount,
+                                ),
+                              ],
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: _saved
+                                ? 'Bỏ lưu địa điểm'
+                                : 'Lưu địa điểm',
+                            onPressed: _ready && !_saving ? _save : null,
+                            icon: Icon(
+                              _saved
+                                  ? Icons.favorite_rounded
+                                  : Icons.favorite_border_rounded,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const Divider(height: 26),
+                      PlaceDetailInformationRow(
+                        icon: Icons.location_on_outlined,
+                        iconColor: WfDashColors.primary,
+                        text: location.isEmpty ? poi.locationLabel : location,
+                      ),
+                      const Divider(height: 22, indent: 34),
+                      _hoursDisclosure(),
+                    ],
                   ),
                 ),
+                const SizedBox(height: 18),
+                _PoiSection(
+                  child: PlaceDetailExpandableIntro(
+                    description: poi.description.trim().isEmpty
+                        ? preview.description
+                        : poi.description,
+                    expanded: _expandedDescription,
+                    onToggle: () => setState(
+                      () => _expandedDescription = !_expandedDescription,
+                    ),
+                    helper: poi.description.trim().isEmpty
+                        ? 'Mô tả minh họa'
+                        : null,
+                  ),
+                ),
+                if (poi.buildingId?.isNotEmpty == true) ...[
+                  const SizedBox(height: 18),
+                  PoiPromotionsSection(
+                    buildingId: poi.buildingId!,
+                    poiId: poi.id,
+                    poiName: poi.name,
+                  ),
+                ],
+                const SizedBox(height: 18),
+                _PoiSection(
+                  child: BuildingReviewsSection(
+                    buildingName: poi.name,
+                    reviews: _reviews,
+                    myReviewId: _myReviewId,
+                    onEditMyReview: _myReviewId == null ? null : _editMyReview,
+                    onDeleteMyReview: _myReviewId == null || _deletingReview
+                        ? null
+                        : _deleteMyReview,
+                    onWriteReview: _myReviewId == null
+                        ? _writeReview
+                        : _editMyReview,
+                    hasOwnReview: _myReviewId != null,
+                    minimalPreview: true,
+                  ),
+                ),
+                if (!canOpen && !_detailLoading) ...[
+                  const SizedBox(height: 16),
+                  const Text(
+                    'Chưa đủ thông tin tòa nhà và vị trí trên bản đồ để mở địa điểm này.',
+                    style: WfDashTextStyle.caption(
+                      color: WfDashColors.textSecondary,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 16),
               ],
-              const SizedBox(height: 16),
-            ],
-          ),
+            ),
           ),
         ),
       ),
@@ -670,20 +644,6 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
       ],
     );
   }
-
-  Widget _information(IconData icon, String value) => Row(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Icon(icon, color: WfDashColors.primary, size: 22),
-      const SizedBox(width: 10),
-      Expanded(
-        child: Text(
-          value,
-          style: const WfDashTextStyle.body(color: WfDashColors.textSecondary),
-        ),
-      ),
-    ],
-  );
 }
 
 enum _PoiPlaceAction { report, share }

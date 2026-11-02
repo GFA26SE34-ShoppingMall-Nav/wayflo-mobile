@@ -17,12 +17,13 @@ void main() {
         home: ExperienceSetupIntroPage(
           fullName: 'Nguyễn Huy',
           email: 'huy@example.com',
+          clock: _morning,
         ),
       ),
     );
     await tester.pump();
 
-    expect(find.text('Chào Huy!'), findsOneWidget);
+    expect(find.text('Chào buổi sáng, Nguyễn Huy!'), findsOneWidget);
     expect(find.text('Điểm đến nào\ndành cho bạn?'), findsOneWidget);
     expect(
       find.byWidgetPredicate(
@@ -37,6 +38,25 @@ void main() {
       findsOneWidget,
     );
     expect(tester.takeException(), isNull);
+  });
+
+  test('setup greeting uses full name and the current time period', () {
+    expect(
+      experienceSetupGreeting(DateTime(2026, 11, 1, 8), '  Trần  Nhật Huy  '),
+      'Chào buổi sáng, Trần Nhật Huy!',
+    );
+    expect(
+      experienceSetupGreeting(DateTime(2026, 11, 1, 12), 'Trần Nhật Huy'),
+      'Chào buổi trưa, Trần Nhật Huy!',
+    );
+    expect(
+      experienceSetupGreeting(DateTime(2026, 11, 1, 15), 'Trần Nhật Huy'),
+      'Chào buổi chiều, Trần Nhật Huy!',
+    );
+    expect(
+      experienceSetupGreeting(DateTime(2026, 11, 1, 20), 'Trần Nhật Huy'),
+      'Chào buổi tối, Trần Nhật Huy!',
+    );
   });
 
   testWidgets('success state uses a locked bottom sheet and runs its action', (
@@ -75,3 +95,5 @@ void main() {
     expect(find.byType(BottomSheet), findsNothing);
   });
 }
+
+DateTime _morning() => DateTime(2026, 11, 1, 8);

@@ -144,6 +144,10 @@ class _RegisterPageState extends State<RegisterPage> {
         ).hasMatch(email);
   }
 
+  String _normalizeFullName(String value) {
+    return value.trim().replaceAll(RegExp(r'\s+'), ' ');
+  }
+
   bool _isStrongPassword(String password) {
     final hasMinimumLength = password.length >= 8;
     final hasUppercase = RegExp(r'[A-Z]').hasMatch(password);
@@ -163,7 +167,7 @@ class _RegisterPageState extends State<RegisterPage> {
 
     FocusManager.instance.primaryFocus?.unfocus();
 
-    final fullName = _fullNameController.text.trim();
+    final fullName = _normalizeFullName(_fullNameController.text);
     final email = _emailController.text.trim();
     final password = _passwordController.text;
     final confirmPassword = _confirmPasswordController.text;
@@ -342,7 +346,7 @@ class _RegisterPageState extends State<RegisterPage> {
             keyboardType: TextInputType.name,
             textInputAction: TextInputAction.next,
             validator: (value) {
-              final name = value?.trim() ?? '';
+              final name = _normalizeFullName(value ?? '');
 
               if (name.isEmpty) {
                 return 'Vui lòng nhập họ và tên';
@@ -372,6 +376,7 @@ class _RegisterPageState extends State<RegisterPage> {
             prefixIcon: Icons.mail_outline_rounded,
             keyboardType: TextInputType.emailAddress,
             textInputAction: TextInputAction.next,
+            inputFormatters: [FilteringTextInputFormatter.deny(RegExp(r'\s'))],
             validator: (value) {
               final email = value?.trim() ?? '';
 
@@ -414,6 +419,10 @@ class _RegisterPageState extends State<RegisterPage> {
                 return 'Vui lòng nhập mật khẩu';
               }
 
+              if (RegExp(r'\s').hasMatch(password)) {
+                return 'Mật khẩu không được chứa khoảng trắng';
+              }
+
               if (password.length > 255) {
                 return 'Mật khẩu tối đa 255 ký tự';
               }
@@ -452,6 +461,10 @@ class _RegisterPageState extends State<RegisterPage> {
 
               if (confirmPassword.isEmpty) {
                 return 'Vui lòng nhập lại mật khẩu';
+              }
+
+              if (RegExp(r'\s').hasMatch(confirmPassword)) {
+                return 'Mật khẩu không được chứa khoảng trắng';
               }
 
               if (confirmPassword != _password) {
@@ -507,6 +520,7 @@ class _RegisterPageState extends State<RegisterPage> {
     required TextInputType keyboardType,
     required TextInputAction textInputAction,
     required String? Function(String?) validator,
+    List<TextInputFormatter>? inputFormatters,
   }) {
     return TextFormField(
       key: _fieldKey(controller),
@@ -517,6 +531,7 @@ class _RegisterPageState extends State<RegisterPage> {
       controller: controller,
       keyboardType: keyboardType,
       textInputAction: textInputAction,
+      inputFormatters: inputFormatters,
       validator: validator,
       autocorrect: false,
       onTapOutside: (event) {

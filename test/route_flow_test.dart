@@ -108,7 +108,11 @@ void main() {
       addTearDown(tester.view.resetViewPadding);
       await _open(tester, _app(FakeMapSource(), FakeRouteSource()));
       for (final mode in ['2D', '3D']) {
-        await tester.tap(find.text(mode));
+        await tester.tap(find.byKey(const ValueKey('map-display-control')));
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.byKey(ValueKey('display-sheet-${mode.toLowerCase()}')),
+        );
         await tester.pumpAndSettle();
         final scaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
         expect(scaffold.extendBodyBehindAppBar, true);
@@ -117,14 +121,16 @@ void main() {
           tester.getTopLeft(find.text('map-surface')).dy,
           tester.getTopLeft(find.byType(Scaffold).first).dy,
         );
-        for (final key in ['map-mode-controls', 'map-floor-controls']) {
-          expect(
-            tester.getTopLeft(find.byKey(ValueKey(key))).dy,
-            greaterThanOrEqualTo(
-              tester.getBottomLeft(find.byType(IndoorMapHeader)).dy + 8,
-            ),
-          );
-        }
+        await tester.tap(find.byTooltip('Đóng'));
+        await tester.pumpAndSettle();
+        expect(
+          tester
+              .getTopLeft(find.byKey(const ValueKey('map-display-control')))
+              .dy,
+          greaterThanOrEqualTo(
+            tester.getBottomLeft(find.byType(IndoorMapHeader)).dy + 8,
+          ),
+        );
         expect(tester.takeException(), isNull);
       }
     },

@@ -40,11 +40,20 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(BottomSheet), findsNothing);
       expect(find.text('Chi tiết sự kiện'), findsOneWidget);
-      expect(find.text('Đến sự kiện'), findsOneWidget);
+      expect(find.text('Đến sự kiện'), findsNothing);
       expect(find.text('20/10/2026 · 18:00'), findsOneWidget);
       expect(find.text('27/10/2026 · 18:00'), findsOneWidget);
       if (poiId != null) {
         expect(find.text('Phòng tranh · Tầng 2'), findsOneWidget);
+        expect(find.text('Xem chi tiết địa điểm'), findsOneWidget);
+      } else {
+        expect(find.text('Xem chi tiết tòa nhà'), findsOneWidget);
+        expect(
+          find.text(
+            'Sự kiện được tổ chức tại tòa nhà, chưa gắn vị trí POI cụ thể.',
+          ),
+          findsOneWidget,
+        );
       }
       expect(tester.takeException(), isNull);
     });

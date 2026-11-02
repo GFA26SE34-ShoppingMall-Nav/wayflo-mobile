@@ -53,6 +53,32 @@ void main() {
     expect(find.text('Họ và tên tối đa 255 ký tự'), findsNothing);
     expect(find.text('Họ và tên chưa hợp lệ'), findsNothing);
   });
+  testWidgets('whitespace is handled consistently for every register field', (
+    t,
+  ) async {
+    await open(t);
+    final fields = find.byType(TextFormField);
+
+    await t.enterText(fields.at(0), '   ');
+    await t.pump();
+    expect(find.text('Vui lòng nhập họ và tên'), findsOneWidget);
+
+    await t.enterText(fields.at(1), ' huy @example.com ');
+    await t.pump();
+    expect(
+      (t.widget<TextFormField>(fields.at(1)).controller!).text,
+      'huy@example.com',
+    );
+
+    await t.enterText(fields.at(2), 'Valid Pass!');
+    await t.pump();
+    expect(find.text('Mật khẩu không được chứa khoảng trắng'), findsOneWidget);
+
+    await t.enterText(fields.at(2), 'ValidPass!');
+    await t.enterText(fields.at(3), 'Valid Pass!');
+    await t.pump();
+    expect(find.text('Mật khẩu không được chứa khoảng trắng'), findsOneWidget);
+  });
   testWidgets(
     'password errors appear immediately and confirm follows password edits',
     (t) async {
