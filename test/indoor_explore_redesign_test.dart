@@ -67,7 +67,11 @@ void main() {
       expect(find.byTooltip('Vừa màn hình'), findsOneWidget);
       expect(t.takeException(), isNull);
       if (config.$2 == 1 && config.$1.width == 393) {
+        await t.tap(find.byKey(const ValueKey('map-display-control')));
+        await t.pumpAndSettle();
         await t.tap(find.text('1'));
+        await t.pumpAndSettle();
+        await t.tap(find.byTooltip('Đóng'));
         await t.pumpAndSettle();
         await openIndoorDirectory(t);
         expect(find.text('Địa điểm tầng 1'), findsOneWidget);
@@ -96,16 +100,24 @@ void main() {
         await t.pumpAndSettle();
         expect(controller.selectedFloorId, 'f1');
         expect(controller.fitCount, greaterThan(fit));
-        await t.tap(find.byKey(const ValueKey('route-view-2d')));
+        await t.tap(find.byKey(const ValueKey('map-display-control')));
+        await t.pumpAndSettle();
+        await t.tap(find.byKey(const ValueKey('display-sheet-2d')));
         await t.pumpAndSettle();
         expect(controller.view2D, true);
-        await t.tap(find.byTooltip('Xem toàn tòa nhà'));
+        await t.tap(find.byKey(const ValueKey('display-sheet-3d')));
         await t.pumpAndSettle();
         expect(controller.view2D, false);
         expect(controller.selectedFloorId, isNull);
+        await t.tap(find.byTooltip('Đóng'));
+        await t.pumpAndSettle();
         expect(find.text('Địa điểm'), findsOneWidget);
         expect(find.text('3 địa điểm'), findsOneWidget);
+        await t.tap(find.byKey(const ValueKey('map-display-control')));
+        await t.pumpAndSettle();
         await t.tap(find.text('2'));
+        await t.pumpAndSettle();
+        await t.tap(find.byTooltip('Đóng'));
         await t.pumpAndSettle();
         expect(controller.selectedFloorId, 'f2');
         expect(find.text('Địa điểm tầng 2'), findsOneWidget);

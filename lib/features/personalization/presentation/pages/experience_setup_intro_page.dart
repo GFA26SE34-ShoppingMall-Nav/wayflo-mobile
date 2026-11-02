@@ -13,10 +13,12 @@ class ExperienceSetupIntroPage extends StatefulWidget {
     super.key,
     required this.fullName,
     required this.email,
+    this.clock,
   });
 
   final String fullName;
   final String email;
+  final DateTime Function()? clock;
 
   @override
   State<ExperienceSetupIntroPage> createState() =>
@@ -26,10 +28,10 @@ class ExperienceSetupIntroPage extends StatefulWidget {
 class _ExperienceSetupIntroPageState extends State<ExperienceSetupIntroPage> {
   bool _skipping = false;
 
-  String get _displayName {
-    final value = widget.fullName.trim();
-    return value.isEmpty ? 'bạn' : value.split(RegExp(r'\s+')).last;
-  }
+  String get _greeting => experienceSetupGreeting(
+    widget.clock?.call() ?? DateTime.now(),
+    widget.fullName,
+  );
 
   void _start(BuildContext context) {
     final draft = VisitorProfileDraft(
@@ -96,7 +98,7 @@ class _ExperienceSetupIntroPageState extends State<ExperienceSetupIntroPage> {
           height: (MediaQuery.sizeOf(context).height * .09).clamp(28.0, 72.0),
         ),
         Text(
-          'Chào $_displayName!',
+          _greeting,
           style: EntryText.body.copyWith(
             color: WfDashColors.primary,
             fontSize: 20,
@@ -121,6 +123,18 @@ class _ExperienceSetupIntroPageState extends State<ExperienceSetupIntroPage> {
       ],
     ),
   );
+}
+
+String experienceSetupGreeting(DateTime now, String fullName) {
+  final normalizedName = fullName.trim().replaceAll(RegExp(r'\s+'), ' ');
+  final addressee = normalizedName.isEmpty ? 'bạn' : normalizedName;
+  final period = switch (now.hour) {
+    >= 5 && < 11 => 'buổi sáng',
+    >= 11 && < 14 => 'buổi trưa',
+    >= 14 && < 18 => 'buổi chiều',
+    _ => 'buổi tối',
+  };
+  return 'Chào $period, $addressee!';
 }
 
 class _MallDiscoveryHero extends StatelessWidget {

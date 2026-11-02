@@ -101,13 +101,13 @@ class _SearchPromotionResultsState extends State<SearchPromotionResults> {
             ),
         if (!_all && preview.isNotEmpty && !widget.compactPreview)
           SizedBox(
-            height: 110 + 48 + scale.scale(15) * 3 + scale.scale(13) * 2,
+            height: 96 + 42 + scale.scale(14) * 3 + scale.scale(12),
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               itemCount: preview.length,
               separatorBuilder: (_, _) => const SizedBox(width: 12),
               itemBuilder: (context, index) =>
-                  SizedBox(width: 200, child: _card(preview[index])),
+                  SizedBox(width: 176, child: _card(preview[index])),
             ),
           ),
         if (_all)
@@ -230,12 +230,12 @@ class _SearchPromotionResultsState extends State<SearchPromotionResults> {
           AppImageThumbnail(
             url: p.bannerUrl,
             width: double.infinity,
-            height: 110,
+            height: 84,
             radius: 0,
             icon: Icons.local_offer_outlined,
           ),
           Padding(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.fromLTRB(10, 9, 10, 10),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -244,30 +244,30 @@ class _SearchPromotionResultsState extends State<SearchPromotionResults> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 15,
+                    fontSize: 14,
                     height: 1.3,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 3),
                 Text(
                   p.title,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 14,
+                    fontSize: 13,
                     height: 1.3,
                     color: WfDashColors.primary,
                   ),
                 ),
                 if (p.buildingName.isNotEmpty) ...[
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 3),
                   Text(
                     p.buildingName,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontSize: 13,
+                      fontSize: 12,
                       height: 1.3,
                       color: WfDashColors.textSecondary,
                     ),

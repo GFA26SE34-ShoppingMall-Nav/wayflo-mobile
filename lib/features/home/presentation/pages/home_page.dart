@@ -1,6 +1,5 @@
 import 'package:wayflo_mobile/app/theme/map_experience_theme.dart';
 import 'package:wayflo_mobile/features/home/presentation/widgets/home_map_toolbar.dart';
-import 'package:wayflo_mobile/features/building/presentation/widgets/map_building_preview.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'dart:async';
 import 'dart:math';
@@ -95,6 +94,7 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   static const _primary = WfDashColors.primary;
+  static const _nearbyRadiusMeters = 30000.0;
   static const _initialPosition = CameraPosition(
     target: LatLng(10.7769, 106.7009),
     zoom: 15.2,
@@ -106,7 +106,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   int _buildingPage = 0;
   bool _hasMoreBuildings = false;
   BuildingModel? _selectedBuilding;
-  bool _buildingExpanded = false;
   final Map<int, Widget> _tabPages = {};
   Line? _activeRouteLine;
   RouteInfo? _activeRouteInfo;
@@ -135,7 +134,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   DateTime? _liveLocationTimestamp;
   bool _isLoadingBuildings = true;
   bool _buildingsLoadFailed = false;
-  final _sheetNavigation = BuildingDetailsSheetController();
+  bool _showNearbyBuildingsOnly = false;
+  bool _isLoadingNearbyBuildings = false;
   bool _handlingPreviewBack = false;
   bool _confirmingStop = false;
   bool _routeAttemptStarted = false;
@@ -185,8 +185,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         await _stopOutdoorRoute();
         return;
       }
-      if (await _sheetNavigation.collapseDetails()) return;
-      if (!mounted) return;
       if (_isSearchPreview) {
         Navigator.of(context).pop();
       } else {
@@ -205,20 +203,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
     setState(() {
       _selectedNavigationIndex = 0;
-      _selectedBuilding = building;
-      _buildingExpanded = false;
+      _selectedBuilding = null;
     });
-
-    if (building.hasCoordinates) {
-      unawaited(
-        _mapController?.animateCamera(
-          CameraUpdate.newLatLngZoom(
-            LatLng(building.latitude!, building.longitude!),
-            17,
-          ),
-        ),
-      );
-    }
+    await _openBuildingDetails(building, backLabel: 'Quay lại bản đồ');
   }
 
   Future<void> _openBuildingSearch() async {
@@ -466,13 +453,19 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     );
   }
 
-  Future<void> _moveToCurrentArea() async {
+  Future<void> _moveToCurrentArea({bool showNearby = false}) async {
     // Native tracking and an already known point react immediately. A new GPS
     // request must not replace the button with a blocking spinner.
     final known = _locationPermissionGranted ? _locationTarget : null;
-    if (known != null) unawaited(_centerMapOn(known));
+    if (known != null) {
+      if (showNearby) {
+        unawaited(_showNearbyBuildings(loadRemaining: false));
+      } else {
+        unawaited(_centerMapOn(known));
+      }
+    }
     if (_locationPermissionGranted) {
-      setState(() => _followLocation = true);
+      setState(() => _followLocation = !showNearby);
     }
     if (_isLocating) return;
     setState(() => _isLocating = true);
@@ -487,7 +480,15 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
       switch (result.status) {
         case LocationRequestStatus.success:
-          await _useLocation(result.location!, updatePermission: true);
+          await _useLocation(
+            result.location!,
+            updatePermission: true,
+            centerMap: !showNearby,
+          );
+          if (showNearby) {
+            await _showNearbyBuildings(loadRemaining: false);
+            unawaited(_refreshNearbyBuildings());
+          }
         case LocationRequestStatus.serviceDisabled:
           AppTopNotification.showInfo(
             context,
@@ -507,10 +508,16 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           await AppDependencies.locationService.openAppSettings();
         case LocationRequestStatus.unavailable:
           if (known != null) {
-            AppTopNotification.showInfo(
-              context,
-              'Đang dùng vị trí gần nhất. GPS sẽ cập nhật khi có tín hiệu mới.',
-            );
+            if (showNearby) {
+              await _showNearbyBuildings(loadRemaining: true);
+            } else {
+              await _centerMapOn(known);
+              if (!mounted) return;
+              AppTopNotification.showInfo(
+                context,
+                'Đang dùng vị trí gần nhất. GPS sẽ cập nhật khi có tín hiệu mới.',
+              );
+            }
             break;
           }
           final timestamp = _liveLocationTimestamp;
@@ -518,7 +525,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               _locationTarget != null &&
               DateTime.now().difference(timestamp) <=
                   const Duration(seconds: 30)) {
-            await _centerMapOn(_locationTarget!);
+            if (showNearby) {
+              await _showNearbyBuildings(loadRemaining: true);
+            } else {
+              await _centerMapOn(_locationTarget!);
+            }
             break;
           }
           AppTopNotification.showError(
@@ -574,6 +585,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     _markerImageAdded = false;
     _buildingsBySymbolId.clear();
     controller.onSymbolTapped.add(_onBuildingSymbolTapped);
+    // The native renderer otherwise follows the display refresh rate (often
+    // 90/120 Hz), which is unnecessary for a navigation map and heats devices.
+    unawaited(controller.setMaximumFps(30));
     final target = _locationTarget;
     if (_locationPermissionGranted && target != null && !_isSearchPreview) {
       unawaited(_centerMapOn(target));
@@ -626,6 +640,71 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     }
   }
 
+  List<BuildingModel> get _visibleBuildings {
+    final origin = _locationTarget;
+    if (!_showNearbyBuildingsOnly || origin == null) return _buildings;
+    return _buildings
+        .where(
+          (building) =>
+              building.hasCoordinates &&
+              _distanceMeters(origin, building) <= _nearbyRadiusMeters,
+        )
+        .toList(growable: false);
+  }
+
+  Future<void> _loadAllBuildingsForNearby() async {
+    if (!_hasMoreBuildings || _isLoadingNearbyBuildings) return;
+    setState(() => _isLoadingNearbyBuildings = true);
+    try {
+      final all = await AppDependencies.buildingRemoteDataSource.getBuildings();
+      if (!mounted) return;
+      setState(() {
+        _buildings = {
+          for (final building in [..._buildings, ...all]) building.id: building,
+        }.values.toList();
+        _hasMoreBuildings = false;
+      });
+    } on AppException catch (error) {
+      if (mounted) AppTopNotification.showError(context, error.message);
+    } catch (_) {
+      if (mounted) {
+        AppTopNotification.showError(
+          context,
+          'Chưa tải đủ danh sách tòa nhà. Đang hiển thị dữ liệu hiện có.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isLoadingNearbyBuildings = false);
+    }
+  }
+
+  Future<void> _showNearbyBuildings({required bool loadRemaining}) async {
+    final origin = _locationTarget;
+    if (origin == null) return;
+    setState(() {
+      _showNearbyBuildingsOnly = true;
+      _followLocation = false;
+      _selectedBuilding = null;
+    });
+    await _mapController?.animateCamera(
+      CameraUpdate.newLatLngZoom(origin, 9.8),
+      duration: const Duration(milliseconds: 260),
+    );
+    if (_mapStyleReady) await _renderBuildingMarkers();
+    if (loadRemaining) await _refreshNearbyBuildings();
+  }
+
+  Future<void> _refreshNearbyBuildings() async {
+    await _loadAllBuildingsForNearby();
+    if (!mounted || !_showNearbyBuildingsOnly) return;
+    if (_mapStyleReady) await _renderBuildingMarkers();
+    if (!mounted || _visibleBuildings.isNotEmpty) return;
+    AppTopNotification.showInfo(
+      context,
+      'Không có tòa nhà WayFlo nào ở gần bạn.',
+    );
+  }
+
   Future<void> _renderBuildingMarkers() async {
     final controller = _mapController;
     if (!_mapStyleReady ||
@@ -653,7 +732,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       await controller.clearSymbols();
       _buildingsBySymbolId.clear();
 
-      final located = _buildings.where((b) => b.hasCoordinates).toList();
+      final located = _visibleBuildings.where((b) => b.hasCoordinates).toList();
       final coordinateCounts = <String, int>{};
       for (final building in located) {
         final key = _coordinateKey(building);
@@ -783,7 +862,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   Future<void> _fitBuildingsInView() async {
     final controller = _mapController;
-    final located = _buildings.where((b) => b.hasCoordinates).toList();
+    final located = _visibleBuildings.where((b) => b.hasCoordinates).toList();
     if (controller == null || located.isEmpty) return;
 
     if (located.length == 1) {
@@ -875,13 +954,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                             builder: (context, box) {
                               // Center the building in the visible map, not behind
                               // the persistent sheet covering the lower viewport.
-                              final sheetHeight =
-                                  (buildingPreviewRestingHeight(context) +
-                                          MediaQuery.paddingOf(context).bottom)
-                                      .clamp(
-                                        box.maxHeight * .2,
-                                        box.maxHeight * .88,
-                                      );
                               _scheduleOutdoorMapInsets(
                                 _activeRouteInfo == null
                                     ? EdgeInsets.zero
@@ -908,16 +980,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                                       ),
                               );
                               return Padding(
-                                padding: EdgeInsets.only(
-                                  bottom: _activeRouteInfo != null
-                                      ? 0
-                                      : _inBuildingFlow
-                                      ? (sheetHeight - 24).clamp(
-                                          0.0,
-                                          box.maxHeight,
-                                        )
-                                      : 0,
-                                ),
+                                padding: EdgeInsets.only(bottom: 0),
                                 child: _buildMap(),
                               );
                             },
@@ -991,32 +1054,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                                       widget.searchBuilding!,
                                     ),
                             ),
-                          )
-                        else if (_selectedBuilding != null)
-                          Positioned.fill(
-                            bottom: navigationHeight,
-                            child: BuildingDetailsSheet(
-                              key: ValueKey(
-                                '${_selectedBuilding!.id}:$_buildingExpanded',
-                              ),
-                              building: _selectedBuilding!,
-                              navigationController: _sheetNavigation,
-                              dismissible: true,
-                              initiallyExpanded: _buildingExpanded,
-                              distanceMeters: _calculateDistanceTo(
-                                _selectedBuilding!,
-                              ),
-                              onClose: () =>
-                                  setState(() => _selectedBuilding = null),
-                              onStartDirections: () =>
-                                  _startDirectionsTo(_selectedBuilding!),
-                              onStartNavigation: () => _startDirectionsTo(
-                                _selectedBuilding!,
-                                autoStart: true,
-                              ),
-                              isRouting: _isCalculatingRoute,
-                              bottomInset: 0,
-                            ),
                           ),
                       ],
                     ),
@@ -1072,9 +1109,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       ),
       onUserLocationUpdated: _onUserLocationUpdated,
       myLocationRenderMode: _locationPermissionGranted
-          // Device orientation must update even while standing still.
-          // GPS course/speed can remain stale or jitter while stationary.
-          ? MyLocationRenderMode.compass
+          // Avoid a continuous compass-sensor redraw while the map is idle.
+          // Navigation enables heading updates only when they are useful.
+          ? (_navigationStarted
+                ? MyLocationRenderMode.compass
+                : MyLocationRenderMode.normal)
           : MyLocationRenderMode.normal,
       myLocationTrackingMode: _locationPermissionGranted && _followLocation
           ? (_activeRouteInfo != null
@@ -1156,8 +1195,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             onSearch: _openBuildingSearch,
             onVoice: () => _showComingSoon('Tìm kiếm bằng giọng nói'),
             onScan: () => _showComingSoon('Quét mã'),
-            onBuildings: _fitBuildingsInView,
-            onNearby: _moveToCurrentArea,
+            onNearby: () => _moveToCurrentArea(showNearby: true),
             onEvents: () => Navigator.of(context).push<void>(
               MaterialPageRoute(
                 builder: (_) =>
@@ -1193,12 +1231,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         builder: (context, box) {
           final bottom = _activeRouteInfo != null
               ? _outdoorPanelHeight(context, box.maxHeight) + 16
-              : _selectedBuilding != null
-              ? (buildingPreviewRestingHeight(context) +
-                            dashVisitorNavigationHeight(context) +
-                            MediaQuery.paddingOf(context).bottom)
-                        .clamp(box.maxHeight * .2, box.maxHeight * .88) +
-                    16
               : 92 + MediaQuery.paddingOf(context).bottom;
           return Stack(
             children: [
@@ -1247,13 +1279,17 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   double? _calculateDistanceTo(BuildingModel building) {
     if (_locationTarget == null || !building.hasCoordinates) return null;
+    return _distanceMeters(_locationTarget!, building);
+  }
+
+  double _distanceMeters(LatLng origin, BuildingModel building) {
     const p = 0.017453292519943295;
     final a =
         0.5 -
-        cos((building.latitude! - _locationTarget!.latitude) * p) / 2 +
-        cos(_locationTarget!.latitude * p) *
+        cos((building.latitude! - origin.latitude) * p) / 2 +
+        cos(origin.latitude * p) *
             cos(building.latitude! * p) *
-            (1 - cos((building.longitude! - _locationTarget!.longitude) * p)) /
+            (1 - cos((building.longitude! - origin.longitude) * p)) /
             2;
     return 12742000 * asin(sqrt(a));
   }

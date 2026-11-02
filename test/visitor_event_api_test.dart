@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -72,6 +74,29 @@ void main() {
   tearDown(
     () => AppDependencies.dioClient.dio.interceptors.remove(supplemental),
   );
+  testWidgets('Live events show skeleton instead of a spinner while loading', (
+    tester,
+  ) async {
+    final pending = Completer<List<BuildingModel>>();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: VisitorEventsPage(
+          live: true,
+          source: PerBuildingEvents(),
+          buildingLoader: () => pending.future,
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(
+      find.byKey(const ValueKey('visitor-events-skeleton')),
+      findsOneWidget,
+    );
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+
+    pending.complete(const []);
+    await tester.pumpAndSettle();
+  });
   testWidgets(
     'Event destination uses visitor scoped POI GET and retains correct building',
     (tester) async {

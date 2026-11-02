@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:math' show Point;
@@ -305,6 +306,11 @@ class _IndoorMapViewState extends State<IndoorMapView> {
     widget.onSpaceTap(spaceId);
   }
 
+  void _onMapCreated(MapLibreMapController map) {
+    _map = map;
+    unawaited(map.setMaximumFps(30));
+  }
+
   @override
   Widget build(BuildContext context) {
     final anchor = _c.anchor;
@@ -315,7 +321,7 @@ class _IndoorMapViewState extends State<IndoorMapView> {
         zoom: 18,
         tilt: _tilt,
       ),
-      onMapCreated: (map) => _map = map,
+      onMapCreated: _onMapCreated,
       onStyleLoadedCallback: _onStyleLoaded,
       onMapClick: _onTap,
       compassEnabled: true,

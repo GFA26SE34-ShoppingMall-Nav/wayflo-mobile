@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wayflo_mobile/core/widgets/app_bottom_navigation.dart';
+import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:wayflo_mobile/features/home/presentation/widgets/home_map_toolbar.dart';
 
 void main() {
@@ -14,7 +15,7 @@ void main() {
         tester.view.physicalSize = Size(width, 800);
         addTearDown(tester.view.resetPhysicalSize);
         addTearDown(tester.view.resetDevicePixelRatio);
-        final calls = List.filled(7, 0);
+        final calls = List.filled(6, 0);
         var selected = 0;
         await tester.pumpWidget(
           MaterialApp(
@@ -31,10 +32,9 @@ void main() {
                     onSearch: () => calls[0]++,
                     onVoice: () => calls[1]++,
                     onScan: () => calls[2]++,
-                    onBuildings: () => calls[3]++,
-                    onNearby: () => calls[4]++,
-                    onEvents: () => calls[5]++,
-                    onRecommendations: () => calls[6]++,
+                    onNearby: () => calls[3]++,
+                    onEvents: () => calls[4]++,
+                    onRecommendations: () => calls[5]++,
                   ),
                   const Expanded(child: SizedBox()),
                 ],
@@ -55,6 +55,14 @@ void main() {
           ),
         );
         expect(tester.takeException(), isNull);
+        expect(
+          tester
+              .widget<Material>(
+                find.byKey(const ValueKey('home-map-action-Gần tôi')),
+              )
+              .color,
+          WfDashColors.primary,
+        );
         for (final label in ['Bản đồ', 'Trợ lý', 'Ưu đãi', 'Đã lưu', 'Tôi']) {
           final text = tester.widget<Text>(find.text(label));
           final paragraph = tester.renderObject<RenderParagraph>(
@@ -79,25 +87,35 @@ void main() {
             lessThanOrEqualTo(nav.bottom),
           );
         }
-        for (final label in [
-          'Tìm tòa nhà, địa điểm',
-          'Tòa nhà 3D',
-          'Gần tôi',
-          'Sự kiện',
-          'Gợi ý',
-        ]) {
-          expect(find.text(label).hitTestable(), findsOneWidget);
+        for (final label in ['Gần tôi', 'Sự kiện', 'Dành cho bạn']) {
+          final action = find.text(label);
+          await tester.ensureVisible(action);
+          expect(action.hitTestable(), findsOneWidget);
           await tester.tap(find.text(label));
+          await tester.pump();
+          expect(
+            tester
+                .widget<Material>(
+                  find.byKey(ValueKey('home-map-action-$label')),
+                )
+                .color,
+            WfDashColors.primary,
+          );
         }
-        await tester.tap(find.byTooltip('Tìm kiếm bằng giọng nói'));
+        await tester.tap(find.text('Tìm trung tâm, cửa hàng…'));
         await tester.tap(find.byTooltip('Quét mã'));
-        expect(calls, everyElement(1));
+        expect(calls[0], 1);
+        expect(calls[1], 0);
+        expect(calls.skip(2), everyElement(1));
         await tester.tap(find.text('Tôi'));
         expect(selected, 4);
         expect(find.text('Khám phá tòa nhà'), findsNothing);
         expect(find.text('Tìm tòa nhà'), findsNothing);
         expect(find.byType(BackdropFilter), findsNothing);
-        expect(find.byType(Scrollable), findsNothing);
+        expect(
+          find.byKey(const ValueKey('home-map-quick-actions')),
+          findsOneWidget,
+        );
         expect(tester.takeException(), isNull);
       });
     }

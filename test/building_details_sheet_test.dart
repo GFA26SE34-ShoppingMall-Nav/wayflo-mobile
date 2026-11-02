@@ -182,21 +182,18 @@ void main() {
               .first,
         );
         expect(find.text('Thông tin liên hệ'), findsOneWidget);
-        await tester.scrollUntilVisible(
-          find.text('Chưa cập nhật website'),
-          100,
-          scrollable: find
-              .descendant(
-                of: find.byKey(const ValueKey('building-details-scroll')),
-                matching: find.byType(Scrollable),
-              )
-              .first,
-        );
-        expect(find.text('Chưa cập nhật website'), findsOneWidget);
+        expect(find.text('Hotline'), findsOneWidget);
+        expect(find.text('Website'), findsOneWidget);
+        expect(find.text('Chưa cập nhật'), findsNWidgets(2));
         expect(
           tester
-              .widget<ListTile>(
-                find.widgetWithText(ListTile, 'Chưa cập nhật website'),
+              .widget<InkWell>(
+                find
+                    .ancestor(
+                      of: find.text('Website'),
+                      matching: find.byType(InkWell),
+                    )
+                    .first,
               )
               .onTap,
           isNull,

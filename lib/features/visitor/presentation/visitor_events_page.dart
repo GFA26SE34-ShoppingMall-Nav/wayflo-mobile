@@ -212,7 +212,7 @@ class _VisitorEventsPageState extends State<VisitorEventsPage> {
             backgroundColor: Colors.transparent,
             surfaceTintColor: Colors.transparent,
           ),
-          body: const Center(child: CircularProgressIndicator()),
+          body: const _EventsLoadingSkeleton(),
         ),
       );
     }
@@ -352,5 +352,106 @@ class _EventListingCard extends StatelessWidget {
     eyebrow: event.isOngoing ? 'Đang diễn ra' : 'Sắp diễn ra',
     date: event.startTime,
     onTap: () => showVisitorEventDetails(context, event),
+  );
+}
+
+class _EventsLoadingSkeleton extends StatelessWidget {
+  const _EventsLoadingSkeleton();
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: 'Đang tải sự kiện',
+    child: ExcludeSemantics(
+      child: ListView(
+        key: const ValueKey('visitor-events-skeleton'),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+        children: [
+          const _EventSkeletonBone(height: 48, radius: 14),
+          const SizedBox(height: 12),
+          const SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                _EventSkeletonBone(width: 76, height: 38, radius: 12),
+                SizedBox(width: 8),
+                _EventSkeletonBone(width: 112, height: 38, radius: 12),
+                SizedBox(width: 8),
+                _EventSkeletonBone(width: 104, height: 38, radius: 12),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+          const _EventSkeletonBone(width: 88, height: 14),
+          const SizedBox(height: 12),
+          for (var i = 0; i < 3; i++) ...[
+            const _EventCardSkeleton(),
+            if (i != 2) const SizedBox(height: 14),
+          ],
+        ],
+      ),
+    ),
+  );
+}
+
+class _EventCardSkeleton extends StatelessWidget {
+  const _EventCardSkeleton();
+
+  @override
+  Widget build(BuildContext context) => Container(
+    clipBehavior: Clip.antiAlias,
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(color: WfDashColors.cardBorder),
+    ),
+    child: const Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _EventSkeletonBone(height: 142, radius: 0),
+        Padding(
+          padding: EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _EventSkeletonBone(width: 96, height: 11),
+              SizedBox(height: 10),
+              _EventSkeletonBone(height: 17),
+              SizedBox(height: 8),
+              FractionallySizedBox(
+                widthFactor: .72,
+                child: _EventSkeletonBone(height: 12),
+              ),
+              SizedBox(height: 10),
+              FractionallySizedBox(
+                widthFactor: .5,
+                child: _EventSkeletonBone(height: 12),
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class _EventSkeletonBone extends StatelessWidget {
+  const _EventSkeletonBone({
+    this.width = double.infinity,
+    required this.height,
+    this.radius = 8,
+  });
+
+  final double width;
+  final double height;
+  final double radius;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: width,
+    height: height,
+    decoration: BoxDecoration(
+      color: const Color(0xFFE8EDF5),
+      borderRadius: BorderRadius.circular(radius),
+    ),
   );
 }

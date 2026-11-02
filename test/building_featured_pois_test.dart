@@ -68,6 +68,7 @@ void main() {
           floorName: 'Tầng 1',
           subtitle: 'Cà phê',
           rating: 4.6,
+          reason: 'Nhiều lượt ghé',
           activePromotionCount: 2,
         );
         final source = FakeRecommendationSource(
@@ -131,7 +132,10 @@ void main() {
         expect(source.fetches.single.buildingId, 'mall');
         expect(source.fetches.single.surface, RecommendationSurface.building);
         expect(find.text('Starbucks'), findsOneWidget);
-        expect(find.text('Có ưu đãi'), findsOneWidget);
+        expect(find.text('Nổi bật'), findsOneWidget);
+        expect(find.text('Nhiều lượt ghé'), findsOneWidget);
+        expect(find.textContaining('Tuần'), findsNothing);
+        expect(find.textContaining('Tháng'), findsNothing);
         expect(find.text('Other building'), findsNothing);
         expect(find.text('4,6'), findsOneWidget);
         expect(find.text('Cà phê · Tầng 1'), findsOneWidget);
