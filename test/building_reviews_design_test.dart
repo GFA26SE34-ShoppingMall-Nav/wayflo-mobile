@@ -146,7 +146,7 @@ void main() {
           find.text('Nội dung minh họa · Chưa phải đánh giá thật'),
           findsOneWidget,
         );
-        expect(find.text('Đến đây').hitTestable(), findsOneWidget);
+        expect(find.text('Chỉ đường').hitTestable(), findsOneWidget);
         await tester.tap(find.byKey(const ValueKey('all-building-reviews')));
         await tester.pumpAndSettle();
         await tester.scrollUntilVisible(
@@ -181,7 +181,7 @@ void main() {
         expect(find.text('1 / 3'), findsOneWidget);
         await tester.tap(find.byTooltip('Đóng ảnh'));
         await tester.pumpAndSettle();
-        expect(find.text('Đến đây').hitTestable(), findsOneWidget);
+        expect(find.text('Chỉ đường').hitTestable(), findsOneWidget);
         expect(tester.takeException(), isNull);
       });
     }

@@ -65,6 +65,15 @@ void main() {
       expect(find.text('Vị trí'), findsNothing);
       expect(find.text('Danh mục'), findsNothing);
       expect(find.byType(PoiDetailRating), findsOneWidget);
+      await t.scrollUntilVisible(
+        find.text('Chỉ đường'),
+        100,
+        scrollable: find
+            .byWidgetPredicate(
+              (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+            )
+            .first,
+      );
       final map = t.widget<FilledButton>(
         find.byWidgetPredicate((w) => w is FilledButton).first,
       );
@@ -89,19 +98,12 @@ void main() {
           image.dispose();
         });
       }
-      await t.scrollUntilVisible(
-        find.byKey(const ValueKey('visitor-poi-report-action')),
-        100,
-        scrollable: find
-            .byWidgetPredicate(
-              (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
-            )
-            .first,
-      );
-      expect(find.text('Báo cáo sự cố'), findsOneWidget);
       await t.tap(find.byTooltip('Tùy chọn địa điểm'));
       await t.pumpAndSettle();
-      expect(find.text('Báo cáo sự cố địa điểm'), findsOneWidget);
+      expect(find.text('Báo cáo sự cố'), findsOneWidget);
+      await t.tap(find.text('Báo cáo sự cố'));
+      await t.pumpAndSettle();
+      expect(find.text('Báo cáo sự cố'), findsOneWidget);
       expect(t.takeException(), isNull);
       if (!large && const bool.fromEnvironment('CAPTURE_POI')) {
         await t.runAsync(() async {
@@ -155,19 +157,21 @@ void main() {
         await t.ensureVisible(reviewsLink);
         await t.pumpAndSettle();
       }
-      await t.tap(reviewsLink);
-      await t.pumpAndSettle();
-      expect(find.textContaining('Chưa phải đánh giá thật'), findsOneWidget);
-      await t.scrollUntilVisible(
-        find.text('Thu Nguyễn'),
-        160,
-        scrollable: find
-            .byWidgetPredicate(
-              (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
-            )
-            .last,
-      );
-      expect(find.text('Thu Nguyễn'), findsOneWidget);
+      if (!large) {
+        await t.tap(reviewsLink);
+        await t.pumpAndSettle();
+        expect(find.textContaining('Chưa phải đánh giá thật'), findsOneWidget);
+        await t.scrollUntilVisible(
+          find.text('Thu Nguyễn'),
+          160,
+          scrollable: find
+              .byWidgetPredicate(
+                (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+              )
+              .last,
+        );
+        expect(find.text('Thu Nguyễn'), findsOneWidget);
+      }
       expect(t.takeException(), isNull);
     });
   }

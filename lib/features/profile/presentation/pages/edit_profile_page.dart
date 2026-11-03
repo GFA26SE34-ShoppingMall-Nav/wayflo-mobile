@@ -113,7 +113,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
     setState(() => _isSaving = false);
 
     if (res case Success(:final data)) {
-      AppTopNotification.showInfo(context, 'Đã cập nhật thông tin cá nhân.');
+      AppTopNotification.showSuccess(context, 'Đã cập nhật thông tin cá nhân.');
       Navigator.of(context).pop(data);
     } else if (res case ResultFailure(:final failure)) {
       AppTopNotification.showError(context, failure.message);
@@ -142,7 +142,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
         );
         if (!mounted) return;
         if (refreshed) {
-          AppTopNotification.showInfo(context, 'Đã cập nhật ảnh đại diện.');
+          AppTopNotification.showSuccess(context, 'Đã cập nhật ảnh đại diện.');
         }
       } else if (res case ResultFailure(:final failure)) {
         AppTopNotification.showError(context, failure.message);
@@ -181,7 +181,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
       );
       if (!mounted) return;
       if (refreshed) {
-        AppTopNotification.showInfo(context, 'Đã xóa ảnh đại diện.');
+        AppTopNotification.showSuccess(context, 'Đã xóa ảnh đại diện.');
       }
     } else if (res case ResultFailure(:final failure)) {
       AppTopNotification.showError(context, failure.message);

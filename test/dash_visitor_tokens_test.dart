@@ -9,7 +9,7 @@ import 'support/fake_notification_source.dart';
 
 void main() {
   testWidgets(
-    'Visitor scoped controls use 8px and input 16; legacy is not opted in',
+    'Visitor scoped controls use semantic HIG geometry and input 16',
     (t) async {
       await t.pumpWidget(
         MaterialApp(
@@ -33,7 +33,7 @@ void main() {
       final button = t.widget<ElevatedButton>(find.byType(ElevatedButton));
       expect(
         button.style!.shape!.resolve({}),
-        const RoundedRectangleBorder(borderRadius: WfDashRadius.all),
+        const RoundedRectangleBorder(borderRadius: WayFloTokens.radiusButton),
       );
       expect(t.widget<TextField>(find.byType(TextField)).style!.fontSize, 16);
       final surface = t.widget<Container>(
@@ -46,7 +46,7 @@ void main() {
       );
       expect(
         (surface.decoration! as BoxDecoration).borderRadius,
-        WfDashRadius.all,
+        WayFloTokens.radiusCard,
       );
       await t.pumpWidget(
         MaterialApp(

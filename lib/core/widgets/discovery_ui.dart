@@ -1,8 +1,6 @@
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
-import 'continuous_page_background.dart';
 import 'app_feedback.dart';
-import 'package:wayflo_mobile/app/theme/sky_visuals.dart';
 export 'package:wayflo_mobile/app/theme/wayflo_design_tokens.dart';
 
 /// Shared, scoped styling for discovery screens; does not alter API or viewers.
@@ -23,11 +21,10 @@ class DiscoveryBackdrop extends StatelessWidget {
   const DiscoveryBackdrop({super.key, required this.child});
   final Widget child;
   @override
-  Widget build(BuildContext context) => ContinuousPageBackground.active(context)
-      ? child
-      : DashVisitorScope.active(context)
-      ? DashVisitorBackdrop(child: child)
-      : SkyBackdrop(child: child);
+  Widget build(BuildContext context) => ColoredBox(
+    color: Theme.of(context).colorScheme.surfaceContainer,
+    child: child,
+  );
 }
 
 class DiscoveryBanner extends StatelessWidget {
@@ -41,31 +38,28 @@ class DiscoveryBanner extends StatelessWidget {
   final IconData icon;
   @override
   Widget build(BuildContext context) => Container(
-    padding: EdgeInsets.all(DashVisitorScope.active(context) ? 16 : 20),
+    padding: const EdgeInsets.all(WayFloTokens.space16),
     decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(WfDashRadius.base),
-      gradient: const LinearGradient(
-        colors: [WfDashColors.tint100, WfDashColors.tint200],
-      ),
+      color: Theme.of(context).colorScheme.surface,
+      borderRadius: WayFloTokens.radiusCard,
+      border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
     ),
     child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        DiscoveryIcon(icon: icon),
+        const SizedBox(width: WayFloTokens.space12),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                title,
-                style: DashVisitorScope.active(context)
-                    ? WfDashType.cardTitle
-                    : WfDashType.cardTitle,
-              ),
+              Text(title, style: Theme.of(context).textTheme.titleMedium),
               const SizedBox(height: 8),
               Text(
                 subtitle,
-                style: DashVisitorScope.active(context)
-                    ? WfDashType.body
-                    : WfDashType.caption,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
             ],
           ),
@@ -84,10 +78,14 @@ class DiscoveryIcon extends StatelessWidget {
     width: size,
     height: size,
     decoration: BoxDecoration(
-      color: WfDashColors.tint100,
-      borderRadius: BorderRadius.circular(WfDashRadius.base),
+      color: Theme.of(context).colorScheme.primaryContainer,
+      borderRadius: WayFloTokens.radiusControl,
     ),
-    child: Icon(icon, size: size * .5, color: WfDashColors.primary),
+    child: Icon(
+      icon,
+      size: size * .5,
+      color: Theme.of(context).colorScheme.primary,
+    ),
   );
 }
 

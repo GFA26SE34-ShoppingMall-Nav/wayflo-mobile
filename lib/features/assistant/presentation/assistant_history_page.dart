@@ -1,7 +1,8 @@
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_flow_ui.dart';
 import 'package:flutter/material.dart';
-import 'package:wayflo_mobile/app/theme/app_colors.dart';
+import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:wayflo_mobile/core/errors/app_exception.dart';
+import 'package:wayflo_mobile/core/widgets/wayflo_components.dart';
 import 'package:wayflo_mobile/features/assistant/data/assistant_models.dart';
 import 'package:wayflo_mobile/features/assistant/data/assistant_source.dart';
 
@@ -44,72 +45,65 @@ class _AssistantHistoryPageState extends State<AssistantHistoryPage> {
     final now = (widget.now ?? DateTime.now)();
     return VisitorFlowScaffold(
       appBar: AppBar(title: const Text('Lịch sử trò chuyện')),
-      body: FutureBuilder<List<AssistantConversationSummary>>(
-        future: _list,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState != ConnectionState.done) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (snapshot.hasError) {
-            final error = snapshot.error;
-            return _Message(
-              icon: Icons.cloud_off_rounded,
-              text: error is AppException
-                  ? error.message
-                  : 'Chưa tải được các cuộc trò chuyện. Bạn thử lại nhé.',
-              action: TextButton(
-                onPressed: _retry,
-                child: const Text('Thử lại'),
-              ),
-            );
-          }
-          final conversations = snapshot.data ?? const [];
-          if (conversations.isEmpty) {
-            return const _Message(
-              icon: Icons.forum_outlined,
-              text: 'Bạn chưa có cuộc trò chuyện nào với trợ lý.',
-            );
-          }
-          return ListView.separated(
-            padding: const EdgeInsets.all(20),
-            itemCount: conversations.length,
-            separatorBuilder: (_, _) => const SizedBox(height: 10),
-            itemBuilder: (context, i) {
-              final conversation = conversations[i];
-              return VisitorFlowCard(
-                padding: EdgeInsets.zero,
-                child: ListTile(
-                  leading: const Icon(
-                    Icons.chat_bubble_outline_rounded,
-                    color: AppColors.primary,
-                  ),
-                  title: Text(
-                    conversation.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  subtitle: conversation.preview.isEmpty
-                      ? null
-                      : Text(
-                          conversation.preview,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                  trailing: conversation.updatedAt == null
-                      ? null
-                      : Text(
-                          conversationTimeText(conversation.updatedAt!, now),
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                  onTap: () => Navigator.of(context).pop(conversation),
+      body: ColoredBox(
+        color: Theme.of(context).colorScheme.surfaceContainerLowest,
+        child: FutureBuilder<List<AssistantConversationSummary>>(
+          future: _list,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState != ConnectionState.done) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            if (snapshot.hasError) {
+              final error = snapshot.error;
+              return _Message(
+                icon: Icons.cloud_off_rounded,
+                text: error is AppException
+                    ? error.message
+                    : 'Chưa tải được các cuộc trò chuyện. Bạn thử lại nhé.',
+                action: TextButton(
+                  onPressed: _retry,
+                  child: const Text('Thử lại'),
                 ),
               );
-            },
-          );
-        },
+            }
+            final conversations = snapshot.data ?? const [];
+            if (conversations.isEmpty) {
+              return const _Message(
+                icon: Icons.forum_outlined,
+                text: 'Bạn chưa có cuộc trò chuyện nào với trợ lý.',
+              );
+            }
+            return ListView(
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              children: [
+                WayFloGroupedSection(
+                  title: 'Gần đây',
+                  children: [
+                    for (final conversation in conversations)
+                      WayFloListRow(
+                        icon: Icons.chat_bubble_outline_rounded,
+                        title: conversation.title,
+                        subtitle: conversation.preview.isEmpty
+                            ? null
+                            : conversation.preview,
+                        trailing: conversation.updatedAt == null
+                            ? null
+                            : Text(
+                                conversationTimeText(
+                                  conversation.updatedAt!,
+                                  now,
+                                ),
+                                style: WayFloTypography.caption,
+                                textAlign: TextAlign.end,
+                              ),
+                        onTap: () => Navigator.of(context).pop(conversation),
+                      ),
+                  ],
+                ),
+              ],
+            );
+          },
+        ),
       ),
     );
   }
@@ -129,12 +123,14 @@ class _Message extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 40, color: AppColors.textSecondary),
+          Icon(icon, size: 40, color: WayFloTokens.textSecondary),
           const SizedBox(height: 12),
           Text(
             text,
             textAlign: TextAlign.center,
-            style: const TextStyle(color: AppColors.textSecondary),
+            style: WayFloTypography.body.copyWith(
+              color: WayFloTokens.textSecondary,
+            ),
           ),
           ?action,
         ],

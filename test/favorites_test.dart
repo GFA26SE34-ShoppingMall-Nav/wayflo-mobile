@@ -277,13 +277,33 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.ensureVisible(find.byTooltip('Lưu địa điểm'));
+      await tester.scrollUntilVisible(
+        find.byTooltip('Lưu địa điểm'),
+        120,
+        scrollable: find
+            .byWidgetPredicate(
+              (widget) =>
+                  widget is Scrollable &&
+                  widget.axisDirection == AxisDirection.down,
+            )
+            .first,
+      );
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Lưu địa điểm'));
       await tester.pumpAndSettle();
       expect((await favorites.ids()).poiIds, {'pho'});
 
-      await tester.ensureVisible(find.byTooltip('Bỏ lưu địa điểm'));
+      await tester.scrollUntilVisible(
+        find.byTooltip('Bỏ lưu địa điểm'),
+        120,
+        scrollable: find
+            .byWidgetPredicate(
+              (widget) =>
+                  widget is Scrollable &&
+                  widget.axisDirection == AxisDirection.down,
+            )
+            .first,
+      );
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Bỏ lưu địa điểm'));
       await tester.pumpAndSettle();

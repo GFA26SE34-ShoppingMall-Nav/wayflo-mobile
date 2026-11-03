@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
+import 'package:wayflo_mobile/core/widgets/liquid_glass_surface.dart';
 
-/// Flat map chrome; callbacks stay owned by HomePage, not by the visual layer.
+/// Calm, progressive map chrome. Business callbacks remain owned by HomePage.
+enum HomeMapQuickAction { nearby, events, recommendations }
+
 class HomeMapToolbar extends StatefulWidget {
   const HomeMapToolbar({
     super.key,
@@ -11,188 +13,223 @@ class HomeMapToolbar extends StatefulWidget {
     required this.onNearby,
     required this.onEvents,
     required this.onRecommendations,
+    this.initialAction = HomeMapQuickAction.nearby,
   });
 
   final VoidCallback onSearch, onVoice, onScan;
   final VoidCallback onNearby, onEvents, onRecommendations;
+  final HomeMapQuickAction initialAction;
 
   @override
   State<HomeMapToolbar> createState() => _HomeMapToolbarState();
 }
 
-enum _MapQuickActionKind { nearby, events, recommendations }
-
 class _HomeMapToolbarState extends State<HomeMapToolbar> {
-  _MapQuickActionKind _selectedAction = _MapQuickActionKind.nearby;
+  late HomeMapQuickAction _selectedAction;
 
-  void _select(_MapQuickActionKind action, VoidCallback callback) {
-    setState(() => _selectedAction = action);
+  @override
+  void initState() {
+    super.initState();
+    _selectedAction = widget.initialAction;
+  }
+
+  void _select(HomeMapQuickAction action, VoidCallback callback) {
+    if (_selectedAction != action) setState(() => _selectedAction = action);
     callback();
   }
 
   @override
-  Widget build(BuildContext context) => Material(
-    color: Colors.transparent,
-    child: SafeArea(
-      bottom: false,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-            child: Row(
-              children: [
-                Expanded(
-                  child: _MapToolbarSurface(
-                    child: InkWell(
-                      onTap: widget.onSearch,
-                      borderRadius: BorderRadius.circular(18),
-                      child: const Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 16),
-                        child: Row(
-                          children: [
-                            Icon(
-                              Icons.search_rounded,
-                              color: WfDashColors.primary,
-                              size: 25,
-                            ),
-                            SizedBox(width: 12),
-                            Expanded(
-                              child: Text(
-                                'Tìm trung tâm, cửa hàng…',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w500,
-                                  color: WfDashColors.textSecondary,
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Material(
+      color: Colors.transparent,
+      child: SafeArea(
+        bottom: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 12, 18, 6),
+              child: _MapToolbarSurface(
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(34),
+                        onTap: widget.onSearch,
+                        child: Padding(
+                          padding: const EdgeInsets.only(left: 18),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.search_rounded,
+                                color: colors.primary,
+                                size: 29,
+                              ),
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: Text(
+                                  'Tìm tòa nhà, cửa hàng…',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: Theme.of(context).textTheme.bodyLarge
+                                      ?.copyWith(
+                                        color: colors.onSurfaceVariant
+                                            .withValues(alpha: .82),
+                                      ),
                                 ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                SizedBox(
-                  width: 56,
-                  child: _MapToolbarSurface(
-                    child: IconButton(
-                      tooltip: 'Quét mã',
-                      onPressed: widget.onScan,
-                      icon: const Icon(
-                        Icons.qr_code_scanner_rounded,
-                        color: WfDashColors.primary,
-                        size: 26,
+                    IconButton(
+                      tooltip: 'Tìm kiếm bằng giọng nói',
+                      onPressed: widget.onVoice,
+                      constraints: const BoxConstraints.tightFor(
+                        width: 48,
+                        height: 64,
+                      ),
+                      icon: Icon(
+                        Icons.mic_none_rounded,
+                        color: colors.onSurfaceVariant,
+                        size: 25,
                       ),
                     ),
-                  ),
+                    SizedBox(
+                      height: 30,
+                      child: VerticalDivider(
+                        width: 1,
+                        thickness: .5,
+                        color: colors.outlineVariant,
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Quét mã QR',
+                      onPressed: widget.onScan,
+                      constraints: const BoxConstraints.tightFor(
+                        width: 54,
+                        height: 64,
+                      ),
+                      icon: Icon(
+                        Icons.qr_code_scanner_rounded,
+                        color: colors.primary,
+                        size: 27,
+                      ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
-          ),
-          SingleChildScrollView(
-            key: const ValueKey('home-map-quick-actions'),
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
-            child: Row(
-              children: [
-                _MapQuickAction(
-                  icon: Icons.near_me_rounded,
-                  label: 'Gần tôi',
-                  selected: _selectedAction == _MapQuickActionKind.nearby,
-                  onTap: () =>
-                      _select(_MapQuickActionKind.nearby, widget.onNearby),
-                ),
-                const SizedBox(width: 8),
-                _MapQuickAction(
-                  icon: Icons.event_outlined,
-                  label: 'Sự kiện',
-                  selected: _selectedAction == _MapQuickActionKind.events,
-                  onTap: () =>
-                      _select(_MapQuickActionKind.events, widget.onEvents),
-                ),
-                const SizedBox(width: 8),
-                _MapQuickAction(
-                  icon: Icons.auto_awesome_rounded,
-                  label: 'Dành cho bạn',
-                  selected:
-                      _selectedAction == _MapQuickActionKind.recommendations,
-                  onTap: () => _select(
-                    _MapQuickActionKind.recommendations,
-                    widget.onRecommendations,
+            SingleChildScrollView(
+              key: const ValueKey('home-map-quick-actions'),
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.fromLTRB(18, 7, 18, 10),
+              child: Row(
+                children: [
+                  _MapQuickAction(
+                    icon: Icons.near_me_outlined,
+                    label: 'Gần tôi',
+                    selected: _selectedAction == HomeMapQuickAction.nearby,
+                    onTap: () =>
+                        _select(HomeMapQuickAction.nearby, widget.onNearby),
                   ),
-                ),
-              ],
+                  const SizedBox(width: 10),
+                  _MapQuickAction(
+                    icon: Icons.event_outlined,
+                    label: 'Sự kiện',
+                    selected: _selectedAction == HomeMapQuickAction.events,
+                    onTap: () =>
+                        _select(HomeMapQuickAction.events, widget.onEvents),
+                  ),
+                  const SizedBox(width: 10),
+                  _MapQuickAction(
+                    icon: Icons.auto_awesome_outlined,
+                    label: 'Dành cho bạn',
+                    selected:
+                        _selectedAction == HomeMapQuickAction.recommendations,
+                    onTap: () => _select(
+                      HomeMapQuickAction.recommendations,
+                      widget.onRecommendations,
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _MapQuickAction extends StatelessWidget {
   const _MapQuickAction({
     required this.icon,
     required this.label,
-    required this.selected,
     required this.onTap,
+    required this.selected,
   });
 
   final IconData icon;
   final String label;
-  final bool selected;
   final VoidCallback onTap;
+  final bool selected;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    selected: selected,
-    button: true,
-    child: ConstrainedBox(
-      constraints: const BoxConstraints(minWidth: 104, minHeight: 48),
-      child: Material(
-        key: ValueKey('home-map-action-$label'),
-        color: selected ? WfDashColors.primary : Colors.white,
-        shape: RoundedRectangleBorder(
-          borderRadius: WayFloTokens.radiusButton,
-          side: BorderSide(
-            color: selected ? WfDashColors.primary : WayFloTokens.borderSubtle,
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      child: LiquidGlassSurface(
+        borderRadius: BorderRadius.circular(25),
+        blurSigma: 16,
+        shadow: false,
+        tint: selected ? const Color(0xFFDCEEFF) : null,
+        child: Material(
+          key: ValueKey('home-map-action-$label'),
+          color: selected
+              ? colors.primary.withValues(alpha: .07)
+              : Colors.transparent,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(25),
           ),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  icon,
-                  size: 19,
-                  color: selected ? Colors.white : WfDashColors.primary,
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 10,
                 ),
-                const SizedBox(width: 7),
-                Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: selected ? Colors.white : WfDashColors.text,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                  ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(icon, size: 20, color: colors.primary),
+                    const SizedBox(width: 7),
+                    Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                        color: selected ? colors.primary : colors.onSurface,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _MapToolbarSurface extends StatelessWidget {
@@ -201,20 +238,14 @@ class _MapToolbarSurface extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => Container(
-    height: 56,
-    decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(18),
-      border: Border.all(color: const Color(0x14000000)),
-      boxShadow: const [
-        BoxShadow(
-          color: Color(0x1A102A56),
-          blurRadius: 18,
-          offset: Offset(0, 5),
-        ),
-      ],
-    ),
-    child: child,
-  );
+  Widget build(BuildContext context) {
+    return LiquidGlassSurface(
+      borderRadius: BorderRadius.circular(32),
+      blurSigma: 22,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 64),
+        child: child,
+      ),
+    );
+  }
 }

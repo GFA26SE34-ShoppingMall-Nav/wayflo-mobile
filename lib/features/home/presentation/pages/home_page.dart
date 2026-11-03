@@ -9,6 +9,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/core/widgets/map_flow_ui.dart';
 import 'package:wayflo_mobile/core/widgets/map_load_state.dart';
+import 'package:wayflo_mobile/core/widgets/wayflo_components.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/core/constants/goong_config.dart';
@@ -93,7 +94,6 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
-  static const _primary = WfDashColors.primary;
   static const _nearbyRadiusMeters = 30000.0;
   static const _initialPosition = CameraPosition(
     target: LatLng(10.7769, 106.7009),
@@ -839,20 +839,17 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     FocusScope.of(context).unfocus();
     setState(() {
       _selectedNavigationIndex = index;
-      if (index == 3) {
-        // Refresh device bookmarks when returning from a building or POI.
-        _tabPages[3] = SavedPlacesPage(
-          key: UniqueKey(),
-          onBuilding: (building) =>
-              _openBuildingDetails(building, backLabel: 'Quay lại đã lưu'),
-          onExplore: () => _selectTab(0),
-        );
-      } else if (index != 0) {
+      if (index != 0) {
         _tabPages.putIfAbsent(
           index,
           () => switch (index) {
             1 => VisitorAssistantPage(buildingId: () => _selectedBuilding?.id),
             2 => VisitorOffersPage(onExplore: () => _selectTab(0), live: true),
+            3 => SavedPlacesPage(
+              onBuilding: (building) =>
+                  _openBuildingDetails(building, backLabel: 'Quay lại đã lưu'),
+              onExplore: () => _selectTab(0),
+            ),
             _ => const ProfilePage(),
           },
         );
@@ -896,8 +893,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
     final navigationHeight =
-        dashVisitorNavigationHeight(context) +
-        MediaQuery.paddingOf(context).bottom;
+        visitorTabBarHeight(context) + MediaQuery.paddingOf(context).bottom;
     return PopScope(
       canPop:
           !_inBuildingFlow &&
@@ -1142,39 +1138,14 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         child: Center(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(28, 0, 28, 75),
-            child: Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: MapGeometry.control,
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x1F102A56),
-                    blurRadius: 18,
-                    offset: Offset(0, 6),
-                  ),
-                ],
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Text(
-                    'Chưa thể tải bản đồ',
-                    textAlign: TextAlign.center,
-                    style: MapText.button(color: WfDashColors.text),
-                  ),
-                  const SizedBox(height: 5),
-                  const Text(
+            child: WayFloCard(
+              child: WayFloStateView(
+                tone: WayFloStateTone.error,
+                title: 'Chưa thể tải bản đồ',
+                message:
                     'Kiểm tra kết nối rồi thử lại. Nếu lỗi tiếp diễn, hãy liên hệ quản trị.',
-                    textAlign: TextAlign.center,
-                    style: MapText.caption(color: WfDashColors.textSecondary),
-                  ),
-                  const SizedBox(height: 10),
-                  TextButton(
-                    onPressed: _retryMap,
-                    child: const Text('Thử lại'),
-                  ),
-                ],
+                actionLabel: 'Thử lại',
+                onAction: _retryMap,
               ),
             ),
           ),
@@ -1209,16 +1180,16 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             ),
           ),
           if (_hasMoreBuildings && !_isSearchPreview)
-            TextButton.icon(
+            WayFloButton(
+              label: _isLoadingBuildings ? 'Đang tải…' : 'Tải thêm tòa nhà',
+              icon: Icons.add_location_alt_outlined,
+              tone: WayFloButtonTone.secondary,
+              compact: true,
+              expand: false,
+              loading: _isLoadingBuildings,
               onPressed: _isLoadingBuildings
                   ? null
                   : () => _loadBuildings(next: true),
-              icon: const Icon(Icons.add_location_alt_outlined),
-              label: Text(
-                _isLoadingBuildings
-                    ? 'Đang tải…'
-                    : 'Tải thêm tòa nhà trên bản đồ',
-              ),
             ),
         ],
       ),
@@ -1231,7 +1202,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         builder: (context, box) {
           final bottom = _activeRouteInfo != null
               ? _outdoorPanelHeight(context, box.maxHeight) + 16
-              : 92 + MediaQuery.paddingOf(context).bottom;
+              : 100 + MediaQuery.paddingOf(context).bottom;
           return Stack(
             children: [
               Positioned(
@@ -1246,26 +1217,24 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     if (_activeRouteInfo != null) ...[
-                      Tooltip(
-                        message: 'Xem toàn tuyến',
-                        child: _RoundMapButton(
-                          icon: Icons.route_rounded,
-                          onTap: () {
-                            setState(() => _followLocation = false);
-                            unawaited(_fitOutdoorRoute(_activeRouteInfo!));
-                          },
-                        ),
+                      WayFloMapControl(
+                        icon: Icons.route_rounded,
+                        label: 'Xem toàn tuyến',
+                        onPressed: () {
+                          setState(() => _followLocation = false);
+                          unawaited(_fitOutdoorRoute(_activeRouteInfo!));
+                        },
                       ),
                       const SizedBox(height: 10),
                     ],
-                    Tooltip(
-                      message: 'Theo vị trí của tôi',
-                      child: _RoundMapButton(
-                        icon: Icons.my_location_rounded,
-                        iconColor: _primary,
-                        isLoading: false,
-                        onTap: _moveToCurrentArea,
-                      ),
+                    WayFloMapControl(
+                      icon: Icons.my_location_rounded,
+                      label: _isLocating
+                          ? 'Đang cập nhật vị trí'
+                          : 'Cập nhật vị trí của tôi',
+                      selected: _followLocation,
+                      loading: _isLocating,
+                      onPressed: _moveToCurrentArea,
                     ),
                   ],
                 ),
@@ -1906,51 +1875,4 @@ class _MapGridPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
-
-class _RoundMapButton extends StatelessWidget {
-  const _RoundMapButton({
-    required this.icon,
-    required this.onTap,
-    this.iconColor,
-    this.isLoading = false,
-  });
-  final IconData icon;
-  final VoidCallback onTap;
-  final Color? iconColor;
-  final bool isLoading;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: WfDashColors.cardBorder),
-      ),
-      elevation: 1,
-      shadowColor: const Color(0x33102A56),
-      child: InkWell(
-        onTap: isLoading ? null : onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: SizedBox(
-          width: 48,
-          height: 48,
-          child: isLoading
-              ? const Center(
-                  child: SizedBox(
-                    width: 21,
-                    height: 21,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  ),
-                )
-              : Icon(
-                  icon,
-                  color: iconColor ?? WfDashColors.textSecondary,
-                  size: 21,
-                ),
-        ),
-      ),
-    );
-  }
 }

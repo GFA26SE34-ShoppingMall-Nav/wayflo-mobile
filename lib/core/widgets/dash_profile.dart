@@ -33,7 +33,7 @@ class DashProfilePage extends StatelessWidget {
       data: theme,
       child: Scaffold(
         backgroundColor: calm
-            ? const Color(0xFFF7F9FC)
+            ? Theme.of(context).colorScheme.surfaceContainerLowest
             : WfDashColors.background,
         body: Stack(
           fit: StackFit.expand,
@@ -57,7 +57,12 @@ class DashProfilePage extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Padding(
-                    padding: EdgeInsets.all(calm ? 20 : 16),
+                    padding: EdgeInsets.fromLTRB(
+                      calm ? WayFloTokens.pageInset : 16,
+                      calm ? WayFloTokens.space12 : 16,
+                      calm ? WayFloTokens.space8 : 16,
+                      calm ? WayFloTokens.space12 : 16,
+                    ),
                     child: Row(
                       children: [
                         if (!largeHeader) ...[
@@ -79,16 +84,14 @@ class DashProfilePage extends StatelessWidget {
                               Text(
                                 title,
                                 style: largeHeader
-                                    ? WfDashType.pageTitle
-                                    : WfDashType.cardTitle,
+                                    ? WayFloTypography.largeTitle
+                                    : WayFloTypography.headline,
                               ),
                               if (subtitle != null) ...[
                                 const SizedBox(height: 6),
                                 Text(
                                   subtitle!,
-                                  style: WfDashType.body.copyWith(
-                                    color: WfDashColors.textSecondary,
-                                  ),
+                                  style: WayFloTypography.subheadline,
                                 ),
                               ],
                             ],
@@ -131,7 +134,6 @@ class DashProfileCard extends StatelessWidget {
       color: WayFloTokens.bgPrimary,
       borderRadius: WayFloTokens.radiusCard,
       border: Border.all(color: WayFloTokens.borderSubtle),
-      boxShadow: WayFloTokens.shadowSoft,
     ),
     child: child,
   );
@@ -142,14 +144,10 @@ class DashProfileSection extends StatelessWidget {
   final String title;
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 28, bottom: 10, left: 4),
+    padding: const EdgeInsets.only(top: 24, bottom: 8, left: 4),
     child: Text(
-      title,
-      style: WfDashType.body.copyWith(
-        color: WayFloTokens.textSecondary,
-        fontWeight: FontWeight.w600,
-        letterSpacing: .1,
-      ),
+      title.toUpperCase(),
+      style: WayFloTypography.caption.copyWith(fontWeight: FontWeight.w600),
     ),
   );
 }
@@ -170,7 +168,7 @@ class DashProfileMenu extends StatelessWidget {
   @override
   Widget build(BuildContext context) => InkWell(
     onTap: onTap,
-    borderRadius: WayFloTokens.radiusButton,
+    borderRadius: WayFloTokens.radiusControl,
     child: Padding(
       padding: EdgeInsets.symmetric(vertical: compact ? 11 : 13),
       child: Row(
@@ -190,22 +188,14 @@ class DashProfileMenu extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  title,
-                  style: WfDashType.body.copyWith(
-                    color: WayFloTokens.textPrimary,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
+                Text(title, style: WayFloTypography.body),
                 if (subtitle.isNotEmpty) ...[
                   const SizedBox(height: 2),
                   Text(
                     subtitle,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: WfDashType.caption.copyWith(
-                      color: WayFloTokens.textSecondary,
-                    ),
+                    style: WayFloTypography.footnote,
                   ),
                 ],
               ],
@@ -240,9 +230,9 @@ class DashProfileAvatar extends StatelessWidget {
     final fallback = Center(
       child: Text(
         initials,
-        style: WfDashType.cardTitle.copyWith(
+        style: WayFloTypography.headline.copyWith(
           fontSize: size * .3,
-          color: WfDashColors.primary,
+          color: WayFloTokens.brandBlue,
         ),
       ),
     );
@@ -260,7 +250,7 @@ class DashProfileAvatar extends StatelessWidget {
               Positioned.fill(
                 child: ClipOval(
                   child: ColoredBox(
-                    color: WfDashColors.tint100,
+                    color: WayFloTokens.bgTint,
                     child: url?.isNotEmpty == true
                         ? Image.network(
                             url!,
@@ -278,7 +268,7 @@ class DashProfileAvatar extends StatelessWidget {
                   child: Container(
                     padding: const EdgeInsets.all(6),
                     decoration: const BoxDecoration(
-                      color: WfDashColors.primary,
+                      color: WayFloTokens.actionBlue,
                       shape: BoxShape.circle,
                     ),
                     child: const Icon(
@@ -312,11 +302,13 @@ class DashProfileState extends StatelessWidget {
       children: [
         const Icon(Icons.info_outline, color: WfDashColors.primary, size: 24),
         const SizedBox(height: 12),
-        Text(title, style: WfDashType.cardTitle),
+        Text(title, style: WayFloTypography.headline),
         const SizedBox(height: 8),
         Text(
           message,
-          style: WfDashType.body.copyWith(color: WfDashColors.textSecondary),
+          style: WayFloTypography.body.copyWith(
+            color: WayFloTokens.textSecondary,
+          ),
         ),
         if (onRetry != null) ...[
           const SizedBox(height: 16),

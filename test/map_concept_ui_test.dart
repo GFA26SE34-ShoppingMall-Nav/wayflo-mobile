@@ -163,12 +163,12 @@ void main() {
         ),
       ),
     );
-    await tester.tap(find.text('Khám phá tòa nhà'));
-    await tester.tap(find.byTooltip('Chỉ đường'));
+    await tester.tap(find.text('Xem 3D'));
+    await tester.tap(find.text('Chỉ đường'));
     await tester.tap(find.byTooltip('Lưu tòa nhà'));
     expect([opens, directions, saves], [1, 1, 1]);
     expect(
-      tester.getSize(find.byWidgetPredicate((w) => w is FilledButton)).height,
+      tester.getSize(find.widgetWithText(FilledButton, 'Chỉ đường')).height,
       greaterThanOrEqualTo(48),
     );
   });

@@ -28,6 +28,15 @@ Widget _app(FakeMapSource source, {FakeSearchSource? search}) => MaterialApp(
   ),
 );
 
+Future<void> _selectDisplayFloor(WidgetTester tester, String label) async {
+  await tester.tap(find.byKey(const ValueKey('map-display-control')));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(label));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byTooltip('Đóng'));
+  await tester.pumpAndSettle();
+}
+
 void main() {
   testWidgets('map has no left camera buttons and keeps reset and floors', (
     tester,
@@ -40,8 +49,8 @@ void main() {
     expect(find.byTooltip('Nghiêng thêm'), findsNothing);
     expect(find.byTooltip('Quay về hướng bắc'), findsNothing);
     expect(find.byTooltip('Vừa màn hình'), findsOneWidget);
-    expect(find.byTooltip('Xem toàn tòa nhà'), findsOneWidget);
-    expect(find.text('1'), findsOneWidget);
+    expect(find.byKey(const ValueKey('map-display-control')), findsOneWidget);
+    expect(find.text('3D · Tất cả'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
   testWidgets('external POI selection opens its floor and detail', (
@@ -81,18 +90,16 @@ void main() {
       expect(find.text(building.name), findsOneWidget);
       expect(find.text('map-surface'), findsOneWidget);
       // Floors come from the server, not from a fixed list.
+      await tester.tap(find.byKey(const ValueKey('map-display-control')));
+      await tester.pumpAndSettle();
       expect(find.text('Tất cả'), findsOneWidget);
       expect(find.text('1'), findsOneWidget);
       expect(find.text('2'), findsOneWidget);
       expect(find.text('B1'), findsNothing);
+      await tester.tap(find.byTooltip('Đóng'));
+      await tester.pumpAndSettle();
       // A room without a POI is not a search result.
       expect(find.text('3 địa điểm'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-      await tester.tap(find.byTooltip('Tùy chọn bản đồ'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Hướng dẫn xem 3D'));
-      await tester.pumpAndSettle();
-      expect(find.text('Khám phá bản đồ'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }
@@ -115,14 +122,12 @@ void main() {
     await tester.pumpWidget(_app(FakeMapSource(), search: search));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('2'));
-    await tester.pumpAndSettle();
+    await _selectDisplayFloor(tester, '2');
     expect(find.text('1 địa điểm'), findsOneWidget);
     await openIndoorDirectory(tester);
     expect(find.text('Haidilao'), findsOneWidget);
 
-    await tester.tap(find.text('Tất cả'));
-    await tester.pumpAndSettle();
+    await _selectDisplayFloor(tester, 'Tất cả');
     await openIndoorDirectory(tester);
     await tester.enterText(find.byType(TextField), 'zara');
     await tester.pump(const Duration(milliseconds: 400));
@@ -159,8 +164,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // floor 1 is shown, the result is on floor 2
-    await tester.tap(find.text('1'));
-    await tester.pumpAndSettle();
+    await _selectDisplayFloor(tester, '1');
     await openIndoorDirectory(tester);
     await tester.enterText(find.byType(TextField), 'hai');
     await tester.pump(const Duration(milliseconds: 400));
@@ -213,7 +217,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Khám phá tòa nhà'));
+    await tester.tap(find.text('Xem 3D'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.byType(Building3DPage), findsOneWidget);

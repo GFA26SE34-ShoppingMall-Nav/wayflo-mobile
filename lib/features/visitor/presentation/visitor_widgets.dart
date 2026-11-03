@@ -1,4 +1,3 @@
-import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/core/widgets/app_feedback.dart';
@@ -35,14 +34,9 @@ class VisitorPage extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(title, style: const WfDashTextStyle.pageTitle()),
+                          Text(title, style: WayFloTypography.largeTitle),
                           const SizedBox(height: 4),
-                          Text(
-                            subtitle,
-                            style: const WfDashTextStyle.body(
-                              color: WfDashColors.textSecondary,
-                            ),
-                          ),
+                          Text(subtitle, style: WayFloTypography.subheadline),
                         ],
                       ),
                     ),
@@ -56,11 +50,7 @@ class VisitorPage extends StatelessWidget {
         ),
       ),
     );
-    return DashVisitorTheme(
-      modern: true,
-      background: background ?? 'app-soft-blue-portrait.png',
-      child: content,
-    );
+    return content;
   }
 }
 
@@ -109,19 +99,18 @@ class VisitorPlaceTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     margin: const EdgeInsets.only(bottom: 10),
-    decoration: dashScopedSurface(context),
     child: Material(
-      color: WfDashColors.cardBackground,
+      color: Theme.of(context).colorScheme.surface,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: WfDashColors.cardBorder),
+        borderRadius: WayFloTokens.radiusCard,
+        side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: WayFloTokens.radiusCard,
         child: Padding(
-          padding: const EdgeInsets.all(WfDashSpace.cardPadding),
+          padding: const EdgeInsets.all(WayFloTokens.space16),
           child: Row(
             children: [
               if (showThumbnail) ...[
@@ -141,25 +130,21 @@ class VisitorPlaceTile extends StatelessWidget {
                       title,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const WfDashTextStyle.cardTitle(
-                        color: WfDashColors.text,
-                      ),
+                      style: WayFloTypography.headline,
                     ),
                     const SizedBox(height: 5),
                     Text(
                       subtitle,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const WfDashTextStyle.body(
-                        color: WfDashColors.textSecondary,
-                      ),
+                      style: WayFloTypography.footnote,
                     ),
                     if (badge != null) ...[
                       const SizedBox(height: 6),
                       Text(
                         badge!,
-                        style: WfDashType.caption.copyWith(
-                          color: WfDashColors.primary,
+                        style: WayFloTypography.caption.copyWith(
+                          color: WayFloTokens.brandBlue,
                         ),
                       ),
                     ],
@@ -171,13 +156,13 @@ class VisitorPlaceTile extends StatelessWidget {
                           vertical: 4,
                         ),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFEAF2FF),
-                          borderRadius: BorderRadius.circular(6),
+                          color: WayFloTokens.bgTint,
+                          borderRadius: WayFloTokens.radiusControl,
                         ),
                         child: const Text(
                           'Có ưu đãi',
                           style: TextStyle(
-                            color: WfDashColors.primary,
+                            color: WayFloTokens.brandBlue,
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
                           ),
@@ -189,7 +174,7 @@ class VisitorPlaceTile extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          color: WfDashColors.primary,
+                          color: WayFloTokens.brandBlue,
                           fontSize: 14,
                           height: 1.4,
                         ),
@@ -201,7 +186,7 @@ class VisitorPlaceTile extends StatelessWidget {
               const SizedBox(width: 8),
               const Icon(
                 Icons.chevron_right_rounded,
-                color: WfDashColors.primary,
+                color: WayFloTokens.brandBlue,
                 size: 20,
               ),
             ],

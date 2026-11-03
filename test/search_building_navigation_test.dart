@@ -170,10 +170,10 @@ void main() {
         expect(find.byType(DraggableScrollableSheet), findsNothing);
         expect(find.text('Địa chỉ tòa nhà 4'), findsOneWidget);
         expect(find.text('Chưa cập nhật hotline'), findsNothing);
-        expect(find.text('Khám phá tòa nhà').hitTestable(), findsOneWidget);
-        expect(find.text('Đến đây').hitTestable(), findsOneWidget);
+        expect(find.text('Xem 3D').hitTestable(), findsOneWidget);
+        expect(find.text('Chỉ đường').hitTestable(), findsOneWidget);
         final detailState = tester.state(find.byType(BuildingDetailsSheet));
-        await tester.tap(find.text('Đến đây'));
+        await tester.tap(find.text('Chỉ đường'));
         await tester.pumpAndSettle();
         expect(find.text('Chỉ đường ngoài trời'), findsOneWidget);
         expect(

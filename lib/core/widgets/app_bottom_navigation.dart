@@ -1,7 +1,8 @@
 import 'dart:ui';
 
-import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 
 class AppNavItem {
   const AppNavItem(this.icon, this.label, {this.activeIcon});
@@ -10,7 +11,14 @@ class AppNavItem {
   final String label;
 }
 
-/// Same layout, feedback and touch targets for both mobile roles.
+double visitorTabBarHeight(BuildContext context) =>
+    (52 + 18 * MediaQuery.textScalerOf(context).scale(1)).clamp(
+      70,
+      double.infinity,
+    );
+
+/// Shared tab navigation. Visitor opts into the restrained Apple-style bar;
+/// other roles keep their established compatibility presentation.
 class AppBottomNavigation extends StatelessWidget {
   const AppBottomNavigation({
     super.key,
@@ -21,6 +29,7 @@ class AppBottomNavigation extends StatelessWidget {
     this.mapStyle = false,
     this.visitorStyle = false,
   });
+
   final List<AppNavItem> items;
   final int selectedIndex;
   final ValueChanged<int> onSelected;
@@ -29,139 +38,234 @@ class AppBottomNavigation extends StatelessWidget {
   final bool visitorStyle;
 
   @override
-  Widget build(BuildContext context) => ClipRect(
-    child: BackdropFilter(
-      filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+  Widget build(BuildContext context) => visitorStyle
+      ? _VisitorTabBar(
+          items: items,
+          selectedIndex: selectedIndex,
+          onSelected: onSelected,
+          translucent: mapStyle,
+        )
+      : _CompatibilityTabBar(
+          items: items,
+          selectedIndex: selectedIndex,
+          onSelected: onSelected,
+          mapStyle: mapStyle,
+        );
+}
+
+class _VisitorTabBar extends StatelessWidget {
+  const _VisitorTabBar({
+    required this.items,
+    required this.selectedIndex,
+    required this.onSelected,
+    required this.translucent,
+  });
+
+  final List<AppNavItem> items;
+  final int selectedIndex;
+  final ValueChanged<int> onSelected;
+  final bool translucent;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    return SafeArea(
+      top: false,
+      minimum: const EdgeInsets.fromLTRB(12, 0, 12, 8),
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: mapStyle ? .84 : .78),
-          border: Border(
-            top: BorderSide(color: Colors.white.withValues(alpha: .92)),
-          ),
+          borderRadius: BorderRadius.circular(32),
           boxShadow: const [
             BoxShadow(
-              color: Color(0x160D213F),
-              blurRadius: 18,
-              offset: Offset(0, -4),
+              color: Color(0x16000000),
+              blurRadius: 24,
+              offset: Offset(0, 8),
             ),
           ],
         ),
-        child: SafeArea(
-          top: false,
-          child: SizedBox(
-            height: dashVisitorNavigationHeight(context),
-            child: Row(
-              children: List.generate(items.length, (index) {
-                final selected = index == selectedIndex;
-                final item = items[index];
-                return Expanded(
-                  child: Semantics(
-                    selected: selected,
-                    button: true,
-                    child: InkWell(
-                      onTap: () => onSelected(index),
-                      child: Padding(
-                        padding: EdgeInsets.symmetric(
-                          vertical: visitorStyle ? 0 : 6,
-                          horizontal: 2,
-                        ),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            if (mapStyle && !visitorStyle)
-                              Container(
-                                width: 28,
-                                height: 2,
-                                margin: const EdgeInsets.only(bottom: 2),
-                                color: selected
-                                    ? WfDashColors.primary
-                                    : Colors.transparent,
-                              ),
-                            AnimatedContainer(
-                              duration: MediaQuery.disableAnimationsOf(context)
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(32),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    Colors.white.withValues(alpha: translucent ? .88 : .96),
+                    const Color(
+                      0xFFF4F8FF,
+                    ).withValues(alpha: translucent ? .78 : .92),
+                    const Color(
+                      0xFFE5F0FF,
+                    ).withValues(alpha: translucent ? .72 : .88),
+                  ],
+                ),
+                borderRadius: BorderRadius.circular(32),
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: .88),
+                  width: 1,
+                ),
+              ),
+              child: SizedBox(
+                height: visitorTabBarHeight(context),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: List.generate(items.length, (index) {
+                    final item = items[index];
+                    final selected = index == selectedIndex;
+                    final inactiveColor = Color.alphaBlend(
+                      WayFloTokens.textSecondary,
+                      colors.surface,
+                    );
+                    final color = selected
+                        ? WayFloTokens.brandBlue
+                        : inactiveColor;
+                    return Expanded(
+                      child: Semantics(
+                        button: true,
+                        selected: selected,
+                        label:
+                            '${item.label}, tab ${index + 1} trên ${items.length}',
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () {
+                            if (!selected) HapticFeedback.selectionClick();
+                            onSelected(index);
+                          },
+                          child: Center(
+                            child: AnimatedContainer(
+                              duration: reduceMotion
                                   ? Duration.zero
-                                  : const Duration(milliseconds: 180),
-                              curve: Curves.easeOut,
-                              padding: visitorStyle
-                                  ? const EdgeInsets.symmetric(horizontal: 8)
-                                  : EdgeInsets.symmetric(
-                                      horizontal: 12,
-                                      vertical: mapStyle ? 0 : 2,
-                                    ),
+                                  : WayFloTokens.motionStandard,
+                              curve: WayFloTokens.motionCurve,
+                              constraints: const BoxConstraints(
+                                minWidth: 60,
+                                minHeight: 58,
+                              ),
+                              padding: const EdgeInsets.fromLTRB(7, 5, 7, 3),
                               decoration: BoxDecoration(
                                 color: selected
-                                    ? WfDashColors.primary.withValues(
-                                        alpha: .11,
+                                    ? WayFloTokens.brandBlue.withValues(
+                                        alpha: .10,
                                       )
                                     : Colors.transparent,
-                                border: selected
-                                    ? Border.all(
-                                        color: Colors.white.withValues(
-                                          alpha: .72,
-                                        ),
-                                      )
-                                    : null,
-                                borderRadius: BorderRadius.circular(
-                                  visitorStyle ? 10 : WfDashRadius.base,
-                                ),
+                                borderRadius: BorderRadius.circular(25),
                               ),
-                              child: visitorStyle
-                                  ? Icon(
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  AnimatedScale(
+                                    scale: selected ? 1 : .96,
+                                    duration: reduceMotion
+                                        ? Duration.zero
+                                        : WayFloTokens.motionFast,
+                                    curve: WayFloTokens.motionCurve,
+                                    child: Icon(
                                       selected
                                           ? item.activeIcon ?? item.icon
                                           : item.icon,
-                                      size: 22,
-                                      color: selected
-                                          ? WfDashColors.primary
-                                          : const Color(0xFF71839D),
-                                    )
-                                  : Icon(
-                                      selected
-                                          ? item.activeIcon ?? item.icon
-                                          : item.icon,
-                                      size: 23,
-                                      color: selected
-                                          ? WfDashColors.primary
-                                          : WfDashColors.textSecondary,
+                                      size: selected ? 27 : 25,
+                                      color: color,
                                     ),
-                            ),
-                            const SizedBox(height: 3),
-                            Text(
-                              item.label,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: WfDashTypography.navigationLabel.copyWith(
-                                fontSize: visitorStyle
-                                    ? 11
-                                    : mapStyle
-                                    ? 13
-                                    : 12,
-                                height: visitorStyle
-                                    ? 1.2
-                                    : mapStyle
-                                    ? 18 / 13
-                                    : 1.5,
-                                fontWeight: selected
-                                    ? FontWeight.w700
-                                    : visitorStyle
-                                    ? FontWeight.w500
-                                    : FontWeight.w400,
-                                color: selected
-                                    ? WfDashColors.primary
-                                    : visitorStyle
-                                    ? const Color(0xFF71839D)
-                                    : WfDashColors.textSecondary,
+                                  ),
+                                  const SizedBox(height: 3),
+                                  Flexible(
+                                    child: Text(
+                                      item.label,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: WayFloTypography.caption.copyWith(
+                                        fontSize: 12,
+                                        height: 15 / 12,
+                                        fontWeight: selected
+                                            ? FontWeight.w600
+                                            : FontWeight.w500,
+                                        color: color,
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
-                          ],
+                          ),
                         ),
                       ),
-                    ),
-                  ),
-                );
-              }),
+                    );
+                  }),
+                ),
+              ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CompatibilityTabBar extends StatelessWidget {
+  const _CompatibilityTabBar({
+    required this.items,
+    required this.selectedIndex,
+    required this.onSelected,
+    required this.mapStyle,
+  });
+
+  final List<AppNavItem> items;
+  final int selectedIndex;
+  final ValueChanged<int> onSelected;
+  final bool mapStyle;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: WayFloTokens.bgPrimary.withValues(alpha: mapStyle ? .92 : .98),
+    child: SafeArea(
+      top: false,
+      child: SizedBox(
+        height: dashVisitorNavigationHeight(context),
+        child: Row(
+          children: List.generate(items.length, (index) {
+            final selected = index == selectedIndex;
+            final item = items[index];
+            return Expanded(
+              child: Semantics(
+                selected: selected,
+                button: true,
+                child: InkWell(
+                  onTap: () => onSelected(index),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        selected ? item.activeIcon ?? item.icon : item.icon,
+                        size: 23,
+                        color: selected
+                            ? WfDashColors.primary
+                            : WfDashColors.textSecondary,
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        item.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: WfDashTypography.navigationLabel.copyWith(
+                          fontWeight: selected
+                              ? FontWeight.w700
+                              : FontWeight.w400,
+                          color: selected
+                              ? WfDashColors.primary
+                              : WfDashColors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          }),
         ),
       ),
     ),

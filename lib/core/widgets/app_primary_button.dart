@@ -9,7 +9,7 @@ class AppPrimaryButton extends StatelessWidget {
     required this.onPressed,
     this.icon,
     this.height = 48,
-    this.backgroundColor = WfDashColors.primary,
+    this.backgroundColor = WayFloTokens.actionBlue,
   });
   final String text;
   final VoidCallback? onPressed;
@@ -25,7 +25,7 @@ class AppPrimaryButton extends StatelessWidget {
           (RemainingUiTheme.active(context)
                   ? Theme.of(context).filledButtonTheme.style!
                   : DashVisitorVisuals.actionStyle(
-                      danger: backgroundColor == WfDashColors.danger,
+                      danger: backgroundColor == WayFloTokens.destructive,
                     ))
               .merge(
                 ElevatedButton.styleFrom(

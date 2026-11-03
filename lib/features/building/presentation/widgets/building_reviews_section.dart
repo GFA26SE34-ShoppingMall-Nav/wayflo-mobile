@@ -177,7 +177,7 @@ class BuildingReviewsSection extends StatelessWidget {
         _BuildingRatingOverview(
           reviews: reviews,
           compact: true,
-          showCounts: !minimalPreview,
+          showCounts: true,
         ),
         const SizedBox(height: 8),
       ],
@@ -254,7 +254,7 @@ class _BuildingRatingOverview extends StatelessWidget {
         star: reviews.items.where((review) => review.stars == star).length,
     };
     final loadedCount = reviews.items.length;
-    final visibleStars = compact ? const [5, 4, 3] : const [5, 4, 3, 2, 1];
+    final visibleStars = const [5, 4, 3, 2, 1];
 
     return Container(
       width: double.infinity,

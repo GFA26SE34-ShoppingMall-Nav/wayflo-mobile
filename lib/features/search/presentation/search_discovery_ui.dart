@@ -1,14 +1,17 @@
 import 'package:flutter/material.dart';
-import 'package:wayflo_mobile/features/building/presentation/widgets/building_sky_background.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
+import 'package:wayflo_mobile/core/widgets/liquid_glass_surface.dart';
 import 'package:wayflo_mobile/features/personalization/data/models/poi_category_model.dart';
 
-/// Shared non-map artwork. Search pages use the same background as Splash.
+/// Search is a utility surface, so it uses a calm grouped background.
 class SearchDiscoveryBackground extends StatelessWidget {
   const SearchDiscoveryBackground({super.key, required this.child});
   final Widget child;
   @override
-  Widget build(BuildContext context) => BuildingSkyBackground(child: child);
+  Widget build(BuildContext context) => ColoredBox(
+    color: Theme.of(context).colorScheme.surfaceContainer,
+    child: child,
+  );
 }
 
 IconData searchCategoryIcon(String name) {
@@ -60,40 +63,41 @@ class SearchCategoryShortcut extends StatelessWidget {
     button: true,
     selected: selected,
     child: Material(
-      color: Colors.white.withValues(alpha: .85),
-      borderRadius: BorderRadius.circular(16),
+      color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(20),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 8),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                width: 44,
-                height: 44,
+                width: 56,
+                height: 56,
                 decoration: BoxDecoration(
                   color: selected
-                      ? WfDashColors.primary
-                      : const Color(0xFFEAF2FF),
-                  borderRadius: BorderRadius.circular(16),
+                      ? Theme.of(context).colorScheme.primary
+                      : Theme.of(context).colorScheme.primaryContainer,
+                  shape: BoxShape.circle,
                 ),
                 child: Icon(
                   icon,
                   size: 22,
-                  color: selected ? Colors.white : WfDashColors.primary,
+                  color: selected
+                      ? Theme.of(context).colorScheme.onPrimary
+                      : Theme.of(context).colorScheme.primary,
                 ),
               ),
               const SizedBox(height: 8),
               Text(
                 label,
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 13,
-                  height: 1.35,
-                  fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                  color: WfDashColors.text,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  fontWeight: FontWeight.w500,
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
               ),
             ],
@@ -125,42 +129,48 @@ class SearchCategoryRow extends StatelessWidget {
     button: true,
     selected: selected,
     child: Material(
-      color: selected ? const Color(0xFFEAF2FF) : Colors.transparent,
-      borderRadius: BorderRadius.circular(6),
+      color: selected
+          ? Theme.of(context).colorScheme.primaryContainer
+          : Colors.transparent,
+      borderRadius: WayFloTokens.radiusControl,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: WayFloTokens.radiusControl,
         child: Container(
           constraints: const BoxConstraints(minHeight: 56),
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-          decoration: const BoxDecoration(
-            border: Border(bottom: BorderSide(color: WfDashColors.cardBorder)),
+          decoration: BoxDecoration(
+            border: Border(
+              bottom: BorderSide(
+                color: Theme.of(context).colorScheme.outlineVariant,
+              ),
+            ),
           ),
           child: Row(
             children: [
               Icon(
                 searchCategoryIcon(category.name),
                 size: 22,
-                color: WfDashColors.primary,
+                color: Theme.of(context).colorScheme.primary,
               ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   category.name,
-                  style: TextStyle(
-                    fontSize: 14,
-                    height: 1.4,
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
-                    color: selected ? WfDashColors.primary : WfDashColors.text,
+                    color: selected
+                        ? Theme.of(context).colorScheme.primary
+                        : Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
               ),
               if (selected) ...[
                 const SizedBox(width: 4),
-                const Icon(
+                Icon(
                   Icons.check_rounded,
                   size: 16,
-                  color: WfDashColors.primary,
+                  color: Theme.of(context).colorScheme.primary,
                 ),
               ],
             ],
@@ -187,12 +197,12 @@ class SearchBuildingResult extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 12),
     child: Material(
-      color: Colors.white,
+      color: Theme.of(context).colorScheme.surface,
       elevation: 0,
       shadowColor: const Color(0x16214E8A),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: WfDashColors.cardBorder),
+        borderRadius: WayFloTokens.radiusCard,
+        side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -205,12 +215,12 @@ class SearchBuildingResult extends StatelessWidget {
                   box.maxWidth < 300 ||
                   MediaQuery.textScalerOf(context).scale(16) > 24;
               final size = small ? 56.0 : 72.0;
-              const fallback = ColoredBox(
-                color: Color(0xFFEAF2FF),
+              final fallback = ColoredBox(
+                color: Theme.of(context).colorScheme.primaryContainer,
                 child: Center(
                   child: Icon(
                     Icons.apartment_rounded,
-                    color: WfDashColors.primary,
+                    color: Theme.of(context).colorScheme.primary,
                     size: 28,
                   ),
                 ),
@@ -245,24 +255,22 @@ class SearchBuildingResult extends StatelessWidget {
                           name,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 16,
-                            height: 1.4,
-                            fontWeight: FontWeight.w600,
-                            color: WfDashColors.text,
-                          ),
+                          style: Theme.of(context).textTheme.bodyLarge
+                              ?.copyWith(fontWeight: FontWeight.w600),
                         ),
                         if (address.isNotEmpty) ...[
                           const SizedBox(height: 6),
                           Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Padding(
+                              Padding(
                                 padding: EdgeInsets.only(top: 2),
                                 child: Icon(
                                   Icons.location_on_outlined,
                                   size: 16,
-                                  color: WfDashColors.textSecondary,
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.onSurfaceVariant,
                                 ),
                               ),
                               const SizedBox(width: 4),
@@ -271,12 +279,12 @@ class SearchBuildingResult extends StatelessWidget {
                                   address,
                                   maxLines: 3,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontSize: 14,
-                                    height: 1.45,
-                                    fontWeight: FontWeight.w400,
-                                    color: WfDashColors.textSecondary,
-                                  ),
+                                  style: Theme.of(context).textTheme.bodySmall
+                                      ?.copyWith(
+                                        color: Theme.of(
+                                          context,
+                                        ).colorScheme.onSurfaceVariant,
+                                      ),
                                 ),
                               ),
                             ],
@@ -286,10 +294,10 @@ class SearchBuildingResult extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 4),
-                  const Icon(
+                  Icon(
                     Icons.chevron_right_rounded,
                     size: 20,
-                    color: WfDashColors.primary,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ],
               );
@@ -468,11 +476,13 @@ class DiscoverySearchField extends StatefulWidget {
     required this.onSubmitted,
     this.onClear,
     this.onFilter,
+    this.minimal = false,
   });
   final TextEditingController controller;
   final String hint;
   final ValueChanged<String> onChanged, onSubmitted;
   final VoidCallback? onClear, onFilter;
+  final bool minimal;
   @override
   State<DiscoverySearchField> createState() => _DiscoverySearchFieldState();
 }
@@ -497,62 +507,92 @@ class _DiscoverySearchFieldState extends State<DiscoverySearchField> {
   }
 
   @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      Expanded(
-        child: TextField(
-          controller: widget.controller,
-          focusNode: _focus,
-          textInputAction: TextInputAction.search,
-          onChanged: widget.onChanged,
-          onSubmitted: widget.onSubmitted,
-          decoration: InputDecoration(
-            hintText: widget.hint,
-            filled: true,
-            fillColor: Colors.white.withValues(alpha: .94),
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 14,
-              vertical: 13,
-            ),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
-              borderSide: BorderSide.none,
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
-              borderSide: BorderSide.none,
-            ),
-            prefixIcon: const Icon(
-              Icons.search_rounded,
-              size: 22,
-              color: WfDashColors.textSecondary,
-            ),
-            suffixIcon: widget.onClear == null
-                ? null
-                : IconButton(
-                    tooltip: 'Xóa tìm kiếm',
-                    onPressed: widget.onClear,
-                    icon: const Icon(
-                      Icons.cancel_outlined,
-                      size: 20,
-                      color: WfDashColors.textSecondary,
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Row(
+      children: [
+        Expanded(
+          child: LiquidGlassSurface(
+            borderRadius: BorderRadius.circular(26),
+            blurSigma: 22,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 62),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: widget.controller,
+                      focusNode: _focus,
+                      textInputAction: TextInputAction.search,
+                      onChanged: widget.onChanged,
+                      onSubmitted: widget.onSubmitted,
+                      style: Theme.of(context).textTheme.bodyLarge,
+                      decoration: InputDecoration(
+                        hintText: widget.hint,
+                        hintStyle: Theme.of(context).textTheme.bodyLarge
+                            ?.copyWith(color: colors.onSurfaceVariant),
+                        filled: false,
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 4,
+                          vertical: 12,
+                        ),
+                        border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        prefixIcon: Icon(
+                          Icons.search_rounded,
+                          size: 27,
+                          color: _focus.hasFocus
+                              ? colors.primary
+                              : colors.onSurfaceVariant,
+                        ),
+                        suffixIcon: widget.onClear == null
+                            ? null
+                            : IconButton(
+                                tooltip: 'Xóa tìm kiếm',
+                                onPressed: widget.onClear,
+                                icon: Icon(
+                                  Icons.cancel_rounded,
+                                  size: 20,
+                                  color: colors.onSurfaceVariant,
+                                ),
+                              ),
+                      ),
                     ),
                   ),
+                  if (widget.onFilter != null && !widget.minimal) ...[
+                    SizedBox(
+                      height: 30,
+                      child: VerticalDivider(
+                        width: 1,
+                        thickness: .5,
+                        color: colors.outlineVariant,
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Lọc danh mục',
+                      onPressed: widget.onFilter,
+                      constraints: const BoxConstraints(
+                        minWidth: 52,
+                        minHeight: 62,
+                      ),
+                      icon: Icon(
+                        Icons.tune_rounded,
+                        color: colors.primary,
+                        size: 25,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
           ),
         ),
-      ),
-      if (widget.onFilter != null && !_focus.hasFocus)
-        IconButton(
-          tooltip: 'Lọc danh mục',
-          onPressed: widget.onFilter,
-          icon: const Icon(
-            Icons.tune_rounded,
-            color: WfDashColors.primary,
-            size: 22,
-          ),
-        ),
-      if (_focus.hasFocus)
-        TextButton(onPressed: _focus.unfocus, child: const Text('Hủy')),
-    ],
-  );
+        if (_focus.hasFocus) ...[
+          const SizedBox(width: 4),
+          TextButton(onPressed: _focus.unfocus, child: const Text('Hủy')),
+        ],
+      ],
+    );
+  }
 }

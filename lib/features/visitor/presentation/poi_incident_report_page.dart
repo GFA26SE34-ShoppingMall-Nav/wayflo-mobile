@@ -1,7 +1,7 @@
-import 'package:flutter/cupertino.dart';
-import 'package:wayflo_mobile/features/incidents/presentation/visitor_incident_pages.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_flow_ui.dart';
+import 'package:wayflo_mobile/features/incidents/presentation/visitor_incident_pages.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
+import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
@@ -57,7 +57,7 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
   String? _type, _photoError;
   bool _picking = false, _allowLeave = false, _confirmingLeave = false;
   bool _sending = false, _sent = false;
-  String? _sendError;
+  String? _sendError, _createdReportId;
   bool get _dirty =>
       _type != null || _description.text.isNotEmpty || _photos.isNotEmpty;
 
@@ -211,7 +211,6 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
       _sending = true;
       _sendError = null;
     });
-    String? createdId;
     try {
       final sender = widget.demoSender;
       if (sender != null) {
@@ -234,9 +233,12 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
             photos: draft.photos,
           ),
         );
-        createdId = created['incidentReportId']?.toString();
+        _createdReportId = created['incidentReportId']?.toString();
       }
-      if (mounted) setState(() => _sent = true);
+      if (mounted) {
+        setState(() => _sent = true);
+        AppTopNotification.showSuccess(context, 'Đã gửi báo cáo sự cố.');
+      }
     } catch (_) {
       if (mounted) {
         setState(
@@ -246,44 +248,6 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
       }
     } finally {
       if (mounted) setState(() => _sending = false);
-    }
-    if (!_sent) return;
-    if (!mounted) return;
-    final open = await showCupertinoDialog<bool>(
-      context: context,
-      builder: (ctx) => CupertinoAlertDialog(
-        title: const Column(
-          children: [
-            Icon(
-              Icons.check_circle_outline,
-              color: WfDashColors.primary,
-              size: 36,
-            ),
-            SizedBox(height: 12),
-            Text('Đã tiếp nhận báo cáo'),
-          ],
-        ),
-        content: const Text('Bạn có thể theo dõi trong Báo cáo của tôi.'),
-        actions: [
-          CupertinoDialogAction(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Đóng'),
-          ),
-          if (createdId?.isNotEmpty == true)
-            CupertinoDialogAction(
-              isDefaultAction: true,
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Xem báo cáo'),
-            ),
-        ],
-      ),
-    );
-    if (open == true && mounted && createdId != null) {
-      await Navigator.of(context).push<void>(
-        MaterialPageRoute(
-          builder: (_) => VisitorIncidentDetailPage(reportId: createdId!),
-        ),
-      );
     }
   }
 
@@ -913,10 +877,23 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
             const SizedBox(height: 8),
             Text('${_photos.length} ảnh đính kèm'),
             const SizedBox(height: 24),
-            AppPrimaryButton(
-              text: 'Quay lại chi tiết POI',
-              icon: Icons.arrow_back_rounded,
+            if (_createdReportId?.isNotEmpty == true) ...[
+              AppPrimaryButton(
+                text: 'Xem báo cáo',
+                icon: Icons.receipt_long_outlined,
+                onPressed: () => Navigator.of(context).push<void>(
+                  MaterialPageRoute(
+                    builder: (_) =>
+                        VisitorIncidentDetailPage(reportId: _createdReportId!),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+            ],
+            OutlinedButton.icon(
               onPressed: _leave,
+              icon: const Icon(Icons.arrow_back_rounded),
+              label: const Text('Quay lại chi tiết POI'),
             ),
           ],
         ),

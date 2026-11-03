@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'support/indoor_directory_action.dart';
 import 'package:wayflo_mobile/core/widgets/indoor_place_labels.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_map_models.dart';
 import 'package:wayflo_mobile/features/navigation/data/models/route_models.dart';
@@ -56,6 +57,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    await openIndoorDirectory(tester);
     await tester.tap(find.byKey(const ValueKey('indoor-explore-all')));
     await tester.pumpAndSettle();
     final list = find.byType(ListView).last;
@@ -190,15 +192,15 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('poi-report-action')));
-    await tester.pumpAndSettle();
-    expect(reports, 1);
     final scroll = find.byKey(const ValueKey('poi-details-scroll'));
     await tester.drag(scroll, const Offset(0, -500));
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('poi-report-action')));
+    await tester.pumpAndSettle();
+    expect(reports, 1);
     expect(find.text('Vị trí'), findsNothing);
     expect(find.text('Danh mục'), findsNothing);
-    expect(find.text('Cà phê · Tầng trệt'), findsOneWidget);
+    expect(find.text('Tầng trệt'), findsOneWidget);
     expect(find.text('Thứ hai'), findsNothing);
     await tester.ensureVisible(find.text('Giờ mở cửa'));
     await tester.tap(find.text('Giờ mở cửa'));

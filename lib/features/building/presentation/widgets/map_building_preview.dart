@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
-import 'package:wayflo_mobile/app/theme/map_experience_theme.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
+import 'package:wayflo_mobile/core/widgets/wayflo_components.dart';
 
-class BuildingPrimaryActions extends StatelessWidget {
-  const BuildingPrimaryActions({
+class BuildingPreviewActions extends StatelessWidget {
+  const BuildingPreviewActions({
     super.key,
-    required this.onExplore,
+    required this.on3d,
     required this.onDirections,
     this.routing = false,
   });
-  final VoidCallback onExplore;
+  final VoidCallback on3d;
   final VoidCallback? onDirections;
   final bool routing;
   @override
@@ -17,74 +17,31 @@ class BuildingPrimaryActions extends StatelessWidget {
     builder: (context, box) {
       final stacked =
           box.maxWidth < 330 || MediaQuery.textScalerOf(context).scale(14) > 18;
-      final explore = FilledButton(
-        onPressed: onExplore,
-        style: FilledButton.styleFrom(
-          minimumSize: const Size.fromHeight(52),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-          ),
-        ),
-        child: const Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.layers_outlined, size: 20),
-            SizedBox(width: 8),
-            Flexible(
-              child: Text('Khám phá tòa nhà', textAlign: TextAlign.center),
-            ),
-          ],
-        ),
+      final directions = WayFloButton(
+        label: routing ? 'Đang tìm…' : 'Chỉ đường',
+        icon: Icons.near_me_outlined,
+        compact: true,
+        loading: routing,
+        onPressed: routing ? null : onDirections,
       );
-      final directions = Tooltip(
-        message: 'Chỉ đường',
-        child: TextButton(
-          onPressed: routing ? null : onDirections,
-          style: TextButton.styleFrom(
-            minimumSize: const Size.fromHeight(52),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-            backgroundColor: const Color(0xFFEDF4FF),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-            ),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              if (routing)
-                Container(
-                  width: 20,
-                  height: 20,
-                  decoration: BoxDecoration(
-                    color: WayFloTokens.bgSecondary,
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                )
-              else
-                const Icon(Icons.near_me_outlined, size: 20),
-              const SizedBox(width: 6),
-              Flexible(
-                child: Text(
-                  routing ? 'Đang tìm…' : 'Đến đây',
-                  textAlign: TextAlign.center,
-                ),
-              ),
-            ],
-          ),
-        ),
+      final view3d = WayFloButton(
+        label: 'Xem 3D',
+        icon: Icons.view_in_ar_rounded,
+        compact: true,
+        tone: WayFloButtonTone.secondary,
+        onPressed: on3d,
       );
       if (stacked) {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [explore, const SizedBox(height: 8), directions],
+          children: [directions, const SizedBox(height: 8), view3d],
         );
       }
       return Row(
         children: [
-          Expanded(flex: 3, child: explore),
+          Expanded(child: directions),
           const SizedBox(width: 10),
-          Expanded(flex: 2, child: directions),
+          Expanded(child: view3d),
         ],
       );
     },
@@ -132,10 +89,10 @@ class MapBuildingPreview extends StatelessWidget {
           InkWell(
             onTap: onPhotos,
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: WayFloTokens.radiusCard,
               child: SizedBox(
-                width: 112,
-                height: 82,
+                width: 104,
+                height: 88,
                 child: imageUrl?.trim().isNotEmpty != true
                     ? _fallback()
                     : Image.network(
@@ -164,10 +121,7 @@ class MapBuildingPreview extends StatelessWidget {
                         name,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w700,
-                        ),
+                        style: Theme.of(context).textTheme.titleMedium,
                       ),
                     ),
                   ),
@@ -177,13 +131,29 @@ class MapBuildingPreview extends StatelessWidget {
                   address,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const MapText.caption(color: Color(0xFF526481)),
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
                 ),
-                if (distance != null) ...[
-                  const SizedBox(height: 6),
-                  Text(
-                    distance!,
-                    style: const MapText.caption(color: Color(0xFF526481)),
+                if (hours != null || distance != null) ...[
+                  const SizedBox(height: WayFloTokens.space8),
+                  Wrap(
+                    spacing: WayFloTokens.space8,
+                    runSpacing: WayFloTokens.space4,
+                    children: [
+                      if (hours != null)
+                        WayFloStatusBadge(
+                          label: hours!,
+                          tone: WayFloStatusTone.neutral,
+                          icon: Icons.schedule_rounded,
+                        ),
+                      if (distance != null)
+                        WayFloStatusBadge(
+                          label: distance!,
+                          tone: WayFloStatusTone.info,
+                          icon: Icons.near_me_outlined,
+                        ),
+                    ],
                   ),
                 ],
               ],
@@ -195,15 +165,17 @@ class MapBuildingPreview extends StatelessWidget {
             constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
             icon: Icon(
               saved ? Icons.favorite : Icons.favorite_border,
-              color: saved ? WfDashColors.primary : const Color(0xFF6F819D),
+              color: saved
+                  ? WayFloTokens.brandBlue
+                  : Theme.of(context).colorScheme.onSurfaceVariant,
               size: 24,
             ),
           ),
         ],
       ),
       const SizedBox(height: 12),
-      BuildingPrimaryActions(
-        onExplore: on3d,
+      BuildingPreviewActions(
+        on3d: on3d,
         onDirections: onDirections,
         routing: routing,
       ),
@@ -211,9 +183,13 @@ class MapBuildingPreview extends StatelessWidget {
   );
 
   Widget _fallback() => const ColoredBox(
-    color: Color(0xFFEAF3FF),
+    color: WayFloTokens.bgTint,
     child: Center(
-      child: Icon(Icons.apartment_outlined, color: Color(0xFF1664FF), size: 30),
+      child: Icon(
+        Icons.apartment_outlined,
+        color: WayFloTokens.brandBlue,
+        size: 30,
+      ),
     ),
   );
 }

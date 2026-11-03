@@ -67,7 +67,7 @@ class _StaffOperationsPageState extends State<StaffOperationsPage> {
       ),
     );
     if (message != null && mounted) {
-      AppTopNotification.showInfo(context, message);
+      AppTopNotification.showSuccess(context, message);
     }
   }
 
@@ -389,7 +389,7 @@ class StaffBlockDetailPage extends StatelessWidget {
       AppTopNotification.showError(context, error);
       return;
     }
-    AppTopNotification.showInfo(context, done);
+    AppTopNotification.showSuccess(context, done);
     if (leave) Navigator.pop(context);
   }
 

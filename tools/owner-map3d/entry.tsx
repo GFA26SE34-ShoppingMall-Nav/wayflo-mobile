@@ -3,7 +3,6 @@ import FloorPlanView, { type PlanHandle } from "./FloorPlanView";
 import Label3D from "./Label3D";
 import { createRoot } from "react-dom/client";
 import { useThree, useFrame } from "@react-three/fiber";
-import { NativeAntialias } from './NativeAntialias';
 import { Line } from "@react-three/drei";
 import * as THREE from "three";
 import BuildingView3D from "./WebBuildingView3D";
@@ -177,7 +176,6 @@ function App() {
       onPickOnFloor={(floor, version, space) => space ? send("space", space) : send("floor", floor)}
       routes={routes}>
       <NativeCamera data={data} elevation={elevation} />
-      <NativeAntialias />
       <RoutePins data={data} models={models} spread={spread} />
       {step?.points.length > 1 && <Line
         points={step.points.map(([x, y]: number[]) => [x, elevation + .95, -y])}

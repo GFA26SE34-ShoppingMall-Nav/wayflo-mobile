@@ -213,6 +213,7 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
     _eventBuildingPage = widget.nextBuildingPage - 1;
     unawaited(_loadCategories());
     unawaited(_loadRecent());
+    unawaited(_loadEvents());
     _resultsScroll.addListener(_loadNearEnd);
   }
 
@@ -801,7 +802,7 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
         child: Scaffold(
           backgroundColor: Colors.transparent,
           appBar: MapFlowAppBar(
-            title: 'Tìm địa điểm',
+            title: 'Tìm kiếm',
             backgroundColor: Colors.transparent,
             height: MapFlowAppBar.heightFor(context),
             onBack: () => Navigator.of(context).maybePop(),
@@ -816,7 +817,8 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: DiscoverySearchField(
                       controller: _text,
-                      hint: 'Tòa nhà, cửa hàng…',
+                      hint: 'Bạn muốn đi đâu?',
+                      minimal: _showRecent,
                       onChanged: (_) => _changed(),
                       onSubmitted: (_) =>
                           _search(trigger: SearchTrigger.submit),
@@ -829,7 +831,20 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
                       onFilter: _openAllCategories,
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  if (!_showRecent)
+                    const Padding(
+                      padding: EdgeInsets.fromLTRB(20, 10, 20, 2),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          'Tìm tòa nhà, cửa hàng, tiện ích và ưu đãi',
+                          style: MapText.caption(
+                            color: WfDashColors.textSecondary,
+                          ),
+                        ),
+                      ),
+                    ),
+                  const SizedBox(height: 8),
                   if (_loading) const LinearProgressIndicator(minHeight: 2),
                   Expanded(
                     child: RefreshIndicator(
@@ -848,10 +863,7 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
                           28,
                         ),
                         children: [
-                          if (_showRecent)
-                            _categoryShortcuts()
-                          else
-                            _resultsToolbar(),
+                          if (!_showRecent) _resultsToolbar(),
                           if (!_showRecent && !_promotionQuery) ...[
                             const SizedBox(height: 8),
                             SingleChildScrollView(
@@ -910,43 +922,65 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
                               buildingId: _filterBuildingId,
                               loader: widget.promotionSearchLoader,
                             ),
-                          if (_showRecent)
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 20),
-                              child: SearchPromotionResults(
-                                key: const ValueKey('search-idle-offers'),
-                                loader: widget.promotionSearchLoader,
-                                compactPreview: true,
-                              ),
-                            ),
-                          if (_showRecent && _recent.isNotEmpty)
-                            RecentSearchesList(
-                              items: _recent,
-                              onPick: _searchRecent,
-                              onRemove: _removeRecent,
-                              onClear: _clearRecent,
-                              compact: true,
-                            )
-                          else if (_showRecent)
-                            const Padding(
-                              padding: EdgeInsets.symmetric(vertical: 16),
-                              child: Text(
-                                'Tìm tên địa điểm hoặc chọn danh mục để bắt đầu.',
-                                style: MapLabelStyle.searchHint(),
-                              ),
-                            ),
+                          if (_showRecent) ...[
+                            _categoryShortcuts(),
+                            const SizedBox(height: 38),
+                            Text('Dành cho bạn', style: Theme.of(context).textTheme.titleLarge),
+                            const SizedBox(height: 12),
+                          ],
                           if (_showRecent)
                             RecommendationBlock(
                               key: ValueKey(_recommendationRefresh),
                               surface: RecommendationSurface.searchEmpty,
                               source: widget.recommendationSource,
                               layout: RecommendationLayout.list,
-                              padding: const EdgeInsets.only(
-                                top: 20,
-                                bottom: 20,
-                              ),
+                              kinds: const {
+                                RecommendationSectionKind.forYou,
+                                RecommendationSectionKind.popular,
+                                RecommendationSectionKind.recentVisits,
+                              },
+                              maxSections: 1,
+                              showStatus: true,
+                              showSectionTitles: false,
+                              padding: EdgeInsets.zero,
                               onQuery: _searchQuery,
                             ),
+                          if (_showRecent)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 16, bottom: 20),
+                              child: SearchPromotionResults(
+                                key: const ValueKey('search-idle-offers'),
+                                loader: widget.promotionSearchLoader,
+                                compactPreview: true,
+                              ),
+                            ),
+                          if (_showRecent) ...[
+                            const SizedBox(height: 18),
+                            Text('Sự kiện sắp tới', style: Theme.of(context).textTheme.titleLarge),
+                            const SizedBox(height: 12),
+                            if (_eventsLoading && _events.isEmpty)
+                              const Padding(
+                                padding: EdgeInsets.all(16),
+                                child: CircularProgressIndicator(),
+                              )
+                            else if (_events.isNotEmpty)
+                              for (final event in _events.take(3))
+                                VisitorPlaceTile(
+                                  title: event.title,
+                                  subtitle: '${event.isOngoing ? 'Đang diễn ra' : event.schedule} · ${event.building}',
+                                  icon: Icons.event_outlined,
+                                  imageUrl: event.bannerUrl,
+                                  onTap: () => showVisitorEventDetails(context, event),
+                                )
+                            else if (_eventsFailed)
+                              TextButton.icon(
+                                onPressed: _loadEvents,
+                                icon: const Icon(Icons.refresh_rounded),
+                                label: const Text('Chưa tải được sự kiện. Thử lại'),
+                              )
+                            else
+                              const Text('Chưa có sự kiện đang diễn ra hoặc sắp tới.'),
+                          ],
                           if (buildings.isNotEmpty) ...[
                             _section(
                               'Tòa nhà',
@@ -1148,36 +1182,44 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
   Widget _categoryShortcuts() => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      const Text('Khám phá theo danh mục', style: MapLabelStyle.sectionLabel()),
-      const SizedBox(height: 8),
-      Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          for (final category in _shortcutCategories)
-            Expanded(
-              child: SearchCategoryShortcut(
-                label: category.name,
-                icon: searchCategoryIcon(category.name),
-                selected: _category?.categoryId == category.categoryId,
-                onTap: () => _selectCategory(category),
+      const Text('Khám phá nhanh', style: MapLabelStyle.sectionLabel()),
+      const SizedBox(height: 12),
+      LayoutBuilder(
+        builder: (context, constraints) {
+          final itemWidth = constraints.maxWidth / 4;
+          return Wrap(
+            spacing: 0,
+            runSpacing: 8,
+            children: [
+              for (final category in _shortcutCategories)
+                SizedBox(
+                  width: itemWidth,
+                  child: SearchCategoryShortcut(
+                    label: category.name,
+                    icon: searchCategoryIcon(category.name),
+                    selected: _category?.categoryId == category.categoryId,
+                    onTap: () => _selectCategory(category),
+                  ),
+                ),
+              SizedBox(
+                width: itemWidth,
+                child: Tooltip(
+                  message: 'Mở danh mục',
+                  child: SearchCategoryShortcut(
+                    label: 'Tất cả',
+                    icon: Icons.grid_view_rounded,
+                    selected:
+                        _category != null &&
+                        !_shortcutCategories.any(
+                          (c) => c.categoryId == _category!.categoryId,
+                        ),
+                    onTap: _openAllCategories,
+                  ),
+                ),
               ),
-            ),
-          Expanded(
-            child: Tooltip(
-              message: 'Mở danh mục',
-              child: SearchCategoryShortcut(
-                label: 'Tất cả',
-                icon: Icons.grid_view_rounded,
-                selected:
-                    _category != null &&
-                    !_shortcutCategories.any(
-                      (c) => c.categoryId == _category!.categoryId,
-                    ),
-                onTap: _openAllCategories,
-              ),
-            ),
-          ),
-        ],
+            ],
+          );
+        },
       ),
       if (_categoriesFailed)
         TextButton.icon(

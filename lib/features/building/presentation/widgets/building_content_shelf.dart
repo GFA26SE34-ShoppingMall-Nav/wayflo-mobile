@@ -1,15 +1,18 @@
 import 'package:flutter/material.dart';
-import 'package:wayflo_mobile/app/theme/map_experience_theme.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
+import 'package:wayflo_mobile/core/widgets/wayflo_components.dart';
 
 abstract final class BuildingContentShelf {
   static const double gap = 12;
-  static const double mediaHeight = 124;
-  static const double baseHeight = 292;
-  static const BorderRadius cardRadius = BorderRadius.all(Radius.circular(16));
+  static const double immersiveHeight = 225;
+  static double immersiveWidth(double availableWidth) =>
+      (availableWidth * .76).clamp(230.0, 310.0);
+  static const double mediaHeight = 148;
+  static const double baseHeight = 316;
+  static const BorderRadius cardRadius = WayFloTokens.radiusCard;
 
   static double cardWidth(double availableWidth) =>
-      (availableWidth * .76).clamp(216.0, 292.0);
+      (availableWidth * .82).clamp(248.0, 304.0);
 
   static double height(BuildContext context) {
     final scaledBody = MediaQuery.textScalerOf(context).scale(15);
@@ -18,7 +21,7 @@ abstract final class BuildingContentShelf {
 
   static ShapeBorder get cardShape => const RoundedRectangleBorder(
     borderRadius: cardRadius,
-    side: BorderSide(color: WfDashColors.cardBorder),
+    side: BorderSide(color: WayFloTokens.borderSubtle),
   );
 }
 
@@ -35,29 +38,11 @@ class BuildingShelfHeader extends StatelessWidget {
   final VoidCallback? onViewAll;
 
   @override
-  Widget build(BuildContext context) => Row(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Expanded(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(title, style: const MapText.cardTitle()),
-            if (subtitle case final value?) ...[
-              const SizedBox(height: 3),
-              Text(
-                value,
-                style: const MapText.body(color: WfDashColors.textSecondary),
-              ),
-            ],
-          ],
-        ),
-      ),
-      if (onViewAll != null) ...[
-        const SizedBox(width: 12),
-        TextButton(onPressed: onViewAll, child: const Text('Xem tất cả')),
-      ],
-    ],
+  Widget build(BuildContext context) => WayFloSectionHeader(
+    title: title,
+    subtitle: subtitle,
+    actionLabel: onViewAll == null ? null : 'Xem tất cả',
+    onAction: onViewAll,
   );
 }
 
@@ -75,7 +60,7 @@ class BuildingShelfCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: Colors.white,
+    color: Theme.of(context).colorScheme.surface,
     clipBehavior: Clip.antiAlias,
     shape: BuildingContentShelf.cardShape,
     child: InkWell(
@@ -86,11 +71,34 @@ class BuildingShelfCard extends StatelessWidget {
           SizedBox(height: BuildingContentShelf.mediaHeight, child: media),
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
               child: content,
             ),
           ),
         ],
+      ),
+    ),
+  );
+}
+
+class BuildingShelfSkeleton extends StatelessWidget {
+  const BuildingShelfSkeleton({super.key});
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) => SizedBox(
+      height: BuildingContentShelf.height(context),
+      child: ListView.separated(
+        physics: const NeverScrollableScrollPhysics(),
+        scrollDirection: Axis.horizontal,
+        itemCount: 2,
+        separatorBuilder: (_, _) =>
+            const SizedBox(width: BuildingContentShelf.gap),
+        itemBuilder: (context, index) => WayFloSkeleton(
+          width: BuildingContentShelf.cardWidth(constraints.maxWidth),
+          height: BuildingContentShelf.height(context),
+          borderRadius: BuildingContentShelf.cardRadius,
+        ),
       ),
     ),
   );

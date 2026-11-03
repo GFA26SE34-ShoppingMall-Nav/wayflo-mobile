@@ -3,8 +3,7 @@ import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
 import 'package:wayflo_mobile/core/widgets/app_design_widgets.dart';
 import 'visitor_editorial_ui.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
-import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
-import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
+import 'package:wayflo_mobile/core/widgets/wayflo_components.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
@@ -120,15 +119,15 @@ class _SavedPlacesPageState extends State<SavedPlacesPage> {
   @override
   Widget build(BuildContext context) => VisitorEditorialPage(
     title: 'Đã lưu',
-    action: IconButton(
-      tooltip: 'Tải lại danh sách',
+    action: WayFloIconButton(
+      label: 'Tải lại danh sách',
       onPressed: _loading ? null : _load,
-      icon: const Icon(Icons.refresh_rounded, color: WfDashColors.primary),
+      icon: Icons.refresh_rounded,
     ),
     child: Column(
       children: [
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
+          padding: const EdgeInsets.symmetric(horizontal: 16),
           child: VisitorTextTabs(
             labels: const ['Tất cả', 'Tòa nhà', 'Địa điểm'],
             selected: _tab,
@@ -143,7 +142,7 @@ class _SavedPlacesPageState extends State<SavedPlacesPage> {
               physics: const AlwaysScrollableScrollPhysics(),
               slivers: [
                 SliverPadding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
                   sliver: SliverList.list(
                     children: [
                       if (_loading) const FlowListSkeleton(),
@@ -170,12 +169,10 @@ class _SavedPlacesPageState extends State<SavedPlacesPage> {
                       ],
                       if (!_loading && _unavailable > 0)
                         const Padding(
-                          padding: EdgeInsets.all(WfDashSpace.cardPadding),
+                          padding: EdgeInsets.all(WayFloTokens.space16),
                           child: Text(
                             'Một số nơi đã lưu hiện không còn khả dụng.',
-                            style: WfDashTextStyle.body(
-                              color: WfDashColors.textSecondary,
-                            ),
+                            style: WayFloTypography.subheadline,
                           ),
                         ),
                       if (!_loading && (_tab == 0 || _tab == 2))
@@ -233,16 +230,14 @@ class _SavedPlacesPageState extends State<SavedPlacesPage> {
                               Icon(
                                 Icons.cloud_done_outlined,
                                 size: 20,
-                                color: WfDashColors.textSecondary,
+                                color: WayFloTokens.textSecondary,
                               ),
                               SizedBox(width: 8),
                               Flexible(
                                 child: Text(
                                   'Đồng bộ với tài khoản của bạn',
                                   textAlign: TextAlign.center,
-                                  style: WfDashTextStyle.caption(
-                                    color: WfDashColors.textSecondary,
-                                  ),
+                                  style: WayFloTypography.caption,
                                 ),
                               ),
                             ],
@@ -278,8 +273,11 @@ class _SavedPlaceCard extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 14),
     child: Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(20),
+      color: Theme.of(context).colorScheme.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: WayFloTokens.radiusCard,
+        side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+      ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
@@ -301,16 +299,28 @@ class _SavedPlaceCard extends StatelessWidget {
               child: Row(
                 children: [
                   if (imageUrl?.isNotEmpty != true) ...[
-                    Icon(icon, size: 24, color: WfDashColors.primary),
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: const BoxDecoration(
+                        color: WayFloTokens.bgTint,
+                        borderRadius: WayFloTokens.radiusControl,
+                      ),
+                      child: Icon(
+                        icon,
+                        size: 22,
+                        color: WayFloTokens.brandBlue,
+                      ),
+                    ),
                     const SizedBox(width: 12),
                   ],
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(title, style: WfDashType.cardTitle),
+                        Text(title, style: WayFloTypography.headline),
                         const SizedBox(height: 6),
-                        Text(subtitle, style: WfDashType.caption),
+                        Text(subtitle, style: WayFloTypography.footnote),
                       ],
                     ),
                   ),
@@ -320,7 +330,7 @@ class _SavedPlaceCard extends StatelessWidget {
                     icon: const Icon(
                       Icons.favorite_rounded,
                       size: 22,
-                      color: WfDashColors.primary,
+                      color: WayFloTokens.brandBlue,
                     ),
                   ),
                 ],

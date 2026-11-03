@@ -1,7 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
-import 'package:wayflo_mobile/features/building/presentation/widgets/building_sky_background.dart';
+import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 
 /// Visitor content chrome only. The Home shell owns the original tab bar.
 class VisitorFlowScaffold extends StatelessWidget {
@@ -9,15 +8,11 @@ class VisitorFlowScaffold extends StatelessWidget {
   final PreferredSizeWidget? appBar;
   final Widget? body, bottom;
   @override
-  Widget build(BuildContext context) => BuildingSkyBackground(
-    child: DashVisitorScaffold(
-      modern: true,
-      background: null,
-      backgroundColor: Colors.transparent,
-      appBar: appBar,
-      body: body,
-      bottomNavigationBar: bottom,
-    ),
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: Theme.of(context).colorScheme.surfaceContainerLowest,
+    appBar: appBar,
+    body: body,
+    bottomNavigationBar: bottom,
   );
 }
 
@@ -55,18 +50,20 @@ class VisitorFlowPage extends StatelessWidget {
         children: [
           if (largeHeader)
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+              padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
               child: Row(
                 children: [
-                  Expanded(child: Text(title, style: WfDashType.pageTitle)),
+                  Expanded(
+                    child: Text(title, style: WayFloTypography.largeTitle),
+                  ),
                   ?action,
                 ],
               ),
             ),
           if (subtitle != null)
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-              child: Text(subtitle!, style: WfDashType.caption),
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              child: Text(subtitle!, style: WayFloTypography.subheadline),
             ),
           Expanded(child: child),
         ],
@@ -85,8 +82,11 @@ class VisitorFlowCard extends StatelessWidget {
   final EdgeInsetsGeometry padding;
   @override
   Widget build(BuildContext context) => Material(
-    color: Colors.white,
-    borderRadius: BorderRadius.circular(20),
+    color: Theme.of(context).colorScheme.surface,
+    shape: RoundedRectangleBorder(
+      borderRadius: WayFloTokens.radiusCard,
+      side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+    ),
     clipBehavior: Clip.antiAlias,
     child: Padding(padding: padding, child: child),
   );
@@ -136,16 +136,17 @@ class VisitorAccountMenu extends StatelessWidget {
   final bool compact;
   @override
   Widget build(BuildContext context) => ListTile(
+    minTileHeight: 52,
     contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-    leading: Icon(icon, size: 22, color: WfDashColors.primary),
-    title: Text(title, style: WfDashType.body),
+    leading: Icon(icon, size: 22, color: WayFloTokens.brandBlue),
+    title: Text(title, style: WayFloTypography.body),
     subtitle: subtitle.isEmpty
         ? null
-        : Text(subtitle, style: WfDashType.caption),
+        : Text(subtitle, style: WayFloTypography.footnote),
     trailing: const Icon(
       Icons.chevron_right,
       size: 20,
-      color: WfDashColors.textSecondary,
+      color: WayFloTokens.textTertiary,
     ),
     onTap: onTap,
   );
@@ -167,15 +168,16 @@ class VisitorConnectionNotice extends StatelessWidget {
     child: Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFF4DA),
-        borderRadius: BorderRadius.circular(16),
+        color: WayFloTokens.warning.withValues(alpha: .10),
+        borderRadius: WayFloTokens.radiusCard,
+        border: Border.all(color: WayFloTokens.warning.withValues(alpha: .25)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Icon(
             Icons.wifi_off_outlined,
-            color: Color(0xFF995500),
+            color: WayFloTokens.warning,
             size: 20,
           ),
           const SizedBox(width: 10),
@@ -183,12 +185,9 @@ class VisitorConnectionNotice extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  title,
-                  style: WfDashType.body.copyWith(fontWeight: FontWeight.w600),
-                ),
+                Text(title, style: WayFloTypography.headline),
                 const SizedBox(height: 4),
-                Text(message, style: WfDashType.caption),
+                Text(message, style: WayFloTypography.footnote),
                 TextButton(onPressed: onRetry, child: const Text('Thử lại')),
               ],
             ),
@@ -209,11 +208,11 @@ class VisitorStatusBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = switch (status) {
-      'SUBMITTED' => const Color(0xFF995500),
-      'IN_PROGRESS' => const Color(0xFF075BBC),
-      'RESOLVED' => const Color(0xFF147545),
-      'REJECTED' => const Color(0xFFAD2736),
-      _ => const Color(0xFF526481),
+      'SUBMITTED' => WayFloTokens.warning,
+      'IN_PROGRESS' => WayFloTokens.brandBlue,
+      'RESOLVED' => WayFloTokens.success,
+      'REJECTED' => WayFloTokens.destructive,
+      _ => WayFloTokens.textSecondary,
     };
     return Semantics(
       label: 'Trạng thái: $label',
@@ -221,7 +220,7 @@ class VisitorStatusBadge extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
           color: color.withValues(alpha: .08),
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: WayFloTokens.radiusControl,
         ),
         child: Text(
           label,
@@ -274,8 +273,9 @@ class _VisitorTypingIndicatorState extends State<VisitorTypingIndicator>
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: WayFloTokens.radiusCard,
+        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
       ),
       child: AnimatedBuilder(
         animation: _motion,
@@ -293,7 +293,7 @@ class _VisitorTypingIndicatorState extends State<VisitorTypingIndicator>
                     dimension: 6,
                     child: DecoratedBox(
                       decoration: BoxDecoration(
-                        color: WfDashColors.primary,
+                        color: WayFloTokens.brandBlue,
                         shape: BoxShape.circle,
                       ),
                     ),

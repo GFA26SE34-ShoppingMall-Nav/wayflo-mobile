@@ -793,9 +793,9 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
         frameloop={touring ? "always" : "demand"}
         // Bóng lọc PCF thường: bóng chỉ tính một lần nên đã mịn, lọc mềm (PCFSoft) tốn hơn nhiều ở màn độ phân giải cao.
         shadows={high}
-        // Luôn vẽ ở độ phân giải đầy đủ của màn hình (tối đa 1.75x) để cảnh nét. Không hạ độ phân giải khi xoay: cảnh chỉ vẽ
-        // khi có thao tác nên độ phân giải bị hạ không được trả lại cho tới lần vẽ sau, cảnh mờ đi.
-        dpr={[1, chrome ? 1.75 : 2]}
+        // Web quản trị giữ mức nét cao hơn; WebView mobile giới hạn 1.5x để tránh
+        // nghẽn SurfaceProducer trên Android cũ nhưng vẫn nét hơn 1x.
+        dpr={[1, chrome ? 1.75 : 1.5]}
         gl={{ alpha: true, antialias: true }}
         camera={{ position: homePosition, fov: 42, near: 0.1, far: reach * 30 }}
         aria-label="Toà nhà 3D"

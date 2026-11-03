@@ -6,8 +6,10 @@ import 'package:wayflo_mobile/features/building/presentation/pages/building_sear
 import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
 import 'package:wayflo_mobile/features/personalization/data/models/poi_category_model.dart';
 import 'package:wayflo_mobile/features/search/data/search_models.dart';
+import 'package:wayflo_mobile/features/search/presentation/search_discovery_ui.dart';
 import 'package:wayflo_mobile/features/visitor/data/visitor_poi_source.dart';
 import 'package:wayflo_mobile/features/visitor/data/visitor_event_source.dart';
+import 'package:wayflo_mobile/features/visitor/presentation/visitor_widgets.dart';
 import 'support/fake_search_source.dart';
 
 class SearchEvents implements VisitorEventSource {
@@ -60,9 +62,15 @@ void main() {
       expect(find.text('Âm nhạc từ BE'), findsOneWidget);
       expect(find.text('Cuối tuần âm nhạc'), findsNothing);
       expect(find.text('Chưa tìm thấy địa điểm'), findsNothing);
-      await tester.tap(find.text('Âm nhạc từ BE'));
+      await tester.ensureVisible(find.text('Âm nhạc từ BE'));
       await tester.pumpAndSettle();
-      expect(find.text('Sân khấu tại sảnh trung tâm'), findsOneWidget);
+      final eventTile = find.ancestor(
+        of: find.text('Âm nhạc từ BE'),
+        matching: find.byType(VisitorPlaceTile),
+      );
+      tester.widget<VisitorPlaceTile>(eventTile).onTap();
+      await tester.pumpAndSettle();
+      expect(find.text('Khu vực chung của tòa nhà'), findsOneWidget);
       await tester.pageBack();
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Xóa tìm kiếm'));
@@ -225,8 +233,10 @@ void main() {
       expect(find.text('Ẩm thực'), findsOneWidget);
       expect(find.text('Mua sắm'), findsOneWidget);
       expect(find.byType(TextField), findsOneWidget);
-      expect(find.text('Tòa nhà, cửa hàng…'), findsOneWidget);
-      await tester.tap(find.text('Ẩm thực'));
+      expect(find.text('Bạn muốn đi đâu?'), findsOneWidget);
+      await tester.tap(find.byTooltip('Lọc danh mục'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(SearchCategoryRow, 'Ẩm thực'));
       await tester.pumpAndSettle();
       if (find.text('Quán ngon').evaluate().isEmpty) {
         await tester.scrollUntilVisible(

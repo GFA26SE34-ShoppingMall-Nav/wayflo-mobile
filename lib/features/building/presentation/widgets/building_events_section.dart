@@ -82,8 +82,10 @@ class _BuildingEventsSectionState extends State<BuildingEventsSection> {
                     ),
                   ),
           ),
-          if (_loading)
-            const Text('Đang tải sự kiện…', style: MapText.caption()),
+          if (_loading) ...[
+            const SizedBox(height: 12),
+            const BuildingShelfSkeleton(),
+          ],
           if (_failed) ...[
             const Text('Chưa tải được sự kiện.', style: MapText.caption()),
             Align(
@@ -99,7 +101,7 @@ class _BuildingEventsSectionState extends State<BuildingEventsSection> {
             LayoutBuilder(
               builder: (context, constraints) {
                 return SizedBox(
-                  height: BuildingContentShelf.height(context),
+                  height: BuildingContentShelf.immersiveHeight,
                   child: ListView.separated(
                     key: const ValueKey('building-events-carousel'),
                     scrollDirection: Axis.horizontal,
@@ -107,7 +109,7 @@ class _BuildingEventsSectionState extends State<BuildingEventsSection> {
                     separatorBuilder: (_, _) =>
                         const SizedBox(width: BuildingContentShelf.gap),
                     itemBuilder: (context, index) => SizedBox(
-                      width: BuildingContentShelf.cardWidth(
+                      width: BuildingContentShelf.immersiveWidth(
                         constraints.maxWidth,
                       ),
                       child: _eventCard(_events[index]),
@@ -118,122 +120,153 @@ class _BuildingEventsSectionState extends State<BuildingEventsSection> {
             ),
           if (_events.isNotEmpty) ...[
             const SizedBox(height: 18),
-            const Divider(height: 1),
+            const Divider(height: 1, color: WayFloTokens.borderSubtle),
           ],
         ],
       ),
     );
   }
 
-  Widget _eventCard(VisitorEvent event) => BuildingShelfCard(
-    onTap: () => showVisitorEventDetails(context, event),
-    media: Stack(
-      fit: StackFit.expand,
-      children: [
-        if (event.bannerUrl?.isNotEmpty == true)
-          Image.network(
-            event.bannerUrl!,
-            fit: BoxFit.cover,
-            errorBuilder: (_, _, _) => _placeholder(),
-          )
-        else
-          _placeholder(),
-        if (event.startTime != null)
-          Positioned(
-            top: 10,
-            left: 10,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(10),
+  Widget _eventCard(VisitorEvent event) => Material(
+    color: Colors.transparent,
+    borderRadius: BorderRadius.circular(16),
+    clipBehavior: Clip.antiAlias,
+    child: InkWell(
+      onTap: () => showVisitorEventDetails(context, event),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (event.bannerUrl?.isNotEmpty == true)
+            Image.network(
+              event.bannerUrl!,
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => _placeholder(),
+            )
+          else
+            _placeholder(),
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Colors.transparent, Color(0xE0000000)],
+                stops: [.25, 1],
               ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    event.startTime!.day.toString().padLeft(2, '0'),
-                    style: const TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w700,
+            ),
+          ),
+          if (event.startTime != null)
+            Positioned(
+              top: 10,
+              left: 10,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 7,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      event.startTime!.day.toString().padLeft(2, '0'),
+                      style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
+                    Text(
+                      'TH${event.startTime!.month.toString().padLeft(2, '0')}',
+                      style: const TextStyle(fontSize: 11),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          Positioned(
+            left: 14,
+            right: 14,
+            bottom: 12,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  event.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
                   ),
-                  Text(
-                    'TH${event.startTime!.month.toString().padLeft(2, '0')}',
-                    style: const TextStyle(fontSize: 11),
+                ),
+                const SizedBox(height: 7),
+                if (event.location.trim().isNotEmpty)
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.location_on_outlined,
+                        size: 17,
+                        color: Colors.white,
+                      ),
+                      const SizedBox(width: 5),
+                      Expanded(
+                        child: Text(
+                          event.location,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const MapText.caption(color: Colors.white),
+                        ),
+                      ),
+                    ],
+                  ),
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.circle,
+                      size: 7,
+                      color: WfDashColors.primary,
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        event.isOngoing ? 'Đang diễn ra' : 'Sắp diễn ra',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const MapText.caption(color: Colors.white),
+                      ),
+                    ),
+                  ],
+                ),
+                if (event.schedule.trim().isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.schedule_outlined,
+                        size: 17,
+                        color: Colors.white,
+                      ),
+                      const SizedBox(width: 5),
+                      Expanded(
+                        child: Text(
+                          event.schedule,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const MapText.caption(color: Colors.white),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
-              ),
+              ],
             ),
-          ),
-      ],
-    ),
-    content: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          event.title,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: const MapText.cardTitle(),
-        ),
-        const SizedBox(height: 7),
-        if (event.location.trim().isNotEmpty)
-          Row(
-            children: [
-              const Icon(
-                Icons.location_on_outlined,
-                size: 17,
-                color: WfDashColors.textSecondary,
-              ),
-              const SizedBox(width: 5),
-              Expanded(
-                child: Text(
-                  event.location,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const MapText.caption(
-                    color: WfDashColors.textSecondary,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        const Spacer(),
-        Row(
-          children: [
-            const Icon(Icons.circle, size: 7, color: WfDashColors.primary),
-            const SizedBox(width: 6),
-            Text(
-              event.isOngoing ? 'Đang diễn ra' : 'Sắp diễn ra',
-              style: const MapText.caption(color: WfDashColors.primary),
-            ),
-          ],
-        ),
-        if (event.schedule.trim().isNotEmpty) ...[
-          const SizedBox(height: 6),
-          Row(
-            children: [
-              const Icon(
-                Icons.schedule_outlined,
-                size: 17,
-                color: WfDashColors.textSecondary,
-              ),
-              const SizedBox(width: 5),
-              Expanded(
-                child: Text(
-                  event.schedule,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const MapText.caption(
-                    color: WfDashColors.textSecondary,
-                  ),
-                ),
-              ),
-            ],
           ),
         ],
-      ],
+      ),
     ),
   );
 

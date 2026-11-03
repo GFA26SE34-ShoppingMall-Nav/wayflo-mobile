@@ -173,7 +173,9 @@ class _BuildingFeaturedPoisState extends State<BuildingFeaturedPois> {
                   ? 'Chưa tải được gợi ý dành cho bạn.'
                   : 'Chưa có đủ dữ liệu để tạo gợi ý riêng cho bạn.',
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 18),
+            const Divider(height: 1, color: WayFloTokens.borderSubtle),
+            const SizedBox(height: 24),
             _storeDirectory(context),
           ],
         );
@@ -231,124 +233,19 @@ class _BuildingFeaturedPoisState extends State<BuildingFeaturedPois> {
       children: [
         BuildingShelfHeader(
           title: 'Cửa hàng & tiện ích',
-          subtitle: 'Khám phá cửa hàng, dịch vụ và ưu đãi hiện có',
+          subtitle: null,
           onViewAll: widget.onViewAll,
         ),
-        const SizedBox(height: 12),
-        if (items.isEmpty)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 16),
-            child: Text(
-              _controller.status == RecommendationStatus.loading
-                  ? 'Đang tải địa điểm…'
-                  : 'Chưa có địa điểm nổi bật để hiển thị.',
-              style: const MapText.caption(
-                color: WfDashColors.textSecondary,
-              ),
-            ),
-          )
-        else
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final columns = constraints.maxWidth < 330 ? 1 : 2;
-              final width = columns == 1
-                  ? constraints.maxWidth
-                  : (constraints.maxWidth - 10) / 2;
-              return Wrap(
-                spacing: 10,
-                runSpacing: 10,
-                children: [
-                  for (final (poi, kind) in items.take(4))
-                    SizedBox(
-                      width: width,
-                      child: _storeCell(
-                        poi,
-                        () => _open(poi, kind),
-                      ),
-                    ),
-                ],
-              );
-            },
-          ),
+        _itemsBody(
+          context,
+          items,
+          key: const ValueKey('building-popular-pois'),
+          emptyMessage: 'Chưa có địa điểm nổi bật để hiển thị.',
+        ),
         const SizedBox(height: 24),
       ],
     );
   }
-
-  Widget _storeCell(PoiRecommendation poi, VoidCallback onTap) => Material(
-    color: Colors.white,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(14),
-      side: const BorderSide(color: WfDashColors.cardBorder),
-    ),
-    clipBehavior: Clip.antiAlias,
-    child: InkWell(
-      onTap: onTap,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 76),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-          child: Row(
-            children: [
-              ClipOval(
-                child: SizedBox(
-                  width: 44,
-                  height: 44,
-                  child: _photo(poi)?.isNotEmpty == true
-                      ? Image.network(
-                          _photo(poi)!,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) => _storeFallback(),
-                        )
-                      : _storeFallback(),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      poi.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const MapText.button(),
-                    ),
-                    if (poi.subtitle.trim().isNotEmpty) ...[
-                      const SizedBox(height: 3),
-                      Text(
-                        poi.subtitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const MapText.caption(
-                          color: WfDashColors.textSecondary,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              const Icon(
-                Icons.chevron_right_rounded,
-                size: 20,
-                color: WfDashColors.textSecondary,
-              ),
-            ],
-          ),
-        ),
-      ),
-    ),
-  );
-
-  Widget _storeFallback() => const ColoredBox(
-    color: Color(0xFFEAF3FF),
-    child: Icon(
-      Icons.storefront_outlined,
-      color: WfDashColors.primary,
-      size: 22,
-    ),
-  );
 
   Widget _shelf(
     BuildContext context, {
@@ -383,14 +280,199 @@ class _BuildingFeaturedPoisState extends State<BuildingFeaturedPois> {
     required String emptyMessage,
   }) {
     if (items.isEmpty) {
+      if (_controller.status == RecommendationStatus.loading) {
+        return const Padding(
+          padding: EdgeInsets.only(top: 12, bottom: 16),
+          child: BuildingShelfSkeleton(),
+        );
+      }
       return Padding(
         padding: const EdgeInsets.only(top: 8, bottom: 16),
         child: Text(
-          _controller.status == RecommendationStatus.loading
-              ? 'Đang tải địa điểm…'
-              : emptyMessage,
+          emptyMessage,
           style: const MapText.caption(color: WfDashColors.textSecondary),
         ),
+      );
+    }
+    if (key == const ValueKey('building-forYou-pois')) {
+      return LayoutBuilder(
+        builder: (context, constraints) => SizedBox(
+          height: BuildingContentShelf.immersiveHeight,
+          child: ListView.separated(
+            key: key,
+            scrollDirection: Axis.horizontal,
+            itemCount: items.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 10),
+            itemBuilder: (context, index) {
+              final (poi, kind) = items[index];
+              return SizedBox(
+                width: BuildingContentShelf.immersiveWidth(
+                  constraints.maxWidth,
+                ),
+                child: InkWell(
+                  onTap: () => _open(poi, kind),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(16),
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        if (_photo(poi)?.isNotEmpty == true)
+                          Image.network(
+                            _photo(poi)!,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) => _fallback(),
+                          )
+                        else
+                          _fallback(),
+                        const DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [Colors.transparent, Color(0xD9000000)],
+                            ),
+                          ),
+                        ),
+                        Positioned(
+                          left: 16,
+                          right: 16,
+                          bottom: 16,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                poi.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              if (poi.floorName?.isNotEmpty == true)
+                                Text(
+                                  poi.floorName!,
+                                  style: const TextStyle(color: Colors.white),
+                                ),
+                              if (poi.reason?.isNotEmpty == true)
+                                Text(
+                                  poi.reason!,
+                                  maxLines: 2,
+                                  style: const TextStyle(color: Colors.white),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      );
+    }
+    if (key == const ValueKey('building-popular-pois')) {
+      return LayoutBuilder(
+        builder: (context, constraints) {
+          final cardWidth = BuildingContentShelf.immersiveWidth(
+            constraints.maxWidth,
+          );
+          return Padding(
+            padding: const EdgeInsets.only(top: 12, bottom: 20),
+            child: SizedBox(
+              height: BuildingContentShelf.immersiveHeight,
+              child: ListView.separated(
+                key: key,
+                scrollDirection: Axis.horizontal,
+                itemCount: items.length,
+                separatorBuilder: (_, _) => const SizedBox(width: 12),
+                itemBuilder: (context, index) {
+                  final (poi, kind) = items[index];
+                  return SizedBox(
+                    width: cardWidth,
+                    child: Material(
+                      color: WayFloTokens.bgTint,
+                      borderRadius: BorderRadius.circular(16),
+                      clipBehavior: Clip.antiAlias,
+                      child: InkWell(
+                        onTap: () => _open(poi, kind),
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            if (_photo(poi)?.isNotEmpty == true)
+                              Image.network(
+                                _photo(poi)!,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, _, _) => _fallback(),
+                              )
+                            else
+                              _fallback(),
+                            const DecoratedBox(
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  colors: [
+                                    Colors.transparent,
+                                    Color(0xDE000000),
+                                  ],
+                                  stops: [.35, 1],
+                                ),
+                              ),
+                            ),
+                            Positioned(
+                              left: 12,
+                              right: 12,
+                              bottom: 14,
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    poi.name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 5),
+                                  if (poi.floorName?.isNotEmpty == true)
+                                    Text(
+                                      _floorLabel(poi.floorName!),
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 13,
+                                      ),
+                                    ),
+                                  Text(
+                                    _reason(poi, kind),
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          );
+        },
       );
     }
     return Column(
@@ -470,62 +552,80 @@ class _BuildingFeaturedPoisState extends State<BuildingFeaturedPois> {
           style: const MapText.caption(color: WfDashColors.textSecondary),
         ),
         const Spacer(),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            if (poi.rating != null && poi.rating! > 0) ...[
-              const Icon(
-                Icons.star_rounded,
-                color: Color(0xFFFFA800),
-                size: 18,
-              ),
-              const SizedBox(width: 3),
-              Text(
-                poi.rating!.toStringAsFixed(1).replaceAll('.', ','),
-                style: const MapText.button(),
-              ),
-            ] else ...[
-              const Icon(
-                Icons.star_outline_rounded,
-                color: WfDashColors.textSecondary,
-                size: 18,
-              ),
-              const SizedBox(width: 4),
-              const Text(
-                'Chưa có',
-                style: MapText.caption(color: WfDashColors.textSecondary),
-              ),
-            ],
-            const SizedBox(width: 9),
-            Container(width: 1, height: 24, color: WfDashColors.cardBorder),
-            const SizedBox(width: 9),
-            Icon(
-              kind == RecommendationSectionKind.popular
-                  ? Icons.trending_up_rounded
-                  : Icons.auto_awesome_rounded,
-              color: WfDashColors.primary,
-              size: 16,
-            ),
-            const SizedBox(width: 5),
-            Expanded(
-              child: Text(
-                _reason(poi, kind),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: const MapText.caption(color: WfDashColors.textSecondary),
-              ),
-            ),
-            const SizedBox(width: 4),
-            const Icon(
-              Icons.chevron_right_rounded,
-              size: 20,
-              color: WfDashColors.primary,
-            ),
-          ],
-        ),
+        _cardFooter(context, poi, kind),
       ],
     ),
   );
+
+  Widget _cardFooter(
+    BuildContext context,
+    PoiRecommendation poi,
+    RecommendationSectionKind kind,
+  ) {
+    final rating = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(
+          poi.rating != null && poi.rating! > 0
+              ? Icons.star_rounded
+              : Icons.star_outline_rounded,
+          color: poi.rating != null && poi.rating! > 0
+              ? const Color(0xFFFFA800)
+              : WfDashColors.textSecondary,
+          size: 18,
+        ),
+        const SizedBox(width: 3),
+        Text(
+          poi.rating != null && poi.rating! > 0
+              ? poi.rating!.toStringAsFixed(1).replaceAll('.', ',')
+              : 'Chưa có',
+          style: poi.rating != null && poi.rating! > 0
+              ? const MapText.button()
+              : const MapText.caption(color: WfDashColors.textSecondary),
+        ),
+      ],
+    );
+    final reason = Row(
+      children: [
+        Icon(
+          kind == RecommendationSectionKind.popular
+              ? Icons.trending_up_rounded
+              : Icons.auto_awesome_rounded,
+          color: WfDashColors.primary,
+          size: 16,
+        ),
+        const SizedBox(width: 5),
+        Expanded(
+          child: Text(
+            _reason(poi, kind),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const MapText.caption(color: WfDashColors.textSecondary),
+          ),
+        ),
+        const Icon(
+          Icons.chevron_right_rounded,
+          size: 20,
+          color: WfDashColors.primary,
+        ),
+      ],
+    );
+    if (MediaQuery.textScalerOf(context).scale(15) > 20) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [rating, const SizedBox(height: 6), reason],
+      );
+    }
+    return Row(
+      children: [
+        rating,
+        const SizedBox(width: 9),
+        Container(width: 1, height: 24, color: WfDashColors.cardBorder),
+        const SizedBox(width: 9),
+        Expanded(child: reason),
+      ],
+    );
+  }
 
   String _reason(PoiRecommendation poi, RecommendationSectionKind kind) {
     final reason = poi.reason?.trim();

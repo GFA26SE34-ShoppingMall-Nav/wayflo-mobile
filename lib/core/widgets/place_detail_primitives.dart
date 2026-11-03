@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
+import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 
 /// Shared visual structure for building and POI detail screens.
 class PlaceDetailSectionHeader extends StatelessWidget {
@@ -24,16 +24,10 @@ class PlaceDetailSectionHeader extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(title, style: WfDashType.cardTitle),
+            Text(title, style: Theme.of(context).textTheme.titleLarge),
             if (subtitle?.trim().isNotEmpty == true) ...[
               const SizedBox(height: 2),
-              Text(
-                subtitle!,
-                style: const TextStyle(
-                  color: WfDashColors.textSecondary,
-                  fontSize: 13,
-                ),
-              ),
+              Text(subtitle!, style: Theme.of(context).textTheme.bodySmall),
             ],
           ],
         ),
@@ -57,26 +51,28 @@ class PlaceDetailInformationRow extends StatelessWidget {
     super.key,
     required this.icon,
     required this.text,
-    this.iconColor = WfDashColors.textSecondary,
+    this.iconColor,
   });
 
   final IconData icon;
   final String text;
-  final Color iconColor;
+  final Color? iconColor;
 
   @override
   Widget build(BuildContext context) => Row(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Icon(icon, size: 20, color: iconColor),
-      const SizedBox(width: 10),
+      Icon(
+        icon,
+        size: 20,
+        color: iconColor ?? Theme.of(context).colorScheme.onSurfaceVariant,
+      ),
+      const SizedBox(width: WayFloTokens.space12),
       Expanded(
         child: Text(
           text,
-          style: const TextStyle(
-            color: WfDashColors.textSecondary,
-            fontSize: 15,
-            height: 1.4,
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
         ),
       ),
@@ -101,10 +97,8 @@ class PlaceDetailExpandableIntro extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, bounds) {
-      const style = TextStyle(
-        color: WfDashColors.textSecondary,
-        fontSize: 15,
-        height: 1.4,
+      final style = Theme.of(context).textTheme.bodyLarge!.copyWith(
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
       );
       final painter = TextPainter(
         text: TextSpan(text: description, style: style),
@@ -131,13 +125,7 @@ class PlaceDetailExpandableIntro extends StatelessWidget {
           ),
           if (helper != null) ...[
             const SizedBox(height: 3),
-            Text(
-              helper!,
-              style: const TextStyle(
-                color: WfDashColors.textSecondary,
-                fontSize: 12,
-              ),
-            ),
+            Text(helper!, style: Theme.of(context).textTheme.bodySmall),
           ],
         ],
       );
@@ -160,68 +148,76 @@ class PlaceDetailContactAction extends StatelessWidget {
   final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    button: onTap != null,
-    enabled: onTap != null,
-    label: value == null ? '$label chưa cập nhật' : '$label $value',
-    child: Material(
-      color: Colors.transparent,
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final enabled = onTap != null;
+    return Semantics(
+      button: enabled,
+      enabled: enabled,
+      label: value == null ? '$label chưa cập nhật' : '$label $value',
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 52),
-          child: Row(
-            children: [
-              Container(
-                width: 42,
-                height: 42,
-                alignment: Alignment.center,
-                decoration: const BoxDecoration(
-                  color: Color(0xFFEAF3FF),
-                  shape: BoxShape.circle,
+          constraints: const BoxConstraints(minHeight: 56),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: WayFloTokens.space12,
+              vertical: WayFloTokens.space8,
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: enabled
+                        ? colors.primaryContainer
+                        : colors.surfaceContainerHigh,
+                    borderRadius: WayFloTokens.radiusControl,
+                  ),
+                  child: Icon(
+                    icon,
+                    size: 19,
+                    color: enabled ? colors.primary : colors.onSurfaceVariant,
+                  ),
                 ),
-                child: Icon(
-                  icon,
-                  size: 20,
-                  color: onTap == null
-                      ? WfDashColors.textSecondary
-                      : WfDashColors.primary,
-                ),
-              ),
-              const SizedBox(width: 9),
-              Expanded(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
+                const SizedBox(width: WayFloTokens.space12),
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
-                    ),
-                    Text(
-                      value ?? 'Chưa cập nhật',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: WfDashColors.textSecondary,
-                        fontSize: 12,
+                      const SizedBox(height: 2),
+                      Text(
+                        value ?? 'Chưa cập nhật',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.bodySmall,
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-            ],
+                if (enabled)
+                  Icon(
+                    Icons.chevron_right_rounded,
+                    color: colors.onSurfaceVariant,
+                  ),
+              ],
+            ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class PlaceDetailContactSection extends StatelessWidget {
@@ -234,36 +230,27 @@ class PlaceDetailContactSection extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       const PlaceDetailSectionHeader(title: 'Thông tin liên hệ'),
-      const SizedBox(height: 6),
-      LayoutBuilder(
-        builder: (context, bounds) {
-          final largeText = MediaQuery.textScalerOf(context).scale(14) > 19;
-          if (bounds.maxWidth < 330 || largeText) {
-            return Column(
-              children: [
-                for (var i = 0; i < actions.length; i++) ...[
-                  actions[i],
-                  if (i != actions.length - 1)
-                    const Divider(height: 1, indent: 51),
-                ],
-              ],
-            );
-          }
-          return Row(
-            children: [
-              for (var i = 0; i < actions.length; i++) ...[
-                Expanded(child: actions[i]),
-                if (i != actions.length - 1)
-                  Container(
-                    width: 1,
-                    height: 38,
-                    margin: const EdgeInsets.symmetric(horizontal: 10),
-                    color: WfDashColors.cardBorder,
-                  ),
-              ],
+      const SizedBox(height: WayFloTokens.space8),
+      Material(
+        color: Theme.of(context).colorScheme.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: WayFloTokens.radiusCard,
+          side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          children: [
+            for (var i = 0; i < actions.length; i++) ...[
+              actions[i],
+              if (i != actions.length - 1)
+                Divider(
+                  height: 1,
+                  indent: 60,
+                  color: Theme.of(context).colorScheme.outlineVariant,
+                ),
             ],
-          );
-        },
+          ],
+        ),
       ),
     ],
   );
