@@ -16,14 +16,17 @@ class AppFilterChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SizedBox(
-    height: math.max(40, MediaQuery.textScalerOf(context).scale(14) * 1.3 + 16),
+    height: math.max(
+      WayFloTokens.minimumTouchTarget,
+      MediaQuery.textScalerOf(context).scale(15) * 1.3 + 16,
+    ),
     child: ChoiceChip(
       label: Text(label),
       selected: selected,
       onSelected: onSelected,
-      selectedColor: WfDashColors.primary,
-      backgroundColor: Colors.white,
-      checkmarkColor: Colors.white,
+      selectedColor: WayFloTokens.brandBlue,
+      backgroundColor: WayFloTokens.bgPrimary,
+      checkmarkColor: WayFloTokens.bgPrimary,
       showCheckmark: true,
       visualDensity: VisualDensity.standard,
       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -31,14 +34,16 @@ class AppFilterChip extends StatelessWidget {
       labelPadding: const EdgeInsets.symmetric(horizontal: 8),
       labelStyle: TextStyle(
         fontFamily: 'Geist',
-        fontSize: 14,
+        fontSize: 15,
         height: 1.3,
-        color: selected ? Colors.white : WfDashColors.primary,
+        color: selected ? WayFloTokens.bgPrimary : WayFloTokens.brandBlue,
         fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
       ),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      shape: const RoundedRectangleBorder(
+        borderRadius: WayFloTokens.radiusControl,
+      ),
       side: BorderSide(
-        color: selected ? WfDashColors.primary : const Color(0xFFBBD5FF),
+        color: selected ? WayFloTokens.brandBlue : WayFloTokens.separatorOpaque,
       ),
     ),
   );

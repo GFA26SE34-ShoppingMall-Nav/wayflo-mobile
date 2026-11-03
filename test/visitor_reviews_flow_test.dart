@@ -193,8 +193,8 @@ void main() {
       expect(find.text('Sửa đánh giá của bạn'), findsOneWidget);
       expect(find.text('Dịch vụ tòa nhà tốt'), findsOneWidget);
       expect(find.textContaining('Trải nghiệm tại'), findsNothing);
-      expect(find.text('Khám phá tòa nhà').hitTestable(), findsOneWidget);
-      expect(find.text('Đến đây').hitTestable(), findsOneWidget);
+      expect(find.text('Xem 3D').hitTestable(), findsOneWidget);
+      expect(find.text('Chỉ đường').hitTestable(), findsOneWidget);
       expect(t.takeException(), isNull);
     },
   );

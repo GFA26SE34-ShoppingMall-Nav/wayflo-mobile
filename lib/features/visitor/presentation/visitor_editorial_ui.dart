@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:wayflo_mobile/core/widgets/app_design_widgets.dart';
-import 'package:wayflo_mobile/features/building/presentation/widgets/building_sky_background.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 
 /// Scoped editorial presentation. All copy and badges must come from API data.
@@ -16,22 +14,18 @@ class VisitorEditorialPage extends StatelessWidget {
   final Widget child;
   final Widget? action;
   @override
-  Widget build(BuildContext context) => BuildingSkyBackground(
+  Widget build(BuildContext context) => ColoredBox(
+    color: Theme.of(context).colorScheme.surfaceContainerLowest,
     child: SafeArea(
       bottom: false,
       child: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+            padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
             child: Row(
               children: [
                 Expanded(
-                  child: Text(
-                    title,
-                    style: WfDashType.pageTitle.copyWith(
-                      fontFamily: WfDashTypography.fontFamily,
-                    ),
-                  ),
+                  child: Text(title, style: WayFloTypography.largeTitle),
                 ),
                 ?action,
               ],
@@ -64,8 +58,11 @@ class VisitorEditorialCard extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 16),
     child: Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(20),
+      color: Theme.of(context).colorScheme.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: WayFloTokens.radiusCard,
+        side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+      ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
@@ -100,8 +97,8 @@ class VisitorEditorialCard extends StatelessWidget {
                             vertical: 6,
                           ),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFF26B29),
-                            borderRadius: BorderRadius.circular(10),
+                            color: WayFloTokens.actionBlue,
+                            borderRadius: WayFloTokens.radiusControl,
                           ),
                           child: Text(
                             badge!,
@@ -124,8 +121,8 @@ class VisitorEditorialCard extends StatelessWidget {
                           vertical: 8,
                         ),
                         decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(10),
+                          color: Theme.of(context).colorScheme.surface,
+                          borderRadius: WayFloTokens.radiusControl,
                         ),
                         child: Column(
                           children: [
@@ -139,11 +136,7 @@ class VisitorEditorialCard extends StatelessWidget {
                             ),
                             Text(
                               '${date!.toLocal().day}',
-                              style: const TextStyle(
-                                fontSize: 22,
-                                fontWeight: FontWeight.w700,
-                                color: WfDashColors.text,
-                              ),
+                              style: WayFloTypography.title2,
                             ),
                           ],
                         ),
@@ -162,21 +155,10 @@ class VisitorEditorialCard extends StatelessWidget {
                       padding: const EdgeInsets.only(bottom: 6),
                       child: Text(
                         eyebrow!,
-                        style: const TextStyle(
-                          fontSize: 14,
-                          color: WfDashColors.textSecondary,
-                        ),
+                        style: WayFloTypography.subheadline,
                       ),
                     ),
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      fontSize: 18,
-                      height: 1.3,
-                      fontWeight: FontWeight.w700,
-                      color: WfDashColors.text,
-                    ),
-                  ),
+                  Text(title, style: WayFloTypography.headline),
                   if (location?.isNotEmpty == true)
                     _line(Icons.location_on_outlined, location!),
                   if (schedule?.isNotEmpty == true)
@@ -189,24 +171,23 @@ class VisitorEditorialCard extends StatelessWidget {
       ),
     ),
   );
-  Widget _line(IconData icon, String text) => Padding(
-    padding: const EdgeInsets.only(top: 8),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(icon, size: 18, color: WfDashColors.textSecondary),
-        const SizedBox(width: 7),
-        Expanded(
-          child: Text(
-            text,
-            style: const TextStyle(
-              fontSize: 14,
-              height: 1.4,
-              color: WfDashColors.textSecondary,
-            ),
+  Widget _line(IconData icon, String text) => Builder(
+    builder: (context) => Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            icon,
+            size: 18,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
-        ),
-      ],
+          const SizedBox(width: 7),
+          Expanded(
+            child: Text(text, style: Theme.of(context).textTheme.bodySmall),
+          ),
+        ],
+      ),
     ),
   );
 }

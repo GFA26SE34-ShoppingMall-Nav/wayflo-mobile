@@ -12,6 +12,8 @@ import 'offer_detail_page.dart';
 import 'visitor_widgets.dart';
 import 'package:wayflo_mobile/core/widgets/flow_ui.dart';
 import 'package:wayflo_mobile/core/widgets/visitor_tab_ui.dart';
+import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
+import 'package:wayflo_mobile/core/widgets/wayflo_components.dart';
 
 class VisitorOffersPage extends StatefulWidget {
   const VisitorOffersPage({
@@ -151,19 +153,22 @@ class _VisitorOffersPageState extends State<VisitorOffersPage> {
             physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
               SliverPadding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
+                padding: const EdgeInsets.symmetric(horizontal: 16),
                 sliver: SliverToBoxAdapter(
                   child: Column(
                     children: [
                       DropdownButtonFormField<String>(
                         initialValue: _buildingId ?? '',
                         isExpanded: true,
-                        decoration: const InputDecoration(
+                        decoration: InputDecoration(
                           filled: true,
-                          fillColor: Colors.white,
-                          prefixIcon: Icon(
+                          fillColor: Theme.of(context).colorScheme.surface,
+                          prefixIcon: const Icon(
                             Icons.location_on_outlined,
                             size: 22,
+                          ),
+                          border: const OutlineInputBorder(
+                            borderRadius: WayFloTokens.radiusControl,
                           ),
                         ),
                         items: [
@@ -190,18 +195,9 @@ class _VisitorOffersPageState extends State<VisitorOffersPage> {
                         ),
                       ),
                       const SizedBox(height: 12),
-                      TextField(
+                      WayFloSearchField(
+                        hint: 'Tìm ưu đãi, cửa hàng…',
                         onChanged: (value) => setState(() => _query = value),
-                        decoration: const InputDecoration(
-                          hintText: 'Tìm ưu đãi, cửa hàng…',
-                          prefixIcon: Icon(Icons.search_rounded),
-                          filled: true,
-                          fillColor: Colors.white,
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.all(Radius.circular(12)),
-                            borderSide: BorderSide(color: Color(0xFFE6ECF3)),
-                          ),
-                        ),
                       ),
                       const SizedBox(height: 12),
                       VisitorTextTabs(
@@ -218,7 +214,7 @@ class _VisitorOffersPageState extends State<VisitorOffersPage> {
               if (_loading)
                 const SliverToBoxAdapter(
                   child: Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 20),
+                    padding: EdgeInsets.symmetric(horizontal: 16),
                     child: FlowListSkeleton(),
                   ),
                 )
@@ -248,7 +244,7 @@ class _VisitorOffersPageState extends State<VisitorOffersPage> {
                 )
               else
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
                   sliver: SliverList.builder(
                     itemCount: offers.length,
                     itemBuilder: (context, index) {
@@ -277,7 +273,7 @@ class _VisitorOffersPageState extends State<VisitorOffersPage> {
               if (_live && _hasMore && !_loading)
                 SliverToBoxAdapter(
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
                     child: _loadingMore
                         ? const Center(
                             child: CircularProgressIndicator.adaptive(),

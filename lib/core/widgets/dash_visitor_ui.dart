@@ -22,35 +22,39 @@ class DashVisitorScope extends InheritedWidget {
   static double radius(BuildContext context, double legacy) =>
       Theme.of(context).extension<MobileMockupGeometry>() != null ||
           RemainingUiTheme.active(context)
-      ? 16
-      : WfDashRadius.base;
+      ? WayFloTokens.radiusCardValue
+      : WayFloTokens.radiusCardValue;
   @override
   bool updateShouldNotify(DashVisitorScope oldWidget) =>
       background != oldWidget.background;
 }
 
 abstract final class DashVisitorVisuals {
-  static const primaryGradient = WfDashButtons.primary;
-  static const cardShadow = WfDashShadows.card;
-  static const floatingShadow = WfDashShadows.card;
+  static const primaryGradient = LinearGradient(
+    colors: [WayFloTokens.actionBlue, WayFloTokens.actionBlue],
+  );
+  static const cardShadow = WayFloTokens.shadowSoft;
+  static const floatingShadow = WayFloTokens.shadowSoft;
   static BoxDecoration surface({
-    double radius = 8,
+    double radius = WayFloTokens.radiusCardValue,
     Color? color,
     bool floating = false,
     bool featured = false,
   }) => BoxDecoration(
-    color: featured ? null : color ?? WfDashColors.cardBackground,
+    color: featured ? null : color ?? WayFloTokens.bgElevated,
     gradient: featured ? primaryGradient : null,
-    borderRadius: WfDashRadius.all,
-    border: Border.all(color: WfDashColors.cardBorder),
-    boxShadow: WfDashShadows.card,
+    borderRadius: BorderRadius.circular(radius),
+    border: Border.all(color: WayFloTokens.borderSubtle),
+    boxShadow: floating ? WayFloTokens.shadowSoft : const [],
   );
   static ButtonStyle actionStyle({
     bool secondary = false,
     bool danger = false,
     String? fontFamily,
   }) => ButtonStyle(
-    minimumSize: const WidgetStatePropertyAll(Size(44, 48)),
+    minimumSize: const WidgetStatePropertyAll(
+      Size(WayFloTokens.minimumTouchTarget, WayFloTokens.controlHeight),
+    ),
     padding: const WidgetStatePropertyAll(
       EdgeInsets.symmetric(
         horizontal: WfDashButtons.horizontalPadding,
@@ -58,47 +62,47 @@ abstract final class DashVisitorVisuals {
       ),
     ),
     shape: const WidgetStatePropertyAll(
-      RoundedRectangleBorder(borderRadius: WfDashRadius.all),
+      RoundedRectangleBorder(borderRadius: WayFloTokens.radiusButton),
     ),
-    textStyle: WidgetStatePropertyAll(
-      WfDashType.button.copyWith(fontFamily: 'Geist'),
-    ),
+    textStyle: WidgetStatePropertyAll(WayFloTypography.headline),
     elevation: const WidgetStatePropertyAll(0),
     surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
     backgroundColor: const WidgetStatePropertyAll(Colors.transparent),
     foregroundColor: WidgetStateProperty.resolveWith(
       (states) => states.contains(WidgetState.disabled)
-          ? WfDashButtons.disabledText
+          ? WayFloTokens.disabledLabel
           : danger
           ? WfDashButtons.dangerText
           : secondary
           ? WfDashButtons.secondaryText
-          : Colors.white,
+          : WayFloTokens.bgPrimary,
     ),
     side: WidgetStateProperty.resolveWith(
       (states) => BorderSide(
         color: states.contains(WidgetState.disabled)
-            ? WfDashColors.cardBorder
+            ? WayFloTokens.borderSubtle
             : danger
             ? WfDashButtons.dangerBorder
             : secondary
             ? WfDashButtons.secondaryBorder
-            : WfDashButtons.primaryBorder,
+            : Colors.transparent,
       ),
     ),
     backgroundBuilder: (context, states, child) => DecoratedBox(
       decoration: BoxDecoration(
-        borderRadius: WfDashRadius.all,
+        borderRadius: WayFloTokens.radiusButton,
         color: states.contains(WidgetState.disabled)
-            ? WfDashButtons.disabledBackground
+            ? WayFloTokens.disabled
             : danger
             ? WfDashColors.dangerBackground
             : null,
         gradient: states.contains(WidgetState.disabled) || danger
             ? null
             : secondary
-            ? WfDashButtons.secondary
-            : WfDashButtons.primary,
+            ? const LinearGradient(
+                colors: [WayFloTokens.bgPrimary, WayFloTokens.bgPrimary],
+              )
+            : primaryGradient,
       ),
       child: child,
     ),
@@ -115,10 +119,10 @@ BoxDecoration dashScopedSurface(
     Theme.of(context).extension<MobileMockupGeometry>() != null ||
         RemainingUiTheme.active(context)
     ? BoxDecoration(
-        color: color ?? Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: WfDashColors.cardBorder),
-        boxShadow: WfDashShadows.card,
+        color: color ?? WayFloTokens.bgElevated,
+        borderRadius: BorderRadius.circular(radius),
+        border: Border.all(color: WayFloTokens.borderSubtle),
+        boxShadow: floating ? WayFloTokens.shadowSoft : const [],
       )
     : DashVisitorVisuals.surface(
         color: color,
@@ -140,44 +144,73 @@ class DashVisitorTheme extends StatelessWidget {
   /// Used by the root app theme as well as page scopes, so Navigator overlays
   /// opened from a State context cannot fall back to legacy geometry.
   static ThemeData themeData(ThemeData base, {bool modern = false}) {
-    const shape = RoundedRectangleBorder(borderRadius: WfDashRadius.all);
-    const inputBorder = OutlineInputBorder(
-      borderRadius: WfDashRadius.all,
-      borderSide: BorderSide(color: WfDashInput.border),
+    final dark = base.brightness == Brightness.dark;
+    final background = dark
+        ? WayFloTokens.darkBgSecondary
+        : WayFloTokens.bgSecondary;
+    final surface = dark ? WayFloTokens.darkBgPrimary : WayFloTokens.bgPrimary;
+    final elevatedSurface = dark
+        ? WayFloTokens.darkBgElevated
+        : WayFloTokens.bgElevated;
+    final tintedSurface = dark ? WayFloTokens.darkBgTint : WayFloTokens.bgTint;
+    final label = dark
+        ? WayFloTokens.darkTextPrimary
+        : WayFloTokens.textPrimary;
+    final secondaryLabel = dark
+        ? WayFloTokens.darkTextSecondary
+        : WayFloTokens.textSecondary;
+    final tertiaryLabel = dark
+        ? WayFloTokens.darkTextTertiary
+        : WayFloTokens.textTertiary;
+    final separator = dark
+        ? WayFloTokens.darkSeparator
+        : WayFloTokens.separator;
+    final opaqueSeparator = dark
+        ? WayFloTokens.darkSeparatorOpaque
+        : WayFloTokens.separatorOpaque;
+    final subtleBorder = dark
+        ? WayFloTokens.darkBorderSubtle
+        : WayFloTokens.borderSubtle;
+    const shape = RoundedRectangleBorder(borderRadius: WayFloTokens.radiusCard);
+    const controlShape = RoundedRectangleBorder(
+      borderRadius: WayFloTokens.radiusControl,
+    );
+    final inputBorder = OutlineInputBorder(
+      borderRadius: WayFloTokens.radiusControl,
+      borderSide: BorderSide(color: opaqueSeparator),
     );
     final text = base.textTheme
-        .apply(
-          fontFamily: 'Geist',
-          bodyColor: WfDashColors.text,
-          displayColor: WfDashColors.text,
-        )
+        .apply(fontFamily: 'Geist', bodyColor: label, displayColor: label)
         .copyWith(
-          displayLarge: WfDashType.metric.copyWith(fontFamily: 'Geist'),
-          displayMedium: WfDashType.metricSmall.copyWith(fontFamily: 'Geist'),
-          displaySmall: WfDashType.pageTitle.copyWith(fontFamily: 'Geist'),
-          headlineLarge: WfDashType.pageTitle.copyWith(fontFamily: 'Geist'),
-          headlineMedium: WfDashType.pageTitle.copyWith(fontFamily: 'Geist'),
-          headlineSmall: WfDashType.pageTitle.copyWith(fontFamily: 'Geist'),
-          titleLarge: WfDashType.pageTitle.copyWith(fontFamily: 'Geist'),
-          titleMedium: WfDashType.cardTitle.copyWith(fontFamily: 'Geist'),
-          titleSmall: WfDashType.cardTitle.copyWith(fontFamily: 'Geist'),
-          bodyLarge: WfDashType.input.copyWith(fontFamily: 'Geist'),
-          bodyMedium: WfDashType.body.copyWith(fontFamily: 'Geist'),
-          bodySmall: WfDashType.caption.copyWith(fontFamily: 'Geist'),
-          labelLarge: WfDashType.button.copyWith(fontFamily: 'Geist'),
-          labelMedium: WfDashTypography.navigationLabel,
-          labelSmall: WfDashType.caption.copyWith(fontFamily: 'Geist'),
+          displayLarge: WayFloTypography.largeTitle.copyWith(color: label),
+          displayMedium: WayFloTypography.title1.copyWith(color: label),
+          displaySmall: WayFloTypography.title2.copyWith(color: label),
+          headlineLarge: WayFloTypography.title1.copyWith(color: label),
+          headlineMedium: WayFloTypography.title2.copyWith(color: label),
+          headlineSmall: WayFloTypography.title3.copyWith(color: label),
+          titleLarge: WayFloTypography.title2.copyWith(color: label),
+          titleMedium: WayFloTypography.headline.copyWith(color: label),
+          titleSmall: WayFloTypography.subheadline.copyWith(
+            color: secondaryLabel,
+          ),
+          bodyLarge: WayFloTypography.body.copyWith(color: label),
+          bodyMedium: WayFloTypography.callout.copyWith(color: label),
+          bodySmall: WayFloTypography.footnote.copyWith(color: secondaryLabel),
+          labelLarge: WayFloTypography.headline.copyWith(color: label),
+          labelMedium: WayFloTypography.footnote.copyWith(
+            color: secondaryLabel,
+          ),
+          labelSmall: WayFloTypography.caption.copyWith(color: secondaryLabel),
         );
 
     final themed = base.copyWith(
       materialTapTargetSize: MaterialTapTargetSize.padded,
       visualDensity: VisualDensity.standard,
       textTheme: text,
-      cardTheme: const CardThemeData(
+      cardTheme: CardThemeData(
         shape: shape,
-        color: Colors.white,
-        elevation: 2,
-        shadowColor: Color(0x16214E8A),
+        color: elevatedSurface,
+        elevation: 0,
         margin: EdgeInsets.zero,
       ),
       tooltipTheme: TooltipThemeData(
@@ -191,9 +224,11 @@ class DashVisitorTheme extends StatelessWidget {
         minTileHeight: 48,
         minVerticalPadding: 8,
         contentPadding: const EdgeInsets.symmetric(horizontal: 16),
-        titleTextStyle: WfDashType.cardTitle.copyWith(fontFamily: 'Geist'),
-        subtitleTextStyle: WfDashType.caption.copyWith(fontFamily: 'Geist'),
-        iconColor: WfDashColors.primary,
+        titleTextStyle: WayFloTypography.headline.copyWith(color: label),
+        subtitleTextStyle: WayFloTypography.footnote.copyWith(
+          color: secondaryLabel,
+        ),
+        iconColor: WayFloTokens.brandBlue,
       ),
       menuTheme: const MenuThemeData(
         style: MenuStyle(shape: WidgetStatePropertyAll(shape)),
@@ -208,12 +243,29 @@ class DashVisitorTheme extends StatelessWidget {
         dayPeriodShape: shape,
       ),
       checkboxTheme: const CheckboxThemeData(
-        shape: shape,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(4)),
+        ),
         materialTapTargetSize: MaterialTapTargetSize.padded,
+      ),
+      radioTheme: const RadioThemeData(
+        materialTapTargetSize: MaterialTapTargetSize.padded,
+      ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? WayFloTokens.bgPrimary
+              : tertiaryLabel,
+        ),
+        trackColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? WayFloTokens.success
+              : opaqueSeparator,
+        ),
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: WfDashColors.text,
+        backgroundColor: dark ? WayFloTokens.darkBgElevated : label,
         shape: shape,
         contentTextStyle: WfDashType.body.copyWith(
           fontFamily: 'Geist',
@@ -222,41 +274,41 @@ class DashVisitorTheme extends StatelessWidget {
         insetPadding: const EdgeInsets.all(16),
       ),
       progressIndicatorTheme: const ProgressIndicatorThemeData(
-        color: WfDashColors.primary,
+        color: WayFloTokens.brandBlue,
       ),
-      scaffoldBackgroundColor: WfDashColors.background,
+      scaffoldBackgroundColor: background,
       colorScheme: base.colorScheme.copyWith(
-        primary: WfDashColors.primary,
-        secondary: WfDashColors.primary,
-        onSecondary: Colors.white,
-        secondaryContainer: WfDashColors.selectedBackground,
-        onSecondaryContainer: WfDashColors.text,
-        tertiary: WfDashColors.primary,
-        onTertiary: Colors.white,
-        onSurfaceVariant: WfDashColors.textSecondary,
-        outline: WfDashInput.border,
-        outlineVariant: WfDashColors.cardBorder,
-        surfaceContainerLow: WfDashColors.tint50,
-        surfaceContainer: WfDashColors.background,
-        surfaceContainerHigh: WfDashColors.tint100,
-        surfaceContainerHighest: WfDashColors.tint200,
+        primary: WayFloTokens.actionBlue,
+        secondary: WayFloTokens.actionBlue,
+        onSecondary: WayFloTokens.bgPrimary,
+        secondaryContainer: tintedSurface,
+        onSecondaryContainer: label,
+        tertiary: WayFloTokens.brandBlue,
+        onTertiary: WayFloTokens.bgPrimary,
+        onSurfaceVariant: secondaryLabel,
+        outline: opaqueSeparator,
+        outlineVariant: subtleBorder,
+        surfaceContainerLow: surface,
+        surfaceContainer: background,
+        surfaceContainerHigh: tintedSurface,
+        surfaceContainerHighest: elevatedSurface,
         errorContainer: WfDashColors.dangerBackground,
         onErrorContainer: WfDashSemantic.dangerText,
-        onPrimary: Colors.white,
-        primaryContainer: WfDashColors.selectedBackground,
-        onPrimaryContainer: WfDashColors.text,
-        surface: Colors.white,
-        onSurface: WfDashColors.text,
-        error: WfDashColors.danger,
+        onPrimary: WayFloTokens.bgPrimary,
+        primaryContainer: const Color(0x1F007AFF),
+        onPrimaryContainer: label,
+        surface: surface,
+        onSurface: label,
+        error: WayFloTokens.destructive,
       ),
       appBarTheme: AppBarTheme(
-        backgroundColor: WfDashColors.glassTint,
+        backgroundColor: surface,
         surfaceTintColor: Colors.transparent,
-        foregroundColor: WfDashColors.text,
+        foregroundColor: label,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
-        titleTextStyle: WfDashType.cardTitle.copyWith(fontFamily: 'Geist'),
+        titleTextStyle: WayFloTypography.headline.copyWith(color: label),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: DashVisitorVisuals.actionStyle(),
@@ -269,17 +321,17 @@ class DashVisitorTheme extends StatelessWidget {
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          shape: shape,
+          shape: controlShape,
           minimumSize: const Size(44, 44),
           textStyle: WfDashType.button.copyWith(fontFamily: 'Geist'),
-          foregroundColor: WfDashColors.primary,
+          foregroundColor: WayFloTokens.brandBlue,
         ),
       ),
       iconButtonTheme: IconButtonThemeData(
         style: IconButton.styleFrom(
-          shape: shape,
+          shape: controlShape,
           minimumSize: const Size(44, 44),
-          foregroundColor: WfDashColors.primary,
+          foregroundColor: WayFloTokens.brandBlue,
         ),
       ),
       segmentedButtonTheme: SegmentedButtonThemeData(
@@ -289,71 +341,66 @@ class DashVisitorTheme extends StatelessWidget {
           textStyle: WidgetStatePropertyAll(
             WfDashType.button.copyWith(fontFamily: 'Geist'),
           ),
-          side: const WidgetStatePropertyAll(
-            BorderSide(color: WfDashColors.cardBorder),
-          ),
+          side: WidgetStatePropertyAll(BorderSide(color: subtleBorder)),
           backgroundColor: WidgetStateProperty.resolveWith(
-            (states) => states.contains(WidgetState.selected)
-                ? WfDashColors.selectedBackground
-                : Colors.white,
+            (states) =>
+                states.contains(WidgetState.selected) ? tintedSurface : surface,
           ),
-          foregroundColor: const WidgetStatePropertyAll(WfDashColors.text),
+          foregroundColor: WidgetStatePropertyAll(label),
         ),
       ),
-      popupMenuTheme: const PopupMenuThemeData(
-        shape: shape,
-        color: Colors.white,
-      ),
+      popupMenuTheme: PopupMenuThemeData(shape: shape, color: elevatedSurface),
       chipTheme: base.chipTheme.copyWith(
         shape: shape,
-        backgroundColor: Colors.white,
-        selectedColor: WfDashColors.selectedBackground,
-        side: const BorderSide(color: WfDashColors.cardBorder),
-        labelStyle: WfDashType.body.copyWith(fontFamily: 'Geist'),
-        secondaryLabelStyle: WfDashType.body.copyWith(fontFamily: 'Geist'),
+        backgroundColor: surface,
+        selectedColor: tintedSurface,
+        side: BorderSide(color: subtleBorder),
+        labelStyle: WayFloTypography.subheadline.copyWith(color: label),
+        secondaryLabelStyle: WayFloTypography.subheadline.copyWith(
+          color: label,
+        ),
         padding: const EdgeInsets.all(8),
       ),
-      datePickerTheme: const DatePickerThemeData(
+      datePickerTheme: DatePickerThemeData(
         shape: shape,
-        backgroundColor: Colors.white,
+        backgroundColor: elevatedSurface,
         surfaceTintColor: Colors.transparent,
-        headerForegroundColor: WfDashColors.text,
-        headerBackgroundColor: WfDashColors.tint100,
+        headerForegroundColor: label,
+        headerBackgroundColor: tintedSurface,
       ),
       dialogTheme: DialogThemeData(
         shape: shape,
         insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-        backgroundColor: Colors.white,
+        backgroundColor: elevatedSurface,
         surfaceTintColor: Colors.transparent,
-        titleTextStyle: WfDashType.cardTitle.copyWith(fontFamily: 'Geist'),
-        contentTextStyle: WfDashType.body.copyWith(fontFamily: 'Geist'),
+        titleTextStyle: WayFloTypography.headline.copyWith(color: label),
+        contentTextStyle: WayFloTypography.body.copyWith(color: label),
       ),
-      bottomSheetTheme: const BottomSheetThemeData(
-        shape: shape,
-        dragHandleColor: WfDashColors.cardBorder,
-        dragHandleSize: Size(36, 4),
-        backgroundColor: WfDashColors.glass,
+      bottomSheetTheme: BottomSheetThemeData(
+        shape: const RoundedRectangleBorder(
+          borderRadius: WayFloTokens.radiusSheet,
+        ),
+        dragHandleColor: opaqueSeparator,
+        dragHandleSize: const Size(36, 4),
+        backgroundColor: elevatedSurface,
         surfaceTintColor: Colors.transparent,
       ),
-      dividerTheme: const DividerThemeData(
-        color: WfDashColors.cardBorder,
-        thickness: 1,
-      ),
+      dividerTheme: DividerThemeData(color: separator, thickness: 1),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: Colors.white,
+        fillColor: surface,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: WfDashInput.horizontalPadding,
           vertical: WfDashInput.verticalPadding,
         ),
         hintStyle: WfDashType.input.copyWith(
           fontFamily: 'Geist',
-          color: WfDashInput.placeholder,
+          color: tertiaryLabel,
         ),
         border: inputBorder,
         enabledBorder: inputBorder,
         focusedBorder: inputBorder.copyWith(
-          borderSide: const BorderSide(color: WfDashColors.primary, width: 2),
+          borderSide: const BorderSide(color: WayFloTokens.brandBlue, width: 2),
         ),
         errorBorder: inputBorder.copyWith(
           borderSide: const BorderSide(color: WfDashInput.errorBorder),
@@ -467,6 +514,7 @@ class DashVisitorScaffold extends StatelessWidget {
     this.floatingActionButtonLocation,
     this.modern = false,
   });
+
   /// Non-map screens share full-viewport artwork by default. Explicit null is
   /// reserved for opaque viewer/map surfaces that must retain their own canvas.
   final String? background;

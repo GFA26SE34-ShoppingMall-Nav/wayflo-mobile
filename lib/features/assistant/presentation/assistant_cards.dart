@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/app/theme/app_colors.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_design_tokens.dart';
+import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:wayflo_mobile/features/assistant/data/assistant_models.dart';
 
 /// Height of the row that holds the cards under an assistant answer.
@@ -253,11 +254,11 @@ class _Shell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: Colors.white,
+    color: Theme.of(context).colorScheme.surface,
     clipBehavior: Clip.antiAlias,
     shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(20),
-      side: const BorderSide(color: WfColors.borderDefault),
+      borderRadius: WayFloTokens.radiusCard,
+      side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
     ),
     child: InkWell(
       onTap: onTap,
@@ -285,11 +286,7 @@ class _Shell extends StatelessWidget {
                           title,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w700,
-                            fontSize: 15,
-                            color: AppColors.textPrimary,
-                          ),
+                          style: WayFloTypography.headline,
                         ),
                         for (final line in lines)
                           Padding(
@@ -298,11 +295,7 @@ class _Shell extends StatelessWidget {
                               line,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 13,
-                                height: 1.3,
-                                color: AppColors.textSecondary,
-                              ),
+                              style: WayFloTypography.footnote,
                             ),
                           ),
                       ],

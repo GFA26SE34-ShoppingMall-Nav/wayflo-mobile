@@ -47,10 +47,10 @@ class SearchPoiResult extends StatelessWidget {
   ) => Padding(
     padding: const EdgeInsets.only(bottom: 12),
     child: Material(
-      color: Colors.white,
+      color: Theme.of(context).colorScheme.surface,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: WfDashColors.cardBorder),
+        borderRadius: WayFloTokens.radiusCard,
+        side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -90,12 +90,8 @@ class SearchPoiResult extends StatelessWidget {
                               poi.name,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 17,
-                                height: 1.3,
-                                fontWeight: FontWeight.w700,
-                                color: WfDashColors.text,
-                              ),
+                              style: Theme.of(context).textTheme.bodyLarge
+                                  ?.copyWith(fontWeight: FontWeight.w700),
                             ),
                             const SizedBox(height: 6),
                             if (poi.buildingName?.trim().isNotEmpty == true)
@@ -120,12 +116,12 @@ class SearchPoiResult extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 4),
-                      const Padding(
+                      Padding(
                         padding: EdgeInsets.only(top: 4),
                         child: Icon(
                           Icons.chevron_right_rounded,
                           size: 20,
-                          color: WfDashColors.primary,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                       ),
                     ],
@@ -138,8 +134,8 @@ class SearchPoiResult extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
               child: Material(
-                color: const Color(0xFFEAF2FF),
-                borderRadius: BorderRadius.circular(9),
+                color: Theme.of(context).colorScheme.primaryContainer,
+                borderRadius: WayFloTokens.radiusControl,
                 clipBehavior: Clip.antiAlias,
                 child: InkWell(
                   onTap: () {
@@ -160,9 +156,9 @@ class SearchPoiResult extends StatelessWidget {
                     ),
                     child: Row(
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.local_offer_outlined,
-                          color: WfDashColors.primary,
+                          color: Theme.of(context).colorScheme.primary,
                           size: 20,
                         ),
                         const SizedBox(width: 10),
@@ -171,18 +167,17 @@ class SearchPoiResult extends StatelessWidget {
                             promotion.title,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 14,
-                              height: 1.4,
-                              fontWeight: FontWeight.w500,
-                              color: WfDashColors.primary,
-                            ),
+                            style: Theme.of(context).textTheme.bodyMedium
+                                ?.copyWith(
+                                  fontWeight: FontWeight.w500,
+                                  color: Theme.of(context).colorScheme.primary,
+                                ),
                           ),
                         ),
                         const SizedBox(width: 6),
-                        const Icon(
+                        Icon(
                           Icons.chevron_right_rounded,
-                          color: WfDashColors.primary,
+                          color: Theme.of(context).colorScheme.primary,
                           size: 18,
                         ),
                       ],
@@ -196,26 +191,30 @@ class SearchPoiResult extends StatelessWidget {
     ),
   );
 
-  Widget _location(IconData icon, String label) => Row(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Padding(
-        padding: const EdgeInsets.only(top: 1),
-        child: Icon(icon, size: 16, color: WfDashColors.textSecondary),
-      ),
-      const SizedBox(width: 6),
-      Expanded(
-        child: Text(
-          label,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
-            fontSize: 14,
-            height: 1.4,
-            color: WfDashColors.textSecondary,
+  Widget _location(IconData icon, String label) => Builder(
+    builder: (context) => Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 1),
+          child: Icon(
+            icon,
+            size: 16,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
         ),
-      ),
-    ],
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(
+            label,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+      ],
+    ),
   );
 }

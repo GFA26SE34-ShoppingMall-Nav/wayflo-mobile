@@ -1,6 +1,6 @@
-import 'package:wayflo_mobile/app/theme/map_experience_theme.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:flutter/material.dart';
+import 'package:wayflo_mobile/core/widgets/wayflo_components.dart';
 import 'package:wayflo_mobile/features/search/data/search_models.dart';
 
 /// "Tìm kiếm gần đây" under an empty search box: tap one to search it again,
@@ -22,29 +22,105 @@ class RecentSearchesList extends StatelessWidget {
   final bool compact;
 
   Future<void> _confirmClear(BuildContext context) async {
-    final clear = await showDialog<bool>(
+    final clear = await showWayFloConfirmation(
       context: context,
-      builder: (c) => AlertDialog(
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-        scrollable: true,
-        title: const Text('Xóa lịch sử tìm kiếm?'),
-        content: const Text('Xóa các từ khóa tìm kiếm gần đây?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(c, false),
-            child: const Text('Hủy'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(c, true),
-            style: TextButton.styleFrom(foregroundColor: WfDashColors.danger),
-            child: const Text('Xóa tất cả'),
-          ),
-        ],
-      ),
+      title: 'Xóa lịch sử tìm kiếm?',
+      message: 'Xóa tất cả từ khóa tìm kiếm gần đây trên thiết bị này?',
+      confirmLabel: 'Xóa tất cả',
+      destructive: true,
     );
-    if (clear == true && context.mounted) onClear();
+    if (clear && context.mounted) onClear();
   }
+
+  @override
+  Widget build(BuildContext context) => compact
+      ? _CompactRecentSearches(
+          items: items,
+          onPick: onPick,
+          onRemove: onRemove,
+          onClear: () => _confirmClear(context),
+        )
+      : Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    compact ? 'Gần đây' : 'Tìm kiếm gần đây',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ),
+                TextButton(
+                  onPressed: () => _confirmClear(context),
+                  child: const Text('Xóa tất cả'),
+                ),
+              ],
+            ),
+            Material(
+              color: Theme.of(context).colorScheme.surface,
+              shape: RoundedRectangleBorder(
+                borderRadius: WayFloTokens.radiusCard,
+                side: BorderSide(
+                  color: Theme.of(context).colorScheme.outlineVariant,
+                ),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: Column(
+                children: [
+                  for (var index = 0; index < items.length; index++) ...[
+                    if (index > 0)
+                      Divider(
+                        height: 1,
+                        indent: 52,
+                        endIndent: 12,
+                        color: Theme.of(context).colorScheme.outlineVariant,
+                      ),
+                    ListTile(
+                      contentPadding: const EdgeInsets.only(left: 14, right: 4),
+                      minTileHeight: 56,
+                      leading: Icon(
+                        Icons.history_rounded,
+                        size: 22,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                      title: Text(
+                        items[index].queryText,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.bodyLarge,
+                      ),
+                      onTap: () => onPick(items[index]),
+                      trailing: IconButton(
+                        tooltip: 'Xóa "${items[index].queryText}"',
+                        onPressed: () => onRemove(items[index]),
+                        icon: Icon(
+                          Icons.close_rounded,
+                          size: 20,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        );
+}
+
+class _CompactRecentSearches extends StatelessWidget {
+  const _CompactRecentSearches({
+    required this.items,
+    required this.onPick,
+    required this.onRemove,
+    required this.onClear,
+  });
+
+  final List<RecentSearch> items;
+  final ValueChanged<RecentSearch> onPick;
+  final ValueChanged<RecentSearch> onRemove;
+  final VoidCallback onClear;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -54,56 +130,46 @@ class RecentSearchesList extends StatelessWidget {
         children: [
           Expanded(
             child: Text(
-              compact ? 'Gần đây' : 'Tìm kiếm gần đây',
-              style: const MapLabelStyle.sectionLabel(),
+              'Gần đây',
+              style: Theme.of(
+                context,
+              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
             ),
           ),
-          TextButton(
-            onPressed: () => _confirmClear(context),
-            child: const Text('Xóa tất cả'),
-          ),
+          TextButton(onPressed: onClear, child: const Text('Xóa tất cả')),
         ],
       ),
-      Material(
-        color: Colors.white.withValues(alpha: .9),
-        borderRadius: BorderRadius.circular(16),
-        clipBehavior: Clip.antiAlias,
-        child: Column(
+      const SizedBox(height: 6),
+      SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
           children: [
-            for (var index = 0; index < items.length; index++) ...[
-              if (index > 0)
-                const Divider(
-                  height: 1,
-                  indent: 52,
-                  endIndent: 12,
-                  color: WfDashColors.cardBorder,
-                ),
-              ListTile(
-                contentPadding: const EdgeInsets.only(left: 14, right: 4),
-                minTileHeight: 56,
-                leading: const Icon(
-                  Icons.history_rounded,
-                  size: 22,
-                  color: WfDashColors.textSecondary,
-                ),
-                title: Text(
-                  items[index].queryText,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const MapLabelStyle.historyItem(),
-                ),
-                onTap: () => onPick(items[index]),
-                trailing: IconButton(
-                  tooltip: 'Xóa "${items[index].queryText}"',
-                  onPressed: () => onRemove(items[index]),
-                  icon: const Icon(
-                    Icons.close_rounded,
-                    size: 20,
-                    color: WfDashColors.textSecondary,
+            for (final item in items)
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: InputChip(
+                  avatar: Icon(
+                    Icons.history_rounded,
+                    size: 18,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                  label: Text(item.queryText),
+                  onPressed: () => onPick(item),
+                  onDeleted: () => onRemove(item),
+                  deleteButtonTooltipMessage: 'Xóa "${item.queryText}"',
+                  backgroundColor: Theme.of(context).colorScheme.surface,
+                  side: BorderSide(
+                    color: Theme.of(context).colorScheme.outlineVariant,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 7,
                   ),
                 ),
               ),
-            ],
           ],
         ),
       ),

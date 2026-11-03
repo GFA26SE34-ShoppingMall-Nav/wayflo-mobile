@@ -17,6 +17,7 @@ import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/features/favorites/data/favorites_source.dart';
 import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
 import 'package:wayflo_mobile/core/widgets/place_detail_primitives.dart';
+import 'package:wayflo_mobile/core/widgets/wayflo_components.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
 import 'package:wayflo_mobile/features/building/presentation/pages/building_3d_page.dart';
 import 'package:wayflo_mobile/features/building/presentation/pages/building_poi_list_page.dart';
@@ -54,22 +55,6 @@ class BuildingDetailsPage extends StatelessWidget {
   Widget build(BuildContext context) => MapExperienceTheme(
     child: Scaffold(
       backgroundColor: Colors.white,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFF10213E),
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        leading: IconButton(
-          tooltip: backLabel,
-          onPressed: () => Navigator.of(context).maybePop(),
-          icon: const Icon(Icons.arrow_back_rounded),
-        ),
-        title: const Text(
-          'Chi tiết tòa nhà',
-          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
-        ),
-      ),
       body: BuildingDetailsSheet(
         building: building,
         distanceMeters: distanceMeters,
@@ -78,11 +63,64 @@ class BuildingDetailsPage extends StatelessWidget {
         favorites: favorites,
         recommendationSource: recommendationSource,
         fullPage: true,
+        backLabel: backLabel,
         reviews: reviews,
         reviewSource: reviewSource,
         eventSource: eventSource,
         onClose: () => Navigator.of(context).pop(),
       ),
+    ),
+  );
+}
+
+class _BuildingHeroFallback extends StatelessWidget {
+  const _BuildingHeroFallback();
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: const BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [Color(0xFF0A84FF), Color(0xFF1266D4), Color(0xFF092B62)],
+      ),
+    ),
+    child: Stack(
+      children: [
+        Positioned(
+          right: -46,
+          top: 36,
+          child: Container(
+            width: 190,
+            height: 190,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: Color(0x24FFFFFF), width: 34),
+            ),
+          ),
+        ),
+        Positioned(
+          left: -70,
+          bottom: -94,
+          child: Container(
+            width: 250,
+            height: 250,
+            decoration: const BoxDecoration(
+              shape: BoxShape.circle,
+              color: Color(0x12FFFFFF),
+            ),
+          ),
+        ),
+        const Positioned(
+          right: 28,
+          bottom: 40,
+          child: Icon(
+            Icons.apartment_rounded,
+            size: 112,
+            color: Color(0x28FFFFFF),
+          ),
+        ),
+      ],
     ),
   );
 }
@@ -272,6 +310,7 @@ class BuildingDetailsSheet extends StatefulWidget {
     this.favorites,
     this.recommendationSource,
     this.fullPage = false,
+    this.backLabel = 'Quay lại',
     this.navigationController,
     this.dismissible = true,
     this.reviews,
@@ -284,6 +323,7 @@ class BuildingDetailsSheet extends StatefulWidget {
   final ReviewSource? reviewSource;
   final VisitorEventSource? eventSource;
   final bool fullPage;
+  final String backLabel;
   final BuildingDetailsSheetController? navigationController;
   final bool dismissible;
   final VoidCallback onClose;
@@ -305,6 +345,8 @@ class BuildingDetailsSheet extends StatefulWidget {
 class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
   static const _blue = WfDashColors.primary;
   final _controller = DraggableScrollableController();
+  final _heroPages = PageController();
+  int _heroIndex = 0;
   bool _saved = false;
   bool _saving = false;
   bool _savedReady = false;
@@ -355,6 +397,7 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
   void dispose() {
     _pageLoadTimeout?.cancel();
     widget.navigationController?._collapse = null;
+    _heroPages.dispose();
     _controller.dispose();
     super.dispose();
   }
@@ -459,7 +502,13 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
     try {
       final next = !_saved;
       await _favorites.setBuilding(widget.building.id, next);
-      if (mounted) setState(() => _saved = next);
+      if (mounted) {
+        setState(() => _saved = next);
+        AppTopNotification.showSuccess(
+          context,
+          next ? 'Đã lưu tòa nhà.' : 'Đã bỏ lưu tòa nhà.',
+        );
+      }
     } catch (_) {
       if (mounted) _error('Không thể lưu tòa nhà. Vui lòng thử lại.');
     } finally {
@@ -696,20 +745,7 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
                                     ),
                                     sliver: expanded
                                         ? SliverList.list(
-                                            children: [
-                                              ..._detailItems(),
-                                              const SizedBox(height: 20),
-                                              BuildingPrimaryActions(
-                                                onExplore: _openMap,
-                                                onDirections:
-                                                    widget.onStartDirections ??
-                                                    (_directions == null
-                                                        ? null
-                                                        : () => _open(
-                                                            _directions!,
-                                                          )),
-                                              ),
-                                            ],
+                                            children: [..._detailItems()],
                                           )
                                         : SliverToBoxAdapter(child: summary),
                                   ),
@@ -735,8 +771,8 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
   Widget _fullPage(BuildContext context) {
     final content = ListView(
       key: const ValueKey('building-details-scroll'),
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
-      children: _detailItems(),
+      padding: EdgeInsets.zero,
+      children: _fullPageItems(context),
     );
     return Stack(
       children: [
@@ -751,6 +787,228 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
         if (!_pageContentReady)
           const Positioned.fill(child: _BuildingDetailsPageSkeleton()),
       ],
+    );
+  }
+
+  List<Widget> _fullPageItems(BuildContext context) {
+    final building = widget.building;
+    final description = building.description?.trim();
+    final hotline = building.hotline?.trim();
+    final hasContact = hotline?.isNotEmpty == true || _website != null;
+    return [
+      _immersiveHero(context),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              building.name,
+              style: Theme.of(
+                context,
+              ).textTheme.headlineLarge?.copyWith(fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 8),
+            BuildingRatingSummary(
+              buildingName: building.name,
+              reviews: _reviews,
+              padding: EdgeInsets.zero,
+            ),
+            const SizedBox(height: 12),
+            PlaceDetailInformationRow(
+              icon: Icons.location_on_outlined,
+              text: _address,
+            ),
+            const SizedBox(height: 16),
+            _buildingInfoStrip(context),
+            const SizedBox(height: 18),
+            _detailActions(),
+            const SizedBox(height: 20),
+            if (description != null && description.isNotEmpty) ...[
+              PlaceDetailExpandableIntro(
+                description: description,
+                expanded: _descriptionExpanded,
+                onToggle: () => setState(
+                  () => _descriptionExpanded = !_descriptionExpanded,
+                ),
+              ),
+              const SizedBox(height: 20),
+            ],
+            if (hasContact) ...[
+              _contactSection(hotline),
+              const SizedBox(height: 24),
+            ],
+            const Divider(height: 1, color: WayFloTokens.borderSubtle),
+            const SizedBox(height: 24),
+            BuildingFeaturedPois(
+              building: building,
+              onViewAll: _openShops,
+              source: widget.recommendationSource,
+              splitByKind: true,
+              onLoadSettled: () => _markSectionSettled('recommendations'),
+            ),
+            const Divider(height: 1, color: WayFloTokens.borderSubtle),
+            const SizedBox(height: 20),
+            BuildingEventsSection(
+              building: building,
+              source: widget.eventSource,
+              onLoadSettled: () => _markSectionSettled('events'),
+            ),
+            BuildingReviewsSection(
+              key: const ValueKey('building-reviews-section'),
+              buildingName: building.name,
+              reviews: _reviews,
+              myReviewId: _reviews.myReview?.id,
+              onWriteReview: _reviewsLoading ? null : _writeBuildingReview,
+              hasOwnReview: _reviews.myReview != null,
+              minimalPreview: true,
+            ),
+            if (_reviewsLoading)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 12),
+                child: Text('Đang tải đánh giá…'),
+              ),
+            if (_reviewsError != null) ...[
+              Text(
+                _reviewsError!,
+                style: const TextStyle(color: Color(0xFF53627C)),
+              ),
+              TextButton(onPressed: _loadReviews, child: const Text('Thử lại')),
+            ],
+          ],
+        ),
+      ),
+    ];
+  }
+
+  Widget _immersiveHero(BuildContext context) {
+    final building = widget.building;
+    final photos = [for (final url in building.images) BuildingPhoto(url)];
+    final logo = building.logoUrl?.trim();
+    final heroHeight = MediaQuery.textScalerOf(context).scale(16) > 22
+        ? 340.0
+        : 300.0;
+    final view = View.of(context);
+    final systemTop = view.padding.top / view.devicePixelRatio;
+    return SizedBox(
+      key: const ValueKey('building-immersive-hero'),
+      height: heroHeight,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (photos.isNotEmpty)
+            PageView.builder(
+              key: ValueKey('building-hero-carousel:${building.id}'),
+              controller: _heroPages,
+              itemCount: photos.length,
+              onPageChanged: (index) => setState(() => _heroIndex = index),
+              itemBuilder: (context, index) => Semantics(
+                button: true,
+                label: 'Xem ảnh tòa nhà ${index + 1} trên ${photos.length}',
+                child: InkWell(
+                  onTap: () => openBuildingPhotos(
+                    context,
+                    photos,
+                    initialIndex: index,
+                    title: building.name,
+                  ),
+                  child: BuildingPhotoImage(
+                    photo: photos[index],
+                    decodeWidth: 900,
+                    fallback: const _BuildingHeroFallback(),
+                  ),
+                ),
+              ),
+            )
+          else if (logo?.isNotEmpty == true)
+            BuildingPhotoImage(
+              photo: BuildingPhoto(logo!),
+              decodeWidth: 900,
+              fallback: const _BuildingHeroFallback(),
+            )
+          else
+            const _BuildingHeroFallback(),
+          const IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Color(0x26000000),
+                    Color(0x17000000),
+                    Color(0xD900102A),
+                  ],
+                  stops: [0, .48, 1],
+                ),
+              ),
+            ),
+          ),
+          if (widget.fullPage)
+            Positioned(
+              top: systemTop + 4,
+              left: 8,
+              child: Material(
+                color: const Color(0x52000000),
+                shape: const CircleBorder(),
+                child: IconButton(
+                  tooltip: widget.backLabel,
+                  onPressed: widget.onClose,
+                  icon: const Icon(
+                    Icons.arrow_back_rounded,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+            ),
+          Positioned(
+            top: systemTop + 4,
+            right: 8,
+            child: Material(
+              color: const Color(0x52000000),
+              shape: const CircleBorder(),
+              child: IconButton(
+                tooltip: _saved ? 'Bỏ lưu tòa nhà' : 'Lưu tòa nhà',
+                onPressed: _savedReady && !_saving ? _toggleSaved : null,
+                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                icon: Icon(
+                  _saved
+                      ? Icons.favorite_rounded
+                      : Icons.favorite_border_rounded,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+          ),
+          if (photos.length > 1)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 14,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  for (var index = 0; index < photos.length; index++)
+                    Semantics(
+                      label: 'Ảnh ${index + 1} trên ${photos.length}',
+                      selected: index == _heroIndex,
+                      child: Container(
+                        width: index == _heroIndex ? 9 : 7,
+                        height: index == _heroIndex ? 9 : 7,
+                        margin: const EdgeInsets.symmetric(horizontal: 3),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(
+                            alpha: index == _heroIndex ? 1 : .55,
+                          ),
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+        ],
+      ),
     );
   }
 
@@ -788,7 +1046,12 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
         ],
       ),
       const SizedBox(height: 12),
-      Text(building.name, style: const MapLabelStyle.buildingTitle()),
+      Text(
+        building.name,
+        style: Theme.of(
+          context,
+        ).textTheme.headlineLarge?.copyWith(fontWeight: FontWeight.w800),
+      ),
       const SizedBox(height: 2),
       BuildingRatingSummary(
         buildingName: building.name,
@@ -816,6 +1079,8 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
       const SizedBox(height: 16),
       _detailActions(),
       const SizedBox(height: 28),
+      const Divider(height: 1, color: WayFloTokens.borderSubtle),
+      const SizedBox(height: 24),
       BuildingFeaturedPois(
         building: building,
         onViewAll: _openShops,
@@ -823,7 +1088,7 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
         splitByKind: true,
         onLoadSettled: () => _markSectionSettled('recommendations'),
       ),
-      const Divider(height: 1),
+      const Divider(height: 1, color: WayFloTokens.borderSubtle),
       const SizedBox(height: 16),
       BuildingEventsSection(
         building: building,
@@ -874,59 +1139,49 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
     );
   }
 
-  Widget _detailActions() => Row(
-    children: [
-      Expanded(
-        child: FilledButton.icon(
-          onPressed: widget.isRouting
-              ? null
-              : widget.onStartDirections ??
-                    (_directions == null ? null : () => _open(_directions!)),
-          icon: const Icon(Icons.near_me_outlined, size: 20),
-          label: const Text('Chỉ đường'),
-          style: FilledButton.styleFrom(
-            minimumSize: const Size(0, 48),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-            ),
-          ),
+  Widget _detailActions() {
+    final directions = WayFloButton(
+      key: const ValueKey('building-action-directions'),
+      label: widget.isRouting ? 'Đang tìm…' : 'Chỉ đường',
+      icon: Icons.near_me_outlined,
+      compact: true,
+      loading: widget.isRouting,
+      onPressed: widget.isRouting
+          ? null
+          : widget.onStartDirections ??
+                (_directions == null ? null : () => _open(_directions!)),
+    );
+    final view3d = WayFloButton(
+      key: const ValueKey('building-action-3d'),
+      label: 'Xem 3D',
+      icon: Icons.view_in_ar_rounded,
+      compact: true,
+      tone: WayFloButtonTone.secondary,
+      onPressed: _openMap,
+    );
+    return Row(
+      children: [
+        Expanded(child: directions),
+        const SizedBox(width: 10),
+        Expanded(child: view3d),
+        const SizedBox(width: 8),
+        WayFloIconButton(
+          icon: Icons.ios_share_outlined,
+          label: 'Chia sẻ',
+          filled: true,
+          onPressed: _share,
         ),
-      ),
-      const SizedBox(width: 10),
-      Expanded(
-        child: TextButton.icon(
-          onPressed: _openMap,
-          icon: const Icon(Icons.view_in_ar_rounded, size: 20),
-          label: const Text('Xem 3D'),
-          style: TextButton.styleFrom(
-            minimumSize: const Size(0, 48),
-            backgroundColor: const Color(0xFFE0ECF9),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-            ),
-          ),
-        ),
-      ),
-      const SizedBox(width: 8),
-      IconButton.filledTonal(
-        tooltip: 'Chia sẻ',
-        onPressed: _share,
-        icon: const Icon(Icons.ios_share_outlined, size: 20),
-        style: IconButton.styleFrom(
-          minimumSize: const Size(48, 48),
-          backgroundColor: const Color(0xFFF0F4FA),
-        ),
-      ),
-    ],
-  );
+      ],
+    );
+  }
 
   Widget _buildingInfoStrip(BuildContext context) => Container(
     key: const ValueKey('building-info-strip'),
-    padding: const EdgeInsets.symmetric(vertical: 10),
-    decoration: const BoxDecoration(
-      border: Border.symmetric(
-        horizontal: BorderSide(color: WfDashColors.cardBorder),
-      ),
+    padding: const EdgeInsets.all(WayFloTokens.space12),
+    decoration: BoxDecoration(
+      color: Theme.of(context).colorScheme.surface,
+      borderRadius: WayFloTokens.radiusCard,
+      border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
     ),
     child: LayoutBuilder(
       builder: (context, constraints) {
@@ -943,8 +1198,8 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
               Icons.circle,
               size: 9,
               color: open == true
-                  ? const Color(0xFF05A545)
-                  : WfDashColors.textSecondary,
+                  ? WayFloTokens.success
+                  : Theme.of(context).colorScheme.onSurfaceVariant,
             ),
             const SizedBox(width: 7),
             Text(
@@ -954,7 +1209,7 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
                 fontWeight: FontWeight.w500,
                 color: open == true
                     ? const Color(0xFF15803D)
-                    : WfDashColors.textSecondary,
+                    : Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
           ],
@@ -988,20 +1243,19 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
     width: 1,
     height: 22,
     margin: const EdgeInsets.symmetric(horizontal: 12),
-    color: WfDashColors.cardBorder,
+    color: Theme.of(context).colorScheme.outlineVariant,
   );
 
   Widget _pageMeta(IconData icon, String text) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      Icon(icon, size: 16, color: WfDashColors.textSecondary),
-      const SizedBox(width: 6),
-      Flexible(
-        child: Text(
-          text,
-          style: const MapText.body(color: WfDashColors.textSecondary),
-        ),
+      Icon(
+        icon,
+        size: 16,
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
       ),
+      const SizedBox(width: 6),
+      Flexible(child: Text(text, style: Theme.of(context).textTheme.bodySmall)),
     ],
   );
 }

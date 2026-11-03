@@ -11,22 +11,26 @@ class BuildingPhotoImage extends StatelessWidget {
     required this.photo,
     this.decodeWidth = 900,
     this.fit = BoxFit.cover,
+    this.fallback,
   });
   final BuildingPhoto photo;
   final int decodeWidth;
   final BoxFit fit;
+  final Widget? fallback;
   @override
   Widget build(BuildContext context) {
     Widget frame(BuildContext context, Widget child, int? frame, bool sync) =>
         frame != null || sync
         ? child
-        : const ColoredBox(
-            color: Color(0xFFEAF0F8),
-            child: Center(
-              child: Icon(Icons.photo_outlined, color: Color(0xFF99AAC4)),
-            ),
-          );
+        : fallback ??
+              const ColoredBox(
+                color: Color(0xFFEAF0F8),
+                child: Center(
+                  child: Icon(Icons.photo_outlined, color: Color(0xFF99AAC4)),
+                ),
+              );
     Widget error(BuildContext _, Object error, StackTrace? stack) =>
+        fallback ??
         const ColoredBox(
           color: Color(0xFFEAF0F8),
           child: Center(

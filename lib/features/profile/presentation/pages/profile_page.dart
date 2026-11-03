@@ -177,7 +177,7 @@ class _ProfilePageState extends State<ProfilePage> {
   @override
   Widget build(BuildContext context) => DashProfilePage(
     backdrop: const ColoredBox(color: WayFloTokens.bgSecondary),
-    title: 'Tài khoản',
+    title: 'Tôi',
     background: 'app-soft-blue-portrait.png',
 
     largeHeader: true,
@@ -186,7 +186,7 @@ class _ProfilePageState extends State<ProfilePage> {
       onRefresh: _loadProfileData,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 112),
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 112),
         children: [
           if (_isLoading && _account == null)
             const DashProfileCard(
@@ -201,6 +201,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     url: _account!.avatarUrl,
                     initials: _initials,
                     size: 72,
+                    onEdit: _openEditProfile,
                   ),
                   const SizedBox(width: 16),
                   Expanded(
@@ -211,10 +212,10 @@ class _ProfilePageState extends State<ProfilePage> {
                           _account!.fullName.isEmpty
                               ? 'Chưa cập nhật họ tên'
                               : _account!.fullName,
-                          style: WfDashType.cardTitle,
+                          style: WayFloTypography.headline,
                         ),
                         const SizedBox(height: 6),
-                        Text(_account!.email, style: WfDashType.caption),
+                        Text(_account!.email, style: WayFloTypography.footnote),
                         const SizedBox(height: 4),
                         InkWell(
                           onTap: _openEditProfile,
@@ -224,8 +225,8 @@ class _ProfilePageState extends State<ProfilePage> {
                               _account!.phoneNumber?.isNotEmpty == true
                                   ? _account!.phoneNumber!
                                   : 'Thêm số điện thoại',
-                              style: WfDashType.caption.copyWith(
-                                color: WfDashColors.primary,
+                              style: WayFloTypography.footnote.copyWith(
+                                color: WayFloTokens.brandBlue,
                               ),
                             ),
                           ),
@@ -352,20 +353,45 @@ class _ProfilePageState extends State<ProfilePage> {
             ),
           ),
           const SizedBox(height: 24),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              style: TextButton.styleFrom(
-                minimumSize: const Size(0, 48),
-                backgroundColor: Colors.transparent,
-                foregroundColor: WfDashColors.danger,
-                shape: const RoundedRectangleBorder(
-                  borderRadius: WfDashRadius.all,
+          Material(
+            color: Theme.of(context).colorScheme.surface,
+            shape: RoundedRectangleBorder(
+              borderRadius: WayFloTokens.radiusCard,
+              side: BorderSide(
+                color: Theme.of(context).colorScheme.outlineVariant,
+              ),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: _loggingOut ? null : _handleLogout,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 52),
+                child: Center(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (_loggingOut)
+                        const SizedBox.square(
+                          dimension: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      else
+                        const Icon(
+                          Icons.logout_rounded,
+                          size: 18,
+                          color: WayFloTokens.destructive,
+                        ),
+                      const SizedBox(width: 8),
+                      Text(
+                        _loggingOut ? 'Đang đăng xuất…' : 'Đăng xuất',
+                        style: WayFloTypography.body.copyWith(
+                          color: WayFloTokens.destructive,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-              onPressed: _loggingOut ? null : _handleLogout,
-              icon: const Icon(Icons.logout_rounded, size: 18),
-              label: Text(_loggingOut ? 'Đang đăng xuất…' : 'Đăng xuất'),
             ),
           ),
         ],

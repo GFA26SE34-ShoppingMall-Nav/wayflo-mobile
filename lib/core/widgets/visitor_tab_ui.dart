@@ -69,48 +69,53 @@ class VisitorTextTabs extends StatelessWidget {
   final ValueChanged<int> onSelected;
   @override
   Widget build(BuildContext context) => Material(
-    color: Colors.transparent,
-    child: Row(
-      children: [
-        for (final (index, label) in labels.indexed)
-          Expanded(
-            child: Semantics(
-              button: true,
-              selected: index == selected,
-              child: InkWell(
-                onTap: () => onSelected(index),
-                child: Container(
-                  constraints: const BoxConstraints(minHeight: 48),
-                  alignment: Alignment.center,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 4,
-                    vertical: 12,
-                  ),
-                  decoration: BoxDecoration(
-                    border: Border(
-                      bottom: BorderSide(
-                        color: index == selected
-                            ? WfDashColors.primary
-                            : WfDashColors.cardBorder,
-                        width: index == selected ? 2 : 1,
-                      ),
-                    ),
-                  ),
-                  child: Text(
-                    label,
-                    textAlign: TextAlign.center,
-                    style: WfDashType.caption.copyWith(
-                      fontWeight: FontWeight.w600,
+    color: Theme.of(context).colorScheme.surfaceContainerHighest,
+    borderRadius: WayFloTokens.radiusControl,
+    clipBehavior: Clip.antiAlias,
+    child: Padding(
+      padding: const EdgeInsets.all(2),
+      child: Row(
+        children: [
+          for (final (index, label) in labels.indexed)
+            Expanded(
+              child: Semantics(
+                button: true,
+                selected: index == selected,
+                child: InkWell(
+                  onTap: () => onSelected(index),
+                  borderRadius: WayFloTokens.radiusControl,
+                  child: AnimatedContainer(
+                    duration: MediaQuery.disableAnimationsOf(context)
+                        ? Duration.zero
+                        : WayFloTokens.motionFast,
+                    constraints: const BoxConstraints(minHeight: 44),
+                    alignment: Alignment.center,
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    decoration: BoxDecoration(
                       color: index == selected
-                          ? WfDashColors.primary
-                          : WfDashColors.textSecondary,
+                          ? Theme.of(context).colorScheme.surface
+                          : Colors.transparent,
+                      borderRadius: WayFloTokens.radiusControl,
+                      boxShadow: index == selected
+                          ? WayFloTokens.shadowSoft
+                          : null,
+                    ),
+                    child: Text(
+                      label,
+                      textAlign: TextAlign.center,
+                      style: WayFloTypography.caption.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: index == selected
+                            ? Theme.of(context).colorScheme.onSurface
+                            : Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ),
                 ),
               ),
             ),
-          ),
-      ],
+        ],
+      ),
     ),
   );
 }

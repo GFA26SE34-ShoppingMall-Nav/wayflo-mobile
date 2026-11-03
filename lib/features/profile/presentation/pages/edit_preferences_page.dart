@@ -154,7 +154,10 @@ class _EditPreferencesPageState extends State<EditPreferencesPage> {
 
     switch (result) {
       case Success():
-        AppTopNotification.showInfo(context, 'Đã cập nhật sở thích cá nhân.');
+        AppTopNotification.showSuccess(
+          context,
+          'Đã cập nhật sở thích cá nhân.',
+        );
         Navigator.of(context).pop(true);
       case ResultFailure(:final failure):
         AppTopNotification.showError(context, failure.message);

@@ -431,8 +431,15 @@ class _PoiSavedButtonState extends State<_PoiSavedButton> {
     }
     setState(() => _busy = true);
     try {
-      await widget.source.setPoi(widget.poiId, !_saved!);
-      if (mounted) setState(() => _saved = !_saved!);
+      final next = !_saved!;
+      await widget.source.setPoi(widget.poiId, next);
+      if (mounted) {
+        setState(() => _saved = next);
+        AppTopNotification.showSuccess(
+          context,
+          next ? 'Đã lưu địa điểm.' : 'Đã bỏ lưu địa điểm.',
+        );
+      }
     } catch (_) {
       if (mounted) {
         AppTopNotification.showError(

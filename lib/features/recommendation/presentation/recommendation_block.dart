@@ -32,6 +32,7 @@ class RecommendationBlock extends StatefulWidget {
     this.maxSections,
     this.showStatus = false,
     this.editorial = false,
+    this.showSectionTitles = true,
   });
 
   final RecommendationSurface surface;
@@ -45,7 +46,7 @@ class RecommendationBlock extends StatefulWidget {
   final EdgeInsetsGeometry padding;
   final VoidCallback? onPoiOpened;
   final int? maxSections;
-  final bool showStatus, editorial;
+  final bool showStatus, editorial, showSectionTitles;
 
   @override
   State<RecommendationBlock> createState() => _RecommendationBlockState();
@@ -189,13 +190,14 @@ class _RecommendationBlockState extends State<RecommendationBlock> {
             mainAxisSize: MainAxisSize.min,
             children: [
               for (final section in sections) ...[
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Text(
-                    section.title,
-                    style: const WfDashTextStyle.cardTitle(),
+                if (widget.showSectionTitles)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Text(
+                      section.title,
+                      style: const WfDashTextStyle.cardTitle(),
+                    ),
                   ),
-                ),
                 _content(context, section),
                 const SizedBox(height: 14),
               ],

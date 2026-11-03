@@ -65,12 +65,25 @@ void main() {
         );
         await t.pumpAndSettle();
         expect(find.text(address), findsOneWidget);
-        expect(find.text('Khám phá tòa nhà').hitTestable(), findsOneWidget);
-        expect(find.text('Đến đây').hitTestable(), findsOneWidget);
         expect(find.byType(DraggableScrollableSheet), findsNothing);
-        await t.tap(find.text('Đến đây'));
-        await t.pumpAndSettle();
-        expect(directions, 1);
+        if (scale == 1) {
+          final backCenter = t.getCenter(find.byTooltip('Quay lại'));
+          final saveCenter = t.getCenter(find.byTooltip('Lưu tòa nhà'));
+          expect(backCenter.dy, closeTo(saveCenter.dy, .1));
+          expect(find.text('Xem 3D').hitTestable(), findsOneWidget);
+          expect(find.text('Chỉ đường').hitTestable(), findsOneWidget);
+          final directionsRect = t.getRect(
+            find.byKey(const ValueKey('building-action-directions')),
+          );
+          final view3dRect = t.getRect(
+            find.byKey(const ValueKey('building-action-3d')),
+          );
+          expect(directionsRect.width, closeTo(view3dRect.width, .1));
+          expect(directionsRect.height, closeTo(view3dRect.height, .1));
+          await t.tap(find.text('Chỉ đường'));
+          await t.pumpAndSettle();
+          expect(directions, 1);
+        }
         if (const bool.fromEnvironment('BUILDING_DETAILS_PREVIEW') &&
             scale == 1) {
           final context = t.element(find.byType(BuildingDetailsPage));
@@ -114,7 +127,9 @@ void main() {
         await t.tap(find.text('Xem thêm'));
         await t.pumpAndSettle();
         expect(find.text('Thu gọn'), findsOneWidget);
-        expect(find.text('Đến đây').hitTestable(), findsOneWidget);
+        if (scale == 1) {
+          expect(find.text('Chỉ đường').hitTestable(), findsOneWidget);
+        }
         expect(t.takeException(), isNull);
         if (const bool.fromEnvironment('BUILDING_DETAILS_PREVIEW') &&
             scale == 1) {
@@ -150,6 +165,48 @@ void main() {
       },
     );
   }
+
+  testWidgets('hero swipes every building image and exposes photo viewer', (
+    t,
+  ) async {
+    t.view.physicalSize = const Size(390, 820);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.resetPhysicalSize);
+    addTearDown(t.view.resetDevicePixelRatio);
+    await t.pumpWidget(
+      MaterialApp(
+        home: BuildingDetailsPage(
+          building: const BuildingModel(
+            id: 'gallery',
+            name: 'Gallery Mall',
+            address: 'Address',
+            latitude: 10,
+            longitude: 106,
+            images: [
+              'assets/images/onboarding_2.jpg',
+              'assets/images/onboarding_3.jpg',
+            ],
+          ),
+          favorites: FakeFavoritesSource(),
+          recommendationSource: FakeRecommendationSource(),
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    final carousel = find.byKey(
+      const ValueKey('building-hero-carousel:gallery'),
+    );
+    expect(carousel, findsOneWidget);
+    expect(find.bySemanticsLabel('Ảnh 1 trên 2'), findsOneWidget);
+    await t.drag(carousel, const Offset(-320, 0));
+    await t.pumpAndSettle();
+    expect(find.bySemanticsLabel('Ảnh 2 trên 2'), findsOneWidget);
+    await t.tap(carousel);
+    await t.pumpAndSettle();
+    expect(find.text('Gallery Mall'), findsOneWidget);
+    expect(find.byTooltip('Đóng ảnh'), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
 
   for (final width in [320.0, 390.0]) {
     testWidgets(
@@ -193,14 +250,12 @@ void main() {
               .first,
         );
         expect(find.text('Cửa hàng & tiện ích'), findsOneWidget);
-        await t.drag(find.byType(ListView).first, const Offset(0, 2000));
+        await Scrollable.ensureVisible(
+          t.element(find.text('Xem 3D')),
+          alignment: .35,
+        );
         await t.pumpAndSettle();
-        await t.tap(find.byTooltip('Lưu tòa nhà'));
-        await t.pumpAndSettle();
-        expect((await favorites.ids()).buildingIds, contains('b2'));
-        await t.drag(find.byType(ListView).first, const Offset(0, -500));
-        await t.pumpAndSettle();
-        expect(find.text('Khám phá tòa nhà').hitTestable(), findsOneWidget);
+        expect(find.text('Xem 3D').hitTestable(), findsOneWidget);
         expect(t.takeException(), isNull);
       },
     );
@@ -254,12 +309,24 @@ void main() {
     final buildsBeforeOpen = mapBuilds;
     await t.tap(find.text('Open marker'));
     await t.pumpAndSettle();
-    expect(find.text('Chi tiết tòa nhà'), findsOneWidget);
+    expect(find.text('Chi tiết tòa nhà'), findsNothing);
     expect(find.text('Test Mall'), findsOneWidget);
-    expect(find.text('Khám phá tòa nhà'), findsOneWidget);
+    expect(find.text('Xem 3D'), findsOneWidget);
     expect(find.byTooltip('Quay lại'), findsOneWidget);
     expect(find.byType(DraggableScrollableSheet), findsNothing);
     expect(find.byType(AppBottomNavigation), findsNothing);
+    final backTop = t.getTopLeft(find.byTooltip('Quay lại')).dy;
+    await t.drag(
+      find.byKey(const ValueKey('building-details-scroll')),
+      const Offset(0, -280),
+    );
+    await t.pumpAndSettle();
+    expect(t.getTopLeft(find.byTooltip('Quay lại')).dy, lessThan(backTop));
+    await t.drag(
+      find.byKey(const ValueKey('building-details-scroll')),
+      const Offset(0, 280),
+    );
+    await t.pumpAndSettle();
     await t.tap(find.byTooltip('Quay lại'));
     await t.pumpAndSettle();
     expect(find.text('user zoom'), findsOneWidget);

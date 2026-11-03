@@ -822,7 +822,7 @@ class _Building3DPageState extends State<Building3DPage> {
                 : 'Chế độ Khách tham quan',
             onPressed: () {
               setState(() => _isStaffMode = !_isStaffMode);
-              AppTopNotification.showInfo(
+              AppTopNotification.showSuccess(
                 context,
                 _isStaffMode
                     ? 'Đã bật Chế độ Nhân viên Tòa nhà (Staff Mode)'
@@ -1037,7 +1037,7 @@ class _Building3DPageState extends State<Building3DPage> {
     ),
     builder: (sheetContext) => ListenableBuilder(
       listenable: _controller,
-      builder: (context, _) => Padding(
+      builder: (context, _) => SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -1514,9 +1514,7 @@ class _Building3DPageState extends State<Building3DPage> {
             color: Colors.white,
             elevation: 8,
             shadowColor: const Color(0x1F142540),
-            borderRadius: const BorderRadius.vertical(
-              top: Radius.circular(28),
-            ),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
             child: SafeArea(
               top: false,
               minimum: const EdgeInsets.fromLTRB(20, 10, 16, 12),

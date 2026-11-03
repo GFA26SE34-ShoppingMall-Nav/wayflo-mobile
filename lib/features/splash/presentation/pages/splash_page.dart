@@ -8,7 +8,6 @@ import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/features/authentication/presentation/pages/login_page.dart';
 import 'package:wayflo_mobile/features/home/presentation/pages/home_page.dart';
 import 'package:wayflo_mobile/features/onboarding/presentation/pages/onboarding_page.dart';
-import 'package:wayflo_mobile/features/staff/presentation/staff_home_page.dart';
 import 'package:wayflo_mobile/features/personalization/presentation/pages/experience_setup_intro_page.dart';
 
 class SplashPage extends StatefulWidget {
@@ -54,12 +53,8 @@ class _SplashPageState extends State<SplashPage> {
           await AppDependencies.onboardingStorage.resetForDemoIfRequested(
             user.email,
           );
-      destination = user == null
-          ? const OnboardingPage()
-          : user.role == 'BUILDING_STAFF'
-          ? const StaffHomePage()
-          : const HomePage();
-      if (resetSurvey && user != null) {
+      destination = user == null ? const OnboardingPage() : const HomePage();
+      if (resetSurvey) {
         destination = ExperienceSetupIntroPage(
           fullName: user.fullName,
           email: user.email,

@@ -38,13 +38,13 @@ void main() {
         );
         await t.pumpAndSettle();
         await t.scrollUntilVisible(
-          find.text('Khám phá tòa nhà'),
+          find.text('Chỉ đường'),
           100,
           scrollable: find.byType(Scrollable).first,
         );
         final primary = find
             .ancestor(
-              of: find.text('Khám phá tòa nhà'),
+              of: find.text('Chỉ đường'),
               matching: find.byWidgetPredicate(
                 (widget) => widget is FilledButton,
               ),
@@ -54,7 +54,7 @@ void main() {
         expect(t.getSize(primary).width, lessThanOrEqualTo(width - 32));
         expect(t.getSize(primary).height, greaterThanOrEqualTo(44));
         // Approved detail actions are Explore + Get here; favorite is an icon.
-        for (final label in ['Đến đây']) {
+        for (final label in ['Xem 3D']) {
           expect(
             t
                 .getSize(
@@ -85,42 +85,48 @@ void main() {
     final root = AppTheme.light;
     final scoped = DashVisitorTheme.themeData(root);
     for (final theme in [root, scoped]) {
-      expect(theme.colorScheme.primary, WfDashColors.primary);
-      expect(theme.colorScheme.secondary, WfDashColors.primary);
-      expect(theme.colorScheme.outlineVariant, WfDashColors.cardBorder);
-      expect(theme.scaffoldBackgroundColor, WfDashColors.background);
-      expect(theme.textTheme.bodyMedium!.fontSize, WfDashType.body.fontSize);
-      expect(theme.textTheme.bodyMedium!.height, WfDashType.body.height);
+      expect(theme.colorScheme.primary, WayFloTokens.actionBlue);
+      expect(theme.colorScheme.secondary, WayFloTokens.actionBlue);
+      expect(theme.colorScheme.outlineVariant, WayFloTokens.borderSubtle);
+      expect(theme.scaffoldBackgroundColor, WayFloTokens.bgSecondary);
+      expect(
+        theme.textTheme.bodyMedium!.fontSize,
+        WayFloTypography.callout.fontSize,
+      );
+      expect(
+        theme.textTheme.bodyMedium!.height,
+        WayFloTypography.callout.height,
+      );
       expect(
         theme.textTheme.titleMedium!.fontWeight,
-        WfDashType.cardTitle.fontWeight,
+        WayFloTypography.headline.fontWeight,
       );
       expect(theme.inputDecorationTheme.hintStyle!.fontSize, 16);
       expect(
         (theme.inputDecorationTheme.border! as OutlineInputBorder).borderRadius,
-        WfDashRadius.all,
+        WayFloTokens.radiusControl,
       );
       expect(
         (theme.dialogTheme.shape! as RoundedRectangleBorder).borderRadius,
-        WfDashRadius.all,
+        WayFloTokens.radiusCard,
       );
       expect(
         (theme.bottomSheetTheme.shape! as RoundedRectangleBorder).borderRadius,
-        WfDashRadius.all,
+        WayFloTokens.radiusSheet,
       );
       expect(
         (theme.popupMenuTheme.shape! as RoundedRectangleBorder).borderRadius,
-        WfDashRadius.all,
+        WayFloTokens.radiusCard,
       );
       expect(theme.materialTapTargetSize, MaterialTapTargetSize.padded);
       expect(theme.visualDensity, VisualDensity.standard);
     }
     expect(AppUi.pageInset, 16);
-    expect(AppUi.cardRadius, 8);
-    expect(AppUi.sheetRadius, 8);
-    expect(AppUi.buttonRadius, 8);
-    expect(AppColors.textPrimary, WfDashColors.text);
-    expect(AppColors.textSecondary, WfDashColors.textSecondary);
+    expect(AppUi.cardRadius, WayFloTokens.radiusCardValue);
+    expect(AppUi.sheetRadius, WayFloTokens.radiusSheetValue);
+    expect(AppUi.buttonRadius, WayFloTokens.radiusButtonValue);
+    expect(AppColors.textPrimary, WayFloTokens.textPrimary);
+    expect(AppColors.textSecondary, WayFloTokens.textSecondary);
   });
 
   testWidgets('Dialog launched outside page scope inherits dashboard rules', (
@@ -160,7 +166,7 @@ void main() {
     expect(
       (Theme.of(context).dialogTheme.shape! as RoundedRectangleBorder)
           .borderRadius,
-      WfDashRadius.all,
+      WayFloTokens.radiusCard,
     );
     expect(Theme.of(context).dialogTheme.insetPadding!.horizontal, 32);
     final button = find.widgetWithText(FilledButton, 'Đóng');
@@ -171,7 +177,7 @@ void main() {
     expect(find.byType(AlertDialog), findsNothing);
   });
 
-  testWidgets('Root popup menu has 8px shape and 48px rows', (t) async {
+  testWidgets('Root popup menu has card shape and 48px rows', (t) async {
     var selected = 0;
     await t.pumpWidget(
       MaterialApp(
@@ -195,7 +201,7 @@ void main() {
       (Theme.of(t.element(item)).popupMenuTheme.shape!
               as RoundedRectangleBorder)
           .borderRadius,
-      WfDashRadius.all,
+      WayFloTokens.radiusCard,
     );
     await t.tap(find.text('Tất cả tầng'));
     await t.pumpAndSettle();
@@ -203,7 +209,7 @@ void main() {
   });
 
   testWidgets(
-    'Compatibility controls no longer reintroduce old pill geometry',
+    'Migrated action uses HIG geometry while legacy controls stay stable',
     (t) async {
       await t.pumpWidget(
         MaterialApp(
@@ -219,15 +225,22 @@ void main() {
           ),
         ),
       );
-      for (final finder in [
-        find.widgetWithText(ElevatedButton, 'Tiếp tục'),
-        find.widgetWithText(ElevatedButton, 'Lưu thay đổi'),
-        find.widgetWithText(TextButton, '© Goong Maps'),
+      for (final entry in [
+        (
+          find.widgetWithText(ElevatedButton, 'Tiếp tục'),
+          WayFloTokens.radiusButton,
+        ),
+        (
+          find.widgetWithText(ElevatedButton, 'Lưu thay đổi'),
+          WayFloTokens.radiusButton,
+        ),
+        (find.widgetWithText(TextButton, '© Goong Maps'), WfDashRadius.all),
       ]) {
+        final finder = entry.$1;
         final button = t.widget<ButtonStyleButton>(finder);
         final shape =
             button.style!.shape!.resolve({})! as RoundedRectangleBorder;
-        expect(shape.borderRadius, WfDashRadius.all);
+        expect(shape.borderRadius, entry.$2);
         expect(t.getSize(finder).height, greaterThanOrEqualTo(44));
       }
       expect(SkyVisuals.cardShadow, WfDashShadows.card);

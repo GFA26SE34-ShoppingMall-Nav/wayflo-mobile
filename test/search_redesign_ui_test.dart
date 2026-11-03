@@ -117,7 +117,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(SearchCategoryShortcut), findsNWidgets(4));
       expect(find.text('Điện tử & Công nghệ'), findsNothing);
-      await tester.tap(find.text('Tất cả'));
+      await tester.ensureVisible(find.text('Tất cả'));
+      await tester.tap(find.byTooltip('Lọc danh mục'));
       await tester.pumpAndSettle();
       expect(find.byType(SearchCategorySheet), findsOneWidget);
       await tester.tap(find.text('Điện tử & Công nghệ'));
@@ -185,10 +186,10 @@ void main() {
       await tester.pumpWidget(page(scale: scale));
       await tester.pumpAndSettle();
       expect(find.byType(BuildingSkyBackground), findsWidgets);
-      expect(find.byType(BackdropFilter), findsNothing);
+      expect(find.byType(BackdropFilter), findsOneWidget);
       expect(tester.takeException(), isNull);
       if (scale == 1) await capture(tester, 'search');
-      await tester.tap(find.text('Tất cả'));
+      await tester.tap(find.byTooltip('Lọc danh mục'));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       await tester.tap(find.byTooltip('Đóng danh mục'));

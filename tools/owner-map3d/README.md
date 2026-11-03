@@ -68,10 +68,11 @@ returns to normal 3d exploration. Endpoint and routing data are shared.
 3D guidance retains the chosen mode and selects the current step's floor.
 NativeCamera eases the target and spherical heading over 420 ms by the shortest
 arc; OrbitControls start pauses follow and native focus/reset resumes it.
-NativeAntialias renders through a multisampled target requesting 2 samples,
-choosing the smallest supported hardware mode if exact 2x is unavailable.
-The bridge trace reports requested and actual sample count; zero falls back
-to the existing antialiased context. This is not a 2x-resolution supersample.
+Mobile uses the canvas context antialiasing at a DPR capped to 1.5. The extra
+multisampled framebuffer is intentionally not mounted in the Flutter WebView:
+on Android API 30 it duplicated the full-scene render and could congest the
+SurfaceProducer. Desktop source keeps the optional NativeAntialias component
+for future measured use; mobile does not pay its render-target cost.
 
 Mobile 3D also combines two-finger twist with the existing dolly/pan gesture.
 Twist changes azimuth only, normalizes the +/-180 degree seam per move, and

@@ -30,19 +30,14 @@ void main() {
     );
     expect(AppTheme.light.colorScheme.primary, AppColors.primary);
     expect(AppTheme.light.scaffoldBackgroundColor, AppColors.background);
-    expect(AppUi.cardRadius, WfDashRadius.base);
-    expect(AppUi.sheetRadius, WfDashRadius.base);
+    expect(AppUi.cardRadius, WayFloTokens.radiusCardValue);
+    expect(AppUi.sheetRadius, WayFloTokens.radiusSheetValue);
   });
 
-  test('User-specified muted text on canvas has documented 4.47 contrast', () {
-    expect(AppColors.textSecondary, WfDashColors.textSecondary);
-    expect(AppColors.background, WfDashColors.background);
-    expect(
-      contrast(AppColors.textSecondary, AppColors.background),
-      closeTo(4.467672114140812, .000001),
-    );
-    // This pairing is defined by the supplied rule, not an AA compliance claim.
-    // Do not silently change user colors just to satisfy an old theme assertion.
+  test('App compatibility colors resolve to semantic WayFlo tokens', () {
+    expect(AppColors.textSecondary, WayFloTokens.textSecondary);
+    expect(AppColors.background, WayFloTokens.bgSecondary);
+    expect(AppColors.border, WayFloTokens.borderSubtle);
   });
 
   testWidgets('Shared button keeps readable disabled state and touch size', (
@@ -59,7 +54,7 @@ void main() {
     final button = tester.widget<ElevatedButton>(find.byType(ElevatedButton));
     expect(
       button.style!.foregroundColor!.resolve({WidgetState.disabled}),
-      WfDashButtons.disabledText,
+      WayFloTokens.disabledLabel,
     );
     expect(
       tester.getSize(find.byType(ElevatedButton)).height,

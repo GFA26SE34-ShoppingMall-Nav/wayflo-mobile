@@ -11,7 +11,6 @@ import 'package:wayflo_mobile/core/widgets/app_feedback.dart';
 import 'package:wayflo_mobile/features/authentication/presentation/pages/forgot_password_page.dart';
 import 'package:wayflo_mobile/features/authentication/presentation/pages/register_page.dart';
 import 'package:wayflo_mobile/features/home/presentation/pages/home_page.dart';
-import 'package:wayflo_mobile/features/staff/presentation/staff_home_page.dart';
 import 'package:wayflo_mobile/features/personalization/presentation/pages/experience_setup_intro_page.dart';
 
 class LoginPage extends StatefulWidget {
@@ -77,7 +76,6 @@ class _LoginPageState extends State<LoginPage> {
         await _navigateAfterAuth(
           fullName: data.user.fullName,
           email: data.user.email,
-          role: data.user.role,
         );
       case ResultFailure(:final failure):
         final isInvalidCredentials = failure is InvalidCredentialsFailure;
@@ -112,7 +110,6 @@ class _LoginPageState extends State<LoginPage> {
         await _navigateAfterAuth(
           fullName: data.user.fullName,
           email: data.user.email,
-          role: data.user.role,
         );
       case ResultFailure(:final failure):
         if (failure.message.contains('đã hủy')) {
@@ -157,21 +154,12 @@ class _LoginPageState extends State<LoginPage> {
   Future<void> _navigateAfterAuth({
     required String fullName,
     required String email,
-    required String role,
   }) async {
-    if (role == 'BUILDING_STAFF') {
-      Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute<void>(builder: (_) => const StaffHomePage()),
-        (route) => false,
-      );
-      return;
-    }
     bool isCompleted = false;
 
-    if (role == 'VISITOR' &&
-        await AppDependencies.onboardingStorage.resetForDemoIfRequested(
-          email,
-        )) {
+    if (await AppDependencies.onboardingStorage.resetForDemoIfRequested(
+      email,
+    )) {
       if (!mounted) return;
       Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute<void>(

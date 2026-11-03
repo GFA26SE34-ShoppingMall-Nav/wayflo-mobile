@@ -5,6 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 Future<void> openIndoorDirectory(WidgetTester tester) async {
   final open = find.byKey(const ValueKey('indoor-directory-open'));
   if (open.evaluate().isEmpty) return;
-  await tester.tap(open);
+  await tester.drag(open, const Offset(0, -180));
   await tester.pumpAndSettle();
 }

@@ -1,4 +1,3 @@
-import '../../building/presentation/widgets/building_sky_background.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
@@ -8,7 +7,6 @@ import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
 import 'package:wayflo_mobile/core/widgets/place_detail_primitives.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_map_models.dart';
 import 'package:wayflo_mobile/core/errors/app_exception.dart';
-import '../../building/presentation/widgets/store_catalog_backdrop.dart';
 import '../../building/presentation/pages/building_poi_list_page.dart'
     show catalogFloorLabel;
 import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
@@ -270,8 +268,15 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
     if (_saving || !_ready) return;
     setState(() => _saving = true);
     try {
-      await _favorites.setPoi(widget.poi.id, !_saved);
-      if (mounted) setState(() => _saved = !_saved);
+      final next = !_saved;
+      await _favorites.setPoi(widget.poi.id, next);
+      if (mounted) {
+        setState(() => _saved = next);
+        AppTopNotification.showSuccess(
+          context,
+          next ? 'Đã lưu địa điểm.' : 'Đã bỏ lưu địa điểm.',
+        );
+      }
     } catch (_) {
       if (mounted) {
         AppTopNotification.showError(
@@ -384,321 +389,20 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
         poi.buildingId?.isNotEmpty == true &&
         poi.spaceId?.isNotEmpty == true &&
         poi.placed;
-    return BuildingSkyBackground(
-      child: DashVisitorScaffold(
-        modern: true,
-        background: null,
-        backgroundColor: Colors.transparent,
-        appBar: null,
-        bottomNavigationBar: _PoiBottomActionBar(
-          child: FilledButton.icon(
-            style: FilledButton.styleFrom(
-              minimumSize: const Size.fromHeight(48),
-              padding: const EdgeInsets.symmetric(horizontal: 18),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-              textStyle: const TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            onPressed: canOpen && !_opening
-                ? widget.onDirections ?? _openMap
-                : null,
-            icon: _opening
-                ? const SizedBox.square(
-                    dimension: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.navigation_rounded, size: 18),
-            label: Text(
-              _opening
-                  ? 'Đang mở bản đồ…'
-                  : widget.directionsLabel ?? 'Chỉ đường đến đây',
-            ),
-          ),
-        ),
-        body: StoreCatalogBackdrop(
-          plain: true,
-          child: SafeArea(
-            bottom: false,
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-              children: [
-                if (widget.journeyTitle != null) ...[
-                  Text(
-                    'Chặng 2 · Địa điểm tổ chức',
-                    style: const TextStyle(
-                      color: WfDashColors.primary,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    widget.journeyTitle!,
-                    style: const TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                ],
-                if (_detailLoading) const LinearProgressIndicator(minHeight: 2),
-                if (widget.journeyTitle != null &&
-                    !_detailLoading &&
-                    _detailError == null &&
-                    !canOpen)
-                  const Padding(
-                    padding: EdgeInsets.only(bottom: 16),
-                    child: Text(
-                      'Địa điểm chưa có vị trí trên bản đồ trong nhà. Bạn vẫn có thể xem thông tin POI nhưng chưa thể chỉ đường đến đây.',
-                      style: TextStyle(color: WfDashColors.textSecondary),
-                    ),
-                  ),
-                if (_detailError != null) ...[
-                  Text(
-                    _detailError!,
-                    style: const WfDashTextStyle.caption(
-                      color: WfDashColors.danger,
-                    ),
-                  ),
-                  TextButton(
-                    onPressed: _loadDetail,
-                    child: const Text('Tải lại chi tiết'),
-                  ),
-                ],
-                _PoiHero(
-                  images: images,
-                  onBack: () => Navigator.maybePop(context),
-                  onAction: _handlePlaceAction,
-                ),
-                const SizedBox(height: 18),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 2),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(poi.name, style: WfDashType.pageTitle),
-                                const SizedBox(height: 6),
-                                PoiDetailRating(
-                                  rating: poi.metadata.rating,
-                                  count: poi.metadata.reviewCount,
-                                ),
-                              ],
-                            ),
-                          ),
-                          IconButton(
-                            tooltip: _saved
-                                ? 'Bỏ lưu địa điểm'
-                                : 'Lưu địa điểm',
-                            onPressed: _ready && !_saving ? _save : null,
-                            icon: Icon(
-                              _saved
-                                  ? Icons.favorite_rounded
-                                  : Icons.favorite_border_rounded,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const Divider(height: 26),
-                      PlaceDetailInformationRow(
-                        icon: Icons.location_on_outlined,
-                        iconColor: WfDashColors.primary,
-                        text: location.isEmpty ? poi.locationLabel : location,
-                      ),
-                      const Divider(height: 22, indent: 34),
-                      _hoursDisclosure(),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 18),
-                _PoiSection(
-                  child: PlaceDetailExpandableIntro(
-                    description: poi.description.trim().isEmpty
-                        ? preview.description
-                        : poi.description,
-                    expanded: _expandedDescription,
-                    onToggle: () => setState(
-                      () => _expandedDescription = !_expandedDescription,
-                    ),
-                    helper: poi.description.trim().isEmpty
-                        ? 'Mô tả minh họa'
-                        : null,
-                  ),
-                ),
-                if (poi.buildingId?.isNotEmpty == true) ...[
-                  const SizedBox(height: 18),
-                  PoiPromotionsSection(
-                    buildingId: poi.buildingId!,
-                    poiId: poi.id,
-                    poiName: poi.name,
-                  ),
-                ],
-                const SizedBox(height: 18),
-                _PoiSection(
-                  child: BuildingReviewsSection(
-                    buildingName: poi.name,
-                    reviews: _reviews,
-                    myReviewId: _myReviewId,
-                    onEditMyReview: _myReviewId == null ? null : _editMyReview,
-                    onDeleteMyReview: _myReviewId == null || _deletingReview
-                        ? null
-                        : _deleteMyReview,
-                    onWriteReview: _myReviewId == null
-                        ? _writeReview
-                        : _editMyReview,
-                    hasOwnReview: _myReviewId != null,
-                    minimalPreview: true,
-                  ),
-                ),
-                if (!canOpen && !_detailLoading) ...[
-                  const SizedBox(height: 16),
-                  const Text(
-                    'Chưa đủ thông tin tòa nhà và vị trí trên bản đồ để mở địa điểm này.',
-                    style: WfDashTextStyle.caption(
-                      color: WfDashColors.textSecondary,
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 16),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _hoursDisclosure() {
-    final detail = PoiDetail(
-      poiId: _poi.id,
-      name: _poi.name,
-      floorId: _poi.floorId ?? '',
-      openingHours: _poi.openingHours,
-    );
-    final now = DateTime.now();
-    final today = detail.hoursTextOn(now);
-    final open = detail.isOpenAt(now);
-    final status = open == true
-        ? 'Đang mở cửa'
-        : open == false
-        ? 'Đã đóng cửa'
-        : 'Hôm nay';
-    final statusColor = open == true
-        ? WfDashColors.success
-        : open == false
-        ? WfDashColors.danger
-        : WfDashColors.textSecondary;
-    return ExpansionTile(
-      tilePadding: EdgeInsets.zero,
-      childrenPadding: const EdgeInsets.only(bottom: 12),
-      shape: const Border(),
-      collapsedShape: const Border(),
-      leading: const Icon(
-        Icons.schedule_outlined,
-        size: 22,
-        color: WfDashColors.primary,
-      ),
-      title: Text.rich(
-        TextSpan(
-          children: [
-            TextSpan(
-              text: today.isEmpty ? 'Chưa cập nhật giờ hôm nay' : status,
-              style: TextStyle(
-                color: statusColor,
-                fontSize: 15,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            if (today.isNotEmpty)
-              TextSpan(
-                text: ' · $today',
-                style: const TextStyle(
-                  color: WfDashColors.textSecondary,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w400,
-                ),
-              ),
-          ],
-        ),
-      ),
-      children: [
-        Align(
-          alignment: Alignment.centerLeft,
-          child: Text(
-            _hoursLabel,
-            style: const TextStyle(
-              fontSize: 14,
-              color: WfDashColors.textSecondary,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-enum _PoiPlaceAction { report, share }
-
-class _PoiHero extends StatelessWidget {
-  const _PoiHero({
-    required this.images,
-    required this.onBack,
-    required this.onAction,
-  });
-
-  final List<String> images;
-  final VoidCallback onBack;
-  final ValueChanged<_PoiPlaceAction> onAction;
-
-  @override
-  Widget build(BuildContext context) => Stack(
-    children: [
-      if (images.isEmpty)
-        Container(
-          height: (MediaQuery.sizeOf(context).width * .49).clamp(155, 225),
-          decoration: BoxDecoration(
-            color: WfDashColors.tint100,
-            borderRadius: BorderRadius.circular(16),
-          ),
-          alignment: Alignment.center,
-          child: const Icon(
-            Icons.storefront_outlined,
-            size: 42,
-            color: WfDashColors.textSecondary,
-          ),
-        )
-      else
-        PoiDetailGallery(
-          photos: images.map((url) => BuildingPhoto(url)).toList(),
-        ),
-      Positioned(
-        left: 12,
-        top: 12,
-        child: _HeroCircleButton(
-          tooltip: 'Quay lại',
-          icon: Icons.arrow_back_ios_new_rounded,
-          onPressed: onBack,
-        ),
-      ),
-      Positioned(
-        right: 12,
-        top: 12,
-        child: Material(
-          color: Colors.white,
-          shape: const CircleBorder(),
-          elevation: 1,
-          child: PopupMenuButton<_PoiPlaceAction>(
+    return DashVisitorScaffold(
+      modern: true,
+      background: null,
+      backgroundColor: Colors.white,
+      appBar: AppBar(
+        title: const Text('Chi tiết địa điểm'),
+        centerTitle: true,
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
+        actions: [
+          PopupMenuButton<_PoiPlaceAction>(
             tooltip: 'Tùy chọn địa điểm',
-            onSelected: onAction,
+            onSelected: _handlePlaceAction,
             icon: const Icon(Icons.more_horiz_rounded),
             position: PopupMenuPosition.under,
             shape: RoundedRectangleBorder(
@@ -730,67 +434,394 @@ class _PoiHero extends StatelessWidget {
               ),
             ],
           ),
+        ],
+      ),
+      body: ListView(
+        padding: EdgeInsets.fromLTRB(
+          16,
+          8,
+          16,
+          28 + MediaQuery.paddingOf(context).bottom,
+        ),
+        children: [
+          if (widget.journeyTitle != null) ...[
+            Text(
+              'Chặng 2 · Địa điểm tổ chức',
+              style: const TextStyle(
+                color: WfDashColors.primary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              widget.journeyTitle!,
+              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 16),
+          ],
+          if (_detailLoading) const LinearProgressIndicator(minHeight: 2),
+          if (widget.journeyTitle != null &&
+              !_detailLoading &&
+              _detailError == null &&
+              !canOpen)
+            const Padding(
+              padding: EdgeInsets.only(bottom: 16),
+              child: Text(
+                'Địa điểm chưa có vị trí trên bản đồ trong nhà. Bạn vẫn có thể xem thông tin POI nhưng chưa thể chỉ đường đến đây.',
+                style: TextStyle(color: WfDashColors.textSecondary),
+              ),
+            ),
+          if (_detailError != null) ...[
+            Text(
+              _detailError!,
+              style: const WfDashTextStyle.caption(color: WfDashColors.danger),
+            ),
+            TextButton(
+              onPressed: _loadDetail,
+              child: const Text('Tải lại chi tiết'),
+            ),
+          ],
+          _PoiHero(images: images),
+          const SizedBox(height: 18),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 2),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(poi.name, style: WfDashType.pageTitle),
+                          const SizedBox(height: 6),
+                          PoiDetailRating(
+                            rating: poi.metadata.rating,
+                            count: poi.metadata.reviewCount,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 18),
+          PlaceDetailExpandableIntro(
+            description: poi.description.trim().isEmpty
+                ? preview.description
+                : poi.description,
+            expanded: _expandedDescription,
+            onToggle: () =>
+                setState(() => _expandedDescription = !_expandedDescription),
+            helper: poi.description.trim().isEmpty ? 'Mô tả minh họa' : null,
+          ),
+          const SizedBox(height: 18),
+          _PoiMetaStrip(
+            location: location.isEmpty ? poi.locationLabel : location,
+            hours: _todayHoursLabel(),
+          ),
+          _hoursDisclosure(),
+          const SizedBox(height: 18),
+          _PoiActions(
+            loading: _opening,
+            directionsLabel: widget.directionsLabel ?? 'Chỉ đường',
+            onDirections: canOpen && !_opening
+                ? widget.onDirections ?? _openMap
+                : null,
+            saved: _saved,
+            saving: _saving,
+            onSave: _ready && !_saving ? _save : null,
+            onShare: _sharePlace,
+          ),
+          if (poi.buildingId?.isNotEmpty == true) ...[
+            const SizedBox(height: 28),
+            PoiPromotionsSection(
+              buildingId: poi.buildingId!,
+              poiId: poi.id,
+              poiName: poi.name,
+            ),
+          ],
+          const SizedBox(height: 24),
+          BuildingReviewsSection(
+            buildingName: poi.name,
+            reviews: _reviews,
+            myReviewId: _myReviewId,
+            onEditMyReview: _myReviewId == null ? null : _editMyReview,
+            onDeleteMyReview: _myReviewId == null || _deletingReview
+                ? null
+                : _deleteMyReview,
+            onWriteReview: _myReviewId == null ? _writeReview : _editMyReview,
+            hasOwnReview: _myReviewId != null,
+            minimalPreview: true,
+          ),
+          if (!canOpen && !_detailLoading) ...[
+            const SizedBox(height: 16),
+            const Text(
+              'Chưa đủ thông tin tòa nhà và vị trí trên bản đồ để mở địa điểm này.',
+              style: WfDashTextStyle.caption(color: WfDashColors.textSecondary),
+            ),
+          ],
+          const SizedBox(height: 16),
+        ],
+      ),
+    );
+  }
+
+  PoiDetail get _poiHours => PoiDetail(
+    poiId: _poi.id,
+    name: _poi.name,
+    floorId: _poi.floorId ?? '',
+    openingHours: _poi.openingHours,
+  );
+
+  String _todayHoursLabel() {
+    final detail = _poiHours;
+    final now = DateTime.now();
+    final today = detail.hoursTextOn(now);
+    final open = detail.isOpenAt(now);
+    final status = open == true
+        ? 'Đang mở'
+        : open == false
+        ? 'Đã đóng'
+        : 'Hôm nay';
+    return today.isEmpty ? 'Chưa cập nhật giờ mở cửa' : '$status · $today';
+  }
+
+  Widget _hoursDisclosure() {
+    return ExpansionTile(
+      tilePadding: EdgeInsets.zero,
+      childrenPadding: const EdgeInsets.only(left: 29, bottom: 10),
+      shape: const Border(),
+      collapsedShape: const Border(),
+      leading: const Icon(
+        Icons.schedule_outlined,
+        size: 20,
+        color: WfDashColors.primary,
+      ),
+      title: const Text(
+        'Xem giờ mở cửa trong tuần',
+        style: TextStyle(
+          color: WfDashColors.textSecondary,
+          fontSize: 14,
+          fontWeight: FontWeight.w500,
+        ),
+      ),
+      children: [
+        Align(
+          alignment: Alignment.centerLeft,
+          child: Text(
+            _hoursLabel,
+            style: const TextStyle(
+              fontSize: 14,
+              color: WfDashColors.textSecondary,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+enum _PoiPlaceAction { report, share }
+
+class _PoiHero extends StatelessWidget {
+  const _PoiHero({required this.images});
+
+  final List<String> images;
+
+  @override
+  Widget build(BuildContext context) => images.isEmpty
+      ? Container(
+          height: (MediaQuery.sizeOf(context).width * .45).clamp(150, 205),
+          decoration: BoxDecoration(
+            color: WfDashColors.tint100,
+            borderRadius: BorderRadius.circular(16),
+          ),
+          alignment: Alignment.center,
+          child: const Icon(
+            Icons.storefront_outlined,
+            size: 42,
+            color: WfDashColors.textSecondary,
+          ),
+        )
+      : PoiDetailGallery(
+          photos: images.map((url) => BuildingPhoto(url)).toList(),
+        );
+}
+
+class _PoiMetaStrip extends StatelessWidget {
+  const _PoiMetaStrip({required this.location, required this.hours});
+
+  final String location, hours;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(WayFloTokens.space12),
+    decoration: BoxDecoration(
+      color: Theme.of(context).colorScheme.surface,
+      borderRadius: WayFloTokens.radiusCard,
+      border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
+    ),
+    child: LayoutBuilder(
+      builder: (context, bounds) {
+        final largeText = MediaQuery.textScalerOf(context).scale(14) > 18;
+        final place = _PoiMetaItem(
+          icon: Icons.location_on_outlined,
+          text: location,
+        );
+        final schedule = _PoiMetaItem(
+          icon: Icons.schedule_outlined,
+          text: hours,
+        );
+        if (bounds.maxWidth < 340 || largeText) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [place, const SizedBox(height: 12), schedule],
+          );
+        }
+        return Row(
+          children: [
+            Expanded(flex: 3, child: place),
+            Container(
+              width: 1,
+              height: 28,
+              margin: const EdgeInsets.symmetric(horizontal: 12),
+              color: Theme.of(context).colorScheme.outlineVariant,
+            ),
+            Expanded(flex: 2, child: schedule),
+          ],
+        );
+      },
+    ),
+  );
+}
+
+class _PoiMetaItem extends StatelessWidget {
+  const _PoiMetaItem({required this.icon, required this.text});
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Icon(icon, size: 20, color: Theme.of(context).colorScheme.primary),
+      const SizedBox(width: 9),
+      Expanded(
+        child: Text(
+          text,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
         ),
       ),
     ],
   );
 }
 
-class _HeroCircleButton extends StatelessWidget {
-  const _HeroCircleButton({
-    required this.tooltip,
-    required this.icon,
-    required this.onPressed,
+class _PoiActions extends StatelessWidget {
+  const _PoiActions({
+    required this.loading,
+    required this.directionsLabel,
+    required this.onDirections,
+    required this.saved,
+    required this.saving,
+    required this.onSave,
+    required this.onShare,
   });
 
-  final String tooltip;
-  final IconData icon;
-  final VoidCallback onPressed;
+  final bool loading, saved, saving;
+  final String directionsLabel;
+  final VoidCallback? onDirections, onSave;
+  final VoidCallback onShare;
 
   @override
-  Widget build(BuildContext context) => Material(
-    color: Colors.white,
-    shape: const CircleBorder(),
-    elevation: 1,
-    child: IconButton(
-      tooltip: tooltip,
-      onPressed: onPressed,
-      icon: Icon(icon, size: 20),
-    ),
-  );
-}
-
-class _PoiSection extends StatelessWidget {
-  const _PoiSection({required this.child});
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: double.infinity,
-    padding: const EdgeInsets.fromLTRB(2, 18, 2, 0),
-    decoration: const BoxDecoration(
-      border: Border(top: BorderSide(color: WfDashColors.tint100, width: 7)),
-    ),
-    child: child,
-  );
-}
-
-class _PoiBottomActionBar extends StatelessWidget {
-  const _PoiBottomActionBar({required this.child});
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: const BoxDecoration(
-      color: Colors.white,
-      border: Border(top: BorderSide(color: WfDashColors.cardBorder)),
-    ),
-    child: SafeArea(
-      top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-        child: child,
-      ),
-    ),
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, bounds) {
+      final largeText = MediaQuery.textScalerOf(context).scale(14) > 19;
+      final directions = FilledButton.icon(
+        onPressed: onDirections,
+        icon: loading
+            ? const SizedBox.square(
+                dimension: 18,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : const Icon(Icons.near_me_outlined, size: 20),
+        label: Text(loading ? 'Đang mở…' : directionsLabel),
+        style: FilledButton.styleFrom(
+          minimumSize: const Size(0, WayFloTokens.controlHeight),
+          shape: const RoundedRectangleBorder(
+            borderRadius: WayFloTokens.radiusButton,
+          ),
+          elevation: 0,
+        ),
+      );
+      final save = Tooltip(
+        message: saved ? 'Bỏ lưu địa điểm' : 'Lưu địa điểm',
+        child: OutlinedButton.icon(
+          onPressed: onSave,
+          icon: Icon(
+            saved ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+            size: 20,
+          ),
+          label: Text(saving ? 'Đang lưu…' : (saved ? 'Đã lưu' : 'Lưu')),
+          style: OutlinedButton.styleFrom(
+            minimumSize: const Size(0, WayFloTokens.controlHeight),
+            foregroundColor: Theme.of(context).colorScheme.primary,
+            side: BorderSide(
+              color: Theme.of(context).colorScheme.outlineVariant,
+            ),
+            shape: const RoundedRectangleBorder(
+              borderRadius: WayFloTokens.radiusButton,
+            ),
+          ),
+        ),
+      );
+      final share = IconButton.filledTonal(
+        tooltip: 'Chia sẻ địa điểm',
+        onPressed: onShare,
+        icon: const Icon(Icons.ios_share_outlined, size: 20),
+        style: IconButton.styleFrom(
+          minimumSize: const Size(48, 48),
+          foregroundColor: Theme.of(context).colorScheme.primary,
+          backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+          shape: const RoundedRectangleBorder(
+            borderRadius: WayFloTokens.radiusControl,
+          ),
+        ),
+      );
+      if (bounds.maxWidth < 330 || largeText) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            directions,
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(child: save),
+                const SizedBox(width: 8),
+                share,
+              ],
+            ),
+          ],
+        );
+      }
+      return Row(
+        children: [
+          Expanded(child: directions),
+          const SizedBox(width: 10),
+          Expanded(child: save),
+          const SizedBox(width: 8),
+          share,
+        ],
+      );
+    },
   );
 }

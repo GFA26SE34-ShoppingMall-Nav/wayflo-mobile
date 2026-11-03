@@ -173,7 +173,7 @@ class _TopNotificationCardState extends State<_TopNotificationCard>
                       vertical: WfDashSpace.cardPadding,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: colors.background,
                       borderRadius: BorderRadius.circular(24),
                       border: Border.all(color: colors.border),
                       boxShadow: WfDashOverlays.floatingShadow,
