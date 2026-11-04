@@ -177,7 +177,6 @@ class _PoiSearchPageState extends State<PoiSearchPage> {
               ('Cà phê', Icons.local_cafe_outlined),
               ('Nhà hàng', Icons.restaurant_outlined),
               ('Siêu thị', Icons.shopping_cart_outlined),
-              ('Nhà vệ sinh', Icons.wc_outlined),
             ])
               ReferenceChip(
                 label: entry.$1,
@@ -214,7 +213,6 @@ class _PoiSearchPageState extends State<PoiSearchPage> {
                     'Cà phê',
                     'Nhà hàng',
                     'Siêu thị',
-                    'Nhà vệ sinh',
                   ])
                     ActionChip(
                       label: Text(label),

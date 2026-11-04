@@ -220,7 +220,11 @@ void main() {
     expect(find.text('Zara'), findsOneWidget);
     expect(find.text('Haidilao'), findsNothing);
     expect(search.calls.single.buildingId, 'test-building');
-    expect(search.calls.single.types, [SearchResultType.poi]);
+    // the stores and the amenities (restrooms, lifts) of every floor
+    expect(search.calls.single.types, [
+      SearchResultType.poi,
+      SearchResultType.amenity,
+    ]);
   });
 
   testWidgets('the map search finds POIs on every floor and reports the pick', (

@@ -1,0 +1,312 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:wayflo_mobile/features/building/data/models/building_map_models.dart';
+import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
+import 'package:wayflo_mobile/features/building/presentation/pages/building_3d_page.dart';
+import 'package:wayflo_mobile/features/search/data/search_models.dart';
+
+import 'support/fake_map_source.dart';
+import 'support/fake_search_source.dart';
+import 'support/indoor_directory_action.dart';
+
+const _building = BuildingModel(
+  id: 'test-building',
+  name: 'Vincom Mega Mall Thảo Điền',
+  address: '161 Xa lộ Hà Nội',
+  latitude: 10.8,
+  longitude: 106.7,
+);
+
+/// The fake map's room "c" on floor 1 is a restroom, "s" a staff restroom.
+class _AmenityMapSource extends FakeMapSource {
+  @override
+  Future<List<MapSpace>> getSpaces(String buildingId, MapFloor floor) async {
+    final rooms = await super.getSpaces(buildingId, floor);
+    if (floor.floorId != 'f1') return rooms;
+    MapSpace amenity(String id, {String? name, bool routable = true}) =>
+        MapSpace(
+          spaceId: id,
+          engineKey: 'space:$id',
+          floorId: floor.floorId,
+          geometry: const {},
+          anchorX: 0,
+          anchorY: 0,
+          category: 'restroom',
+          amenityKind: 'RESTROOM',
+          amenityName: name,
+          amenityNote: routable ? 'Có bàn thay tã' : null,
+          routable: routable,
+        );
+    return [
+      ...rooms.where((r) => r.spaceId != 'c'),
+      amenity('c'),
+      amenity('s', name: 'WC nhân viên', routable: false),
+    ];
+  }
+}
+
+SearchItem _restroom() => const SearchItem(
+  type: SearchResultType.amenity,
+  id: 'c',
+  name: 'Nhà vệ sinh',
+  subtitle: 'Tầng 1',
+  buildingId: 'test-building',
+  floorId: 'f1',
+  spaceId: 'c',
+  floorName: 'Tầng 1',
+  amenity: 'RESTROOM',
+  note: 'Có bàn thay tã',
+);
+
+SearchItem _internalLift() => const SearchItem(
+  type: SearchResultType.amenity,
+  id: 'stop-2',
+  name: 'Thang máy nội bộ',
+  subtitle: 'Tầng 2',
+  buildingId: 'test-building',
+  floorId: 'f2',
+  floorName: 'Tầng 2',
+  amenity: 'ELEVATOR',
+  connectorStopId: 'stop-2',
+  routable: false,
+);
+
+SearchResult _withAmenities(String query, List<SearchItem> amenities) =>
+    SearchResult(
+      searchId: 'S1',
+      query: query,
+      sections: [
+        const SearchSection(SearchResultType.poi, 0, []),
+        SearchSection(SearchResultType.amenity, amenities.length, amenities),
+      ],
+    );
+
+Widget _app(
+  FakeMapSource source,
+  FakeSearchSource search, {
+  void Function(void Function(String?) onTap)? onMap,
+}) => MaterialApp(
+  home: Building3DPage(
+    building: _building,
+    dataSource: source,
+    searchSource: search,
+    mapBuilder: (context, controller, onTap) {
+      onMap?.call(onTap);
+      return const ColoredBox(color: Colors.white, child: Text('map-surface'));
+    },
+  ),
+);
+
+void _tallScreen(WidgetTester tester) {
+  tester.view.physicalSize = const Size(400, 900);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+}
+
+/// Types in the search box of the map's catalog (the directory sheet).
+Future<void> _search(WidgetTester tester, String text) async {
+  await openIndoorDirectory(tester);
+  await tester.enterText(find.byType(TextField).first, text);
+  await tester.pump(const Duration(milliseconds: 400));
+  await pumpIndoorTransition(tester);
+}
+
+void main() {
+  group('amenity results', () {
+    test(
+      'an AMENITY section is read with its kind, stop, note and routable',
+      () {
+        final result = SearchResult.fromJson({
+          'searchId': 's',
+          'query': 'thang',
+          'sections': [
+            {
+              'type': 'AMENITY',
+              'total': 2,
+              'items': [
+                {
+                  'type': 'AMENITY',
+                  'id': 'wc-1',
+                  'name': 'Nhà vệ sinh',
+                  'spaceId': 'wc-1',
+                  'floorId': 'f1',
+                  'amenity': 'RESTROOM',
+                  'note': 'Có bàn thay tã',
+                },
+                {
+                  'type': 'AMENITY',
+                  'id': 'stop-9',
+                  'name': 'Thang máy A',
+                  'floorId': 'f2',
+                  'amenity': 'ELEVATOR',
+                  'connectorStopId': 'stop-9',
+                  'routable': false,
+                },
+              ],
+            },
+            {'type': 'SOMETHING_NEW', 'total': 1, 'items': []},
+          ],
+        });
+
+        final items = result.items(SearchResultType.amenity);
+        expect(items, hasLength(2));
+        expect(items[0].amenity, 'RESTROOM');
+        expect(items[0].note, 'Có bàn thay tã');
+        expect(items[0].isLift, isFalse);
+        expect(items[0].routable, isTrue);
+        expect(items[1].isLift, isTrue);
+        expect(items[1].connectorStopId, 'stop-9');
+        expect(items[1].routable, isFalse);
+        expect(
+          result.sections,
+          hasLength(1),
+          reason: 'an unknown kind is skipped',
+        );
+      },
+    );
+
+    test('a room of the map knows the amenity it is and is named by it', () {
+      final room = MapSpace.fromJson({
+        'spaceId': 'r1',
+        'engineKey': 'L1:space:space:3',
+        'name': 'L1 WC',
+        'category': 'restroom',
+        'amenityKind': 'RESTROOM',
+        'routable': true,
+      }, 'f1');
+      expect(room.isAmenity, isTrue);
+      expect(
+        room.title,
+        'Nhà vệ sinh',
+        reason: 'not the drawing\'s layer label',
+      );
+
+      final named = MapSpace.fromJson({
+        'spaceId': 'r2',
+        'engineKey': 'k',
+        'amenityKind': 'BABY_CARE',
+        'amenityName': 'Phòng mẹ và bé khu B',
+      }, 'f1');
+      expect(named.title, 'Phòng mẹ và bé khu B');
+
+      final staff = MapSpace.fromJson({
+        'spaceId': 'r3',
+        'engineKey': 'k',
+        'amenityKind': 'RESTROOM',
+        'routable': false,
+      }, 'f1');
+      expect(staff.isAmenity, isFalse, reason: 'no way-finding to it');
+
+      final shop = MapSpace.fromJson({
+        'spaceId': 'r4',
+        'engineKey': 'k',
+        'poiId': 'p',
+        'poiName': 'Zara',
+      }, 'f1');
+      expect(shop.isAmenity, isFalse);
+      expect(shop.title, 'Zara');
+    });
+  });
+
+  group('the map catalog search', () {
+    testWidgets('asks for amenities and lists them above the stores', (
+      tester,
+    ) async {
+      _tallScreen(tester);
+      final search = FakeSearchSource(
+        respond: (call) async =>
+            _withAmenities(call.query, [_restroom(), _internalLift()]),
+      );
+      await tester.pumpWidget(_app(_AmenityMapSource(), search));
+      await tester.pumpAndSettle();
+
+      await _search(tester, 'thang');
+
+      expect(search.calls.last.types, [
+        SearchResultType.poi,
+        SearchResultType.amenity,
+      ]);
+      expect(
+        find.byKey(const ValueKey('catalog-amenity-section')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('amenity-row:c')), findsOneWidget);
+      expect(find.byKey(const ValueKey('amenity-row:stop-2')), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('amenity-row:stop-2')),
+          matching: find.textContaining('Thang nội bộ'),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a picked restroom opens its sheet and the pick is reported', (
+      tester,
+    ) async {
+      _tallScreen(tester);
+      final search = FakeSearchSource(
+        respond: (call) async => _withAmenities(call.query, [_restroom()]),
+      );
+      await tester.pumpWidget(_app(_AmenityMapSource(), search));
+      await tester.pumpAndSettle();
+      await _search(tester, 'nha ve sinh');
+
+      await tester.tap(find.byKey(const ValueKey('amenity-row:c')));
+      await pumpIndoorTransition(tester);
+
+      expect(search.picks, [('S1', SearchResultType.amenity, 'c')]);
+      expect(find.byKey(const ValueKey('amenity-name')), findsOneWidget);
+      expect(find.byKey(const ValueKey('amenity-note')), findsOneWidget);
+      expect(find.byKey(const ValueKey('amenity-internal')), findsNothing);
+      expect(find.byKey(const ValueKey('amenity-directions')), findsOneWidget);
+    });
+
+    testWidgets('an internal lift says routes do not ride it', (tester) async {
+      _tallScreen(tester);
+      final search = FakeSearchSource(
+        respond: (call) async => _withAmenities(call.query, [_internalLift()]),
+      );
+      await tester.pumpWidget(_app(_AmenityMapSource(), search));
+      await tester.pumpAndSettle();
+      await _search(tester, 'thang may');
+
+      await tester.tap(find.byKey(const ValueKey('amenity-row:stop-2')));
+      await pumpIndoorTransition(tester);
+
+      expect(search.picks, [('S1', SearchResultType.amenity, 'stop-2')]);
+      expect(find.byKey(const ValueKey('amenity-internal')), findsOneWidget);
+      expect(find.text('Thang máy nội bộ'), findsWidgets);
+    });
+
+    testWidgets(
+      'a restroom tapped on the map opens its sheet; a staff one does not',
+      (tester) async {
+        _tallScreen(tester);
+        late void Function(String?) tap;
+        await tester.pumpWidget(
+          _app(
+            _AmenityMapSource(),
+            FakeSearchSource(),
+            onMap: (onTap) => tap = onTap,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        tap('s');
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('amenity-name')), findsNothing);
+
+        tap('c');
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('amenity-name')), findsOneWidget);
+        expect(find.text('Nhà vệ sinh'), findsWidgets);
+
+        await tester.tap(find.byTooltip('Đóng').last);
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('amenity-name')), findsNothing);
+      },
+    );
+  });
+}

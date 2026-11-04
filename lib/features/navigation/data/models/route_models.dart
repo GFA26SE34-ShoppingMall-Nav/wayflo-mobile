@@ -51,6 +51,16 @@ final class SpaceEndpoint extends RouteEndpoint {
   Map<String, dynamic> toJson() => {'spaceId': spaceId};
 }
 
+/// The foot of a lift, escalator or stairs on one floor (its stop there).
+final class ConnectorStopEndpoint extends RouteEndpoint {
+  const ConnectorStopEndpoint(this.connectorStopId);
+
+  final String connectorStopId;
+
+  @override
+  Map<String, dynamic> toJson() => {'connectorStopId': connectorStopId};
+}
+
 final class KioskEndpoint extends RouteEndpoint {
   const KioskEndpoint(this.kioskId);
 

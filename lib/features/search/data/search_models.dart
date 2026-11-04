@@ -16,7 +16,11 @@ enum SearchTrigger {
 enum SearchResultType {
   building('BUILDING'),
   poi('POI'),
-  category('CATEGORY');
+  category('CATEGORY'),
+
+  /// A restroom, baby care room or info desk (a room), or a lift's / escalator's
+  /// / stairs' stop on a floor. Only inside a building, only when asked for.
+  amenity('AMENITY');
 
   const SearchResultType(this.wire);
   final String wire;
@@ -42,12 +46,32 @@ class SearchItem {
     this.buildingName,
     this.floorName,
     this.description = '',
+    this.amenity,
+    this.connectorStopId,
+    this.note,
+    this.routable = true,
   });
 
   final SearchResultType type;
   final String id, name, subtitle, description;
   final String? buildingId, floorId, spaceId, categoryId;
   final String? buildingName, floorName;
+
+  /// An amenity's kind: RESTROOM, ACCESSIBLE_RESTROOM, BABY_CARE, INFO_DESK,
+  /// ELEVATOR, ESCALATOR or STAIRS.
+  final String? amenity;
+
+  /// A lift's stop on this floor: where a route to it ends.
+  final String? connectorStopId;
+
+  /// The note people wrote for visitors ("Có bàn thay tã").
+  final String? note;
+
+  /// A lift: false when routes do not ride it between floors (an internal
+  /// lift). It is still found and walked to.
+  final bool routable;
+
+  bool get isLift => connectorStopId != null;
 
   static SearchItem? fromJson(
     SearchResultType type,
@@ -73,6 +97,10 @@ class SearchItem {
       buildingName: text('buildingName'),
       floorName: text('floorName'),
       description: text('description') ?? '',
+      amenity: text('amenity'),
+      connectorStopId: text('connectorStopId'),
+      note: text('note'),
+      routable: json['routable'] != false,
     );
   }
 
