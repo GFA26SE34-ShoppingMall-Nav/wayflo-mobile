@@ -4,9 +4,9 @@ import 'package:wayflo_mobile/core/widgets/wayflo_components.dart';
 
 abstract final class BuildingContentShelf {
   static const double gap = 12;
-  static const double immersiveHeight = 225;
+  static const double immersiveHeight = 184;
   static double immersiveWidth(double availableWidth) =>
-      (availableWidth * .76).clamp(230.0, 310.0);
+      (availableWidth * .48).clamp(150.0, 210.0);
   static const double mediaHeight = 148;
   static const double baseHeight = 316;
   static const BorderRadius cardRadius = WayFloTokens.radiusCard;
@@ -38,12 +38,60 @@ class BuildingShelfHeader extends StatelessWidget {
   final VoidCallback? onViewAll;
 
   @override
-  Widget build(BuildContext context) => WayFloSectionHeader(
-    title: title,
-    subtitle: subtitle,
-    actionLabel: onViewAll == null ? null : 'Xem tất cả',
-    onAction: onViewAll,
-  );
+  Widget build(BuildContext context) =>
+      MediaQuery.textScalerOf(context).scale(14) > 18
+      ? Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              title,
+              style: const TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w800,
+                color: Color(0xFF17245C),
+              ),
+            ),
+            if (subtitle?.isNotEmpty == true)
+              Text(
+                subtitle!,
+                style: const TextStyle(fontSize: 13, color: Color(0xFF53628D)),
+              ),
+            if (onViewAll != null)
+              TextButton(onPressed: onViewAll, child: const Text('Xem tất cả')),
+          ],
+        )
+      : Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF17245C),
+                    ),
+                  ),
+                  if (subtitle?.isNotEmpty == true) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle!,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: Color(0xFF53628D),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            if (onViewAll != null)
+              TextButton(onPressed: onViewAll, child: const Text('Xem tất cả')),
+          ],
+        );
 }
 
 class BuildingShelfCard extends StatelessWidget {

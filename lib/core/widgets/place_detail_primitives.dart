@@ -24,7 +24,13 @@ class PlaceDetailSectionHeader extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(title, style: Theme.of(context).textTheme.titleLarge),
+            Text(
+              title,
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                color: const Color(0xFF17245C),
+                fontWeight: FontWeight.w800,
+              ),
+            ),
             if (subtitle?.trim().isNotEmpty == true) ...[
               const SizedBox(height: 2),
               Text(subtitle!, style: Theme.of(context).textTheme.bodySmall),
@@ -71,9 +77,9 @@ class PlaceDetailInformationRow extends StatelessWidget {
       Expanded(
         child: Text(
           text,
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
+          style: Theme.of(
+            context,
+          ).textTheme.bodyMedium?.copyWith(color: const Color(0xFF17245C)),
         ),
       ),
     ],
@@ -97,9 +103,9 @@ class PlaceDetailExpandableIntro extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, bounds) {
-      final style = Theme.of(context).textTheme.bodyLarge!.copyWith(
-        color: Theme.of(context).colorScheme.onSurfaceVariant,
-      );
+      final style = Theme.of(
+        context,
+      ).textTheme.bodyLarge!.copyWith(color: const Color(0xFF17245C));
       final painter = TextPainter(
         text: TextSpan(text: description, style: style),
         maxLines: 2,
@@ -140,12 +146,14 @@ class PlaceDetailContactAction extends StatelessWidget {
     required this.label,
     this.value,
     this.onTap,
+    this.compact = false,
   });
 
   final IconData icon;
   final String label;
   final String? value;
   final VoidCallback? onTap;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -160,15 +168,15 @@ class PlaceDetailContactAction extends StatelessWidget {
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 56),
           child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: WayFloTokens.space12,
+            padding: EdgeInsets.symmetric(
+              horizontal: compact ? 4 : WayFloTokens.space12,
               vertical: WayFloTokens.space8,
             ),
             child: Row(
               children: [
                 Container(
-                  width: 36,
-                  height: 36,
+                  width: compact ? 32 : 36,
+                  height: compact ? 32 : 36,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: enabled
@@ -182,7 +190,7 @@ class PlaceDetailContactAction extends StatelessWidget {
                     color: enabled ? colors.primary : colors.onSurfaceVariant,
                   ),
                 ),
-                const SizedBox(width: WayFloTokens.space12),
+                SizedBox(width: compact ? 7 : WayFloTokens.space12),
                 Expanded(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -206,7 +214,7 @@ class PlaceDetailContactAction extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (enabled)
+                if (enabled && !compact)
                   Icon(
                     Icons.chevron_right_rounded,
                     color: colors.onSurfaceVariant,
@@ -221,9 +229,14 @@ class PlaceDetailContactAction extends StatelessWidget {
 }
 
 class PlaceDetailContactSection extends StatelessWidget {
-  const PlaceDetailContactSection({super.key, required this.actions});
+  const PlaceDetailContactSection({
+    super.key,
+    required this.actions,
+    this.horizontal = false,
+  });
 
   final List<Widget> actions;
+  final bool horizontal;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -231,27 +244,40 @@ class PlaceDetailContactSection extends StatelessWidget {
     children: [
       const PlaceDetailSectionHeader(title: 'Thông tin liên hệ'),
       const SizedBox(height: WayFloTokens.space8),
-      Material(
-        color: Theme.of(context).colorScheme.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: WayFloTokens.radiusCard,
-          side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: Column(
+      if (horizontal && MediaQuery.textScalerOf(context).scale(14) <= 18)
+        Row(
           children: [
             for (var i = 0; i < actions.length; i++) ...[
-              actions[i],
-              if (i != actions.length - 1)
-                Divider(
-                  height: 1,
-                  indent: 60,
-                  color: Theme.of(context).colorScheme.outlineVariant,
-                ),
+              if (i > 0)
+                const SizedBox(height: 38, child: VerticalDivider(width: 12)),
+              Expanded(child: actions[i]),
             ],
           ],
+        )
+      else
+        Material(
+          color: Theme.of(context).colorScheme.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: WayFloTokens.radiusCard,
+            side: BorderSide(
+              color: Theme.of(context).colorScheme.outlineVariant,
+            ),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            children: [
+              for (var i = 0; i < actions.length; i++) ...[
+                actions[i],
+                if (i != actions.length - 1)
+                  Divider(
+                    height: 1,
+                    indent: 60,
+                    color: Theme.of(context).colorScheme.outlineVariant,
+                  ),
+              ],
+            ],
+          ),
         ),
-      ),
     ],
   );
 }

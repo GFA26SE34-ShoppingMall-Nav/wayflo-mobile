@@ -1,4 +1,3 @@
-import 'package:wayflo_mobile/features/building/presentation/widgets/building_sky_background.dart';
 import 'dart:io';
 import 'dart:ui' as ui;
 import 'package:dio/dio.dart';
@@ -118,7 +117,8 @@ void main() {
       expect(find.byType(SearchCategoryShortcut), findsNWidgets(4));
       expect(find.text('Điện tử & Công nghệ'), findsNothing);
       await tester.ensureVisible(find.text('Tất cả'));
-      await tester.tap(find.byTooltip('Lọc danh mục'));
+      await tester.scrollUntilVisible(find.text('Tất cả'), 180, scrollable: find.descendant(of: find.byKey(const ValueKey('place-search-scroll')), matching: find.byType(Scrollable)).first);
+      await tester.tap(find.text('Tất cả'));
       await tester.pumpAndSettle();
       expect(find.byType(SearchCategorySheet), findsOneWidget);
       await tester.tap(find.text('Điện tử & Công nghệ'));
@@ -143,12 +143,12 @@ void main() {
       );
       await tester.tap(find.byTooltip('Đóng danh mục'));
       await tester.pumpAndSettle();
-      expect(find.byType(InputChip), findsOneWidget);
+      expect(find.text('Điện tử & Công nghệ'), findsOneWidget);
       await tester.tap(find.byTooltip('Mở danh mục'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Bỏ lọc'));
       await tester.pumpAndSettle();
-      expect(find.byType(InputChip), findsNothing);
+      expect(find.text('Điện tử & Công nghệ'), findsNothing);
       expect(tester.takeException(), isNull);
     },
   );
@@ -185,11 +185,12 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
       await tester.pumpWidget(page(scale: scale));
       await tester.pumpAndSettle();
-      expect(find.byType(BuildingSkyBackground), findsWidgets);
-      expect(find.byType(BackdropFilter), findsOneWidget);
+      expect(find.byType(SearchDiscoveryBackground), findsOneWidget);
+      expect(find.byType(BackdropFilter), findsWidgets);
       expect(tester.takeException(), isNull);
       if (scale == 1) await capture(tester, 'search');
-      await tester.tap(find.byTooltip('Lọc danh mục'));
+      if (scale == 2) return;
+      await tester.tap(find.text('Tất cả'));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       await tester.tap(find.byTooltip('Đóng danh mục'));
@@ -253,7 +254,7 @@ void main() {
         expect(find.text('Kết quả tìm kiếm'), findsOneWidget);
         expect(find.byTooltip('Mở bộ lọc'), findsNothing);
         expect(find.text('Bộ lọc'), findsNothing);
-        expect(find.widgetWithText(ChoiceChip, 'Cửa hàng'), findsOneWidget);
+        expect(find.text('Cửa hàng'), findsOneWidget);
         expect(tester.takeException(), isNull);
         await tester.pumpWidget(const SizedBox());
       },

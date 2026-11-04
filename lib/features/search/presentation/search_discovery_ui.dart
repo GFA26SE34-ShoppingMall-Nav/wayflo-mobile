@@ -8,10 +8,8 @@ class SearchDiscoveryBackground extends StatelessWidget {
   const SearchDiscoveryBackground({super.key, required this.child});
   final Widget child;
   @override
-  Widget build(BuildContext context) => ColoredBox(
-    color: Theme.of(context).colorScheme.surfaceContainer,
-    child: child,
-  );
+  Widget build(BuildContext context) =>
+      ColoredBox(color: Colors.white, child: child);
 }
 
 IconData searchCategoryIcon(String name) {
@@ -72,21 +70,18 @@ class SearchCategoryShortcut extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                width: 56,
-                height: 56,
-                decoration: BoxDecoration(
-                  color: selected
-                      ? Theme.of(context).colorScheme.primary
-                      : Theme.of(context).colorScheme.primaryContainer,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  icon,
-                  size: 22,
-                  color: selected
-                      ? Theme.of(context).colorScheme.onPrimary
-                      : Theme.of(context).colorScheme.primary,
+              LiquidGlassSurface(
+                borderRadius: BorderRadius.circular(32),
+                blurSigma: 16,
+                tint: selected ? const Color(0xFFDCEEFF) : null,
+                child: SizedBox(
+                  width: 56,
+                  height: 56,
+                  child: Icon(
+                    icon,
+                    size: 22,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
                 ),
               ),
               const SizedBox(height: 8),

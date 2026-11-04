@@ -334,33 +334,42 @@ class _BuildingFeaturedPoisState extends State<BuildingFeaturedPois> {
                           ),
                         ),
                         Positioned(
-                          left: 16,
-                          right: 16,
-                          bottom: 16,
+                          left: 12,
+                          right: 12,
+                          bottom: 12,
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
                                 poi.name,
-                                maxLines: 1,
+                                maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
                                   color: Colors.white,
-                                  fontSize: 20,
+                                  fontSize: 15,
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
                               if (poi.floorName?.isNotEmpty == true)
                                 Text(
                                   poi.floorName!,
-                                  style: const TextStyle(color: Colors.white),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 12,
+                                  ),
                                 ),
                               if (poi.reason?.isNotEmpty == true)
                                 Text(
                                   poi.reason!,
                                   maxLines: 2,
-                                  style: const TextStyle(color: Colors.white),
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 12,
+                                  ),
                                 ),
                             ],
                           ),
@@ -434,11 +443,11 @@ class _BuildingFeaturedPoisState extends State<BuildingFeaturedPois> {
                                 children: [
                                   Text(
                                     poi.name,
-                                    maxLines: 1,
+                                    maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
                                       color: Colors.white,
-                                      fontSize: 18,
+                                      fontSize: 15,
                                       fontWeight: FontWeight.w700,
                                     ),
                                   ),

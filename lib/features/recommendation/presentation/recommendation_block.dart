@@ -12,7 +12,7 @@ import 'package:wayflo_mobile/features/recommendation/data/recommendation_source
 import 'package:wayflo_mobile/features/recommendation/presentation/recommendation_controller.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_poi_detail_page.dart';
 
-enum RecommendationLayout { strip, list }
+enum RecommendationLayout { strip, list, photoStrip }
 
 class RecommendationBlock extends StatefulWidget {
   const RecommendationBlock({
@@ -238,6 +238,25 @@ class _RecommendationBlockState extends State<RecommendationBlock> {
         if (widget.layout == RecommendationLayout.list) {
           return _tiles(section, section.kind);
         }
+        if (widget.layout == RecommendationLayout.photoStrip) {
+          return SizedBox(
+            height: 168,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: section.items.whereType<PoiRecommendation>().length,
+              separatorBuilder: (_, _) => const SizedBox(width: 10),
+              itemBuilder: (context, index) {
+                final poi = section.items
+                    .whereType<PoiRecommendation>()
+                    .elementAt(index);
+                return _PhotoPoiCard(
+                  poi: poi,
+                  onTap: () => _openPoi(poi, section.kind),
+                );
+              },
+            ),
+          );
+        }
         return _strip(context, [
           for (final item in section.items)
             if (item is PoiRecommendation)
@@ -333,6 +352,88 @@ class _Reason extends StatelessWidget {
       ],
     );
   }
+}
+
+class _PhotoPoiCard extends StatelessWidget {
+  const _PhotoPoiCard({required this.poi, required this.onTap});
+
+  final PoiRecommendation poi;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: 160,
+    child: Material(
+      color: const Color(0xFFEAF2FB),
+      borderRadius: BorderRadius.circular(18),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            if (poi.logoUrl != null && poi.logoUrl!.isNotEmpty)
+              Image.network(
+                poi.logoUrl!,
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) => const Center(
+                  child: Icon(
+                    Icons.storefront_outlined,
+                    size: 40,
+                    color: Color(0xFF9BBBE4),
+                  ),
+                ),
+              )
+            else
+              const Center(
+                child: Icon(
+                  Icons.storefront_outlined,
+                  size: 40,
+                  color: Color(0xFF9BBBE4),
+                ),
+              ),
+            const DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Colors.transparent, Color(0xD9000000)],
+                  stops: [0.4, 1],
+                ),
+              ),
+            ),
+            Positioned(
+              left: 10,
+              right: 10,
+              bottom: 10,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    poi.name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  if (poi.reason != null)
+                    Text(
+                      '✦ ${poi.reason}',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: Colors.white, fontSize: 12),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 }
 
 class _PoiCard extends StatelessWidget {

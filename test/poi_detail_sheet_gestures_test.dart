@@ -69,13 +69,12 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('downward swipe collapses expanded sheet before dismissing', (
+  testWidgets('downward swipe from expanded sheet dismisses it', (
     tester,
   ) async {
     var closes = 0;
     await pumpSheet(tester, onClose: () => closes++);
     final scroll = find.byKey(scrollKey);
-    final restingHeight = tester.getSize(scroll).height;
     await tester.timedDragFrom(
       tester.getTopLeft(scroll) + const Offset(160, 20),
       const Offset(0, -280),
@@ -88,8 +87,7 @@ void main() {
       const Duration(seconds: 1),
     );
     await tester.pumpAndSettle();
-    expect(tester.getSize(scroll).height, closeTo(restingHeight, 1));
-    expect(closes, 0);
+    expect(closes, 1);
   });
 
   testWidgets('directions button still works without dismissing POI', (

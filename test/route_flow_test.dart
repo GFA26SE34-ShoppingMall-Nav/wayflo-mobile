@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/liquid_glass_surface.dart';
 import 'package:wayflo_mobile/features/building/presentation/widgets/indoor_map_ui.dart';
 import 'support/indoor_directory_action.dart';
 import 'package:flutter/material.dart';
@@ -92,6 +93,9 @@ Future<void> _openPoi(WidgetTester tester, String name) async {
 
 /// Chooses [name] as the place the route starts at.
 Future<void> _chooseStart(WidgetTester tester, String name) async {
+  await tester.scrollUntilVisible(find.text('Chọn địa điểm trong tòa nhà'), 80,
+    scrollable: find.byType(Scrollable).last);
+  await tester.pumpAndSettle();
   await tester.tap(find.text('Chọn địa điểm trong tòa nhà'));
   await tester.pumpAndSettle();
   await tester.tap(find.text(name));
@@ -116,7 +120,7 @@ void main() {
         await tester.pumpAndSettle();
         final scaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
         expect(scaffold.extendBodyBehindAppBar, true);
-        expect(find.byType(IndoorGlass), findsWidgets);
+        expect(find.byType(LiquidGlassSurface), findsWidgets);
         expect(
           tester.getTopLeft(find.text('map-surface')).dy,
           tester.getTopLeft(find.byType(Scaffold).first).dy,

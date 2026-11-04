@@ -16,7 +16,7 @@ class BuildingPreviewActions extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
       final stacked =
-          box.maxWidth < 330 || MediaQuery.textScalerOf(context).scale(14) > 18;
+          box.maxWidth < 280 || MediaQuery.textScalerOf(context).scale(14) > 18;
       final directions = WayFloButton(
         label: routing ? 'Đang tìm…' : 'Chỉ đường',
         icon: Icons.near_me_outlined,
@@ -50,8 +50,7 @@ class BuildingPreviewActions extends StatelessWidget {
 
 /// Height budget shared by the persistent sheet and the map's location button.
 double buildingPreviewRestingHeight(BuildContext context) =>
-    (MediaQuery.sizeOf(context).width < 362 ? 258 : 196) +
-    (MediaQuery.textScalerOf(context).scale(14) / 14 - 1) * 300;
+    430 + (MediaQuery.textScalerOf(context).scale(14) / 14 - 1) * 220;
 
 /// Compact building identity. Details expand the sheet; websites stay in contacts.
 class MapBuildingPreview extends StatelessWidget {
@@ -68,14 +67,13 @@ class MapBuildingPreview extends StatelessWidget {
     this.hours,
     this.distance,
     this.onDetails,
-    this.onClose,
     this.onPhotos,
     this.expanded = false,
   });
   final String name, address;
   final String? imageUrl, hours, distance;
   final VoidCallback on3d;
-  final VoidCallback? onDirections, onSaved, onDetails, onClose, onPhotos;
+  final VoidCallback? onDirections, onSaved, onDetails, onPhotos;
   final bool saved, routing, expanded;
 
   @override
@@ -83,80 +81,47 @@ class MapBuildingPreview extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     mainAxisSize: MainAxisSize.min,
     children: [
+      InkWell(
+        onTap: onPhotos,
+        borderRadius: WayFloTokens.radiusCard,
+        child: ClipRRect(
+          borderRadius: WayFloTokens.radiusCard,
+          child: SizedBox(
+            key: const ValueKey('building-preview-image'),
+            height: 160,
+            width: double.infinity,
+            child: imageUrl?.trim().isNotEmpty == true
+                ? Image.network(
+                    imageUrl!,
+                    fit: BoxFit.cover,
+                    cacheWidth: 800,
+                    errorBuilder: (_, _, _) => _imageFallback(),
+                  )
+                : _imageFallback(),
+          ),
+        ),
+      ),
+      const SizedBox(height: 12),
       Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          InkWell(
-            onTap: onPhotos,
-            child: ClipRRect(
-              borderRadius: WayFloTokens.radiusCard,
-              child: SizedBox(
-                width: 104,
-                height: 88,
-                child: imageUrl?.trim().isNotEmpty != true
-                    ? _fallback()
-                    : Image.network(
-                        imageUrl!,
-                        fit: BoxFit.cover,
-                        cacheWidth: 216,
-                        errorBuilder: (_, _, _) => _fallback(),
-                      ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Tooltip(
-                  message: expanded
-                      ? 'Thu gọn thông tin tòa nhà'
-                      : 'Xem chi tiết tòa nhà',
-                  child: InkWell(
-                    onTap: onDetails,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 4),
-                      child: Text(
-                        name,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                    ),
+            child: Tooltip(
+              message: expanded
+                  ? 'Thu gọn thông tin tòa nhà'
+                  : 'Xem chi tiết tòa nhà',
+              child: InkWell(
+                onTap: onDetails,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Text(
+                    name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.titleLarge,
                   ),
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  address,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                if (hours != null || distance != null) ...[
-                  const SizedBox(height: WayFloTokens.space8),
-                  Wrap(
-                    spacing: WayFloTokens.space8,
-                    runSpacing: WayFloTokens.space4,
-                    children: [
-                      if (hours != null)
-                        WayFloStatusBadge(
-                          label: hours!,
-                          tone: WayFloStatusTone.neutral,
-                          icon: Icons.schedule_rounded,
-                        ),
-                      if (distance != null)
-                        WayFloStatusBadge(
-                          label: distance!,
-                          tone: WayFloStatusTone.info,
-                          icon: Icons.near_me_outlined,
-                        ),
-                    ],
-                  ),
-                ],
-              ],
+              ),
             ),
           ),
           IconButton(
@@ -173,7 +138,36 @@ class MapBuildingPreview extends StatelessWidget {
           ),
         ],
       ),
-      const SizedBox(height: 12),
+      Text(
+        address,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
+      ),
+      if (hours != null || distance != null) ...[
+        const SizedBox(height: WayFloTokens.space8),
+        Wrap(
+          spacing: WayFloTokens.space8,
+          runSpacing: WayFloTokens.space4,
+          children: [
+            if (hours != null)
+              WayFloStatusBadge(
+                label: hours!,
+                tone: WayFloStatusTone.neutral,
+                icon: Icons.schedule_rounded,
+              ),
+            if (distance != null)
+              WayFloStatusBadge(
+                label: distance!,
+                tone: WayFloStatusTone.info,
+                icon: Icons.near_me_outlined,
+              ),
+          ],
+        ),
+      ],
+      const SizedBox(height: 14),
       BuildingPreviewActions(
         on3d: on3d,
         onDirections: onDirections,
@@ -182,13 +176,15 @@ class MapBuildingPreview extends StatelessWidget {
     ],
   );
 
-  Widget _fallback() => const ColoredBox(
-    color: WayFloTokens.bgTint,
+  Widget _imageFallback() => const DecoratedBox(
+    decoration: BoxDecoration(
+      gradient: LinearGradient(colors: [Color(0xFFE4F1FF), Color(0xFFF5F9FF)]),
+    ),
     child: Center(
       child: Icon(
-        Icons.apartment_outlined,
+        Icons.apartment_rounded,
+        size: 40,
         color: WayFloTokens.brandBlue,
-        size: 30,
       ),
     ),
   );

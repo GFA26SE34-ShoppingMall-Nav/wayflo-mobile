@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:wayflo_mobile/core/widgets/dash_profile.dart';
 import 'package:wayflo_mobile/core/widgets/continuous_page_background.dart';
 import '../../building/data/models/building_review.dart';
 import '../../building/presentation/widgets/building_photo_gallery.dart';
@@ -230,17 +231,10 @@ class PoiReviewTile extends StatelessWidget {
       Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          CircleAvatar(
-            radius: 20,
-            backgroundColor: const Color(0xFFE8F1FF),
-            child: Text(
-              review.initials,
-              textScaler: TextScaler.noScaling,
-              style: const TextStyle(
-                color: Color(0xFF1460FF),
-                fontWeight: FontWeight.w600,
-              ),
-            ),
+          DashProfileAvatar(
+            url: review.avatarUrl,
+            initials: review.initials,
+            size: 40,
           ),
           const SizedBox(width: 12),
           Expanded(

@@ -181,7 +181,10 @@ void main() {
               'reviewId': 'r1',
               'rating': 5,
               'content': 'Rất tốt',
-              'author': {'displayName': 'Minh Anh'},
+              'author': {
+                'displayName': 'Minh Anh',
+                'avatarUrl': 'https://example.com/avatar.jpg',
+              },
               'photos': [
                 {'photoId': 'ph1', 'url': 'https://example.com/a.jpg'},
               ],
@@ -195,6 +198,7 @@ void main() {
     final reviews = await source.poiReviews('b1', 'p1');
     expect(reviews.isMock, false);
     expect(reviews.items.single.name, 'Minh Anh');
+    expect(reviews.items.single.avatarUrl, 'https://example.com/avatar.jpg');
     expect(reviews.items.single.stars, 5);
     expect(calls.single.path, '/api/v1/buildings/b1/pois/p1/reviews');
   });

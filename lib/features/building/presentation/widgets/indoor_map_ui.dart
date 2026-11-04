@@ -1,5 +1,6 @@
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import 'package:wayflo_mobile/core/widgets/liquid_glass_surface.dart';
 
 /// Blur is bounded to small controls, never to the map canvas.
 class IndoorGlass extends StatelessWidget {
@@ -41,8 +42,8 @@ class IndoorMapHeader extends StatelessWidget implements PreferredSizeWidget {
       padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
       child: Row(
         children: [
-          IndoorGlass(
-            radius: 24,
+          LiquidGlassSurface(
+            borderRadius: BorderRadius.circular(26),
             child: IconButton(
               tooltip: backLabel,
               onPressed: onBack,
@@ -55,8 +56,8 @@ class IndoorMapHeader extends StatelessWidget implements PreferredSizeWidget {
           ),
           const SizedBox(width: 10),
           Expanded(
-            child: IndoorGlass(
-              radius: 24,
+            child: LiquidGlassSurface(
+              borderRadius: BorderRadius.circular(26),
               child: Row(
                 children: [
                   Expanded(

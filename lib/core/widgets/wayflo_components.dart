@@ -170,11 +170,15 @@ class WayFloStatusBadge extends StatelessWidget {
                 Icon(icon, size: 14, color: palette.foreground),
                 const SizedBox(width: WayFloTokens.space4),
               ],
-              Text(
-                label,
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: palette.foreground,
-                  fontWeight: FontWeight.w600,
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: palette.foreground,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ],
@@ -797,9 +801,9 @@ class WayFloFilterChip extends StatelessWidget {
             : null,
         label: Text(label),
         labelStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
-              color: selected ? colors.onPrimary : colors.onSurface,
-              fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-            ),
+          color: selected ? colors.onPrimary : colors.onSurface,
+          fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+        ),
         backgroundColor: colors.surface,
         selectedColor: colors.primary,
         side: BorderSide(
@@ -869,9 +873,9 @@ class WayFloTextField extends StatelessWidget {
           Text(
             label!,
             style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: colors.onSurface,
-                ),
+              fontWeight: FontWeight.w600,
+              color: colors.onSurface,
+            ),
           ),
           const SizedBox(height: WayFloTokens.space8),
         ],
@@ -952,14 +956,15 @@ class WayFloAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Size get preferredSize => Size.fromHeight(
-        WayFloTokens.controlHeight + (bottom?.preferredSize.height ?? 0.0),
-      );
+    WayFloTokens.controlHeight + (bottom?.preferredSize.height ?? 0.0),
+  );
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final canPop = Navigator.canPop(context);
-    final effectiveLeading = leading ??
+    final effectiveLeading =
+        leading ??
         (showBack && canPop
             ? WayFloIconButton(
                 icon: Icons.arrow_back_ios_new_rounded,
@@ -974,17 +979,19 @@ class WayFloAppBar extends StatelessWidget implements PreferredSizeWidget {
       centerTitle: true,
       backgroundColor: backgroundColor ?? colors.surface,
       leading: effectiveLeading,
-      title: titleWidget ??
+      title:
+          titleWidget ??
           (title != null
               ? Text(
                   title!,
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
+                    fontWeight: FontWeight.w600,
+                  ),
                 )
               : null),
       actions: actions,
-      bottom: bottom ??
+      bottom:
+          bottom ??
           (showBottomDivider
               ? PreferredSize(
                   preferredSize: const Size.fromHeight(1),
@@ -1044,12 +1051,11 @@ class WayFloSegmentedControl<T> extends StatelessWidget {
                 child: Text(
                   entry.value,
                   style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                        fontWeight:
-                            isSelected ? FontWeight.w600 : FontWeight.w500,
-                        color: isSelected
-                            ? colors.onSurface
-                            : colors.onSurfaceVariant,
-                      ),
+                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                    color: isSelected
+                        ? colors.onSurface
+                        : colors.onSurfaceVariant,
+                  ),
                 ),
               ),
             ),

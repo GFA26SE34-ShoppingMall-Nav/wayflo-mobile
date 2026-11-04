@@ -39,25 +39,20 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.byType(BottomSheet), findsNothing);
-      expect(find.text('Chi tiết sự kiện'), findsOneWidget);
+      expect(find.byTooltip('Quay lại'), findsOneWidget);
+      expect(find.text('Triển lãm ảnh Sài Gòn xưa và nay'), findsOneWidget);
       expect(find.text('Đến sự kiện'), findsNothing);
       expect(find.text('20/10 · 18:00 — 27/10 · 18:00'), findsOneWidget);
       expect(find.text('Giới thiệu'), findsOneWidget);
       expect(find.text('Thông tin sự kiện'), findsNothing);
-      expect(find.text('Chỉ đường đến sự kiện'), findsOneWidget);
-      expect(find.byTooltip('Lưu vào lịch'), findsOneWidget);
+      expect(find.text('Chỉ đường'), findsOneWidget);
+      expect(find.text('Lưu vào lịch'), findsOneWidget);
       if (poiId != null) {
         expect(find.text('Phòng tranh · Tầng 2'), findsOneWidget);
-        expect(find.byIcon(Icons.chevron_right_rounded), findsOneWidget);
+        expect(find.byIcon(Icons.location_on_outlined), findsOneWidget);
       } else {
         expect(find.text('Wayflo Demo Mall'), findsOneWidget);
         expect(find.text('Khu vực chung của tòa nhà'), findsOneWidget);
-        expect(
-          find.text(
-            'Sự kiện được tổ chức tại tòa nhà, chưa gắn vị trí POI cụ thể.',
-          ),
-          findsOneWidget,
-        );
       }
       expect(tester.takeException(), isNull);
     });

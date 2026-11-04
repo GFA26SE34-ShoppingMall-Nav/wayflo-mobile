@@ -24,6 +24,8 @@ import 'package:wayflo_mobile/features/building/presentation/pages/building_poi_
 import 'package:wayflo_mobile/features/recommendation/data/recommendation_source.dart';
 import 'package:wayflo_mobile/features/reviews/data/review_source.dart';
 import 'package:wayflo_mobile/features/reviews/presentation/visitor_review_pages.dart';
+import 'package:wayflo_mobile/core/utils/result.dart';
+import 'package:wayflo_mobile/features/profile/domain/models/user_account.dart';
 
 /// Standalone, full-screen building details route.
 class BuildingDetailsPage extends StatelessWidget {
@@ -39,6 +41,7 @@ class BuildingDetailsPage extends StatelessWidget {
     this.reviews,
     this.reviewSource,
     this.eventSource,
+    this.profileLoader,
   });
   final BuildingModel building;
   final double? distanceMeters;
@@ -50,6 +53,7 @@ class BuildingDetailsPage extends StatelessWidget {
   final BuildingReviewCollection? reviews;
   final ReviewSource? reviewSource;
   final VisitorEventSource? eventSource;
+  final Future<Result<UserAccount>> Function()? profileLoader;
 
   @override
   Widget build(BuildContext context) => MapExperienceTheme(
@@ -67,183 +71,13 @@ class BuildingDetailsPage extends StatelessWidget {
         reviews: reviews,
         reviewSource: reviewSource,
         eventSource: eventSource,
+        profileLoader: profileLoader,
         onClose: () => Navigator.of(context).pop(),
       ),
     ),
   );
 }
 
-class _BuildingHeroFallback extends StatelessWidget {
-  const _BuildingHeroFallback();
-
-  @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: const BoxDecoration(
-      gradient: LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [Color(0xFF0A84FF), Color(0xFF1266D4), Color(0xFF092B62)],
-      ),
-    ),
-    child: Stack(
-      children: [
-        Positioned(
-          right: -46,
-          top: 36,
-          child: Container(
-            width: 190,
-            height: 190,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(color: Color(0x24FFFFFF), width: 34),
-            ),
-          ),
-        ),
-        Positioned(
-          left: -70,
-          bottom: -94,
-          child: Container(
-            width: 250,
-            height: 250,
-            decoration: const BoxDecoration(
-              shape: BoxShape.circle,
-              color: Color(0x12FFFFFF),
-            ),
-          ),
-        ),
-        const Positioned(
-          right: 28,
-          bottom: 40,
-          child: Icon(
-            Icons.apartment_rounded,
-            size: 112,
-            color: Color(0x28FFFFFF),
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
-class _BuildingDetailsPageSkeleton extends StatefulWidget {
-  const _BuildingDetailsPageSkeleton();
-
-  @override
-  State<_BuildingDetailsPageSkeleton> createState() =>
-      _BuildingDetailsPageSkeletonState();
-}
-
-class _BuildingDetailsPageSkeletonState
-    extends State<_BuildingDetailsPageSkeleton>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _pulse = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 950),
-  )..repeat(reverse: true);
-
-  @override
-  void dispose() {
-    _pulse.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => ColoredBox(
-    color: Colors.white,
-    child: AnimatedBuilder(
-      animation: _pulse,
-      builder: (context, _) {
-        final color = Color.lerp(
-          const Color(0xFFE9EEF6),
-          const Color(0xFFF5F7FB),
-          _pulse.value,
-        )!;
-        Widget block({
-          double? width,
-          required double height,
-          double radius = 10,
-        }) => Container(
-          width: width,
-          height: height,
-          decoration: BoxDecoration(
-            color: color,
-            borderRadius: BorderRadius.circular(radius),
-          ),
-        );
-
-        return ListView(
-          key: const ValueKey('building-details-page-skeleton'),
-          physics: const NeverScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
-          children: [
-            AspectRatio(
-              aspectRatio: 1.9,
-              child: block(height: 190, radius: 14),
-            ),
-            const SizedBox(height: 18),
-            Row(
-              children: [
-                Expanded(child: block(height: 25)),
-                const SizedBox(width: 52),
-                block(width: 44, height: 44, radius: 22),
-              ],
-            ),
-            const SizedBox(height: 10),
-            block(width: 190, height: 16, radius: 8),
-            const SizedBox(height: 24),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                block(width: 20, height: 20, radius: 10),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      block(height: 15, radius: 7),
-                      const SizedBox(height: 8),
-                      block(width: 245, height: 15, radius: 7),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 18),
-            block(height: 76, radius: 14),
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                Expanded(child: block(height: 48, radius: 14)),
-                const SizedBox(width: 10),
-                Expanded(child: block(height: 48, radius: 14)),
-                const SizedBox(width: 8),
-                block(width: 48, height: 48, radius: 24),
-              ],
-            ),
-            const SizedBox(height: 26),
-            Row(
-              children: [
-                Expanded(child: block(height: 20, radius: 8)),
-                const SizedBox(width: 76),
-                block(width: 74, height: 16, radius: 8),
-              ],
-            ),
-            const SizedBox(height: 14),
-            Row(
-              children: [
-                Expanded(child: block(height: 190, radius: 12)),
-                const SizedBox(width: 12),
-                Expanded(child: block(height: 190, radius: 12)),
-              ],
-            ),
-          ],
-        );
-      },
-    ),
-  );
-}
-
-/// Uses normal scrolling for a page and draggable scrolling for map previews.
 class _DetailsViewport extends StatefulWidget {
   const _DetailsViewport({
     required this.fullPage,
@@ -316,12 +150,14 @@ class BuildingDetailsSheet extends StatefulWidget {
     this.reviews,
     this.reviewSource,
     this.eventSource,
+    this.profileLoader,
   });
 
   final BuildingModel building;
   final BuildingReviewCollection? reviews;
   final ReviewSource? reviewSource;
   final VisitorEventSource? eventSource;
+  final Future<Result<UserAccount>> Function()? profileLoader;
   final bool fullPage;
   final String backLabel;
   final BuildingDetailsSheetController? navigationController;
@@ -345,22 +181,19 @@ class BuildingDetailsSheet extends StatefulWidget {
 class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
   static const _blue = WfDashColors.primary;
   final _controller = DraggableScrollableController();
-  final _heroPages = PageController();
-  int _heroIndex = 0;
   bool _saved = false;
   bool _saving = false;
   bool _savedReady = false;
   bool _closing = false;
+  bool _handleDraggedDown = false;
+  bool _sheetDraggedDown = false;
+  double? _lastSheetExtent;
   late BuildingReviewCollection _reviews =
       widget.reviews ??
       const BuildingReviewCollection(items: [], isMock: false);
   bool _reviewsLoading = false;
   String? _reviewsError;
-  final Set<String> _settledSections = {};
-  Timer? _pageLoadTimeout;
-  bool _pageLoadTimedOut = false;
-  bool _heroSettled = false;
-  bool _heroPreloadStarted = false;
+  UserAccount? _currentAccount;
 
   void _handleClose() {
     if (_closing) return;
@@ -372,38 +205,34 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
   void initState() {
     super.initState();
     unawaited(_readSaved());
+    unawaited(_loadCurrentAccount());
     if (widget.reviews == null) {
       unawaited(_loadReviews());
-    } else {
-      _settledSections.add('reviews');
-    }
-    if (widget.fullPage) {
-      _pageLoadTimeout = Timer(const Duration(seconds: 12), () {
-        if (mounted) setState(() => _pageLoadTimedOut = true);
-      });
-    }
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (widget.fullPage && !_heroPreloadStarted) {
-      _heroPreloadStarted = true;
-      unawaited(_preloadHero());
     }
   }
 
   @override
   void dispose() {
-    _pageLoadTimeout?.cancel();
     widget.navigationController?._collapse = null;
-    _heroPages.dispose();
     _controller.dispose();
     super.dispose();
   }
 
   FavoritesSource get _favorites =>
       widget.favorites ?? AppDependencies.favorites;
+
+  Future<void> _loadCurrentAccount() async {
+    try {
+      final result =
+          await (widget.profileLoader ?? AppDependencies.getProfile.call)();
+      if (!mounted) return;
+      if (result case Success<UserAccount>(:final data)) {
+        setState(() => _currentAccount = data);
+      }
+    } catch (_) {
+      // Review actions remain usable when profile lookup fails.
+    }
+  }
 
   Future<void> _loadReviews() async {
     if (_reviewsLoading) return;
@@ -430,42 +259,12 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
       if (mounted) {
         setState(() {
           _reviewsLoading = false;
-          _settledSections.add('reviews');
         });
       }
     }
   }
 
-  Future<void> _preloadHero() async {
-    final source = widget.building.images.firstOrNull;
-    if (source != null && source.trim().isNotEmpty) {
-      try {
-        final provider = source.startsWith('assets/')
-            ? AssetImage(source) as ImageProvider
-            : NetworkImage(source);
-        await precacheImage(provider, context);
-      } catch (_) {
-        // A failed image is considered settled; the gallery renders its error UI.
-      }
-    }
-    if (mounted) setState(() => _heroSettled = true);
-  }
-
-  void _markSectionSettled(String section) {
-    if (!mounted || _settledSections.contains(section)) return;
-    setState(() => _settledSections.add(section));
-  }
-
-  bool get _pageContentReady =>
-      _pageLoadTimedOut ||
-      (_heroSettled &&
-          _settledSections.containsAll(const {
-            'reviews',
-            'recommendations',
-            'events',
-          }));
-
-  Future<void> _writeBuildingReview() async {
+  Future<void> _writeBuildingReview([int rating = 5]) async {
     if (_reviewsLoading) return;
     final changed = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
@@ -475,7 +274,7 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
           placeImageUrl: widget.building.images.isEmpty
               ? null
               : widget.building.images.first,
-          initialRating: _reviews.myReview?.stars ?? 5,
+          initialRating: _reviews.myReview?.stars ?? rating,
           source: widget.reviewSource,
         ),
       ),
@@ -631,9 +430,15 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
                     box.maxHeight)
                 .clamp(.2, .88)
                 .toDouble();
-        final expandedSize = (resting + .08).clamp(.78, .96).toDouble();
+        const expandedSize = 1.0;
         return NotificationListener<DraggableScrollableNotification>(
           onNotification: (n) {
+            final previous = _lastSheetExtent;
+            if (previous != null) {
+              if (n.extent < previous - .002) _sheetDraggedDown = true;
+              if (n.extent > previous + .002) _sheetDraggedDown = false;
+            }
+            _lastSheetExtent = n.extent;
             if (widget.dismissible && n.extent <= .02) {
               WidgetsBinding.instance.addPostFrameCallback((_) {
                 if (mounted) _handleClose();
@@ -647,8 +452,8 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
             initialChildSize: widget.initiallyExpanded ? expandedSize : resting,
             minChildSize: widget.dismissible ? 0 : resting,
             maxChildSize: 1,
-            snap: true,
-            snapSizes: [resting, expandedSize],
+            snap: false,
+            snapSizes: [resting],
             shouldCloseOnMinExtent: false,
             builder: (context, scroll) {
               widget.navigationController?._collapse = () async {
@@ -660,13 +465,22 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
                 return true;
               };
               return MapExperienceTheme(
-                child: Material(
-                  color: Colors.white,
-                  elevation: 0,
-                  borderRadius: const BorderRadius.vertical(
-                    top: Radius.circular(28),
+                child: AnimatedBuilder(
+                  animation: _controller,
+                  builder: (context, child) => Material(
+                    key: const ValueKey('building-map-sheet-surface'),
+                    color: Colors.white,
+                    elevation: 0,
+                    borderRadius: BorderRadius.vertical(
+                      top: Radius.circular(
+                        _controller.isAttached && _controller.size >= .98
+                            ? 0
+                            : 28,
+                      ),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: child,
                   ),
-                  clipBehavior: Clip.antiAlias,
                   child: ListenableBuilder(
                     listenable: _controller,
                     builder: (context, _) {
@@ -696,7 +510,6 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
                           expanded ? resting : expandedSize,
                         ),
                         expanded: expanded,
-                        onClose: widget.dismissible ? _handleClose : null,
                         onPhotos: building.images.isEmpty ? null : _showPhotos,
                       );
                       return ColoredBox(
@@ -710,6 +523,9 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
                               ),
                               onDrag: (details) {
                                 if (!_controller.isAttached) return;
+                                if (details.delta.dy > 0) {
+                                  _handleDraggedDown = true;
+                                }
                                 _controller.jumpTo(
                                   (_controller.size -
                                           details.delta.dy / box.maxHeight)
@@ -719,38 +535,65 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
                                       ),
                                 );
                               },
-                              onDragEnd: () {
+                              onDragEnd: (details) {
                                 if (!_controller.isAttached) return;
                                 final size = _controller.size;
+                                final dismiss =
+                                    widget.dismissible &&
+                                    (_handleDraggedDown ||
+                                        (details.primaryVelocity ?? 0) > 0);
+                                _handleDraggedDown = false;
+                                if (dismiss) {
+                                  _handleClose();
+                                  return;
+                                }
                                 final target =
-                                    widget.dismissible && size < resting / 2
-                                    ? 0.0
-                                    : size < (resting + expandedSize) / 2
+                                    size < (resting + expandedSize) / 2
                                     ? resting
                                     : expandedSize;
                                 _setSheetExtent(scroll, target);
                               },
                             ),
                             Expanded(
-                              child: CustomScrollView(
-                                key: const ValueKey('building-details-scroll'),
-                                controller: scroll,
-                                slivers: [
-                                  SliverPadding(
-                                    padding: EdgeInsets.fromLTRB(
-                                      16,
-                                      0,
-                                      16,
-                                      20 + widget.bottomInset,
+                              child:
+                                  NotificationListener<ScrollEndNotification>(
+                                    onNotification: (_) {
+                                      if (widget.dismissible &&
+                                          _sheetDraggedDown &&
+                                          _controller.isAttached &&
+                                          _controller.size < .98) {
+                                        WidgetsBinding.instance
+                                            .addPostFrameCallback((_) {
+                                              if (mounted) _handleClose();
+                                            });
+                                      }
+                                      _sheetDraggedDown = false;
+                                      return false;
+                                    },
+                                    child: CustomScrollView(
+                                      key: const ValueKey(
+                                        'building-details-scroll',
+                                      ),
+                                      controller: scroll,
+                                      slivers: [
+                                        SliverPadding(
+                                          padding: EdgeInsets.fromLTRB(
+                                            16,
+                                            0,
+                                            16,
+                                            20 + widget.bottomInset,
+                                          ),
+                                          sliver: expanded
+                                              ? SliverList.list(
+                                                  children: [..._detailItems()],
+                                                )
+                                              : SliverToBoxAdapter(
+                                                  child: summary,
+                                                ),
+                                        ),
+                                      ],
                                     ),
-                                    sliver: expanded
-                                        ? SliverList.list(
-                                            children: [..._detailItems()],
-                                          )
-                                        : SliverToBoxAdapter(child: summary),
                                   ),
-                                ],
-                              ),
                             ),
                           ],
                         ),
@@ -769,247 +612,24 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
   bool _descriptionExpanded = false;
 
   Widget _fullPage(BuildContext context) {
-    final content = ListView(
+    return ListView(
       key: const ValueKey('building-details-scroll'),
       padding: EdgeInsets.zero,
       children: _fullPageItems(context),
     );
-    return Stack(
-      children: [
-        IgnorePointer(
-          ignoring: !_pageContentReady,
-          child: AnimatedOpacity(
-            opacity: _pageContentReady ? 1 : 0,
-            duration: const Duration(milliseconds: 220),
-            child: content,
-          ),
-        ),
-        if (!_pageContentReady)
-          const Positioned.fill(child: _BuildingDetailsPageSkeleton()),
-      ],
-    );
   }
 
   List<Widget> _fullPageItems(BuildContext context) {
-    final building = widget.building;
-    final description = building.description?.trim();
-    final hotline = building.hotline?.trim();
-    final hasContact = hotline?.isNotEmpty == true || _website != null;
     return [
-      _immersiveHero(context),
+      SizedBox(height: MediaQuery.paddingOf(context).top + 8),
       Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              building.name,
-              style: Theme.of(
-                context,
-              ).textTheme.headlineLarge?.copyWith(fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(height: 8),
-            BuildingRatingSummary(
-              buildingName: building.name,
-              reviews: _reviews,
-              padding: EdgeInsets.zero,
-            ),
-            const SizedBox(height: 12),
-            PlaceDetailInformationRow(
-              icon: Icons.location_on_outlined,
-              text: _address,
-            ),
-            const SizedBox(height: 16),
-            _buildingInfoStrip(context),
-            const SizedBox(height: 18),
-            _detailActions(),
-            const SizedBox(height: 20),
-            if (description != null && description.isNotEmpty) ...[
-              PlaceDetailExpandableIntro(
-                description: description,
-                expanded: _descriptionExpanded,
-                onToggle: () => setState(
-                  () => _descriptionExpanded = !_descriptionExpanded,
-                ),
-              ),
-              const SizedBox(height: 20),
-            ],
-            if (hasContact) ...[
-              _contactSection(hotline),
-              const SizedBox(height: 24),
-            ],
-            const Divider(height: 1, color: WayFloTokens.borderSubtle),
-            const SizedBox(height: 24),
-            BuildingFeaturedPois(
-              building: building,
-              onViewAll: _openShops,
-              source: widget.recommendationSource,
-              splitByKind: true,
-              onLoadSettled: () => _markSectionSettled('recommendations'),
-            ),
-            const Divider(height: 1, color: WayFloTokens.borderSubtle),
-            const SizedBox(height: 20),
-            BuildingEventsSection(
-              building: building,
-              source: widget.eventSource,
-              onLoadSettled: () => _markSectionSettled('events'),
-            ),
-            BuildingReviewsSection(
-              key: const ValueKey('building-reviews-section'),
-              buildingName: building.name,
-              reviews: _reviews,
-              myReviewId: _reviews.myReview?.id,
-              onWriteReview: _reviewsLoading ? null : _writeBuildingReview,
-              hasOwnReview: _reviews.myReview != null,
-              minimalPreview: true,
-            ),
-            if (_reviewsLoading)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 12),
-                child: Text('Đang tải đánh giá…'),
-              ),
-            if (_reviewsError != null) ...[
-              Text(
-                _reviewsError!,
-                style: const TextStyle(color: Color(0xFF53627C)),
-              ),
-              TextButton(onPressed: _loadReviews, child: const Text('Thử lại')),
-            ],
-          ],
+          children: _detailItems(),
         ),
       ),
     ];
-  }
-
-  Widget _immersiveHero(BuildContext context) {
-    final building = widget.building;
-    final photos = [for (final url in building.images) BuildingPhoto(url)];
-    final logo = building.logoUrl?.trim();
-    final heroHeight = MediaQuery.textScalerOf(context).scale(16) > 22
-        ? 340.0
-        : 300.0;
-    final view = View.of(context);
-    final systemTop = view.padding.top / view.devicePixelRatio;
-    return SizedBox(
-      key: const ValueKey('building-immersive-hero'),
-      height: heroHeight,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          if (photos.isNotEmpty)
-            PageView.builder(
-              key: ValueKey('building-hero-carousel:${building.id}'),
-              controller: _heroPages,
-              itemCount: photos.length,
-              onPageChanged: (index) => setState(() => _heroIndex = index),
-              itemBuilder: (context, index) => Semantics(
-                button: true,
-                label: 'Xem ảnh tòa nhà ${index + 1} trên ${photos.length}',
-                child: InkWell(
-                  onTap: () => openBuildingPhotos(
-                    context,
-                    photos,
-                    initialIndex: index,
-                    title: building.name,
-                  ),
-                  child: BuildingPhotoImage(
-                    photo: photos[index],
-                    decodeWidth: 900,
-                    fallback: const _BuildingHeroFallback(),
-                  ),
-                ),
-              ),
-            )
-          else if (logo?.isNotEmpty == true)
-            BuildingPhotoImage(
-              photo: BuildingPhoto(logo!),
-              decodeWidth: 900,
-              fallback: const _BuildingHeroFallback(),
-            )
-          else
-            const _BuildingHeroFallback(),
-          const IgnorePointer(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    Color(0x26000000),
-                    Color(0x17000000),
-                    Color(0xD900102A),
-                  ],
-                  stops: [0, .48, 1],
-                ),
-              ),
-            ),
-          ),
-          if (widget.fullPage)
-            Positioned(
-              top: systemTop + 4,
-              left: 8,
-              child: Material(
-                color: const Color(0x52000000),
-                shape: const CircleBorder(),
-                child: IconButton(
-                  tooltip: widget.backLabel,
-                  onPressed: widget.onClose,
-                  icon: const Icon(
-                    Icons.arrow_back_rounded,
-                    color: Colors.white,
-                  ),
-                ),
-              ),
-            ),
-          Positioned(
-            top: systemTop + 4,
-            right: 8,
-            child: Material(
-              color: const Color(0x52000000),
-              shape: const CircleBorder(),
-              child: IconButton(
-                tooltip: _saved ? 'Bỏ lưu tòa nhà' : 'Lưu tòa nhà',
-                onPressed: _savedReady && !_saving ? _toggleSaved : null,
-                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-                icon: Icon(
-                  _saved
-                      ? Icons.favorite_rounded
-                      : Icons.favorite_border_rounded,
-                  color: Colors.white,
-                ),
-              ),
-            ),
-          ),
-          if (photos.length > 1)
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 14,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  for (var index = 0; index < photos.length; index++)
-                    Semantics(
-                      label: 'Ảnh ${index + 1} trên ${photos.length}',
-                      selected: index == _heroIndex,
-                      child: Container(
-                        width: index == _heroIndex ? 9 : 7,
-                        height: index == _heroIndex ? 9 : 7,
-                        margin: const EdgeInsets.symmetric(horizontal: 3),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(
-                            alpha: index == _heroIndex ? 1 : .55,
-                          ),
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-        ],
-      ),
-    );
   }
 
   List<Widget> _detailItems() {
@@ -1017,42 +637,36 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
     final description = building.description?.trim();
     final hotline = building.hotline?.trim();
     return [
-      Stack(
+      Row(
         children: [
-          BuildingPhotoGallery(
-            key: ValueKey('building-gallery:${building.id}'),
-            title: building.name,
-            photos: [for (final url in building.images) BuildingPhoto(url)],
+          IconButton(
+            tooltip: widget.backLabel,
+            onPressed: _handleClose,
+            icon: const Icon(
+              Icons.arrow_back_ios_new_rounded,
+              color: Color(0xFF17245C),
+            ),
           ),
-          Positioned(
-            top: 10,
-            right: 10,
-            child: Material(
-              color: Colors.white.withValues(alpha: .94),
-              shape: const CircleBorder(),
-              child: IconButton(
-                tooltip: _saved ? 'Bỏ lưu tòa nhà' : 'Lưu tòa nhà',
-                onPressed: _savedReady && !_saving ? _toggleSaved : null,
-                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-                icon: Icon(
-                  _saved
-                      ? Icons.favorite_rounded
-                      : Icons.favorite_border_rounded,
-                  color: _saved ? _blue : WfDashColors.textSecondary,
-                ),
-              ),
+          const Spacer(),
+          IconButton(
+            tooltip: _saved ? 'Bỏ lưu tòa nhà' : 'Lưu tòa nhà',
+            onPressed: _savedReady && !_saving ? _toggleSaved : null,
+            icon: Icon(
+              _saved ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+              color: _saved ? _blue : const Color(0xFF17245C),
             ),
           ),
         ],
       ),
-      const SizedBox(height: 12),
+      const SizedBox(height: 4),
       Text(
         building.name,
-        style: Theme.of(
-          context,
-        ).textTheme.headlineLarge?.copyWith(fontWeight: FontWeight.w800),
+        style: Theme.of(context).textTheme.headlineLarge?.copyWith(
+          fontWeight: FontWeight.w800,
+          color: const Color(0xFF17245C),
+        ),
       ),
-      const SizedBox(height: 2),
+      const SizedBox(height: 8),
       BuildingRatingSummary(
         buildingName: building.name,
         reviews: _reviews,
@@ -1065,6 +679,14 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
       ),
       const SizedBox(height: 14),
       _buildingInfoStrip(context),
+      const SizedBox(height: 18),
+      _detailActions(),
+      const SizedBox(height: 20),
+      BuildingPhotoGallery(
+        key: ValueKey('building-gallery:${building.id}'),
+        title: building.name,
+        photos: [for (final url in building.images) BuildingPhoto(url)],
+      ),
       if (description != null && description.isNotEmpty) ...[
         const SizedBox(height: 20),
         PlaceDetailExpandableIntro(
@@ -1076,8 +698,6 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
       ],
       const SizedBox(height: 18),
       _contactSection(hotline),
-      const SizedBox(height: 16),
-      _detailActions(),
       const SizedBox(height: 28),
       const Divider(height: 1, color: WayFloTokens.borderSubtle),
       const SizedBox(height: 24),
@@ -1086,21 +706,28 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
         onViewAll: _openShops,
         source: widget.recommendationSource,
         splitByKind: true,
-        onLoadSettled: () => _markSectionSettled('recommendations'),
       ),
       const Divider(height: 1, color: WayFloTokens.borderSubtle),
       const SizedBox(height: 16),
-      BuildingEventsSection(
-        building: building,
-        source: widget.eventSource,
-        onLoadSettled: () => _markSectionSettled('events'),
-      ),
+      BuildingEventsSection(building: building, source: widget.eventSource),
       BuildingReviewsSection(
         key: const ValueKey('building-reviews-section'),
         buildingName: building.name,
         reviews: _reviews,
         myReviewId: _reviews.myReview?.id,
-        onWriteReview: _reviewsLoading ? null : _writeBuildingReview,
+        onWriteReview: _reviewsLoading ? null : () => _writeBuildingReview(),
+        onRate: _reviewsLoading ? null : _writeBuildingReview,
+        reviewPromptImageUrl: _currentAccount?.avatarUrl,
+        reviewPromptInitials:
+            _currentAccount?.fullName.trim().isNotEmpty == true
+            ? _currentAccount!.fullName
+                  .trim()
+                  .split(RegExp(r'\s+'))
+                  .map((part) => part[0])
+                  .take(2)
+                  .join()
+                  .toUpperCase()
+            : 'WF',
         hasOwnReview: _reviews.myReview != null,
         minimalPreview: true,
       ),
@@ -1120,8 +747,10 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
     final phone = hotline?.isNotEmpty == true ? hotline : null;
     final website = _website;
     return PlaceDetailContactSection(
+      horizontal: true,
       actions: [
         PlaceDetailContactAction(
+          compact: true,
           icon: Icons.call_outlined,
           label: 'Hotline',
           value: phone,
@@ -1130,6 +759,7 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
               : () => _open(Uri(scheme: 'tel', path: phone)),
         ),
         PlaceDetailContactAction(
+          compact: true,
           icon: Icons.language_outlined,
           label: 'Website',
           value: website?.host,
@@ -1266,12 +896,13 @@ class _SheetHandle extends StatelessWidget {
     required this.onDrag,
     required this.onDragEnd,
   });
-  final VoidCallback onExpand, onDragEnd;
+  final VoidCallback onExpand;
+  final ValueChanged<DragEndDetails> onDragEnd;
   final ValueChanged<DragUpdateDetails> onDrag;
   @override
   Widget build(BuildContext context) => GestureDetector(
     onVerticalDragUpdate: onDrag,
-    onVerticalDragEnd: (_) => onDragEnd(),
+    onVerticalDragEnd: onDragEnd,
     child: SizedBox(
       height: 40,
       child: Semantics(

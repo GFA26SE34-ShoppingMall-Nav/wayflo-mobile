@@ -1,6 +1,7 @@
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_components.dart';
+import 'package:wayflo_mobile/core/widgets/liquid_glass_surface.dart';
 import 'package:wayflo_mobile/features/search/data/search_models.dart';
 
 /// "Tìm kiếm gần đây" under an empty search box: tap one to search it again,
@@ -147,26 +148,27 @@ class _CompactRecentSearches extends StatelessWidget {
             for (final item in items)
               Padding(
                 padding: const EdgeInsets.only(right: 8),
-                child: InputChip(
-                  avatar: Icon(
-                    Icons.history_rounded,
-                    size: 18,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                  label: Text(item.queryText),
-                  onPressed: () => onPick(item),
-                  onDeleted: () => onRemove(item),
-                  deleteButtonTooltipMessage: 'Xóa "${item.queryText}"',
-                  backgroundColor: Theme.of(context).colorScheme.surface,
-                  side: BorderSide(
-                    color: Theme.of(context).colorScheme.outlineVariant,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 4,
-                    vertical: 7,
+                child: LiquidGlassSurface(
+                  borderRadius: BorderRadius.circular(24),
+                  blurSigma: 16,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        onPressed: () => onPick(item),
+                        icon: const Icon(Icons.history_rounded, size: 19),
+                        tooltip: 'Tìm lại ${item.queryText}',
+                      ),
+                      InkWell(
+                        onTap: () => onPick(item),
+                        child: Text(item.queryText),
+                      ),
+                      IconButton(
+                        onPressed: () => onRemove(item),
+                        icon: const Icon(Icons.close_rounded, size: 18),
+                        tooltip: 'Xóa ${item.queryText}',
+                      ),
+                    ],
                   ),
                 ),
               ),
