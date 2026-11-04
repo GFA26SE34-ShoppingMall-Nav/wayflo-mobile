@@ -23,6 +23,7 @@ class BuildingReview {
     required this.dateLabel,
     required this.stars,
     required this.comment,
+    this.avatarUrl,
     this.photos = const [],
     this.poiId,
     this.poiName,
@@ -33,6 +34,7 @@ class BuildingReview {
   });
   final String? id;
   final String name, initials, dateLabel, comment;
+  final String? avatarUrl;
   final int stars;
   final List<BuildingPhoto> photos;
   final String? poiId, poiName, replyContent, replyBy, replyDateLabel;

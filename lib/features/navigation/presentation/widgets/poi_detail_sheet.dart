@@ -51,7 +51,7 @@ class PoiDetailSheet extends StatefulWidget {
 }
 
 class _PoiDetailSheetState extends State<PoiDetailSheet> {
-  static const _restingHeight = 250.0;
+  static const _restingHeight = 390.0;
   bool _closing = false;
 
   bool _onExtentChanged(DraggableScrollableNotification notification) {
@@ -68,10 +68,7 @@ class _PoiDetailSheetState extends State<PoiDetailSheet> {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final rest =
-            ((_restingHeight + (widget.onReport == null ? 0 : 48)) /
-                    constraints.maxHeight)
-                .clamp(0.2, 0.6);
+        final rest = (_restingHeight / constraints.maxHeight).clamp(0.2, 0.72);
         return NotificationListener<DraggableScrollableNotification>(
           onNotification: _onExtentChanged,
           child: DraggableScrollableSheet(
@@ -143,6 +140,21 @@ class _Sheet extends StatelessWidget {
   final VoidCallback? onDetails;
   final Widget? savedAction;
 
+  IconData _categoryIcon(String? category) {
+    final value = (category ?? '').toLowerCase();
+    if (value.contains('trẻ') || value.contains('vui chơi')) {
+      return Icons.toys_outlined;
+    }
+    if (value.contains('cà phê') || value.contains('coffee')) {
+      return Icons.local_cafe_outlined;
+    }
+    if (value.contains('ăn') || value.contains('ẩm thực')) {
+      return Icons.restaurant_outlined;
+    }
+    if (value.contains('thời trang')) return Icons.shopping_bag_outlined;
+    return Icons.storefront_outlined;
+  }
+
   @override
   Widget build(BuildContext context) {
     final detail = this.detail;
@@ -170,40 +182,85 @@ class _Sheet extends StatelessWidget {
                 ),
                 children: [
                   const AppSheetHandle(),
-                  if ((category ?? '').isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: Text(
-                        category!,
-                        style: const MapText.caption(color: NavColors.blue),
-                      ),
-                    ),
+                  const SizedBox(height: 14),
                   Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
+                      Container(
+                        width: 60,
+                        height: 60,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFDCEBFF),
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: Icon(
+                          _categoryIcon(category),
+                          color: NavColors.blue,
+                          size: 30,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
                       Expanded(
-                        child: Text(
-                          name,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.w700,
-                            color: NavColors.ink,
-                          ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if ((category ?? '').isNotEmpty)
+                              Text(
+                                category!,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: NavColors.blue,
+                                  fontSize: 13,
+                                ),
+                              ),
+                            Text(
+                              name,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 22,
+                                fontWeight: FontWeight.w800,
+                                color: NavColors.ink,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                       ?savedAction,
                     ],
                   ),
-                  if (floorTitle.isNotEmpty)
-                    Text(
-                      indoorFloorLabel(floorTitle),
-                      style: const MapText.caption(color: NavColors.muted),
-                    ),
-                  if (detail != null) _Hours(detail: detail, now: now),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      if (floorTitle.isNotEmpty) ...[
+                        const Icon(
+                          Icons.layers_outlined,
+                          size: 17,
+                          color: NavColors.muted,
+                        ),
+                        Text(
+                          indoorFloorLabel(floorTitle),
+                          style: const MapText.caption(color: NavColors.muted),
+                        ),
+                      ],
+                      if (detail != null) _Hours(detail: detail, now: now),
+                    ],
+                  ),
                   if (detail != null && detail.googleRating != null)
                     _Rating(detail: detail),
+                  if (description.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      description,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: const MapText.body(color: NavColors.ink),
+                    ),
+                  ],
                   if (loading)
                     const Padding(
                       padding: EdgeInsets.only(top: 8),
@@ -244,18 +301,6 @@ class _Sheet extends StatelessWidget {
                         ),
                       ),
                     ),
-                  if (description.isNotEmpty) ...[
-                    const SizedBox(height: 14),
-                    const Text(
-                      'Giới thiệu',
-                      style: MapText.cardTitle(color: NavColors.ink),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      description,
-                      style: const MapText.body(color: NavColors.ink),
-                    ),
-                  ],
                   if (onReport != null)
                     Align(
                       alignment: Alignment.centerLeft,
@@ -351,7 +396,7 @@ class _Sheet extends StatelessWidget {
                                 borderRadius: BorderRadius.circular(14),
                               ),
                             ),
-                            child: const Text('Chi tiết'),
+                            child: const Text('Xem chi tiết'),
                           );
                           if (box.maxWidth < 280 ||
                               MediaQuery.textScalerOf(context).scale(14) > 22) {

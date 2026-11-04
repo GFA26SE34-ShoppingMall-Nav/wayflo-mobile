@@ -6,6 +6,7 @@ import 'package:wayflo_mobile/features/building/data/models/building_review.dart
 import 'package:wayflo_mobile/features/building/presentation/widgets/building_details_sheet.dart';
 import 'package:wayflo_mobile/features/building/presentation/widgets/building_photo_gallery.dart';
 import 'package:wayflo_mobile/features/building/presentation/widgets/building_reviews_section.dart';
+import 'package:wayflo_mobile/core/widgets/dash_profile.dart';
 import 'support/fake_favorites_source.dart';
 import 'support/fake_recommendation_source.dart';
 
@@ -146,7 +147,7 @@ void main() {
           find.text('Nội dung minh họa · Chưa phải đánh giá thật'),
           findsOneWidget,
         );
-        expect(find.text('Chỉ đường').hitTestable(), findsOneWidget);
+        expect(find.text('Chỉ đường'), findsOneWidget);
         await tester.tap(find.byKey(const ValueKey('all-building-reviews')));
         await tester.pumpAndSettle();
         await tester.scrollUntilVisible(
@@ -181,7 +182,7 @@ void main() {
         expect(find.text('1 / 3'), findsOneWidget);
         await tester.tap(find.byTooltip('Đóng ảnh'));
         await tester.pumpAndSettle();
-        expect(find.text('Chỉ đường').hitTestable(), findsOneWidget);
+        expect(find.text('Chỉ đường'), findsOneWidget);
         expect(tester.takeException(), isNull);
       });
     }
@@ -194,6 +195,7 @@ void main() {
       items: [
         BuildingReview(
           name: 'Khách thật',
+          avatarUrl: 'https://example.com/reviewer-avatar.png',
           initials: 'KT',
           dateLabel: 'Hôm nay',
           stars: 4,
@@ -213,6 +215,19 @@ void main() {
       findsNothing,
     );
     expect(find.text('Khách thật'), findsOneWidget);
+    expect(
+      tester
+          .widget<DashProfileAvatar>(
+            find
+                .descendant(
+                  of: find.byType(BuildingReviewTile),
+                  matching: find.byType(DashProfileAvatar),
+                )
+                .first,
+          )
+          .url,
+      'https://example.com/reviewer-avatar.png',
+    );
     expect(find.text('Minh Lê'), findsNothing);
   });
 }

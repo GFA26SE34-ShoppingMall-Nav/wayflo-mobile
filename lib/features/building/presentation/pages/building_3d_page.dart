@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/core/widgets/indoor_place_labels.dart';
 import 'package:wayflo_mobile/core/widgets/map_flow_ui.dart';
 import 'package:wayflo_mobile/core/widgets/map_load_state.dart';
+import 'package:wayflo_mobile/core/widgets/liquid_glass_surface.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/core/utils/result.dart';
@@ -120,6 +121,7 @@ class _Building3DPageState extends State<Building3DPage> {
   late final Building3DController _controller;
 
   bool _exploreVisible = false;
+  bool _displayOptionsOpen = false;
   double? _exploreHeight;
   double _availableHeight = 600;
   double _dragDistance = 0;
@@ -297,7 +299,7 @@ class _Building3DPageState extends State<Building3DPage> {
 
   Future<void> _onMapTap(String? spaceId) async {
     if (_routeActive) return;
-    await _controller.selectSpace(spaceId, fly: false);
+    await _controller.selectSpace(spaceId);
     final space = _controller.selectedSpace;
     if (space != null && space.hasKiosk) {
       if (_controller.detailPoiId != null) _controller.closePoi();
@@ -746,6 +748,11 @@ class _Building3DPageState extends State<Building3DPage> {
                   ),
                   ?_buildPoiSheet(headerInset),
                   ?_buildKioskSheet(),
+                  if (_displayOptionsOpen &&
+                      !_routeActive &&
+                      !_isStaffMode &&
+                      _controller.status == Building3DStatus.ready)
+                    _buildDisplayPopover(top: headerInset + 78),
                 ],
               ),
             ),
@@ -969,35 +976,35 @@ class _Building3DPageState extends State<Building3DPage> {
   Widget _buildCompactDisplayControl() => Positioned(
     top: 12,
     right: 16,
-    child: Material(
+    child: LiquidGlassSurface(
       key: const ValueKey('map-display-control'),
-      color: const Color(0xF7FFFFFF),
-      elevation: 2,
-      shadowColor: const Color(0x1F142540),
       borderRadius: BorderRadius.circular(24),
-      child: InkWell(
-        onTap: _showDisplayOptions,
-        borderRadius: BorderRadius.circular(24),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 48),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.layers_outlined, color: _blue, size: 22),
-                const SizedBox(width: 8),
-                Text(
-                  _compactDisplayLabel,
-                  style: const MapText.button(color: _ink),
-                ),
-                const SizedBox(width: 4),
-                const Icon(
-                  Icons.keyboard_arrow_down_rounded,
-                  color: _blue,
-                  size: 20,
-                ),
-              ],
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: _showDisplayOptions,
+          borderRadius: BorderRadius.circular(24),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.layers_outlined, color: _blue, size: 22),
+                  const SizedBox(width: 8),
+                  Text(
+                    _compactDisplayLabel,
+                    style: const MapText.button(color: _ink),
+                  ),
+                  const SizedBox(width: 4),
+                  const Icon(
+                    Icons.keyboard_arrow_down_rounded,
+                    color: _blue,
+                    size: 20,
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -1027,7 +1034,130 @@ class _Building3DPageState extends State<Building3DPage> {
     ),
   );
 
-  Future<void> _showDisplayOptions() => showModalBottomSheet<void>(
+  void _showDisplayOptions() {
+    if (MediaQuery.sizeOf(context).height < 450 ||
+        MediaQuery.textScalerOf(context).scale(14) > 22) {
+      _showDisplayOptionsSheet();
+      return;
+    }
+    setState(() => _displayOptionsOpen = !_displayOptionsOpen);
+  }
+
+  Widget _buildDisplayPopover({required double top}) => Positioned(
+    top: top,
+    right: 16,
+    child: LiquidGlassSurface(
+      borderRadius: BorderRadius.circular(22),
+      blurSigma: 22,
+      child: SizedBox(
+        width: 116,
+        child: Padding(
+          padding: const EdgeInsets.all(9),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  const Expanded(
+                    child: Text(
+                      'Chế độ',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: _muted,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  InkWell(
+                    onTap: _showDisplayOptions,
+                    child: const Tooltip(
+                      message: 'Đóng',
+                      child: Icon(
+                        Icons.keyboard_arrow_up_rounded,
+                        size: 18,
+                        color: _blue,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              _displayOption(
+                '2D',
+                _controller.view2D,
+                () => _setRouteView(true),
+                key: const ValueKey('display-sheet-2d'),
+              ),
+              const SizedBox(height: 5),
+              _displayOption(
+                '3D',
+                !_controller.view2D,
+                () => _setRouteView(false),
+                key: const ValueKey('display-sheet-3d'),
+              ),
+              const Divider(height: 22),
+              const Text(
+                'Tầng',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: _muted,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 7),
+              _displayOption('Tất cả', _controller.selectedFloorId == null, () {
+                _controller.setView2D(false);
+                _controller.showWholeBuilding();
+              }),
+              for (final floor in _controller.floors) ...[
+                const SizedBox(height: 5),
+                _displayOption(
+                  floor.shortLabel,
+                  _controller.selectedFloorId == floor.floorId,
+                  () => _controller.selectFloor(floor.floorId),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+
+  Widget _displayOption(
+    String label,
+    bool selected,
+    VoidCallback onTap, {
+    Key? key,
+  }) => Semantics(
+    key: key,
+    button: true,
+    selected: selected,
+    child: Material(
+      color: selected ? _blue : Colors.white.withValues(alpha: .48),
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: SizedBox(
+          height: 38,
+          child: Center(
+            child: Text(
+              label,
+              style: TextStyle(
+                fontWeight: FontWeight.w700,
+                fontSize: 13,
+                color: selected ? Colors.white : _ink,
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+
+  Future<void> _showDisplayOptionsSheet() => showModalBottomSheet<void>(
     context: context,
     showDragHandle: true,
     useSafeArea: true,

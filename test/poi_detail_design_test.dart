@@ -8,9 +8,39 @@ import 'package:wayflo_mobile/features/visitor/data/visitor_poi_source.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/poi_preview_content.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_poi_detail_page.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_review.dart';
+import 'package:wayflo_mobile/features/building/data/models/poi_metadata.dart';
 import 'support/fake_favorites_source.dart';
 
 void main() {
+  testWidgets('hero dots appear only when there are multiple images', (
+    tester,
+  ) async {
+    Future<void> showImages(List<String> images) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: VisitorPoiDetailPage(
+            poi: VisitorPoi(
+              id: 'gallery',
+              name: 'Gian hàng',
+              metadata: PoiMetadata(images: images),
+            ),
+            favorites: FakeFavoritesSource(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await showImages(const []);
+    expect(find.byKey(const ValueKey('poi-hero-dots')), findsNothing);
+    await showImages(const ['https://example.com/one.jpg']);
+    expect(find.byKey(const ValueKey('poi-hero-dots')), findsNothing);
+    await showImages(const [
+      'https://example.com/one.jpg',
+      'https://example.com/two.jpg',
+    ]);
+    expect(find.byKey(const ValueKey('poi-hero-dots')), findsOneWidget);
+  });
   setUpAll(() async {
     final font = FontLoader('Geist');
     for (final weight in ['Regular', 'Medium', 'SemiBold', 'Bold']) {
@@ -57,9 +87,22 @@ void main() {
       await t.pumpAndSettle();
       expect(find.byType(PoiDetailGallery), findsNothing);
       expect(find.textContaining('Ảnh minh họa'), findsNothing);
+      if (large) {
+        await t.scrollUntilVisible(find.text('Cà phê Trung Nguyên'), 100,
+          scrollable: find.descendant(of: find.byKey(const ValueKey('poi-detail-scroll')), matching: find.byType(Scrollable)).first);
+      }
       expect(find.text('Cà phê Trung Nguyên'), findsOneWidget);
       if (large) {
-        await t.scrollUntilVisible(find.text('Wayflo Demo Mall · Tầng 2'), 100);
+        await t.scrollUntilVisible(
+          find.text('Wayflo Demo Mall · Tầng 2'),
+          100,
+          scrollable: find
+              .descendant(
+                of: find.byKey(const ValueKey('poi-detail-scroll')),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        );
       }
       expect(find.text('Wayflo Demo Mall · Tầng 2'), findsOneWidget);
       expect(find.text('Vị trí'), findsNothing);
@@ -98,6 +141,8 @@ void main() {
           image.dispose();
         });
       }
+      await t.ensureVisible(find.byTooltip('Tùy chọn địa điểm'));
+      await t.pumpAndSettle();
       await t.tap(find.byTooltip('Tùy chọn địa điểm'));
       await t.pumpAndSettle();
       expect(find.text('Báo cáo sự cố'), findsOneWidget);

@@ -132,7 +132,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('Điểm xuất phát'), findsOneWidget);
         expect(find.text('Điểm đến'), findsOneWidget);
-        expect(find.text('Tầng trệt'), findsOneWidget);
+        expect(find.textContaining('· Tầng trệt'), findsOneWidget);
         expect(
           tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
           isNull,

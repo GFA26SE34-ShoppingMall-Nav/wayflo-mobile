@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
-import 'package:wayflo_mobile/core/widgets/app_design_widgets.dart';
 import '../data/promotion_source.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/offer_detail_page.dart';
 import 'package:wayflo_mobile/features/visitor/data/visitor_offer.dart';
@@ -41,9 +40,6 @@ class _PoiPromotionsSectionState extends State<PoiPromotionsSection> {
   Widget build(BuildContext context) => FutureBuilder<List<StorePromotion>>(
     future: _feed,
     builder: (context, snapshot) {
-      if (snapshot.hasData && snapshot.data!.isEmpty) {
-        return const SizedBox.shrink();
-      }
       final items = snapshot.data ?? const <StorePromotion>[];
       return Padding(
         padding: const EdgeInsets.only(bottom: 16),
@@ -55,8 +51,12 @@ class _PoiPromotionsSectionState extends State<PoiPromotionsSection> {
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 const Text(
-                  'Ưu đãi tại cửa hàng',
-                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+                  'Ưu đãi tại địa điểm',
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xFF17245C),
+                  ),
                 ),
                 if (items.length > 2)
                   TextButton(
@@ -72,17 +72,35 @@ class _PoiPromotionsSectionState extends State<PoiPromotionsSection> {
                   ),
               ],
             ),
-            if (snapshot.hasData) ...[
-              Text(
-                '${items.length} ưu đãi',
-                style: const TextStyle(
-                  color: WfDashColors.textSecondary,
-                  fontSize: 13,
+            if (snapshot.hasData && items.isEmpty) ...[
+              const SizedBox(height: 10),
+              const Row(
+                children: [
+                  Icon(Icons.local_offer_outlined, color: Color(0xFF0875FF)),
+                  SizedBox(width: 12),
+                  Text(
+                    'Chưa có ưu đãi',
+                    style: TextStyle(color: WfDashColors.textSecondary),
+                  ),
+                ],
+              ),
+            ] else if (snapshot.hasData) ...[
+              const SizedBox(height: 10),
+              SizedBox(
+                height: 168,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: items.length,
+                  separatorBuilder: (_, _) => const SizedBox(width: 12),
+                  itemBuilder: (_, index) => SizedBox(
+                    width: 172,
+                    child: _PromotionTile(
+                      promotion: items[index],
+                      poiName: widget.poiName,
+                    ),
+                  ),
                 ),
               ),
-              const SizedBox(height: 10),
-              for (final p in items.take(2))
-                _PromotionTile(promotion: p, poiName: widget.poiName),
             ] else if (snapshot.hasError) ...[
               const Text(
                 'Chưa tải được ưu đãi.',
@@ -114,89 +132,100 @@ class _PromotionTile extends StatelessWidget {
   final StorePromotion promotion;
   final String poiName;
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 10),
-    child: Material(
-      color: Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: Color(0xFFDCE7F8)),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) =>
-                PromotionDetailsPage(promotion: promotion, poiName: poiName),
-          ),
+  Widget build(BuildContext context) => Material(
+    color: const Color(0xFFE6ECF4),
+    borderRadius: BorderRadius.circular(18),
+    clipBehavior: Clip.antiAlias,
+    child: InkWell(
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) =>
+              PromotionDetailsPage(promotion: promotion, poiName: poiName),
         ),
-        child: Padding(
-          padding: const EdgeInsets.all(10),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              AppImageThumbnail(
-                url: promotion.bannerUrl,
-                width: 80,
-                height: 80,
-                radius: 8,
-                icon: Icons.local_offer_outlined,
+      ),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (promotion.bannerUrl?.isNotEmpty == true)
+            Image.network(
+              promotion.bannerUrl!,
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => const Center(
+                child: Icon(Icons.local_offer_outlined, size: 42),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      poiName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: WfDashColors.textSecondary,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      promotion.title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      '●  ${promotion.phaseLabel}',
-                      style: TextStyle(
-                        color: promotion.phase == 'ONGOING'
-                            ? WfDashColors.primary
-                            : WfDashColors.textSecondary,
-                        fontSize: 12,
-                      ),
-                    ),
-                    if (promotion.dates.isNotEmpty) ...[
-                      const SizedBox(height: 5),
-                      Text(
-                        promotion.dates,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: WfDashColors.textSecondary,
-                        ),
-                      ),
-                    ],
-                  ],
+            )
+          else
+            const Center(child: Icon(Icons.local_offer_outlined, size: 42)),
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Colors.transparent, Color(0xD9000000)],
+                stops: [.35, 1],
+              ),
+            ),
+          ),
+          Positioned(
+            top: 9,
+            left: 9,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: const Text(
+                '♙ Ưu đãi',
+                style: TextStyle(
+                  color: Color(0xFF075FFF),
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
-              const Icon(
-                Icons.chevron_right_rounded,
-                size: 18,
-                color: WfDashColors.textSecondary,
-              ),
-            ],
+            ),
           ),
-        ),
+          Positioned(
+            left: 12,
+            right: 10,
+            bottom: 10,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  promotion.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Row(
+                  children: [
+                    Icon(
+                      Icons.schedule_outlined,
+                      color: Colors.white,
+                      size: 14,
+                    ),
+                    SizedBox(width: 4),
+                    const Flexible(
+                      child: Text(
+                        'Xem chi tiết',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: Colors.white, fontSize: 12),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     ),
   );

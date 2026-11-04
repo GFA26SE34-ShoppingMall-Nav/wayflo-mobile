@@ -105,7 +105,7 @@ class _BuildingEventsSectionState extends State<BuildingEventsSection> {
                   child: ListView.separated(
                     key: const ValueKey('building-events-carousel'),
                     scrollDirection: Axis.horizontal,
-                    itemCount: _events.take(2).length,
+                    itemCount: _events.length,
                     separatorBuilder: (_, _) =>
                         const SizedBox(width: BuildingContentShelf.gap),
                     itemBuilder: (context, index) => SizedBox(
@@ -154,40 +154,9 @@ class _BuildingEventsSectionState extends State<BuildingEventsSection> {
               ),
             ),
           ),
-          if (event.startTime != null)
-            Positioned(
-              top: 10,
-              left: 10,
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 7,
-                ),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      event.startTime!.day.toString().padLeft(2, '0'),
-                      style: const TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    Text(
-                      'TH${event.startTime!.month.toString().padLeft(2, '0')}',
-                      style: const TextStyle(fontSize: 11),
-                    ),
-                  ],
-                ),
-              ),
-            ),
           Positioned(
-            left: 14,
-            right: 14,
+            left: 12,
+            right: 12,
             bottom: 12,
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -199,69 +168,10 @@ class _BuildingEventsSectionState extends State<BuildingEventsSection> {
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     color: Colors.white,
-                    fontSize: 17,
+                    fontSize: 15,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                const SizedBox(height: 7),
-                if (event.location.trim().isNotEmpty)
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.location_on_outlined,
-                        size: 17,
-                        color: Colors.white,
-                      ),
-                      const SizedBox(width: 5),
-                      Expanded(
-                        child: Text(
-                          event.location,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const MapText.caption(color: Colors.white),
-                        ),
-                      ),
-                    ],
-                  ),
-                Row(
-                  children: [
-                    const Icon(
-                      Icons.circle,
-                      size: 7,
-                      color: WfDashColors.primary,
-                    ),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        event.isOngoing ? 'Đang diễn ra' : 'Sắp diễn ra',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const MapText.caption(color: Colors.white),
-                      ),
-                    ),
-                  ],
-                ),
-                if (event.schedule.trim().isNotEmpty) ...[
-                  const SizedBox(height: 6),
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.schedule_outlined,
-                        size: 17,
-                        color: Colors.white,
-                      ),
-                      const SizedBox(width: 5),
-                      Expanded(
-                        child: Text(
-                          event.schedule,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const MapText.caption(color: Colors.white),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
               ],
             ),
           ),

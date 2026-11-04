@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,6 +11,7 @@ import 'package:wayflo_mobile/features/navigation/presentation/pages/poi_picker_
 import 'package:wayflo_mobile/features/navigation/presentation/controllers/route_controller.dart';
 import 'package:wayflo_mobile/features/navigation/presentation/start_point_source.dart';
 import 'package:wayflo_mobile/features/start_point/presentation/qr_scan_page.dart';
+import 'package:wayflo_mobile/features/start_point/data/start_point_remote_data_source.dart';
 import 'support/fake_map_source.dart';
 import 'support/fake_route_source.dart';
 
@@ -56,6 +58,7 @@ void main() {
           'setup' => RouteSetupPage(
             controller: controller,
             sources: [
+              QrStartSource(buildingId: 'b', dataSource: StartPointRemoteDataSource(Dio())),
               PoiStartSource(
                 pois: pois,
                 floors: source.floors,
@@ -87,6 +90,11 @@ void main() {
         );
         await t.pumpAndSettle();
         expect(t.takeException(), isNull);
+        if (screen == 'setup' && config.$1.width == 393) {
+          for (final label in ['Quét mã QR tại tòa nhà', 'Chọn địa điểm trong tòa nhà', 'Nhanh nhất', 'Không bậc thang', 'Ít chuyển tầng']) {
+            expect(find.text(label).hitTestable(), findsOneWidget);
+          }
+        }
         if (config.$1.width == 393) {
           final boundary = t.renderObject<RenderRepaintBoundary>(
             find.byKey(const ValueKey('preview')),

@@ -1,6 +1,7 @@
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_flow_ui.dart';
 import 'package:wayflo_mobile/features/reviews/presentation/review_report_sheet.dart';
 import 'package:flutter/material.dart';
+import 'package:wayflo_mobile/core/widgets/dash_profile.dart';
 import 'package:wayflo_mobile/app/theme/map_experience_theme.dart';
 import 'package:wayflo_mobile/core/widgets/map_flow_ui.dart';
 import '../../data/models/building_review.dart';
@@ -117,6 +118,12 @@ class BuildingReviewsSection extends StatelessWidget {
     this.onWriteReview,
     this.hasOwnReview = false,
     this.minimalPreview = false,
+    this.onRate,
+    this.reviewPromptImageUrl,
+    this.reviewPromptInitials = 'WF',
+    this.reviewPromptTitle = 'Đánh giá tòa nhà này',
+    this.externalRating,
+    this.externalReviewCount,
   });
   final String buildingName;
   final BuildingReviewCollection reviews;
@@ -126,6 +133,12 @@ class BuildingReviewsSection extends StatelessWidget {
   final VoidCallback? onWriteReview;
   final bool hasOwnReview;
   final bool minimalPreview;
+  final ValueChanged<int>? onRate;
+  final String? reviewPromptImageUrl;
+  final String reviewPromptInitials;
+  final String reviewPromptTitle;
+  final double? externalRating;
+  final int? externalReviewCount;
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
@@ -181,7 +194,91 @@ class BuildingReviewsSection extends StatelessWidget {
         ),
         const SizedBox(height: 8),
       ],
-      if (onWriteReview != null) ...[
+      if (reviews.items.isEmpty && externalRating != null)
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(
+                externalRating!.toStringAsFixed(1).replaceAll('.', ','),
+                style: const TextStyle(
+                  fontSize: 28,
+                  fontWeight: FontWeight.w800,
+                  color: _ink,
+                ),
+              ),
+              BuildingRatingStars(rating: externalRating!, size: 20),
+              if (externalReviewCount != null)
+                Text(
+                  '· $externalReviewCount đánh giá trên Google',
+                  style: const TextStyle(color: _muted),
+                ),
+            ],
+          ),
+        ),
+      if (onRate != null) ...[
+        Container(
+          key: const ValueKey('write-building-review'),
+          width: double.infinity,
+          margin: const EdgeInsets.only(top: 18, bottom: 16),
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: const Color(0xFFEEF2FF),
+            borderRadius: BorderRadius.circular(18),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                reviewPromptTitle,
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF17245C),
+                ),
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'Chọn số sao để viết đánh giá',
+                style: TextStyle(color: Color(0xFF17245C)),
+              ),
+              if (hasOwnReview && onWriteReview != null)
+                TextButton(
+                  onPressed: onWriteReview,
+                  child: const Text('Sửa đánh giá của bạn'),
+                ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  DashProfileAvatar(
+                    url: reviewPromptImageUrl,
+                    initials: reviewPromptInitials,
+                    size: 36,
+                  ),
+                  const SizedBox(width: 8),
+                  for (var rating = 1; rating <= 5; rating++)
+                    Expanded(
+                      child: IconButton(
+                        tooltip: '$rating sao',
+                        onPressed: () => onRate!(rating),
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(minHeight: 44),
+                        icon: const Icon(
+                          Icons.star_border_rounded,
+                          size: 28,
+                          color: Color(0xFF596272),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ] else if (onWriteReview != null) ...[
         Padding(
           padding: const EdgeInsets.only(bottom: 12),
           child: SizedBox(
@@ -213,7 +310,7 @@ class BuildingReviewsSection extends StatelessWidget {
             style: TextStyle(fontSize: 12, color: _muted),
           ),
         ),
-      if (reviews.items.isEmpty)
+      if (reviews.items.isEmpty && externalRating == null)
         const Padding(
           padding: EdgeInsets.symmetric(vertical: 16),
           child: Text(
@@ -369,23 +466,10 @@ class BuildingReviewTile extends StatelessWidget {
       Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 40,
-            height: 40,
-            alignment: Alignment.center,
-            decoration: const BoxDecoration(
-              color: Color(0xFFEAF1FF),
-              shape: BoxShape.circle,
-            ),
-            child: Text(
-              review.initials,
-              textScaler: TextScaler.noScaling,
-              style: const TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: _muted,
-              ),
-            ),
+          DashProfileAvatar(
+            url: review.avatarUrl,
+            initials: review.initials,
+            size: 40,
           ),
           const SizedBox(width: 10),
           Expanded(

@@ -7,11 +7,49 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
 import 'package:wayflo_mobile/features/building/presentation/widgets/building_details_sheet.dart';
+import 'package:wayflo_mobile/core/utils/result.dart';
+import 'package:wayflo_mobile/core/widgets/dash_profile.dart';
+import 'package:wayflo_mobile/features/profile/domain/models/user_account.dart';
+import 'package:wayflo_mobile/features/building/data/models/building_review.dart';
 import 'package:wayflo_mobile/core/widgets/app_bottom_navigation.dart';
 import 'support/fake_favorites_source.dart';
 import 'support/fake_recommendation_source.dart';
 
 void main() {
+  testWidgets('review prompt uses the signed-in account avatar', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: BuildingDetailsPage(
+          building: const BuildingModel(
+            id: 'avatar-building',
+            name: 'Mall',
+            address: 'Address',
+            latitude: 10,
+            longitude: 106,
+          ),
+          reviews: const BuildingReviewCollection(items: [], isMock: false),
+          favorites: FakeFavoritesSource(),
+          recommendationSource: FakeRecommendationSource(),
+          profileLoader: () async => const Success(
+            UserAccount(
+              id: 'visitor',
+              email: 'visitor@example.com',
+              fullName: 'Nguyễn Văn An',
+              avatarUrl: 'https://example.com/current-avatar.png',
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final avatar = tester.widget<DashProfileAvatar>(
+      find.byType(DashProfileAvatar),
+    );
+    expect(avatar.url, 'https://example.com/current-avatar.png');
+    expect(avatar.initials, 'NV');
+  });
   setUpAll(() async {
     await (FontLoader(
       'Geist',
@@ -166,7 +204,7 @@ void main() {
     );
   }
 
-  testWidgets('hero swipes every building image and exposes photo viewer', (
+  testWidgets('photo strip swipes every building image and opens viewer', (
     t,
   ) async {
     t.view.physicalSize = const Size(390, 820);
@@ -193,15 +231,23 @@ void main() {
       ),
     );
     await t.pumpAndSettle();
-    final carousel = find.byKey(
-      const ValueKey('building-hero-carousel:gallery'),
+    final carousel = find.byKey(const ValueKey('building-photo-carousel'));
+    await t.scrollUntilVisible(
+      carousel,
+      140,
+      scrollable: find
+          .descendant(
+            of: find.byKey(const ValueKey('building-details-scroll')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
     );
     expect(carousel, findsOneWidget);
-    expect(find.bySemanticsLabel('Ảnh 1 trên 2'), findsOneWidget);
+    expect(find.bySemanticsLabel('Xem ảnh tòa nhà 1'), findsOneWidget);
     await t.drag(carousel, const Offset(-320, 0));
     await t.pumpAndSettle();
-    expect(find.bySemanticsLabel('Ảnh 2 trên 2'), findsOneWidget);
-    await t.tap(carousel);
+    expect(find.bySemanticsLabel('Xem ảnh tòa nhà 2'), findsOneWidget);
+    await t.tap(find.bySemanticsLabel('Xem ảnh tòa nhà 2'));
     await t.pumpAndSettle();
     expect(find.text('Gallery Mall'), findsOneWidget);
     expect(find.byTooltip('Đóng ảnh'), findsOneWidget);

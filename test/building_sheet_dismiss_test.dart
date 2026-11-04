@@ -17,6 +17,99 @@ const building = BuildingModel(
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
+  testWidgets('Selected marker sheet fits a narrow phone and closes', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 700);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+    var visible = true;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: StatefulBuilder(
+          builder: (context, setState) => Scaffold(
+            body: Stack(
+              children: [
+                const Positioned.fill(child: ColoredBox(color: Colors.blue)),
+                if (visible)
+                  Positioned.fill(
+                    child: BuildingDetailsSheet(
+                      building: const BuildingModel(
+                        id: 'long-name',
+                        name: 'Trung tâm thương mại WayFlo Demo Mall',
+                        address:
+                            'Đường Nguyễn Văn Linh, Quận 7, Thành phố Hồ Chí Minh',
+                        latitude: 10,
+                        longitude: 106,
+                      ),
+                      onClose: () => setState(() => visible = false),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(
+      find.byKey(const ValueKey('building-preview-image')),
+      findsOneWidget,
+    );
+    expect(tester.getBottomRight(find.text('Chỉ đường')).dy, lessThan(700));
+    expect(find.byTooltip('Đóng chi tiết tòa nhà'), findsNothing);
+    await tester.dragFrom(
+      tester.getTopLeft(find.byKey(const ValueKey('building-details-scroll'))) +
+          const Offset(100, 65),
+      const Offset(0, 1000),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(BuildingDetailsSheet), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Swipe up fills the screen; swipe down closes', (tester) async {
+    var visible = true;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: StatefulBuilder(
+          builder: (context, setState) => Scaffold(
+            body: visible
+                ? BuildingDetailsSheet(
+                    building: building,
+                    onClose: () => setState(() => visible = false),
+                  )
+                : const Text('Map remains'),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final handle = find.bySemanticsLabel(
+      'Mở rộng hoặc thu gọn chi tiết tòa nhà',
+    );
+    await tester.drag(handle, const Offset(0, -700));
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .getTopLeft(find.byKey(const ValueKey('building-map-sheet-surface')))
+          .dy,
+      0,
+    );
+    await tester.drag(
+      find.byKey(const ValueKey('building-details-scroll')),
+      const Offset(0, 180),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(BuildingDetailsSheet), findsNothing);
+    expect(find.text('Map remains'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   for (final expanded in [false, true]) {
     testWidgets('Map sheet dismisses down, expanded=$expanded', (tester) async {
       var visible = true;

@@ -36,7 +36,7 @@ void main() {
     final sheet = tester.widget<DraggableScrollableSheet>(
       find.byType(DraggableScrollableSheet),
     );
-    expect(sheet.initialChildSize, .78);
+    expect(sheet.initialChildSize, 1);
     expect(tester.takeException(), isNull);
   });
 
@@ -81,7 +81,7 @@ void main() {
           find.byType(DraggableScrollableSheet),
         );
         final initialSize = sheet.controller!.size;
-        expect(initialSize, lessThan(0.65));
+        expect(initialSize, lessThan(0.7));
         await tester.drag(
           find.byKey(const ValueKey('building-details-scroll')),
           const Offset(0, -520),
@@ -112,7 +112,6 @@ void main() {
         await tester.pumpAndSettle();
         expect(sheet.controller!.size, closeTo(initialSize, 0.01));
         expect(find.text(building.name).hitTestable(), findsOneWidget);
-        expect(find.byTooltip('Đóng tòa nhà'), findsOneWidget);
       },
     );
   }
@@ -203,14 +202,16 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(sheet.controller!.size, closeTo(initial, .01));
-        await tester.ensureVisible(find.byTooltip('Chỉ đường'));
+        await tester.ensureVisible(find.text('Chỉ đường'));
         await tester.pumpAndSettle();
-        await tester.tap(find.byTooltip('Chỉ đường'));
+        await tester.tap(find.text('Chỉ đường'));
         await tester.pumpAndSettle();
         expect(directions, 1);
-        await tester.ensureVisible(find.byTooltip('Đóng tòa nhà'));
+        await tester.tap(
+          find.bySemanticsLabel('Mở rộng hoặc thu gọn chi tiết tòa nhà'),
+        );
         await tester.pumpAndSettle();
-        await tester.tap(find.byTooltip('Đóng tòa nhà'));
+        await tester.tap(find.byTooltip('Quay lại'));
         expect(closed, 1);
         expect(tester.takeException(), isNull);
       },

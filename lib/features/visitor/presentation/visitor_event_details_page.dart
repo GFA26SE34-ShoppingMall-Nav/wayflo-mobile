@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:wayflo_mobile/core/widgets/app_design_widgets.dart';
 import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
-import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:wayflo_mobile/core/widgets/place_detail_primitives.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_components.dart';
 
@@ -118,67 +118,77 @@ class _VisitorEventDetailsPageState extends State<VisitorEventDetailsPage> {
   }
 
   @override
-  Widget build(BuildContext context) => DashVisitorScaffold(
-    modern: true,
-    background: null,
-    backgroundColor: Colors.white,
-    appBar: AppBar(
-      title: const Text('Chi tiết sự kiện'),
-      centerTitle: true,
-      backgroundColor: Colors.white,
-      surfaceTintColor: Colors.transparent,
-      scrolledUnderElevation: 0,
-      actions: [
-        WayFloIconButton(
-          icon: Icons.calendar_month_outlined,
-          label: 'Lưu vào lịch',
-          onPressed: _saveCalendar,
-        ),
-        const SizedBox(width: 4),
-      ],
+  Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
+    value: SystemUiOverlayStyle.light.copyWith(
+      statusBarColor: Colors.transparent,
     ),
-    body: SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(
-        16,
-        8,
-        16,
-        28 + MediaQuery.paddingOf(context).bottom,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    child: Scaffold(
+      backgroundColor: const Color(0xFFF8FAFF),
+      body: ListView(
+        padding: EdgeInsets.zero,
         children: [
-          _EventHero(event: event, onShare: _share),
-          const SizedBox(height: 18),
-          Text(
-            event.title,
-            style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-              height: 1.12,
-              fontWeight: FontWeight.w700,
-              letterSpacing: -.45,
+          _EventHero(
+            event: event,
+            onBack: () => Navigator.of(context).maybePop(),
+          ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+              18,
+              16,
+              18,
+              24 + MediaQuery.paddingOf(context).bottom,
             ),
-          ),
-          const SizedBox(height: 20),
-          _EventInformationCard(
-            schedule: _schedule,
-            placeName: _placeName,
-            placeDetail: _hasPoi ? event.building : 'Khu vực chung của tòa nhà',
-            locationEnabled: _hasBuilding,
-            hasPoi: _hasPoi,
-            onOpenLocation: _openPlace,
-          ),
-          const SizedBox(height: 24),
-          PlaceDetailExpandableIntro(
-            description: event.description.trim().isEmpty
-                ? 'Chưa có mô tả sự kiện.'
-                : event.description.trim(),
-            expanded: _descriptionExpanded,
-            onToggle: () =>
-                setState(() => _descriptionExpanded = !_descriptionExpanded),
-          ),
-          const SizedBox(height: 24),
-          _EventActions(
-            onDirections: _hasBuilding ? _openPlace : null,
-            onShare: _share,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  event.title,
+                  style: const TextStyle(
+                    color: Color(0xFF17245C),
+                    fontSize: 30,
+                    height: 1.13,
+                    letterSpacing: -.5,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 26),
+                PlaceDetailExpandableIntro(
+                  description: event.description.trim().isEmpty
+                      ? 'Chưa có mô tả sự kiện.'
+                      : event.description.trim(),
+                  expanded: _descriptionExpanded,
+                  onToggle: () => setState(
+                    () => _descriptionExpanded = !_descriptionExpanded,
+                  ),
+                ),
+                const SizedBox(height: 20),
+                const Divider(height: 1, color: Color(0xFFD6E1F6)),
+                const SizedBox(height: 18),
+                _EventInformationCard(
+                  schedule: _schedule,
+                  placeName: _placeName,
+                  placeDetail: _hasPoi
+                      ? event.building
+                      : 'Khu vực chung của tòa nhà',
+                  locationEnabled: _hasBuilding,
+                  onOpenLocation: _openPlace,
+                ),
+                const SizedBox(height: 24),
+                _EventActions(
+                  onDirections: _hasBuilding ? _openPlace : null,
+                  onShare: _share,
+                ),
+                const SizedBox(height: 8),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton.icon(
+                    onPressed: _saveCalendar,
+                    icon: const Icon(Icons.calendar_month_outlined, size: 18),
+                    label: const Text('Lưu vào lịch'),
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -187,91 +197,104 @@ class _VisitorEventDetailsPageState extends State<VisitorEventDetailsPage> {
 }
 
 class _EventHero extends StatelessWidget {
-  const _EventHero({required this.event, required this.onShare});
+  const _EventHero({required this.event, required this.onBack});
 
   final VisitorEvent event;
-  final VoidCallback onShare;
+  final VoidCallback onBack;
 
   @override
-  Widget build(BuildContext context) => ClipRRect(
-    borderRadius: WayFloTokens.radiusCard,
-    child: AspectRatio(
-      aspectRatio: 16 / 8.5,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          AppImageThumbnail(
-            url: event.bannerUrl,
-            width: double.infinity,
-            height: double.infinity,
-            radius: 0,
-            icon: event.icon,
-          ),
-          const DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.center,
-                end: Alignment.bottomCenter,
-                colors: [Colors.transparent, Color(0x78000000)],
-                stops: [.55, 1],
-              ),
+  Widget build(BuildContext context) {
+    final top = MediaQuery.paddingOf(context).top;
+    return ClipRRect(
+      borderRadius: const BorderRadius.vertical(bottom: Radius.circular(10)),
+      child: SizedBox(
+        height: top + 248,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            AppImageThumbnail(
+              url: event.bannerUrl,
+              width: double.infinity,
+              height: double.infinity,
+              radius: 0,
+              icon: event.icon,
             ),
-          ),
-          Positioned(
-            top: 10,
-            right: 10,
-            child: Material(
-              color: Colors.white.withValues(alpha: .94),
-              shape: const CircleBorder(),
-              child: IconButton(
-                tooltip: 'Chia sẻ sự kiện',
-                onPressed: onShare,
-                icon: const Icon(Icons.ios_share_outlined),
-              ),
-            ),
-          ),
-          Positioned(
-            left: 12,
-            bottom: 12,
-            child: Container(
-              constraints: const BoxConstraints(minHeight: 34),
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+            const DecoratedBox(
               decoration: BoxDecoration(
-                color: event.isOngoing
-                    ? const Color(0xDF087A38)
-                    : const Color(0xE00759C7),
-                borderRadius: BorderRadius.circular(18),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 9,
-                    height: 9,
-                    decoration: BoxDecoration(
-                      color: event.isOngoing
-                          ? const Color(0xFF32E779)
-                          : const Color(0xFF9DCEFF),
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    event.isOngoing ? 'Đang diễn ra' : 'Sắp diễn ra',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
+                gradient: LinearGradient(
+                  begin: Alignment.center,
+                  end: Alignment.bottomCenter,
+                  colors: [Colors.transparent, Color(0x78000000)],
+                  stops: [.55, 1],
+                ),
               ),
             ),
-          ),
-        ],
+            Positioned(
+              top: top + 12,
+              left: 18,
+              child: Material(
+                color: const Color(0x990B1A24),
+                shape: const CircleBorder(),
+                child: IconButton(
+                  tooltip: 'Quay lại',
+                  onPressed: onBack,
+                  icon: const Icon(
+                    Icons.arrow_back_ios_new_rounded,
+                    color: Colors.white,
+                  ),
+                  constraints: const BoxConstraints(
+                    minWidth: 48,
+                    minHeight: 48,
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              left: 18,
+              bottom: 16,
+              child: Container(
+                constraints: const BoxConstraints(minHeight: 34),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 7,
+                ),
+                decoration: BoxDecoration(
+                  color: event.isOngoing
+                      ? const Color(0xDF087A38)
+                      : const Color(0xE00759C7),
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 9,
+                      height: 9,
+                      decoration: BoxDecoration(
+                        color: event.isOngoing
+                            ? const Color(0xFF32E779)
+                            : const Color(0xFF9DCEFF),
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      event.isOngoing ? 'Đang diễn ra' : 'Sắp diễn ra',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _EventInformationCard extends StatelessWidget {
@@ -280,75 +303,31 @@ class _EventInformationCard extends StatelessWidget {
     required this.placeName,
     required this.placeDetail,
     required this.locationEnabled,
-    required this.hasPoi,
     required this.onOpenLocation,
   });
 
   final String schedule, placeName, placeDetail;
-  final bool locationEnabled, hasPoi;
+  final bool locationEnabled;
   final VoidCallback onOpenLocation;
 
   @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(
-      color: Theme.of(context).colorScheme.surface,
-      borderRadius: WayFloTokens.radiusCard,
-      border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
-    ),
-    child: Padding(
-      padding: const EdgeInsets.all(WayFloTokens.space16),
-      child: Column(
-        children: [
-          _EventInfoRow(
-            icon: Icons.calendar_month_outlined,
-            label: 'Thời gian',
-            value: schedule,
-          ),
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: WayFloTokens.space16),
-            child: Divider(height: 1),
-          ),
-          _EventInfoRow(
-            icon: Icons.location_on_outlined,
-            label: 'Địa điểm',
-            value: placeName,
-            detail: placeDetail,
-            enabled: locationEnabled,
-            onTap: onOpenLocation,
-          ),
-          if (!hasPoi) ...[
-            const SizedBox(height: WayFloTokens.space16),
-            Container(
-              padding: const EdgeInsets.all(WayFloTokens.space12),
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.primaryContainer,
-                borderRadius: WayFloTokens.radiusControl,
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(
-                    Icons.info_outline_rounded,
-                    size: 20,
-                    color: Theme.of(context).colorScheme.primary,
-                  ),
-                  const SizedBox(width: WayFloTokens.space8),
-                  Expanded(
-                    child: Text(
-                      'Sự kiện được tổ chức tại tòa nhà, chưa gắn vị trí POI cụ thể.',
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Theme.of(context).colorScheme.onPrimaryContainer,
-                        height: 1.4,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ],
+  Widget build(BuildContext context) => Column(
+    children: [
+      _EventInfoRow(
+        icon: Icons.schedule_outlined,
+        label: 'Thời gian',
+        value: schedule,
       ),
-    ),
+      const SizedBox(height: 16),
+      _EventInfoRow(
+        icon: Icons.location_on_outlined,
+        label: 'Địa điểm',
+        value: placeName,
+        detail: placeDetail,
+        enabled: locationEnabled,
+        onTap: onOpenLocation,
+      ),
+    ],
   );
 }
 
@@ -378,47 +357,33 @@ class _EventInfoRow extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 44,
-            height: 44,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.primaryContainer,
-              borderRadius: WayFloTokens.radiusControl,
-            ),
-            child: Icon(
-              icon,
-              color: Theme.of(context).colorScheme.primary,
-              size: 23,
-            ),
-          ),
+          Icon(icon, color: const Color(0xFF075FFF), size: 23),
           const SizedBox(width: WayFloTokens.space12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(label, style: Theme.of(context).textTheme.labelLarge),
-                const SizedBox(height: WayFloTokens.space4),
                 Text(
                   value,
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF17245C),
                   ),
                 ),
                 if (detail?.trim().isNotEmpty == true) ...[
                   const SizedBox(height: 2),
-                  Text(detail!, style: Theme.of(context).textTheme.bodySmall),
+                  Text(
+                    detail!,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      color: Color(0xFF53628D),
+                    ),
+                  ),
                 ],
               ],
             ),
           ),
-          if (enabled) ...[
-            const SizedBox(width: WayFloTokens.space8),
-            const Padding(
-              padding: EdgeInsets.only(top: 10),
-              child: Icon(Icons.chevron_right_rounded),
-            ),
-          ],
         ],
       ),
     ),
@@ -439,13 +404,20 @@ class _EventActions extends StatelessWidget {
         key: const ValueKey('event-directions'),
         onPressed: onDirections,
         icon: Icons.near_me_outlined,
-        label: 'Chỉ đường đến sự kiện',
+        label: 'Chỉ đường',
       );
-      final share = WayFloIconButton(
-        label: 'Chia sẻ sự kiện',
+      final share = IconButton.outlined(
+        tooltip: 'Chia sẻ sự kiện',
         onPressed: onShare,
-        icon: Icons.ios_share_outlined,
-        filled: true,
+        icon: const Icon(Icons.ios_share_outlined),
+        style: IconButton.styleFrom(
+          minimumSize: const Size(48, 48),
+          foregroundColor: const Color(0xFF075FFF),
+          side: const BorderSide(color: Color(0xFFD3DFFF)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+        ),
       );
       if (bounds.maxWidth < 330 || largeText) {
         return Row(

@@ -283,6 +283,7 @@ class ApiReviewSource implements ReviewSource {
     return BuildingReview(
       id: json['reviewId']?.toString(),
       name: name,
+      avatarUrl: author?['avatarUrl']?.toString(),
       initials: _initials(name),
       dateLabel: _dateLabel(json['createdAt']?.toString()),
       stars: (json['rating'] as num?)?.round() ?? 0,

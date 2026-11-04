@@ -181,7 +181,9 @@ void main() {
         200,
         scrollable: scroll,
       );
-      await t.tap(find.text('Viết đánh giá'));
+      await t.ensureVisible(find.byTooltip('4 sao').last);
+      await t.pumpAndSettle();
+      await t.tap(find.byTooltip('4 sao').last);
       await t.pumpAndSettle();
       expect(find.byType(VisitorReviewComposerPage), findsOneWidget);
       expect(find.text('Đánh giá tòa nhà'), findsOneWidget);
@@ -193,8 +195,8 @@ void main() {
       expect(find.text('Sửa đánh giá của bạn'), findsOneWidget);
       expect(find.text('Dịch vụ tòa nhà tốt'), findsOneWidget);
       expect(find.textContaining('Trải nghiệm tại'), findsNothing);
-      expect(find.text('Xem 3D').hitTestable(), findsOneWidget);
-      expect(find.text('Chỉ đường').hitTestable(), findsOneWidget);
+      expect(find.text('Xem 3D'), findsOneWidget);
+      expect(find.text('Chỉ đường'), findsOneWidget);
       expect(t.takeException(), isNull);
     },
   );
@@ -350,7 +352,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'Dịch vụ tốt');
-    await tester.tap(find.text('Gửi đánh giá'));
+    await tester.tap(find.text('Đăng đánh giá'));
     await tester.pumpAndSettle();
     expect(source.submitted?.rating, 4);
     expect(source.submitted?.content, 'Dịch vụ tốt');

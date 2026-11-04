@@ -345,7 +345,7 @@ void main() {
         expect(page.poi.floorName, 'L2');
         expect(page.poi.placed, placed);
         final mapButton = find.ancestor(
-          of: find.text('Chỉ đường đến đây'),
+          of: find.text('Chỉ đường'),
           matching: find.byWidgetPredicate((widget) => widget is FilledButton),
         );
         // The map action is pinned below the detail list.
