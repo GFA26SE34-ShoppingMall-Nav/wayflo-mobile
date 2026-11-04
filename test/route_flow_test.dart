@@ -8,6 +8,7 @@ import 'package:wayflo_mobile/features/building/data/models/building_model.dart'
 import 'package:wayflo_mobile/features/building/presentation/pages/building_3d_page.dart';
 import 'package:wayflo_mobile/features/building/presentation/controllers/building_3d_controller.dart';
 import 'package:wayflo_mobile/features/navigation/data/models/route_models.dart';
+import 'package:wayflo_mobile/features/navigation/presentation/controllers/route_controller.dart';
 
 import 'support/fake_map_source.dart';
 import 'support/fake_route_source.dart';
@@ -124,6 +125,39 @@ Future<void> _chooseStart(WidgetTester tester, String name) async {
 }
 
 void main() {
+  testWidgets(
+    'visit destination without a confirmed start opens setup and keeps accessibility',
+    (tester) async {
+      final routes = FakeRouteSource();
+      await _open(
+        tester,
+        MaterialApp(
+          home: Building3DPage(
+            building: _building,
+            dataSource: FakeMapSource(),
+            routeDataSource: routes,
+            defaultRouteMode: RouteMode.accessible,
+            clock: () => _monday10,
+            initialRouteDestination: const RouteDestination(
+              poiId: 'Haidilao',
+              name: 'Haidilao',
+            ),
+            mapBuilder: (_, _, _) => const ColoredBox(
+              color: Colors.white,
+              child: Text('map-surface'),
+            ),
+          ),
+        ),
+      );
+      expect(routes.asked, isEmpty);
+      expect(find.text('Chọn địa điểm trong tòa nhà'), findsOneWidget);
+      await _chooseStart(tester, 'Zara');
+      await tester.tap(find.text('Xem lộ trình'));
+      await tester.pumpAndSettle();
+      expect(routes.asked.single.mode, RouteMode.accessible);
+    },
+  );
+
   testWidgets(
     '2D and 3D extend canvas behind transparent header while controls stay below it',
     (tester) async {

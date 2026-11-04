@@ -18,12 +18,14 @@ class AssistantContext {
   const AssistantContext({
     this.buildingId,
     this.floorId,
+    this.routeMode,
     this.location,
     this.capabilities = const [],
   });
 
   final String? buildingId;
   final String? floorId;
+  final String? routeMode;
   final AssistantDeviceLocation? location;
 
   /// What this app can do for the chat, such as [qrStart].
@@ -192,6 +194,8 @@ sealed class AssistantCard {
         if (id.isEmpty || stops.isEmpty) return null;
         return AssistantItineraryCard(
           itineraryId: id,
+          planId: _text(json['planId']),
+          proposalId: _text(json['proposalId']),
           title: title,
           subtitle: subtitle,
           buildingId: buildingId,
@@ -469,6 +473,8 @@ class AssistantItineraryStop {
 class AssistantItineraryCard extends AssistantCard {
   const AssistantItineraryCard({
     required this.itineraryId,
+    this.planId,
+    this.proposalId,
     required super.title,
     super.subtitle,
     super.buildingId,
@@ -479,6 +485,7 @@ class AssistantItineraryCard extends AssistantCard {
   });
 
   final String itineraryId;
+  final String? planId, proposalId;
   final int? totalMinutes, walkMinutes;
   final List<AssistantItineraryStop> stops;
 

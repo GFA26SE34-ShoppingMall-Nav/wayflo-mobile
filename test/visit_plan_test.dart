@@ -1,0 +1,296 @@
+import 'dart:convert';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:wayflo_mobile/core/errors/app_exception.dart';
+import 'package:wayflo_mobile/features/visit_plan/data/visit_plan_models.dart';
+import 'package:wayflo_mobile/features/visit_plan/data/visit_plan_source.dart';
+import 'package:wayflo_mobile/features/visit_plan/presentation/visit_plan_page.dart';
+import 'package:wayflo_mobile/features/visit_plan/presentation/visit_plan_entry.dart';
+
+Map<String, dynamic> fixture({int minutes = 30, String status = 'DRAFT'}) => {
+  'planId': 'p1',
+  'itineraryId': 'p1',
+  'version': 1,
+  'conversationId': 'c1',
+  'buildingId': 'b1',
+  'mode': 'ACCESSIBLE',
+  'startKnown': true,
+  'canReturnToStart': true,
+  'startAt': '2026-11-04T14:00:00+07:00',
+  'endAt': '2026-11-04T15:20:00+07:00',
+  'returnBy': '2026-11-04T16:00:00+07:00',
+  'walkMinutes': 12,
+  'bufferMinutes': 10,
+  'flexMinutes': 30,
+  'feasibility': 'FEASIBLE_UNDER_ASSUMPTIONS',
+  'warnings': [],
+  'canUndo': true,
+  'progress': {'status': status, 'stops': <String, String>{}},
+  'stops': [
+    {
+      'stopId': 's1',
+      'poiId': 'poi1',
+      'title': 'Cà phê',
+      'floorName': 'Tầng G',
+      'minutes': minutes,
+      'source': 'USER',
+      'pinned': false,
+      'routeKnown': true,
+      'walkMinutes': 4,
+      'arriveAt': '2026-11-04T14:05:00+07:00',
+      'leaveAt': '2026-11-04T14:35:00+07:00',
+      'walkFrom': {'poiId': 'start'},
+    },
+    {
+      'stopId': 's2',
+      'poiId': 'poi2',
+      'title': 'Mua giày',
+      'floorName': 'Tầng 1',
+      'minutes': 40,
+      'source': 'AUTO',
+      'pinned': true,
+      'routeKnown': true,
+      'walkMinutes': 8,
+      'arriveAt': '2026-11-04T14:43:00+07:00',
+      'leaveAt': '2026-11-04T15:23:00+07:00',
+      'walkFrom': {'poiId': 'poi1'},
+    },
+  ],
+};
+
+class FakeVisits implements VisitPlanSource {
+  VisitPlan current = VisitPlan(fixture());
+  int previews = 0, commits = 0, gets = 0, progresses = 0;
+  bool failLoad = false, failPreview = false;
+  Map<String, dynamic>? lastOperation;
+  @override
+  Future<VisitPlan> get(String id) async {
+    gets++;
+    if (failLoad) throw const ServerException('Không kết nối được');
+    return current;
+  }
+
+  @override
+  Future<List<VisitPlan>> list() async => [current];
+  @override
+  Future<VisitProposal> preview(
+    String id,
+    int version,
+    Map<String, dynamic> operation,
+  ) async {
+    previews++;
+    lastOperation = operation;
+    if (failPreview) throw const ServerException('Kế hoạch đã thay đổi.');
+    return proposal(id, 'q1');
+  }
+
+  @override
+  Future<VisitProposal> proposal(String id, String proposalId) async =>
+      VisitProposal({
+        'proposalId': 'q1',
+        'canApply': true,
+        'plan': fixture(minutes: 45),
+        'changes': [
+          {'kind': 'DURATION', 'title': 'Cà phê', 'before': 30, 'after': 45},
+        ],
+      });
+  @override
+  Future<VisitPlan> commit(String id, String proposalId) async {
+    commits++;
+    current = VisitPlan(fixture(minutes: 45));
+    return current;
+  }
+
+  @override
+  Future<VisitPlan> progress(
+    String id,
+    int version,
+    String operationId,
+    String action, {
+    String? stopId,
+  }) async {
+    progresses++;
+    final next = visitMap(jsonDecode(jsonEncode(current.json)));
+    if (action == 'START') (next['progress'] as Map)['status'] = 'ACTIVE';
+    if (action == 'ARRIVE') {
+      ((next['progress'] as Map)['stops'] as Map)[stopId] = 'ARRIVED';
+    }
+    current = VisitPlan(next);
+    return current;
+  }
+
+  @override
+  Future<void> delete(String id) async {}
+}
+
+Future<void> open(
+  WidgetTester tester,
+  FakeVisits source, {
+  String? proposalId,
+}) async {
+  await tester.pumpWidget(
+    MaterialApp(
+      home: VisitPlanPage(planId: 'p1', proposalId: proposalId, source: source),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  test('venue times preserve offset and navigation mode survives parsing', () {
+    final plan = VisitPlan(fixture());
+    expect(plan.end, '15:20');
+    expect(plan.mode.code, 'ACCESSIBLE');
+    expect(plan.stops.first.walkFrom!.toJson(), {'poiId': 'start'});
+    expect(plan.stops[1].pinned, isTrue);
+  });
+
+  testWidgets('dedicated page shows timeline and explicit missing return leg', (
+    tester,
+  ) async {
+    final source = FakeVisits();
+    await open(tester, source);
+    expect(find.text('Buổi đi của bạn'), findsOneWidget);
+    expect(find.text('Rời điểm cuối ~15:20'), findsOneWidget);
+    expect(find.textContaining('Chưa tính đường quay về'), findsOneWidget);
+    expect(find.text('Cà phê'), findsOneWidget);
+    expect(find.text('Bắt đầu buổi đi'), findsOneWidget);
+    expect(find.text('Hỏi trợ lý'), findsOneWidget);
+  });
+
+  testWidgets('canceling preview does not commit or change duration', (
+    tester,
+  ) async {
+    final source = FakeVisits();
+    await open(tester, source);
+    await tester.tap(find.byTooltip('Tùy chỉnh Cà phê'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ở thêm 15 phút'));
+    await tester.pumpAndSettle();
+    expect(source.lastOperation, {
+      'stopId': 's1',
+      'type': 'RESIZE',
+      'minutes': 45,
+    });
+    expect(find.text('Thử trước khi đổi'), findsOneWidget);
+    await tester.ensureVisible(find.text('Giữ kế hoạch cũ'));
+    await tester.tap(find.text('Giữ kế hoạch cũ'));
+    await tester.pumpAndSettle();
+    expect(source.commits, 0);
+    expect(source.current.stops.first.minutes, 30);
+  });
+
+  testWidgets(
+    'applying a preview commits the exact proposal and updates page',
+    (tester) async {
+      final source = FakeVisits();
+      await open(tester, source, proposalId: 'q1');
+      await tester.ensureVisible(find.text('Áp dụng thay đổi'));
+      await tester.tap(find.text('Áp dụng thay đổi'));
+      await tester.pumpAndSettle();
+      expect(source.commits, 1);
+      expect(find.text('Tầng G · 45 phút'), findsOneWidget);
+    },
+  );
+
+  testWidgets('progress is manual and current stop can still extend its stay', (
+    tester,
+  ) async {
+    final source = FakeVisits();
+    await open(tester, source);
+    await tester.tap(find.text('Bắt đầu buổi đi'));
+    await tester.pumpAndSettle();
+    expect(source.progresses, 1);
+    expect(find.text('BÂY GIỜ'), findsOneWidget);
+    await tester.tap(find.text('Đã đến'));
+    await tester.pumpAndSettle();
+    expect(find.text('Xong, đi tiếp'), findsOneWidget);
+    await tester.ensureVisible(find.byTooltip('Tùy chỉnh Cà phê'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Tùy chỉnh Cà phê'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ở thêm 15 phút'), findsOneWidget);
+  });
+
+  testWidgets(
+    'errors keep the current plan and require refresh before another edit',
+    (tester) async {
+      final source = FakeVisits()..failPreview = true;
+      await open(tester, source);
+      await tester.tap(find.byTooltip('Tùy chỉnh Cà phê'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ở thêm 15 phút'));
+      await tester.pumpAndSettle();
+      expect(find.text('Kế hoạch đã thay đổi.'), findsOneWidget);
+      expect(source.current.stops.first.minutes, 30);
+      await tester.tap(find.text('Tải lại'));
+      await tester.pumpAndSettle();
+      expect(source.gets, 2);
+    },
+  );
+
+  testWidgets(
+    'large text and narrow screen do not overflow the page or preview',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 740);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final source = FakeVisits();
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: const TextScaler.linear(1.8)),
+            child: child!,
+          ),
+          home: VisitPlanPage(planId: 'p1', source: source),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      await tester.scrollUntilVisible(
+        find.byTooltip('Tùy chỉnh Cà phê'),
+        150,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Tùy chỉnh Cà phê'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.text('Ở thêm 15 phút'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('brief is short and does not require location permission', (
+    tester,
+  ) async {
+    VisitBrief? brief;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () async {
+                brief = await showVisitBrief(context);
+              },
+              child: const Text('Create'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Create'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Uống cà phê'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Gợi ý buổi đi'));
+    await tester.tap(find.text('Gợi ý buổi đi'));
+    await tester.pumpAndSettle();
+    expect(brief?.message, contains('120 phút'));
+    expect(brief?.message, contains('uống cà phê'));
+  });
+}

@@ -72,6 +72,7 @@ class Building3DPage extends StatefulWidget {
     this.journeyTitle,
     this.onJourneyCompleted,
     this.preparedRoute,
+    this.initialRouteDestination,
     this.onBack,
     this.searchSource,
     this.initialCatalogTab,
@@ -90,6 +91,9 @@ class Building3DPage extends StatefulWidget {
 
   /// A route already worked out (the assistant knows where the visitor stands): the map opens showing it.
   final PreparedRoute? preparedRoute;
+
+  /// A destination without an asserted current position: opens the start-point picker.
+  final RouteDestination? initialRouteDestination;
   final VoidCallback? onBack;
   final BuildingMapRemoteDataSource? dataSource;
   final IndoorMapBuilder? mapBuilder;
@@ -269,6 +273,21 @@ class _Building3DPageState extends State<Building3DPage> {
         prepared != null &&
         _controller.status == Building3DStatus.ready) {
       await _startPrepared(prepared);
+      return;
+    }
+    final destination = widget.initialRouteDestination;
+    if (mounted &&
+        destination != null &&
+        _controller.status == Building3DStatus.ready) {
+      final route = _newRoute(
+        destination,
+        widget.defaultRouteMode ?? RouteMode.fastest,
+      );
+      setState(() => _attachRoute(route));
+      if (widget.defaultRouteMode == null) {
+        unawaited(_applyPreferredMode(route));
+      }
+      await _openSetup(route);
       return;
     }
     if (!mounted ||

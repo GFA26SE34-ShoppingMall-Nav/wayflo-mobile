@@ -73,6 +73,7 @@ class ApiAssistantSource implements AssistantSource {
           'context': {
             'buildingId': ?context.buildingId,
             'floorId': ?context.floorId,
+            'routeMode': ?context.routeMode,
             if (context.location?.usable == true)
               'location': context.location!.toJson(),
             'localTime': localTime(_now()),

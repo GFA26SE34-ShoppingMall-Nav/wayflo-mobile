@@ -26,8 +26,10 @@ import '../data/visitor_poi_source.dart';
 import 'assistant_event_navigation.dart';
 import 'visitor_event_details_page.dart';
 import 'visitor_poi_detail_page.dart';
+import 'package:wayflo_mobile/features/visit_plan/presentation/visit_plan_page.dart';
+import 'package:wayflo_mobile/features/visit_plan/presentation/visit_plan_entry.dart';
 
-enum _ChatChoice { fresh, earlier }
+enum _ChatChoice { fresh, earlier, visits }
 
 Widget assistantBuildingDetailsDestination(BuildingModel building) =>
     BuildingDetailsPage(building: building, backLabel: 'Quay lại trợ lý');
@@ -107,6 +109,7 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
   final _scroll = ScrollController();
   final List<VisitorChatMessage> _messages = [_welcome];
   bool _sending = false;
+  String? _visitRouteMode;
   bool _typingCode = false;
   bool _locationBusy = false;
   String? _locationNotice;
@@ -163,6 +166,7 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
       conversationId: _conversationId,
       context: AssistantContext(
         buildingId: widget.buildingId?.call(),
+        routeMode: _visitRouteMode,
         location: location,
         capabilities: const [AssistantContext.qrStart, 'LOCATION'],
       ),
@@ -495,6 +499,7 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
       _sending = false;
       _error = null;
       _conversationId = null;
+      _visitRouteMode = null;
       _replyTo = null;
       _event = null;
       _typingCode = false;
@@ -575,7 +580,7 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
       case AssistantAmenityCard():
         await _openMap(card.buildingId!, spaceId: card.spaceId);
       case AssistantItineraryCard():
-        await _openMap(card.buildingId!, poiId: card.stops.first.poiId);
+        await _openVisit(card);
       case AssistantRouteCard():
         await _openMap(
           card.buildingId!,
@@ -655,6 +660,26 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
         ),
       ),
     );
+  }
+
+  Future<void> _openVisit(AssistantItineraryCard card) =>
+      Navigator.of(context).push<void>(
+        MaterialPageRoute(
+          builder: (_) => VisitPlanPage(
+            planId: card.planId ?? card.itineraryId,
+            proposalId: card.proposalId,
+            assistant: _source,
+          ),
+        ),
+      );
+
+  Future<void> _createVisit() async {
+    if (_sending || _locationBusy) return;
+    final brief = await showVisitBrief(context);
+    if (brief != null && mounted) {
+      _visitRouteMode = brief.routeMode;
+      await _send(suggestion: brief.message);
+    }
   }
 
   /// Opens the building's map, centred on a place when there is one, or showing a route worked out in chat.
@@ -744,8 +769,23 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
                     onSelected: (choice) => switch (choice) {
                       _ChatChoice.fresh => _newChat(),
                       _ChatChoice.earlier => unawaited(_openHistory()),
+                      _ChatChoice.visits => unawaited(
+                        Navigator.of(context).push<void>(
+                          MaterialPageRoute(
+                            builder: (_) => const SavedVisitPlansPage(),
+                          ),
+                        ),
+                      ),
                     },
                     itemBuilder: (_) => const [
+                      PopupMenuItem(
+                        value: _ChatChoice.visits,
+                        child: ListTile(
+                          leading: Icon(Icons.route_outlined),
+                          title: Text('Buổi đi đã lưu'),
+                          contentPadding: EdgeInsets.zero,
+                        ),
+                      ),
                       PopupMenuItem(
                         value: _ChatChoice.fresh,
                         child: ListTile(
@@ -931,6 +971,15 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
         child: Text('Gợi ý để bắt đầu', style: WayFloTypography.headline),
       ),
       const SizedBox(height: 12),
+      SizedBox(
+        width: double.infinity,
+        child: FilledButton.icon(
+          onPressed: _sending ? null : _createVisit,
+          icon: const Icon(Icons.route_outlined),
+          label: const Text('Lên buổi đi'),
+        ),
+      ),
+      const SizedBox(height: 12),
       for (final (index, icon, label) in [
         (0, Icons.local_cafe_outlined, 'Tìm quán cà phê'),
         (2, Icons.restaurant_rounded, 'Gợi ý chỗ ăn uống'),
@@ -1080,19 +1129,24 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
                       in reply.cards.whereType<AssistantItineraryCard>())
                     Padding(
                       padding: const EdgeInsets.only(top: 8),
-                      child: AssistantItineraryTile(
-                        card: visit,
-                        onOpenStop: (stop) => unawaited(
-                          _openMap(visit.buildingId!, poiId: stop.poiId),
-                        ),
-                        // Only the latest card changes the plan; an older one shows how it was.
-                        onAction: latest && !_sending
-                            ? (action) => _send(
-                                suggestion: action.label,
-                                event: AssistantVisitAction(action.value),
-                              )
-                            : null,
-                      ),
+                      child: visit.planId != null
+                          ? VisitPlanSummary(
+                              card: visit,
+                              onOpen: () => unawaited(_openVisit(visit)),
+                            )
+                          : AssistantItineraryTile(
+                              card: visit,
+                              onOpenStop: (stop) => unawaited(
+                                _openMap(visit.buildingId!, poiId: stop.poiId),
+                              ),
+                              // Only the latest card changes the plan; an older one shows how it was.
+                              onAction: latest && !_sending
+                                  ? (action) => _send(
+                                      suggestion: action.label,
+                                      event: AssistantVisitAction(action.value),
+                                    )
+                                  : null,
+                            ),
                     ),
                   if (places.isNotEmpty)
                     Padding(
