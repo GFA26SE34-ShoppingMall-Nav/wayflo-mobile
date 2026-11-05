@@ -38,7 +38,7 @@ class VisitorFlowPage extends StatelessWidget {
         : AppBar(
             title: Text(title),
             actions: [?action],
-            backgroundColor: Colors.transparent,
+            backgroundColor: WayFloTokens.transparent,
             scrolledUnderElevation: 0,
           ),
     bottom: bottom,
@@ -226,8 +226,8 @@ class VisitorStatusBadge extends StatelessWidget {
           label,
           style: TextStyle(
             color: color,
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
+            fontSize: WayFloTypography.footnoteSize,
+            fontWeight: WayFloTypography.semibold,
           ),
         ),
       ),

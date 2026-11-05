@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/core/network/api_response_decoder.dart';
@@ -76,7 +77,10 @@ class _NotificationContentPageState extends State<NotificationContentPage> {
                 ? Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.info_outline, color: Color(0xFF007AFF)),
+                      const Icon(
+                        Icons.info_outline,
+                        color: WayFloTokens.brandBlue,
+                      ),
                       const SizedBox(height: 12),
                       const Text(
                         'Nội dung không còn khả dụng hoặc chưa tải được.',

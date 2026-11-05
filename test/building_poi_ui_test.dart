@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
 import 'package:dio/dio.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:flutter/material.dart';
@@ -7,11 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wayflo_mobile/app/theme/app_theme.dart';
 import 'package:wayflo_mobile/features/building/data/datasources/building_poi_source.dart';
 import 'package:wayflo_mobile/features/building/presentation/pages/building_poi_list_page.dart';
-import 'package:wayflo_mobile/features/staff/presentation/staff_poi_detail_page.dart';
-import 'package:wayflo_mobile/features/staff/presentation/staff_shift_pages.dart';
-import 'package:wayflo_mobile/features/staff/data/staff_source.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_poi_detail_page.dart';
-import 'staff_ui_test.dart' as fixtures;
 
 const poi = BuildingPoi(
   id: 'p',
@@ -25,12 +22,19 @@ const poi = BuildingPoi(
   googleMapsUrl: 'https://maps.google.com/?q=test',
 );
 
+const testBuilding = BuildingModel(
+  id: 'b',
+  name: 'Tòa nhà A',
+  address: 'Địa chỉ A',
+  latitude: 10,
+  longitude: 106,
+);
+
 class FakePois extends BuildingPoiSource {
   bool failList = false, failSave = false;
-  int lists = 0, details = 0, writes = 0, statuses = 0;
+  int lists = 0, details = 0;
   String? lastKeyword, lastFloor;
   int? lastPage;
-  Map<String, dynamic>? changes;
   BuildingPoi current = poi;
   @override
   Future<BuildingPoiPage> list(
@@ -40,7 +44,6 @@ class FakePois extends BuildingPoiSource {
     String keyword = '',
     String? floorId,
     String? categoryId,
-    String? status,
   }) async {
     lists++;
     lastPage = page;
@@ -72,52 +75,6 @@ class FakePois extends BuildingPoiSource {
     details++;
     return current;
   }
-
-  @override
-  Future<BuildingPoi> update(
-    String b,
-    String id,
-    Map<String, dynamic> value,
-  ) async {
-    writes++;
-    changes = value;
-    if (failSave) {
-      throw const PoiApiException('Lưu thất bại, giữ nội dung để thử lại.');
-    }
-    return BuildingPoi(
-      id: 'p',
-      name: value['poiName'] as String,
-      floorId: 'f',
-      description: value['description'] as String,
-    );
-  }
-
-  @override
-  Future<BuildingPoi> setStatus(String b, String id, String status) async {
-    statuses++;
-    current = BuildingPoi(
-      id: 'p',
-      name: current.name,
-      floorId: 'f',
-      status: status,
-      placed: true,
-      spaceId: 's',
-    );
-    return current;
-  }
-}
-
-class FreshShift extends fixtures.FakeStaff {
-  bool unavailable = false;
-  @override
-  Future<StaffShift> detail(
-    String id, {
-    required String buildingId,
-    required String staffId,
-  }) async {
-    if (unavailable) throw const StaffApiException('Chưa tải được ca');
-    return fixtures.shift(id, status: 'COMPLETED');
-  }
 }
 
 class DelayedPois extends FakePois {
@@ -130,7 +87,6 @@ class DelayedPois extends FakePois {
     String keyword = '',
     String? floorId,
     String? categoryId,
-    String? status,
   }) async {
     if (keyword == 'alpha') return pending.future;
     if (keyword == 'beta') {
@@ -146,7 +102,6 @@ class DelayedPois extends FakePois {
       keyword: keyword,
       floorId: floorId,
       categoryId: categoryId,
-      status: status,
     );
   }
 }
@@ -202,10 +157,7 @@ void main() {
       await t.pumpWidget(
         MaterialApp(
           theme: AppTheme.light,
-          home: BuildingPoiListPage(
-            building: fixtures.testBuilding,
-            source: source,
-          ),
+          home: BuildingPoiListPage(building: testBuilding, source: source),
         ),
       );
       await t.pumpAndSettle();
@@ -216,7 +168,13 @@ void main() {
       await t.pumpAndSettle();
       expect(source.lastKeyword, 'Cửa hàng');
       expect(source.lastPage, 0);
-      await tapVisible(t, find.widgetWithText(ChoiceChip, 'Tầng 1'));
+      await tapVisible(t, find.byTooltip('Lọc theo tầng'));
+      await tapVisible(
+        t,
+        find.byWidgetPredicate(
+          (w) => w is CheckedPopupMenuItem<String> && w.value == 'f',
+        ),
+      );
       expect(source.lastFloor, 'f');
       expect(source.lastPage, 0);
       await tapVisible(t, find.byTooltip('Xóa tìm kiếm'));
@@ -232,11 +190,7 @@ void main() {
     await t.pumpWidget(
       MaterialApp(
         theme: AppTheme.light,
-        home: BuildingPoiListPage(
-          building: fixtures.testBuilding,
-          staff: true,
-          source: source,
-        ),
+        home: BuildingPoiListPage(building: testBuilding, source: source),
       ),
     );
     await t.pumpAndSettle();
@@ -256,43 +210,6 @@ void main() {
     expect(find.text('Kết quả mới'), findsOneWidget);
     expect(find.text('Kết quả cũ'), findsNothing);
   });
-  testWidgets('Unplaced POI has disabled 3D location action', (t) async {
-    final source = FakePois()
-      ..current = const BuildingPoi(
-        id: 'p',
-        name: 'Chưa gắn',
-        floorId: 'f',
-        status: 'HIDDEN',
-      );
-    await t.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.light,
-        home: StaffPoiDetailPage(
-          building: fixtures.testBuilding,
-          poiId: 'p',
-          source: source,
-        ),
-      ),
-    );
-    await t.pumpAndSettle();
-    await t.scrollUntilVisible(find.text('Định vị POI trên bản đồ 3D'), 250);
-    await tapVisible(t, find.text('Định vị POI trên bản đồ 3D'));
-    expect(
-      t
-          .widget<FilledButton>(
-            find
-                .ancestor(
-                  of: find.text('Định vị POI trên bản đồ 3D'),
-                  matching: find.byWidgetPredicate((w) => w is FilledButton),
-                )
-                .first,
-          )
-          .onPressed,
-      isNull,
-    );
-    expect(source.statuses, 0);
-    expect(find.byType(AlertDialog), findsNothing);
-  });
   testWidgets(
     'Visitor list paginates without duplicates and provides known building context',
     (t) async {
@@ -300,10 +217,7 @@ void main() {
       await t.pumpWidget(
         MaterialApp(
           theme: AppTheme.light,
-          home: BuildingPoiListPage(
-            building: fixtures.testBuilding,
-            source: source,
-          ),
+          home: BuildingPoiListPage(building: testBuilding, source: source),
         ),
       );
       await t.pumpAndSettle();
@@ -317,21 +231,16 @@ void main() {
       expect(detail.building?.id, 'b');
       expect(detail.poi.buildingName, 'Tòa nhà A');
       expect(detail.poi.floorName, 'Tầng 1');
-      expect(source.writes, 0);
     },
   );
   testWidgets(
-    'Failed list retries and staff name search uses debounced request',
+    'Failed list retries and visitor name search uses debounced request',
     (t) async {
       final source = FakePois()..failList = true;
       await t.pumpWidget(
         MaterialApp(
           theme: AppTheme.light,
-          home: BuildingPoiListPage(
-            building: fixtures.testBuilding,
-            staff: true,
-            source: source,
-          ),
+          home: BuildingPoiListPage(building: testBuilding, source: source),
         ),
       );
       await t.pumpAndSettle();
@@ -344,40 +253,12 @@ void main() {
       expect(source.lastKeyword, 'Cửa hàng');
     },
   );
-  testWidgets('Staff detail has no POI editing action', (t) async {
-    final source = FakePois();
-    await t.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.light,
-        home: StaffPoiDetailPage(
-          building: fixtures.testBuilding,
-          poiId: 'p',
-          source: source,
-        ),
-      ),
-    );
-    await t.pumpAndSettle();
-    await t.scrollUntilVisible(find.text('Định vị POI trên bản đồ 3D'), 200);
-    expect(find.text('Sửa thông tin POI'), findsNothing);
-    expect(find.text('Google Maps'), findsNothing);
-    expect(find.text(poi.googleMapsUrl), findsNothing);
-    expect(find.text('Trạng thái hiển thị'), findsNothing);
-    expect(find.text('Ẩn POI'), findsNothing);
-    expect(find.text('Hiển thị'), findsNothing);
-    expect(source.statuses, 0);
-    expect(find.byType(TextFormField), findsNothing);
-    expect(source.writes, 0);
-  });
   testWidgets('Compact filters apply and clear the server query', (t) async {
     final source = FakePois();
     await t.pumpWidget(
       MaterialApp(
         theme: AppTheme.light,
-        home: BuildingPoiListPage(
-          building: fixtures.testBuilding,
-          staff: true,
-          source: source,
-        ),
+        home: BuildingPoiListPage(building: testBuilding, source: source),
       ),
     );
     await t.pumpAndSettle();
@@ -397,53 +278,17 @@ void main() {
     expect(source.lastFloor, isNull);
     expect(find.text('Xóa bộ lọc'), findsNothing);
   });
-  testWidgets(
-    'Shift detail fetches fresh state and disables outdated action on failure',
-    (t) async {
-      final source = FreshShift()..unavailable = true;
-      await t.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.light,
-          home: StaffShiftDetailPage(
-            shift: fixtures.shift('a'),
-            buildingName: 'Tòa nhà A',
-            source: source,
-            accountId: 'me',
-          ),
-        ),
-      );
-      await t.pumpAndSettle();
-      await tapVisible(t, find.text('Bắt đầu ca'));
-      expect(source.starts, 0);
-      expect(find.byType(AlertDialog), findsNothing);
-      source.unavailable = false;
-      await tapVisible(t, find.text('Tải lại chi tiết ca'));
-      expect(find.text('Đã hoàn thành'), findsOneWidget);
-      expect(find.text('Bắt đầu ca'), findsNothing);
-    },
-  );
   for (final size in [const Size(320, 640), const Size(740, 360)]) {
     testWidgets('POI list/detail fit $size with large text', (t) async {
       t.view.physicalSize = size;
       t.view.devicePixelRatio = 1;
       addTearDown(t.view.resetPhysicalSize);
       addTearDown(t.view.resetDevicePixelRatio);
-      for (final page in [
-        BuildingPoiListPage(
-          building: fixtures.testBuilding,
-          source: FakePois(),
-        ),
-        BuildingPoiListPage(
-          building: fixtures.testBuilding,
-          staff: true,
-          source: FakePois(),
-        ),
-        StaffPoiDetailPage(
-          building: fixtures.testBuilding,
-          poiId: 'p',
-          source: FakePois(),
-        ),
-      ]) {
+      final page = BuildingPoiListPage(
+        building: testBuilding,
+        source: FakePois(),
+      );
+      {
         await t.pumpWidget(
           MaterialApp(
             theme: AppTheme.light,

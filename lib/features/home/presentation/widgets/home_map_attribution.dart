@@ -19,7 +19,7 @@ class HomeMapAttribution extends StatelessWidget {
         },
     style: TextButton.styleFrom(
       foregroundColor: WfDashColors.textSecondary,
-      backgroundColor: Colors.white.withValues(alpha: .88),
+      backgroundColor: WayFloTokens.bgPrimary.withValues(alpha: .88),
       minimumSize: const Size(48, 44),
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
       shape: RoundedRectangleBorder(borderRadius: WfDashRadius.all),

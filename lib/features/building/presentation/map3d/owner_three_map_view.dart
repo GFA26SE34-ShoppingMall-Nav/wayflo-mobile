@@ -43,7 +43,7 @@ class _OwnerThreeMapViewState extends State<OwnerThreeMapView> {
         (defaultTargetPlatform == TargetPlatform.android ||
             defaultTargetPlatform == TargetPlatform.iOS)) {
       _web = WebViewController()
-        ..setBackgroundColor(const Color(0xFFEDF5FE))
+        ..setBackgroundColor(WayFloTokens.mapCanvas)
         ..setJavaScriptMode(JavaScriptMode.unrestricted)
         ..addJavaScriptChannel('WayFloNative', onMessageReceived: _message)
         ..setNavigationDelegate(
@@ -215,7 +215,8 @@ class _OwnerThreeMapViewState extends State<OwnerThreeMapView> {
         'viewMode': _c.view2D ? '2d' : '3d',
         'routes': routes,
         'focusedStep': _c.focusedStep,
-        'lastStep': _c.focusedStep != null &&
+        'lastStep':
+            _c.focusedStep != null &&
             _c.focusedStep == (_c.route?.steps.length ?? 0) - 1,
         'routeLegs': [
           for (final leg in _c.route?.legs ?? [])

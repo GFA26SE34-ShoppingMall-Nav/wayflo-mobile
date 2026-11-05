@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/features/promotions/data/promotion_source.dart';
 import 'package:wayflo_mobile/features/visitor/data/visitor_poi_source.dart';
@@ -80,9 +81,9 @@ class SearchPoiResult extends StatelessWidget {
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w800,
-                            color: Color(0xFF101010),
+                            fontSize: WayFloTypography.cardTitleSize,
+                            fontWeight: WayFloTypography.extraBold,
+                            color: WayFloTokens.ink,
                           ),
                         ),
                         const SizedBox(height: 5),
@@ -104,7 +105,7 @@ class SearchPoiResult extends StatelessWidget {
                         if (promotion != null) ...[
                           const SizedBox(height: 7),
                           Material(
-                            color: const Color(0xFFEAF3FF),
+                            color: WayFloTokens.bgTint,
                             borderRadius: BorderRadius.circular(22),
                             child: InkWell(
                               borderRadius: BorderRadius.circular(22),
@@ -126,7 +127,7 @@ class SearchPoiResult extends StatelessWidget {
                                   children: [
                                     const Icon(
                                       Icons.local_offer_outlined,
-                                      color: Color(0xFF075FFF),
+                                      color: WayFloTokens.actionBlue,
                                       size: 17,
                                     ),
                                     const SizedBox(width: 5),
@@ -136,8 +137,8 @@ class SearchPoiResult extends StatelessWidget {
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: const TextStyle(
-                                          color: Color(0xFF075FFF),
-                                          fontWeight: FontWeight.w600,
+                                          color: WayFloTokens.actionBlue,
+                                          fontWeight: WayFloTypography.semibold,
                                         ),
                                       ),
                                     ),
@@ -153,7 +154,7 @@ class SearchPoiResult extends StatelessWidget {
                   const SizedBox(width: 4),
                   const Icon(
                     Icons.chevron_right_rounded,
-                    color: Color(0xFF667086),
+                    color: WayFloTokens.textMuted,
                   ),
                 ],
               );
@@ -161,7 +162,7 @@ class SearchPoiResult extends StatelessWidget {
           ),
         ),
       ),
-      const Divider(height: 1, color: Color(0xFFDCE4F2)),
+      const Divider(height: 1, color: WayFloTokens.selectedFill),
     ],
   );
   Widget _location(IconData icon, String label) => Builder(

@@ -25,7 +25,7 @@ class SkyMobilePage extends StatelessWidget {
   Widget build(BuildContext context) => DiscoveryTheme(
     child: ContinuousPageBackground(
       child: Scaffold(
-        backgroundColor: Colors.transparent,
+        backgroundColor: WayFloTokens.transparent,
         appBar: largeHeader
             ? null
             : AppBar(
@@ -84,7 +84,7 @@ class SkyCard extends StatelessWidget {
     super.key,
     required this.child,
     this.padding = const EdgeInsets.all(WfDashSpace.cardPadding),
-    this.color = Colors.white,
+    this.color = WayFloTokens.bgPrimary,
   });
   final Widget child;
   final EdgeInsetsGeometry padding;
@@ -93,7 +93,9 @@ class SkyCard extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     width: double.infinity,
     padding: padding,
-    decoration: SkyVisuals.surface(color: color == Colors.white ? null : color),
+    decoration: SkyVisuals.surface(
+      color: color == WayFloTokens.bgPrimary ? null : color,
+    ),
     child: child,
   );
 }
@@ -119,7 +121,7 @@ class SkyAccountAvatar extends StatelessWidget {
         decoration: BoxDecoration(
           color: WfDashColors.tint100,
           shape: BoxShape.circle,
-          border: Border.all(color: Colors.white, width: 3),
+          border: Border.all(color: WayFloTokens.bgPrimary, width: 3),
         ),
         clipBehavior: Clip.antiAlias,
         child: url?.isNotEmpty == true
@@ -137,7 +139,7 @@ class SkyAccountAvatar extends StatelessWidget {
           child: Material(
             color: WfDashColors.primary,
             shape: const CircleBorder(
-              side: BorderSide(color: Colors.white, width: 2),
+              side: BorderSide(color: WayFloTokens.bgPrimary, width: 2),
             ),
             child: InkWell(
               onTap: onEdit,
@@ -147,7 +149,7 @@ class SkyAccountAvatar extends StatelessWidget {
                 child: Icon(
                   Icons.camera_alt_outlined,
                   size: 17,
-                  color: Colors.white,
+                  color: WayFloTokens.bgPrimary,
                 ),
               ),
             ),
@@ -166,7 +168,7 @@ class SkyAccountAvatar extends StatelessWidget {
             initials,
             style: TextStyle(
               fontSize: size * .3,
-              fontWeight: FontWeight.w600,
+              fontWeight: WayFloTypography.semibold,
               color: WfDashColors.primary,
             ),
           ),

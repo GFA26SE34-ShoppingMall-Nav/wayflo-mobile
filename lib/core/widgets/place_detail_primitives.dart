@@ -1,6 +1,35 @@
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 
+class PlaceDetailEmptySection extends StatelessWidget {
+  const PlaceDetailEmptySection({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.message,
+  });
+  final IconData icon;
+  final String title, message;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Icon(icon, size: 28, color: WayFloTokens.brandBlue),
+      const SizedBox(width: WayFloTokens.space20),
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(title, style: WayFloTypography.headline),
+            const SizedBox(height: WayFloTokens.space4),
+            Text(message, style: WayFloTypography.subheadline),
+          ],
+        ),
+      ),
+    ],
+  );
+}
+
 /// Shared visual structure for building and POI detail screens.
 class PlaceDetailSectionHeader extends StatelessWidget {
   const PlaceDetailSectionHeader({
@@ -27,8 +56,8 @@ class PlaceDetailSectionHeader extends StatelessWidget {
             Text(
               title,
               style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                color: const Color(0xFF17245C),
-                fontWeight: FontWeight.w800,
+                color: WayFloTokens.ink,
+                fontWeight: WayFloTypography.extraBold,
               ),
             ),
             if (subtitle?.trim().isNotEmpty == true) ...[
@@ -79,7 +108,7 @@ class PlaceDetailInformationRow extends StatelessWidget {
           text,
           style: Theme.of(
             context,
-          ).textTheme.bodyMedium?.copyWith(color: const Color(0xFF17245C)),
+          ).textTheme.bodyMedium?.copyWith(color: WayFloTokens.ink),
         ),
       ),
     ],
@@ -93,19 +122,21 @@ class PlaceDetailExpandableIntro extends StatelessWidget {
     required this.expanded,
     required this.onToggle,
     this.helper,
+    this.actionBelow = false,
   });
 
   final String description;
   final bool expanded;
   final VoidCallback onToggle;
   final String? helper;
+  final bool actionBelow;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, bounds) {
       final style = Theme.of(
         context,
-      ).textTheme.bodyLarge!.copyWith(color: const Color(0xFF17245C));
+      ).textTheme.bodyLarge!.copyWith(color: WayFloTokens.ink);
       final painter = TextPainter(
         text: TextSpan(text: description, style: style),
         maxLines: 2,
@@ -119,7 +150,9 @@ class PlaceDetailExpandableIntro extends StatelessWidget {
         children: [
           PlaceDetailSectionHeader(
             title: 'Giới thiệu',
-            actionLabel: canExpand ? (expanded ? 'Thu gọn' : 'Xem thêm') : null,
+            actionLabel: canExpand && !actionBelow
+                ? (expanded ? 'Thu gọn' : 'Xem thêm')
+                : null,
             onAction: canExpand ? onToggle : null,
           ),
           const SizedBox(height: 4),
@@ -129,6 +162,18 @@ class PlaceDetailExpandableIntro extends StatelessWidget {
             overflow: expanded ? null : TextOverflow.ellipsis,
             style: style,
           ),
+          if (canExpand && actionBelow)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                onPressed: onToggle,
+                style: TextButton.styleFrom(
+                  padding: EdgeInsets.zero,
+                  foregroundColor: WayFloTokens.brandBlue,
+                ),
+                child: Text(expanded ? 'Thu gọn' : 'Xem thêm'),
+              ),
+            ),
           if (helper != null) ...[
             const SizedBox(height: 3),
             Text(helper!, style: Theme.of(context).textTheme.bodySmall),
@@ -201,7 +246,7 @@ class PlaceDetailContactAction extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
+                          fontWeight: WayFloTypography.semibold,
                         ),
                       ),
                       const SizedBox(height: 2),

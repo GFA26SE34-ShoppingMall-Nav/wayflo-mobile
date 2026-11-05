@@ -128,7 +128,7 @@ class _BuildingEventsSectionState extends State<BuildingEventsSection> {
   }
 
   Widget _eventCard(VisitorEvent event) => Material(
-    color: Colors.transparent,
+    color: WayFloTokens.transparent,
     borderRadius: BorderRadius.circular(16),
     clipBehavior: Clip.antiAlias,
     child: InkWell(
@@ -149,7 +149,7 @@ class _BuildingEventsSectionState extends State<BuildingEventsSection> {
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [Colors.transparent, Color(0xE0000000)],
+                colors: [WayFloTokens.transparent, WayFloTokens.mediaScrim],
                 stops: [.25, 1],
               ),
             ),
@@ -167,9 +167,9 @@ class _BuildingEventsSectionState extends State<BuildingEventsSection> {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
+                    color: WayFloTokens.bgPrimary,
+                    fontSize: WayFloTypography.subheadlineSize,
+                    fontWeight: WayFloTypography.bold,
                   ),
                 ),
               ],
@@ -181,7 +181,7 @@ class _BuildingEventsSectionState extends State<BuildingEventsSection> {
   );
 
   Widget _placeholder() => const ColoredBox(
-    color: Color(0xFFEAF3FF),
+    color: WayFloTokens.bgTint,
     child: Icon(Icons.event_outlined, color: WfDashColors.primary),
   );
 }

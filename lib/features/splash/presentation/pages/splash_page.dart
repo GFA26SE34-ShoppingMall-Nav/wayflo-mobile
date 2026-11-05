@@ -120,12 +120,17 @@ class _SplashPageState extends State<SplashPage> {
           ),
         ),
         const SizedBox(height: 20),
-        Text('WayFlo', style: EntryText.pageTitle.copyWith(fontSize: 34)),
+        Text(
+          'WayFlo',
+          style: EntryText.pageTitle.copyWith(
+            fontSize: WayFloTypography.largeTitleSize,
+          ),
+        ),
         const SizedBox(height: 8),
         Text(
           'Mọi điểm đến, trong tầm tay.',
           style: EntryText.body.copyWith(
-            fontSize: 15,
+            fontSize: WayFloTypography.subheadlineSize,
             color: WfDashColors.textSecondary,
           ),
           textAlign: TextAlign.center,
@@ -183,13 +188,15 @@ class _SplashPageState extends State<SplashPage> {
                   children: [
                     CupertinoActivityIndicator(
                       radius: 11,
-                      color: const Color(0xFF007AFF),
+                      color: WayFloTokens.brandBlue,
                       animating: !MediaQuery.disableAnimationsOf(context),
                     ),
                     const SizedBox(height: 12),
                     Text(
                       'Đang khởi động…',
-                      style: EntryText.caption.copyWith(fontSize: 13),
+                      style: EntryText.caption.copyWith(
+                        fontSize: WayFloTypography.footnoteSize,
+                      ),
                     ),
                   ],
                 ),

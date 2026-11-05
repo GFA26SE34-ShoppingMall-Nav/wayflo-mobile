@@ -163,8 +163,8 @@ class VisitorPlaceTile extends StatelessWidget {
                           'Có ưu đãi',
                           style: TextStyle(
                             color: WayFloTokens.brandBlue,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
+                            fontSize: WayFloTypography.footnoteSize,
+                            fontWeight: WayFloTypography.semibold,
                           ),
                         ),
                       ),
@@ -175,7 +175,7 @@ class VisitorPlaceTile extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           color: WayFloTokens.brandBlue,
-                          fontSize: 14,
+                          fontSize: WayFloTypography.compactBodySize,
                           height: 1.4,
                         ),
                       ),

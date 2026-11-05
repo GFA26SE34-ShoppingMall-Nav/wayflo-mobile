@@ -93,8 +93,11 @@ Future<void> _openPoi(WidgetTester tester, String name) async {
 
 /// Chooses [name] as the place the route starts at.
 Future<void> _chooseStart(WidgetTester tester, String name) async {
-  await tester.scrollUntilVisible(find.text('Chọn địa điểm trong tòa nhà'), 80,
-    scrollable: find.byType(Scrollable).last);
+  await tester.scrollUntilVisible(
+    find.text('Chọn địa điểm trong tòa nhà'),
+    80,
+    scrollable: find.byType(Scrollable).last,
+  );
   await tester.pumpAndSettle();
   await tester.tap(find.text('Chọn địa điểm trong tòa nhà'));
   await tester.pumpAndSettle();
@@ -220,7 +223,12 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('route-next-step')));
     await tester.pumpAndSettle();
     expect(map!.selectedFloorId, original.floorIds.first);
-    await tester.tap(find.byKey(const ValueKey('route-view-2d')));
+    await tester.tap(find.byKey(const ValueKey('map-display-control')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('2D'));
+    await tester.pumpAndSettle();
+    expect(map!.view2D, isTrue);
+    await tester.tap(find.byTooltip('Đóng'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.byKey(const ValueKey('route-next-step')));
     await tester.tap(find.byKey(const ValueKey('route-next-step')));
@@ -344,6 +352,8 @@ void main() {
     await tester.tap(find.text('Bắt đầu'));
     await tester.pumpAndSettle();
     expect(find.text('Bước 1/4 · Tầng 1'), findsOneWidget);
+    expect(find.text('80 m'), findsOneWidget);
+    expect(find.text('Đi 80 m tại Tầng 1'), findsOneWidget);
     expect(find.text('Trước'), findsNothing);
 
     await tester.ensureVisible(find.byKey(const ValueKey('route-next-step')));

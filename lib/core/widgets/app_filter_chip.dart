@@ -33,11 +33,13 @@ class AppFilterChip extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
       labelPadding: const EdgeInsets.symmetric(horizontal: 8),
       labelStyle: TextStyle(
-        fontFamily: 'Geist',
-        fontSize: 15,
+        fontFamily: WayFloTokens.fontFamily,
+        fontSize: WayFloTypography.subheadlineSize,
         height: 1.3,
         color: selected ? WayFloTokens.bgPrimary : WayFloTokens.brandBlue,
-        fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+        fontWeight: selected
+            ? WayFloTypography.semibold
+            : WayFloTypography.medium,
       ),
       shape: const RoundedRectangleBorder(
         borderRadius: WayFloTokens.radiusControl,

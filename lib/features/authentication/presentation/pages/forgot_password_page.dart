@@ -98,7 +98,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                     hint: 'Nhập email của bạn',
                     icon: Icons.mail_outline,
                   ).copyWith(
-                    fillColor: const Color(0xFFF2F4F8),
+                    fillColor: WayFloTokens.bgSecondary,
                     constraints: const BoxConstraints(minHeight: 52),
                     prefixIconColor: WfDashColors.textSecondary,
                   ),

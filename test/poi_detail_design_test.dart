@@ -1,4 +1,8 @@
 import 'dart:io';
+import 'package:dio/dio.dart';
+import 'package:wayflo_mobile/app/di/app_dependencies.dart';
+import 'package:wayflo_mobile/app/theme/app_theme.dart';
+import 'package:wayflo_mobile/features/building/presentation/widgets/building_reviews_section.dart';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -12,6 +16,93 @@ import 'package:wayflo_mobile/features/building/data/models/poi_metadata.dart';
 import 'support/fake_favorites_source.dart';
 
 void main() {
+  testWidgets('POI mockup keeps actions and collapsed header while scrolling', (
+    t,
+  ) async {
+    t.view.physicalSize = const Size(393, 850);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.resetPhysicalSize);
+    addTearDown(t.view.resetDevicePixelRatio);
+    final dio = AppDependencies.dioClient.dio;
+    final interceptor = InterceptorsWrapper(
+      onRequest: (request, handler) {
+        if (request.path.endsWith('/live')) {
+          handler.resolve(
+            Response(
+              requestOptions: request,
+              data: {'success': true, 'data': <Object>[]},
+            ),
+          );
+        } else {
+          handler.reject(DioException(requestOptions: request));
+        }
+      },
+    );
+    dio.interceptors.insert(0, interceptor);
+    addTearDown(() => dio.interceptors.remove(interceptor));
+    const poi = VisitorPoi(
+      id: 'p',
+      buildingId: 'b',
+      name: 'sổ ta bút',
+      buildingName: 'Wayflo Demo Mall',
+      floorName: 'Ground Floor',
+      description:
+          'Không gian cà phê ấm cúng, phù hợp gặp gỡ và làm việc. Bạn có thể nghỉ chân, trò chuyện và tận hưởng không gian tại đây.',
+      placed: true,
+      spaceId: 'space',
+    );
+    await t.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: RepaintBoundary(
+          key: const ValueKey('poi-mockup-preview'),
+          child: VisitorPoiDetailPage(
+            poi: poi,
+            detailLoader: (_) async => poi,
+            favorites: FakeFavoritesSource(),
+            initialReviews: const BuildingReviewCollection(
+              items: [],
+              isMock: false,
+            ),
+          ),
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    expect(find.text('Chưa có ảnh'), findsOneWidget);
+    expect(find.byTooltip('Chia sẻ địa điểm').hitTestable(), findsOneWidget);
+    Future<void> capture(String name) async {
+      if (!const bool.fromEnvironment('CAPTURE_POI')) return;
+      final boundary = t.renderObject<RenderRepaintBoundary>(
+        find.byKey(const ValueKey('poi-mockup-preview')),
+      );
+      await t.runAsync(() async {
+        final image = await boundary.toImage(pixelRatio: 2);
+        final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+        await File('build/$name.png').writeAsBytes(bytes!.buffer.asUint8List());
+        image.dispose();
+      });
+    }
+
+    await capture('poi-detail-mockup');
+    await t.scrollUntilVisible(
+      find.text('Đánh giá địa điểm này'),
+      160,
+      scrollable: find
+          .descendant(
+            of: find.byKey(const ValueKey('poi-detail-scroll')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await t.pumpAndSettle();
+    expect(find.byKey(const ValueKey('poi-collapsed-header')), findsOneWidget);
+    expect(find.text('Chưa có ưu đãi'), findsOneWidget);
+    expect(find.text('Chưa có sự kiện'), findsOneWidget);
+    expect(find.byTooltip('1 sao').hitTestable(), findsOneWidget);
+    await capture('poi-detail-reviews-mockup');
+    expect(t.takeException(), isNull);
+  });
   testWidgets('hero dots appear only when there are multiple images', (
     tester,
   ) async {
@@ -62,6 +153,7 @@ void main() {
       final boundary = GlobalKey();
       await t.pumpWidget(
         MaterialApp(
+          theme: AppTheme.light,
           builder: (context, child) => MediaQuery(
             data: MediaQuery.of(
               context,
@@ -88,8 +180,16 @@ void main() {
       expect(find.byType(PoiDetailGallery), findsNothing);
       expect(find.textContaining('Ảnh minh họa'), findsNothing);
       if (large) {
-        await t.scrollUntilVisible(find.text('Cà phê Trung Nguyên'), 100,
-          scrollable: find.descendant(of: find.byKey(const ValueKey('poi-detail-scroll')), matching: find.byType(Scrollable)).first);
+        await t.scrollUntilVisible(
+          find.text('Cà phê Trung Nguyên'),
+          100,
+          scrollable: find
+              .descendant(
+                of: find.byKey(const ValueKey('poi-detail-scroll')),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        );
       }
       expect(find.text('Cà phê Trung Nguyên'), findsOneWidget);
       if (large) {
@@ -179,8 +279,17 @@ void main() {
       await t.ensureVisible(reviewsLink);
       await t.pumpAndSettle();
       if (!large && const bool.fromEnvironment('CAPTURE_POI')) {
-        await t.scrollUntilVisible(find.byType(PoiReviewTile), 150);
-        await t.ensureVisible(find.byType(PoiReviewTile));
+        await t.scrollUntilVisible(
+          find.byType(BuildingReviewTile).first,
+          150,
+          scrollable: find
+              .descendant(
+                of: find.byKey(const ValueKey('poi-detail-scroll')),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        );
+        await t.ensureVisible(find.byType(BuildingReviewTile).first);
         await t.pumpAndSettle();
         await t.runAsync(() async {
           for (final image in t.widgetList<Image>(find.byType(Image))) {

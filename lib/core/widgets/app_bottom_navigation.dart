@@ -78,7 +78,7 @@ class _VisitorTabBar extends StatelessWidget {
           borderRadius: BorderRadius.circular(32),
           boxShadow: const [
             BoxShadow(
-              color: Color(0x16000000),
+              color: WayFloTokens.shadowFloating,
               blurRadius: 24,
               offset: Offset(0, 8),
             ),
@@ -94,18 +94,20 @@ class _VisitorTabBar extends StatelessWidget {
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                   colors: [
-                    Colors.white.withValues(alpha: translucent ? .88 : .96),
-                    const Color(
-                      0xFFF4F8FF,
-                    ).withValues(alpha: translucent ? .78 : .92),
-                    const Color(
-                      0xFFE5F0FF,
-                    ).withValues(alpha: translucent ? .72 : .88),
+                    WayFloTokens.bgPrimary.withValues(
+                      alpha: translucent ? .88 : .96,
+                    ),
+                    WayFloTokens.bgTint.withValues(
+                      alpha: translucent ? .78 : .92,
+                    ),
+                    WayFloTokens.selectedFill.withValues(
+                      alpha: translucent ? .72 : .88,
+                    ),
                   ],
                 ),
                 borderRadius: BorderRadius.circular(32),
                 border: Border.all(
-                  color: Colors.white.withValues(alpha: .88),
+                  color: WayFloTokens.bgPrimary.withValues(alpha: .88),
                   width: 1,
                 ),
               ),
@@ -145,13 +147,13 @@ class _VisitorTabBar extends StatelessWidget {
                                 minWidth: 60,
                                 minHeight: 58,
                               ),
-                              padding: const EdgeInsets.fromLTRB(7, 5, 7, 3),
+                              padding: const EdgeInsets.fromLTRB(4, 5, 4, 3),
                               decoration: BoxDecoration(
                                 color: selected
                                     ? WayFloTokens.brandBlue.withValues(
                                         alpha: .10,
                                       )
-                                    : Colors.transparent,
+                                    : WayFloTokens.transparent,
                                 borderRadius: BorderRadius.circular(25),
                               ),
                               child: Column(
@@ -174,17 +176,21 @@ class _VisitorTabBar extends StatelessWidget {
                                   ),
                                   const SizedBox(height: 3),
                                   Flexible(
-                                    child: Text(
-                                      item.label,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: WayFloTypography.caption.copyWith(
-                                        fontSize: 12,
-                                        height: 15 / 12,
-                                        fontWeight: selected
-                                            ? FontWeight.w600
-                                            : FontWeight.w500,
-                                        color: color,
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: Text(
+                                        item.label,
+                                        maxLines: 1,
+                                        style: WayFloTypography.caption
+                                            .copyWith(
+                                              fontSize:
+                                                  WayFloTypography.captionSize,
+                                              height: 15 / 12,
+                                              fontWeight: selected
+                                                  ? WayFloTypography.semibold
+                                                  : WayFloTypography.medium,
+                                              color: color,
+                                            ),
                                       ),
                                     ),
                                   ),
@@ -253,8 +259,8 @@ class _CompatibilityTabBar extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: WfDashTypography.navigationLabel.copyWith(
                           fontWeight: selected
-                              ? FontWeight.w700
-                              : FontWeight.w400,
+                              ? WayFloTypography.bold
+                              : WayFloTypography.regular,
                           color: selected
                               ? WfDashColors.primary
                               : WfDashColors.textSecondary,

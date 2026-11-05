@@ -8,12 +8,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/core/widgets/dash_entry.dart';
-import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
-import 'package:wayflo_mobile/core/widgets/app_bottom_navigation.dart';
-import 'package:wayflo_mobile/features/staff/presentation/staff_home_page.dart';
 import 'package:wayflo_mobile/features/personalization/presentation/widgets/dash_setup_ui.dart';
 import 'sky_glass_entry_ui_test.dart' as setup;
-import 'staff_ui_test.dart' as staff;
 
 void main() {
   setUpAll(() async {
@@ -171,38 +167,5 @@ void main() {
         await t.pump(const Duration(seconds: 1));
       });
     }
-  }
-  for (final large in [false, true]) {
-    testWidgets(
-      'Staff tabs share calm artwork and accessible navigation large=$large',
-      (t) async {
-        await mount(
-          t,
-          StaffHomePage(source: staff.FakeStaff(), clock: () => staff.today),
-          large,
-        );
-        final seen = <String>{};
-        for (final label in ['Tổng quan', 'Ca trực', 'Bàn giao', 'Tôi']) {
-          final target = find.descendant(
-            of: find.byType(AppBottomNavigation),
-            matching: find.text(label),
-          );
-          await t.tap(target);
-          await t.pumpAndSettle();
-          expect(find.byType(RemainingUiBackdrop), findsWidgets);
-          seen.add(label);
-          final context = t.element(find.byType(AppBottomNavigation));
-          expect(DashVisitorScope.active(context), isTrue);
-          expect(RemainingUiTheme.active(context), isTrue);
-          expect(
-            t.getSize(find.byType(AppBottomNavigation)).height,
-            greaterThanOrEqualTo(64),
-          );
-          expect(t.takeException(), isNull);
-          if (!large) await capture(t, 'staff-$label');
-        }
-        expect(seen.length, 4);
-      },
-    );
   }
 }

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'dash_visitor_ui.dart';
 
 /// Approved Visitor tab system, scoped independently of Staff and map canvases.
-const visitorTabBackground = Color(0xFFF7F9FC);
+const visitorTabBackground = WayFloTokens.bgTint;
 
 class VisitorTabPage extends StatelessWidget {
   const VisitorTabPage({
@@ -94,7 +94,7 @@ class VisitorTextTabs extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: index == selected
                           ? Theme.of(context).colorScheme.surface
-                          : Colors.transparent,
+                          : WayFloTokens.transparent,
                       borderRadius: WayFloTokens.radiusControl,
                       boxShadow: index == selected
                           ? WayFloTokens.shadowSoft
@@ -104,7 +104,7 @@ class VisitorTextTabs extends StatelessWidget {
                       label,
                       textAlign: TextAlign.center,
                       style: WayFloTypography.caption.copyWith(
-                        fontWeight: FontWeight.w600,
+                        fontWeight: WayFloTypography.semibold,
                         color: index == selected
                             ? Theme.of(context).colorScheme.onSurface
                             : Theme.of(context).colorScheme.onSurfaceVariant,
@@ -194,13 +194,13 @@ class _TabArtworkPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     canvas.save();
     canvas.scale(size.width / 150, size.height / 114);
-    final paint = Paint()..color = const Color(0xFFDCEAFF);
+    final paint = Paint()..color = WayFloTokens.successFill;
     canvas.drawOval(const Rect.fromLTWH(8, 94, 134, 14), paint);
     if (kind == VisitorArtworkKind.offers) {
       canvas.save();
       canvas.translate(72, 60);
       canvas.rotate(-.25);
-      paint.color = const Color(0xFF9CC4FF);
+      paint.color = WayFloTokens.lightAccent;
       canvas.drawRRect(
         RRect.fromRectAndRadius(
           const Rect.fromLTWH(-57, -29, 114, 58),
@@ -208,7 +208,7 @@ class _TabArtworkPainter extends CustomPainter {
         ),
         paint,
       );
-      paint.color = const Color(0xFFC6DEFF);
+      paint.color = WayFloTokens.lightAccent;
       canvas.drawRRect(
         RRect.fromRectAndRadius(
           const Rect.fromLTWH(-39, -29, 78, 58),
@@ -229,7 +229,7 @@ class _TabArtworkPainter extends CustomPainter {
             const Offset(55, 89),
             const Offset(18, 101),
           ],
-          const Color(0xFFB7D5FF),
+          WayFloTokens.lightAccent,
         ),
         (
           [
@@ -238,7 +238,7 @@ class _TabArtworkPainter extends CustomPainter {
             const Offset(94, 101),
             const Offset(55, 89),
           ],
-          const Color(0xFFD4E6FF),
+          WayFloTokens.successFill,
         ),
         (
           [
@@ -247,7 +247,7 @@ class _TabArtworkPainter extends CustomPainter {
             const Offset(129, 89),
             const Offset(94, 101),
           ],
-          const Color(0xFFC3DDFF),
+          WayFloTokens.lightAccent,
         ),
       ]) {
         final path = Path()..moveTo(points.first.dx, points.first.dy);
@@ -317,7 +317,7 @@ class VisitorEmptyState extends StatelessWidget {
               onPressed: onAction,
               style: FilledButton.styleFrom(
                 backgroundColor: WfDashColors.primary,
-                foregroundColor: Colors.white,
+                foregroundColor: WayFloTokens.bgPrimary,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 20,
                   vertical: 14,

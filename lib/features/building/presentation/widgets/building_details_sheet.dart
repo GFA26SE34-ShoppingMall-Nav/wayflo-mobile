@@ -20,7 +20,6 @@ import 'package:wayflo_mobile/core/widgets/place_detail_primitives.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_components.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
 import 'package:wayflo_mobile/features/building/presentation/pages/building_3d_page.dart';
-import 'package:wayflo_mobile/features/building/presentation/pages/building_poi_list_page.dart';
 import 'package:wayflo_mobile/features/recommendation/data/recommendation_source.dart';
 import 'package:wayflo_mobile/features/reviews/data/review_source.dart';
 import 'package:wayflo_mobile/features/reviews/presentation/visitor_review_pages.dart';
@@ -58,7 +57,7 @@ class BuildingDetailsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MapExperienceTheme(
     child: Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: WayFloTokens.bgPrimary,
       body: BuildingDetailsSheet(
         building: building,
         distanceMeters: distanceMeters,
@@ -410,9 +409,10 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
     ),
   );
 
-  void _openShops() => Navigator.of(context).push<void>(
+  void _openShops({int tab = 0}) => Navigator.of(context).push<void>(
     MaterialPageRoute(
-      builder: (_) => BuildingPoiListPage(
+      builder: (_) => Building3DPage(
+        initialCatalogTab: tab,
         building: widget.building,
         recommendationSource: widget.recommendationSource,
       ),
@@ -469,7 +469,7 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
                   animation: _controller,
                   builder: (context, child) => Material(
                     key: const ValueKey('building-map-sheet-surface'),
-                    color: Colors.white,
+                    color: WayFloTokens.bgPrimary,
                     elevation: 0,
                     borderRadius: BorderRadius.vertical(
                       top: Radius.circular(
@@ -513,7 +513,7 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
                         onPhotos: building.images.isEmpty ? null : _showPhotos,
                       );
                       return ColoredBox(
-                        color: Colors.white,
+                        color: WayFloTokens.bgPrimary,
                         child: Column(
                           children: [
                             _SheetHandle(
@@ -644,7 +644,7 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
             onPressed: _handleClose,
             icon: const Icon(
               Icons.arrow_back_ios_new_rounded,
-              color: Color(0xFF17245C),
+              color: WayFloTokens.ink,
             ),
           ),
           const Spacer(),
@@ -653,7 +653,7 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
             onPressed: _savedReady && !_saving ? _toggleSaved : null,
             icon: Icon(
               _saved ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-              color: _saved ? _blue : const Color(0xFF17245C),
+              color: _saved ? _blue : WayFloTokens.ink,
             ),
           ),
         ],
@@ -662,8 +662,8 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
       Text(
         building.name,
         style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-          fontWeight: FontWeight.w800,
-          color: const Color(0xFF17245C),
+          fontWeight: WayFloTypography.extraBold,
+          color: WayFloTokens.ink,
         ),
       ),
       const SizedBox(height: 8),
@@ -704,6 +704,7 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
       BuildingFeaturedPois(
         building: building,
         onViewAll: _openShops,
+        onViewAllForYou: () => _openShops(tab: 1),
         source: widget.recommendationSource,
         splitByKind: true,
       ),
@@ -729,7 +730,7 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
                   .toUpperCase()
             : 'WF',
         hasOwnReview: _reviews.myReview != null,
-        minimalPreview: true,
+        previewLimit: 5,
       ),
       if (_reviewsLoading)
         const Padding(
@@ -737,7 +738,10 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
           child: Text('Đang tải đánh giá…'),
         ),
       if (_reviewsError != null) ...[
-        Text(_reviewsError!, style: const TextStyle(color: Color(0xFF53627C))),
+        Text(
+          _reviewsError!,
+          style: const TextStyle(color: WayFloTokens.textMuted),
+        ),
         TextButton(onPressed: _loadReviews, child: const Text('Thử lại')),
       ],
     ];
@@ -835,10 +839,10 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
             Text(
               open == null ? 'Chưa rõ' : (open ? 'Đang mở' : 'Đã đóng'),
               style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
+                fontSize: WayFloTypography.compactBodySize,
+                fontWeight: WayFloTypography.medium,
                 color: open == true
-                    ? const Color(0xFF15803D)
+                    ? WayFloTokens.successText
                     : Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
@@ -909,7 +913,7 @@ class _SheetHandle extends StatelessWidget {
         label: 'Mở rộng hoặc thu gọn chi tiết tòa nhà',
         button: true,
         child: Material(
-          color: Colors.transparent,
+          color: WayFloTokens.transparent,
           child: InkWell(
             onTap: onExpand,
             child: Center(

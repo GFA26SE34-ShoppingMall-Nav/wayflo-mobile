@@ -19,7 +19,6 @@ class _ManyPois extends FakePois {
     String keyword = '',
     String? floorId,
     String? categoryId,
-    String? status,
   }) async => BuildingPoiPage(
     List.generate(
       150,
@@ -121,7 +120,18 @@ void main() {
         expect(tab.hitTestable(), findsOneWidget);
         await t.tap(tab);
         await t.pumpAndSettle();
-        final count = find.byType(FlowPoiRow).evaluate().length;
+        final count = index == 0
+            ? find.byType(FlowPoiRow).evaluate().length
+            : find
+                  .byWidgetPredicate((widget) {
+                    final key = widget.key;
+                    return key is ValueKey<String> &&
+                        key.value.startsWith(
+                          index == 1 ? 'forYou:' : 'popular:',
+                        );
+                  })
+                  .evaluate()
+                  .length;
         debugPrint('catalog mounted rows: tab=$index rows=$count');
         expect(count, inInclusiveRange(1, 15));
         expect(
@@ -148,7 +158,14 @@ void main() {
       expect(find.text('popular 7'), findsOneWidget);
       expect(find.text('popular 8'), findsNothing);
       expect(
-        find.byType(FlowPoiRow).evaluate().length,
+        find
+            .byWidgetPredicate((widget) {
+              final key = widget.key;
+              return key is ValueKey<String> &&
+                  key.value.startsWith('popular:');
+            })
+            .evaluate()
+            .length,
         inInclusiveRange(1, 15),
       );
       expect(recs.fetches.length, 1);

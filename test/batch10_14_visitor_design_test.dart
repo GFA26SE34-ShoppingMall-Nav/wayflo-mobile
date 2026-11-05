@@ -164,6 +164,8 @@ void main() {
       source: FakeReviews(),
     ),
     'own-reviews': () => VisitorMyReviewsPage(source: FakeReviews()),
+    'own-review-detail': () =>
+        VisitorReviewDetailPage(reviewId: 'r1', source: FakeReviews()),
     'report-review': () => Scaffold(
       body: ReviewReportSheet(
         reviewId: 'other-review',

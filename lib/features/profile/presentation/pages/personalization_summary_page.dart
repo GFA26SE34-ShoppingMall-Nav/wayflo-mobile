@@ -118,7 +118,7 @@ class _PersonalizationSummaryPageState
                               ? 'Gợi ý cá nhân hóa đang bật'
                               : 'Gợi ý cá nhân hóa đang tắt',
                           style: WfDashType.body.copyWith(
-                            fontWeight: FontWeight.w500,
+                            fontWeight: WayFloTypography.medium,
                             color: WfDashColors.primary,
                           ),
                         ),

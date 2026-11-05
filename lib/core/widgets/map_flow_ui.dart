@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'continuous_page_background.dart';
@@ -32,16 +33,16 @@ class MapFlowAppBar extends StatelessWidget implements PreferredSizeWidget {
     backgroundColor:
         backgroundColor ??
         (ContinuousPageBackground.active(context)
-            ? Colors.transparent
-            : Colors.white),
-    systemOverlayStyle: backgroundColor == Colors.transparent
+            ? WayFloTokens.transparent
+            : WayFloTokens.bgPrimary),
+    systemOverlayStyle: backgroundColor == WayFloTokens.transparent
         ? SystemUiOverlayStyle.dark.copyWith(
-            statusBarColor: Colors.transparent,
+            statusBarColor: WayFloTokens.transparent,
             systemStatusBarContrastEnforced: false,
           )
         : null,
-    foregroundColor: const Color(0xFF14213D),
-    surfaceTintColor: Colors.transparent,
+    foregroundColor: WayFloTokens.ink,
+    surfaceTintColor: WayFloTokens.transparent,
     elevation: 0,
     scrolledUnderElevation: 0,
     toolbarHeight: height,
@@ -59,7 +60,10 @@ class MapFlowAppBar extends StatelessWidget implements PreferredSizeWidget {
           title,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+          style: const TextStyle(
+            fontSize: WayFloTypography.title3Size,
+            fontWeight: WayFloTypography.bold,
+          ),
         ),
         if (subtitle?.isNotEmpty == true) ...[
           const SizedBox(height: 2),
@@ -67,7 +71,10 @@ class MapFlowAppBar extends StatelessWidget implements PreferredSizeWidget {
             subtitle!,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 13, color: Color(0xFF526481)),
+            style: const TextStyle(
+              fontSize: WayFloTypography.footnoteSize,
+              color: WayFloTokens.textMuted,
+            ),
           ),
         ],
       ],
@@ -80,7 +87,7 @@ Future<bool> confirmStopDirections(BuildContext context) async =>
     await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: Colors.white,
+        backgroundColor: WayFloTokens.bgPrimary,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
         scrollable: true,
         title: const Text('Dừng chỉ đường?'),
@@ -92,7 +99,9 @@ Future<bool> confirmStopDirections(BuildContext context) async =>
           ),
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            style: TextButton.styleFrom(foregroundColor: Colors.red.shade700),
+            style: TextButton.styleFrom(
+              foregroundColor: WayFloTokens.dangerText,
+            ),
             child: const Text('Dừng chỉ đường'),
           ),
         ],
@@ -130,9 +139,9 @@ class OutdoorRoutePanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
     key: const ValueKey('outdoor-summary-surface'),
-    color: Colors.white,
+    color: WayFloTokens.bgPrimary,
     elevation: 0,
-    shadowColor: const Color(0x2214213D),
+    shadowColor: WayFloTokens.shadowFloating,
     borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
     clipBehavior: Clip.antiAlias,
     child: SafeArea(
@@ -157,8 +166,8 @@ class OutdoorRoutePanel extends StatelessWidget {
                         icon: const Icon(Icons.stop_rounded, size: 20),
                         label: const Text('Dừng'),
                         style: TextButton.styleFrom(
-                          foregroundColor: const Color(0xFFD62F45),
-                          backgroundColor: const Color(0xFFFFF0F2),
+                          foregroundColor: WayFloTokens.destructive,
+                          backgroundColor: WayFloTokens.bgSecondary,
                           minimumSize: const Size(104, 54),
                           padding: const EdgeInsets.symmetric(
                             horizontal: 12,
@@ -189,11 +198,11 @@ class OutdoorRoutePanel extends StatelessWidget {
                 Text(
                   duration.isEmpty ? 'Đang cập nhật thời gian' : duration,
                   style: TextStyle(
-                    fontSize: box.maxWidth < 330 ? 30 : 34,
-                    fontWeight: FontWeight.w800,
-                    color: remaining
-                        ? const Color(0xFF006A63)
-                        : const Color(0xFF0B1836),
+                    fontSize: box.maxWidth < 330
+                        ? WayFloTypography.displaySmallSize
+                        : WayFloTypography.largeTitleSize,
+                    fontWeight: WayFloTypography.extraBold,
+                    color: remaining ? WayFloTokens.cyan : WayFloTokens.ink,
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -204,8 +213,8 @@ class OutdoorRoutePanel extends StatelessWidget {
                       ? '$distance còn lại'
                       : '$distance · Tổng tuyến',
                   style: const TextStyle(
-                    fontSize: 15,
-                    color: Color(0xFF526481),
+                    fontSize: WayFloTypography.subheadlineSize,
+                    color: WayFloTokens.textMuted,
                   ),
                 ),
                 if (arrival case final value?) ...[
@@ -213,8 +222,8 @@ class OutdoorRoutePanel extends StatelessWidget {
                   Text(
                     value,
                     style: const TextStyle(
-                      fontSize: 13,
-                      color: Color(0xFF71809A),
+                      fontSize: WayFloTypography.footnoteSize,
+                      color: WayFloTokens.textMuted,
                     ),
                   ),
                 ],
@@ -226,7 +235,7 @@ class OutdoorRoutePanel extends StatelessWidget {
                 const ExcludeSemantics(
                   child: Icon(
                     Icons.apartment_rounded,
-                    color: Color(0xFF526481),
+                    color: WayFloTokens.textMuted,
                     size: 24,
                   ),
                 ),
@@ -241,9 +250,9 @@ class OutdoorRoutePanel extends StatelessWidget {
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                          color: Color(0xFF14213D),
+                          fontSize: WayFloTypography.calloutSize,
+                          fontWeight: WayFloTypography.semibold,
+                          color: WayFloTokens.ink,
                         ),
                       ),
                       const SizedBox(height: 2),
@@ -254,10 +263,10 @@ class OutdoorRoutePanel extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: WayFloTypography.captionSize,
                           color: rerouting
-                              ? const Color(0xFF1460FF)
-                              : const Color(0xFF526481),
+                              ? WayFloTokens.actionBlue
+                              : WayFloTokens.textMuted,
                         ),
                       ),
                     ],
@@ -276,7 +285,10 @@ class OutdoorRoutePanel extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           estimate,
-                          const Divider(height: 24, color: Color(0xFFE3EAF3)),
+                          const Divider(
+                            height: 24,
+                            color: WayFloTokens.surfaceBorder,
+                          ),
                           place,
                         ],
                       ),
@@ -296,7 +308,7 @@ class OutdoorRoutePanel extends StatelessWidget {
                     height: 5,
                     margin: const EdgeInsets.only(bottom: 10),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFD5DDEA),
+                      color: WayFloTokens.selectedFill,
                       borderRadius: BorderRadius.circular(3),
                     ),
                   ),
@@ -311,7 +323,7 @@ class OutdoorRoutePanel extends StatelessWidget {
                     ],
                   ),
                 ),
-                const Divider(height: 18, color: Color(0xFFE3EAF3)),
+                const Divider(height: 18, color: WayFloTokens.surfaceBorder),
                 place,
               ],
             );

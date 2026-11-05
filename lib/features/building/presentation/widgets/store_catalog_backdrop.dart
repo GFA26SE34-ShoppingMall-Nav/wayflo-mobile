@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/core/widgets/continuous_page_background.dart';
 
@@ -12,7 +13,7 @@ class StoreCatalogBackdrop extends StatelessWidget {
   final bool plain;
   @override
   Widget build(BuildContext context) => plain
-      ? ColoredBox(color: Colors.transparent, child: child)
+      ? ColoredBox(color: WayFloTokens.transparent, child: child)
       : ContinuousPageBackground.active(context)
       ? child
       : Stack(

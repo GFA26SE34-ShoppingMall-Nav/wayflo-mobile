@@ -55,7 +55,6 @@ void main() {
           'guidance' => RouteGuidancePanel(
             controller: c,
             floorTitle: 'Tầng 1',
-            showInstruction: false,
             onClose: () {},
             onRelocalize: () {},
           ),
@@ -84,11 +83,6 @@ void main() {
                       const Positioned.fill(
                         child: ColoredBox(color: Color(0xFFE5F3FF)),
                       ),
-                      if (state == 'guidance')
-                        Align(
-                          alignment: Alignment.topCenter,
-                          child: RouteInstructionBanner(controller: c),
-                        ),
                       Align(alignment: Alignment.bottomCenter, child: panel),
                     ],
                   ),

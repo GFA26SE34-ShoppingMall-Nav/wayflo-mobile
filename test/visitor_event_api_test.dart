@@ -54,6 +54,7 @@ class PerBuildingEvents implements VisitorEventSource {
         location: 'Sảnh',
         schedule: 'Lịch thật',
         description: 'Nội dung',
+        type: b.id == 'b' ? 'EXHIBITION' : 'WORKSHOP',
         isOngoing: b.id == 'b',
         icon: Icons.event_outlined,
       ),
@@ -198,6 +199,48 @@ void main() {
       expect(find.text('Chưa có sự kiện'), findsOneWidget);
     },
   );
+  testWidgets('Building and type filters combine on the live feed', (
+    tester,
+  ) async {
+    final source = PerBuildingEvents();
+    const secondBuilding = BuildingModel(
+      id: 'second',
+      name: 'Tòa nhà thứ hai',
+      address: '',
+      latitude: null,
+      longitude: null,
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: VisitorEventsPage(
+          source: source,
+          buildings: const [building, secondBuilding],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('2 sự kiện'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Tòa nhà'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tòa nhà thứ hai').first);
+    await tester.pumpAndSettle();
+    expect(find.text('1 sự kiện'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Loại sự kiện'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Triển lãm'));
+    await tester.pumpAndSettle();
+    expect(find.text('0 sự kiện'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Tòa nhà'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tất cả tòa nhà'));
+    await tester.pumpAndSettle();
+    expect(find.text('1 sự kiện'), findsOneWidget);
+    expect(source.calls, ['b', 'second']);
+  });
+
   testWidgets('Empty live buildings show empty state, not sample events', (
     tester,
   ) async {

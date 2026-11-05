@@ -368,7 +368,7 @@ class _LoginPageState extends State<LoginPage> {
       error: errorText,
     ).copyWith(
       filled: true,
-      fillColor: const Color(0xFFF2F4F8),
+      fillColor: WayFloTokens.bgSecondary,
       prefixIconColor: WfDashColors.textSecondary,
       constraints: const BoxConstraints(minHeight: 52),
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),

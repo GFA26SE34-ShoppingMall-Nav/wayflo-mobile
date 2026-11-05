@@ -66,8 +66,8 @@ abstract final class DashVisitorVisuals {
     ),
     textStyle: WidgetStatePropertyAll(WayFloTypography.headline),
     elevation: const WidgetStatePropertyAll(0),
-    surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
-    backgroundColor: const WidgetStatePropertyAll(Colors.transparent),
+    surfaceTintColor: const WidgetStatePropertyAll(WayFloTokens.transparent),
+    backgroundColor: const WidgetStatePropertyAll(WayFloTokens.transparent),
     foregroundColor: WidgetStateProperty.resolveWith(
       (states) => states.contains(WidgetState.disabled)
           ? WayFloTokens.disabledLabel
@@ -85,7 +85,7 @@ abstract final class DashVisitorVisuals {
             ? WfDashButtons.dangerBorder
             : secondary
             ? WfDashButtons.secondaryBorder
-            : Colors.transparent,
+            : WayFloTokens.transparent,
       ),
     ),
     backgroundBuilder: (context, states, child) => DecoratedBox(
@@ -180,7 +180,11 @@ class DashVisitorTheme extends StatelessWidget {
       borderSide: BorderSide(color: opaqueSeparator),
     );
     final text = base.textTheme
-        .apply(fontFamily: 'Geist', bodyColor: label, displayColor: label)
+        .apply(
+          fontFamily: WayFloTokens.fontFamily,
+          bodyColor: label,
+          displayColor: label,
+        )
         .copyWith(
           displayLarge: WayFloTypography.largeTitle.copyWith(color: label),
           displayMedium: WayFloTypography.title1.copyWith(color: label),
@@ -215,8 +219,8 @@ class DashVisitorTheme extends StatelessWidget {
       ),
       tooltipTheme: TooltipThemeData(
         textStyle: WfDashType.caption.copyWith(
-          fontFamily: 'Geist',
-          color: Colors.white,
+          fontFamily: WayFloTokens.fontFamily,
+          color: WayFloTokens.bgPrimary,
         ),
       ),
       listTileTheme: ListTileThemeData(
@@ -234,7 +238,9 @@ class DashVisitorTheme extends StatelessWidget {
         style: MenuStyle(shape: WidgetStatePropertyAll(shape)),
       ),
       dropdownMenuTheme: DropdownMenuThemeData(
-        textStyle: WfDashType.input.copyWith(fontFamily: 'Geist'),
+        textStyle: WfDashType.input.copyWith(
+          fontFamily: WayFloTokens.fontFamily,
+        ),
         menuStyle: const MenuStyle(shape: WidgetStatePropertyAll(shape)),
       ),
       timePickerTheme: const TimePickerThemeData(
@@ -268,8 +274,8 @@ class DashVisitorTheme extends StatelessWidget {
         backgroundColor: dark ? WayFloTokens.darkBgElevated : label,
         shape: shape,
         contentTextStyle: WfDashType.body.copyWith(
-          fontFamily: 'Geist',
-          color: Colors.white,
+          fontFamily: WayFloTokens.fontFamily,
+          color: WayFloTokens.bgPrimary,
         ),
         insetPadding: const EdgeInsets.all(16),
       ),
@@ -295,7 +301,7 @@ class DashVisitorTheme extends StatelessWidget {
         errorContainer: WfDashColors.dangerBackground,
         onErrorContainer: WfDashSemantic.dangerText,
         onPrimary: WayFloTokens.bgPrimary,
-        primaryContainer: const Color(0x1F007AFF),
+        primaryContainer: WayFloTokens.accentOverlay,
         onPrimaryContainer: label,
         surface: surface,
         onSurface: label,
@@ -303,7 +309,7 @@ class DashVisitorTheme extends StatelessWidget {
       ),
       appBarTheme: AppBarTheme(
         backgroundColor: surface,
-        surfaceTintColor: Colors.transparent,
+        surfaceTintColor: WayFloTokens.transparent,
         foregroundColor: label,
         elevation: 0,
         scrolledUnderElevation: 0,
@@ -323,7 +329,9 @@ class DashVisitorTheme extends StatelessWidget {
         style: TextButton.styleFrom(
           shape: controlShape,
           minimumSize: const Size(44, 44),
-          textStyle: WfDashType.button.copyWith(fontFamily: 'Geist'),
+          textStyle: WfDashType.button.copyWith(
+            fontFamily: WayFloTokens.fontFamily,
+          ),
           foregroundColor: WayFloTokens.brandBlue,
         ),
       ),
@@ -339,7 +347,7 @@ class DashVisitorTheme extends StatelessWidget {
           minimumSize: const WidgetStatePropertyAll(Size(44, 44)),
           shape: const WidgetStatePropertyAll(shape),
           textStyle: WidgetStatePropertyAll(
-            WfDashType.button.copyWith(fontFamily: 'Geist'),
+            WfDashType.button.copyWith(fontFamily: WayFloTokens.fontFamily),
           ),
           side: WidgetStatePropertyAll(BorderSide(color: subtleBorder)),
           backgroundColor: WidgetStateProperty.resolveWith(
@@ -364,7 +372,7 @@ class DashVisitorTheme extends StatelessWidget {
       datePickerTheme: DatePickerThemeData(
         shape: shape,
         backgroundColor: elevatedSurface,
-        surfaceTintColor: Colors.transparent,
+        surfaceTintColor: WayFloTokens.transparent,
         headerForegroundColor: label,
         headerBackgroundColor: tintedSurface,
       ),
@@ -372,7 +380,7 @@ class DashVisitorTheme extends StatelessWidget {
         shape: shape,
         insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
         backgroundColor: elevatedSurface,
-        surfaceTintColor: Colors.transparent,
+        surfaceTintColor: WayFloTokens.transparent,
         titleTextStyle: WayFloTypography.headline.copyWith(color: label),
         contentTextStyle: WayFloTypography.body.copyWith(color: label),
       ),
@@ -383,7 +391,7 @@ class DashVisitorTheme extends StatelessWidget {
         dragHandleColor: opaqueSeparator,
         dragHandleSize: const Size(36, 4),
         backgroundColor: elevatedSurface,
-        surfaceTintColor: Colors.transparent,
+        surfaceTintColor: WayFloTokens.transparent,
       ),
       dividerTheme: DividerThemeData(color: separator, thickness: 1),
       inputDecorationTheme: InputDecorationTheme(
@@ -394,7 +402,7 @@ class DashVisitorTheme extends StatelessWidget {
           vertical: WfDashInput.verticalPadding,
         ),
         hintStyle: WfDashType.input.copyWith(
-          fontFamily: 'Geist',
+          fontFamily: WayFloTokens.fontFamily,
           color: tertiaryLabel,
         ),
         border: inputBorder,
@@ -536,7 +544,7 @@ class DashVisitorScaffold extends StatelessWidget {
     final scaffold = Scaffold(
       backgroundColor: background == null
           ? backgroundColor ?? WfDashColors.background
-          : Colors.transparent,
+          : WayFloTokens.transparent,
       appBar: appBar,
       bottomNavigationBar: bottomNavigationBar,
       resizeToAvoidBottomInset: resizeToAvoidBottomInset,
@@ -626,7 +634,7 @@ class DashVisitorCard extends StatelessWidget {
     super.key,
     required this.child,
     this.padding = const EdgeInsets.all(16),
-    this.color = Colors.white,
+    this.color = WayFloTokens.bgPrimary,
   });
   final Widget child;
   final EdgeInsetsGeometry padding;

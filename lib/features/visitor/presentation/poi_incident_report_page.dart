@@ -77,7 +77,7 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
               context: context,
               builder: (context) => AlertDialog(
                 backgroundColor: WfDashColors.cardBackground,
-                surfaceTintColor: Colors.transparent,
+                surfaceTintColor: WayFloTokens.transparent,
                 shape: RoundedRectangleBorder(borderRadius: WfDashRadius.all),
                 title: const Text('Bỏ bản nháp?'),
                 content: const Text(
@@ -169,7 +169,7 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
       context: context,
       builder: (context) => Dialog(
         backgroundColor: WfDashColors.cardBackground,
-        surfaceTintColor: Colors.transparent,
+        surfaceTintColor: WayFloTokens.transparent,
         shape: RoundedRectangleBorder(borderRadius: WfDashRadius.all),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -272,7 +272,7 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
     final source = await showModalBottomSheet<ImageSource>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
+      backgroundColor: WayFloTokens.bgPrimary,
       showDragHandle: true,
       builder: (sheetContext) => SingleChildScrollView(
         child: SafeArea(
@@ -316,7 +316,7 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
     },
     child: VisitorFlowScaffold(
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
+        backgroundColor: WayFloTokens.transparent,
         foregroundColor: WfDashColors.text,
         elevation: 0,
         scrolledUnderElevation: 0,
@@ -334,7 +334,7 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
       body: _sent
           ? _successView()
           : ColoredBox(
-              color: Colors.transparent,
+              color: WayFloTokens.transparent,
               child: AbsorbPointer(
                 absorbing: _sending,
                 child: Form(
@@ -405,7 +405,7 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
                         const SizedBox(height: 10),
                         Container(
                           decoration: BoxDecoration(
-                            color: const Color(0xFFFAFBFE),
+                            color: WayFloTokens.bgPrimary,
                             borderRadius: BorderRadius.circular(16),
                             border: Border.all(color: WfDashColors.cardBorder),
                           ),
@@ -584,7 +584,7 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
       inMutuallyExclusiveGroup: true,
       button: true,
       child: Material(
-        color: selected ? WfDashColors.tint50 : Colors.transparent,
+        color: selected ? WfDashColors.tint50 : WayFloTokens.transparent,
         borderRadius: BorderRadius.circular(16),
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
@@ -669,7 +669,7 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
                 child: IconButton.filled(
                   tooltip: 'Xóa ảnh ${i + 1}',
                   style: IconButton.styleFrom(
-                    backgroundColor: Colors.white,
+                    backgroundColor: WayFloTokens.bgPrimary,
                     foregroundColor: WfDashColors.text,
                   ),
                   onPressed: _picking
@@ -685,7 +685,7 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
   );
 
   Widget _addPhotoAction() => Material(
-    color: Colors.white,
+    color: WayFloTokens.bgPrimary,
     borderRadius: BorderRadius.circular(16),
     child: InkWell(
       onTap: _picking || _photos.length >= 3 ? null : _choosePhotoSource,
@@ -781,7 +781,7 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
 
   Widget _actions() => Container(
     decoration: const BoxDecoration(
-      color: Colors.transparent,
+      color: WayFloTokens.transparent,
       border: Border(top: BorderSide(color: WfDashColors.cardBorder)),
     ),
     child: SafeArea(

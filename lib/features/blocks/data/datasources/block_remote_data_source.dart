@@ -5,8 +5,7 @@ import 'package:wayflo_mobile/core/errors/app_exception.dart';
 import 'package:wayflo_mobile/core/network/api_response_decoder.dart';
 import 'package:wayflo_mobile/features/blocks/data/models/block_models.dart';
 
-/// Temporary blocks of a building: what visitors' routes go around (`/buildings/{id}/map/blocks`) and what staff
-/// close and lift (`/buildings/{id}/blocks`).
+/// Temporary map closures used when routing visitors.
 class BlockRemoteDataSource {
   BlockRemoteDataSource(this._dio);
 
@@ -22,84 +21,6 @@ class BlockRemoteDataSource {
     );
     if (data is! Map) throw _badFormat;
     return MapBlocks.fromJson(Map<String, dynamic>.from(data));
-  }
-
-  Future<List<ConnectorInfo>> connectors(String buildingId) async {
-    final data = await _call(
-      () => _dio.get<Object?>(_building(buildingId, '/map/connectors')),
-    );
-    if (data is! List) throw _badFormat;
-    return [
-      for (final item in data.whereType<Map>())
-        ConnectorInfo.fromJson(Map<String, dynamic>.from(item)),
-    ];
-  }
-
-  /// In force and still to come; with [history] the over, lifted and orphaned ones too.
-  Future<List<TemporaryBlock>> list(
-    String buildingId, {
-    bool history = false,
-  }) async {
-    final data = await _call(
-      () => _dio.get<Object?>(
-        _building(buildingId, '/blocks'),
-        queryParameters: history ? {'history': true} : null,
-      ),
-    );
-    if (data is! List) throw _badFormat;
-    return [
-      for (final item in data.whereType<Map>())
-        TemporaryBlock.fromJson(Map<String, dynamic>.from(item)),
-    ];
-  }
-
-  /// Closes [targetId] (a space, POI, connector or connector stop, as [target] says) until [endTime].
-  Future<TemporaryBlock> create(
-    String buildingId, {
-    required BlockTarget target,
-    required String targetId,
-    required BlockReason reason,
-    required DateTime endTime,
-    String? note,
-  }) async {
-    final data = await _call(
-      () => _dio.post<Object?>(
-        _building(buildingId, '/blocks'),
-        data: {
-          'targetType': target.code,
-          'targetId': targetId,
-          'reasonCode': reason.code,
-          if (note != null && note.trim().isNotEmpty) 'reason': note.trim(),
-          'endTime': endTime.toUtc().toIso8601String(),
-        },
-      ),
-    );
-    if (data is! Map) throw _badFormat;
-    return TemporaryBlock.fromJson(Map<String, dynamic>.from(data));
-  }
-
-  Future<TemporaryBlock> extend(
-    String buildingId,
-    String blockId,
-    DateTime endTime,
-  ) async {
-    final data = await _call(
-      () => _dio.patch<Object?>(
-        _building(buildingId, '/blocks/${Uri.encodeComponent(blockId)}'),
-        data: {'endTime': endTime.toUtc().toIso8601String()},
-      ),
-    );
-    if (data is! Map) throw _badFormat;
-    return TemporaryBlock.fromJson(Map<String, dynamic>.from(data));
-  }
-
-  /// Lifts a block: the way opens again at once.
-  Future<void> cancel(String buildingId, String blockId) async {
-    await _call(
-      () => _dio.post<Object?>(
-        _building(buildingId, '/blocks/${Uri.encodeComponent(blockId)}/cancel'),
-      ),
-    );
   }
 
   static const _badFormat = ServerException(

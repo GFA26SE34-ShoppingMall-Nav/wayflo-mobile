@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
@@ -25,19 +26,19 @@ class LiquidGlassSurface extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final baseTint = tint ?? const Color(0xFFF4F8FF);
+    final baseTint = tint ?? WayFloTokens.bgTint;
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: borderRadius,
         boxShadow: shadow
             ? const [
                 BoxShadow(
-                  color: Color(0x180B2447),
+                  color: WayFloTokens.shadowFloating,
                   blurRadius: 26,
                   offset: Offset(0, 10),
                 ),
                 BoxShadow(
-                  color: Color(0x12FFFFFF),
+                  color: WayFloTokens.glassHighlight,
                   blurRadius: 8,
                   offset: Offset(0, -2),
                 ),
@@ -58,9 +59,9 @@ class LiquidGlassSurface extends StatelessWidget {
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                     colors: [
-                      Colors.white.withValues(alpha: .88),
+                      WayFloTokens.bgPrimary.withValues(alpha: .88),
                       baseTint.withValues(alpha: .78),
-                      const Color(0xFFE7F1FF).withValues(alpha: .72),
+                      WayFloTokens.selectedFill.withValues(alpha: .72),
                     ],
                     stops: const [0, .52, 1],
                   ),
@@ -73,16 +74,16 @@ class LiquidGlassSurface extends StatelessWidget {
                     decoration: BoxDecoration(
                       borderRadius: borderRadius,
                       border: Border.all(
-                        color: Colors.white.withValues(alpha: .86),
+                        color: WayFloTokens.bgPrimary.withValues(alpha: .86),
                         width: 1,
                       ),
                       gradient: LinearGradient(
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
                         colors: [
-                          Colors.white.withValues(alpha: .18),
-                          Colors.transparent,
-                          const Color(0xFFB8D8FF).withValues(alpha: .10),
+                          WayFloTokens.bgPrimary.withValues(alpha: .18),
+                          WayFloTokens.transparent,
+                          WayFloTokens.lightAccent.withValues(alpha: .10),
                         ],
                         stops: const [0, .45, 1],
                       ),

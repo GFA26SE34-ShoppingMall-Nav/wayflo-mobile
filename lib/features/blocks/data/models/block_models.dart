@@ -109,15 +109,15 @@ class TemporaryBlock {
     final target = BlockTarget.fromCode(json['targetType']?.toString());
     final label = json['label']?.toString() ?? '';
     final rawZone = json['zone'];
-    final Map<String, dynamic>? zone =
-        rawZone is Map ? Map<String, dynamic>.from(rawZone) : null;
+    final Map<String, dynamic>? zone = rawZone is Map
+        ? Map<String, dynamic>.from(rawZone)
+        : null;
     final rawLine = json['line'];
     List<List<double>>? line;
     if (rawLine is List) {
       line = [
         for (final item in rawLine)
-          if (item is List)
-            [for (final v in item) (v as num).toDouble()],
+          if (item is List) [for (final v in item) (v as num).toDouble()],
       ];
     }
     return TemporaryBlock(
@@ -158,63 +158,6 @@ class MapBlocks {
           ? [
               for (final item in raw.whereType<Map>())
                 TemporaryBlock.fromJson(Map<String, dynamic>.from(item)),
-            ]
-          : const [],
-    );
-  }
-}
-
-class ConnectorStopInfo {
-  const ConnectorStopInfo({
-    required this.connectorStopId,
-    required this.floorId,
-    this.floorName,
-    this.floorNumber,
-  });
-
-  final String connectorStopId;
-  final String floorId;
-  final String? floorName;
-  final String? floorNumber;
-
-  String get floorTitle {
-    if ((floorName ?? '').isNotEmpty) return floorName!;
-    if ((floorNumber ?? '').isNotEmpty) return 'Tầng $floorNumber';
-    return 'Tầng';
-  }
-}
-
-/// A lift, stairs or escalator and the floors it stops at.
-class ConnectorInfo {
-  const ConnectorInfo({
-    required this.connectorId,
-    required this.type,
-    required this.label,
-    required this.stops,
-  });
-
-  final String connectorId;
-
-  /// `elevator`, `stairs` or `escalator`.
-  final String type;
-  final String label;
-  final List<ConnectorStopInfo> stops;
-
-  factory ConnectorInfo.fromJson(Map<String, dynamic> json) {
-    final raw = json['stops'];
-    return ConnectorInfo(
-      connectorId: json['connectorId']?.toString() ?? '',
-      type: json['type']?.toString() ?? '',
-      label: json['label']?.toString() ?? 'Thang',
-      stops: raw is List
-          ? [
-              for (final stop in raw.whereType<Map>())
-                ConnectorStopInfo(
-                  connectorStopId: stop['connectorStopId']?.toString() ?? '',
-                  floorId: stop['floorId']?.toString() ?? '',
-                  floorName: stop['floorName']?.toString(),
-                  floorNumber: stop['floorNumber']?.toString(),
-                ),
             ]
           : const [],
     );

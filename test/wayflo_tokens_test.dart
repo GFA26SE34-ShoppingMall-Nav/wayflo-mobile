@@ -20,14 +20,18 @@ void main() {
       greaterThanOrEqualTo(4.5),
     );
     expect(WayFloTokens.minimumTouchTarget, 44);
-    expect(WayFloTokens.radiusSheetValue, greaterThan(20));
+    expect(WayFloTokens.radiusSheetValue, 24);
+    expect(WayFloTokens.brandBlue, const Color(0xFF0066F5));
+    expect(WayFloTokens.textPrimary, const Color(0xFF101C33));
+    expect(WayFloTokens.textSecondary, const Color(0xFF526078));
+    expect(WayFloTokens.surfaceBorder, const Color(0xFFE1E6EF));
   });
 
   test('root theme consumes WayFlo semantic roles', () {
     final theme = AppTheme.light;
     expect(theme.colorScheme.primary, WayFloTokens.actionBlue);
     expect(theme.scaffoldBackgroundColor, WayFloTokens.bgSecondary);
-    expect(theme.textTheme.bodyLarge!.fontSize, 17);
+    expect(theme.textTheme.bodyLarge!.fontSize, 16);
     expect(theme.textTheme.titleMedium!.fontSize, 17);
     expect(theme.dividerTheme.color, WayFloTokens.separator);
   });

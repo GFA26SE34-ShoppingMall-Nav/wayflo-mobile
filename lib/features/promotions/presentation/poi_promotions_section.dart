@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:wayflo_mobile/core/widgets/place_detail_primitives.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import '../data/promotion_source.dart';
@@ -41,6 +42,13 @@ class _PoiPromotionsSectionState extends State<PoiPromotionsSection> {
     future: _feed,
     builder: (context, snapshot) {
       final items = snapshot.data ?? const <StorePromotion>[];
+      if (snapshot.hasData && items.isEmpty) {
+        return const PlaceDetailEmptySection(
+          icon: Icons.local_offer_outlined,
+          title: 'Ưu đãi tại địa điểm',
+          message: 'Chưa có ưu đãi',
+        );
+      }
       return Padding(
         padding: const EdgeInsets.only(bottom: 16),
         child: Column(
@@ -53,9 +61,9 @@ class _PoiPromotionsSectionState extends State<PoiPromotionsSection> {
                 const Text(
                   'Ưu đãi tại địa điểm',
                   style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w800,
-                    color: Color(0xFF17245C),
+                    fontSize: WayFloTypography.title3Size,
+                    fontWeight: WayFloTypography.extraBold,
+                    color: WayFloTokens.ink,
                   ),
                 ),
                 if (items.length > 2)
@@ -76,7 +84,10 @@ class _PoiPromotionsSectionState extends State<PoiPromotionsSection> {
               const SizedBox(height: 10),
               const Row(
                 children: [
-                  Icon(Icons.local_offer_outlined, color: Color(0xFF0875FF)),
+                  Icon(
+                    Icons.local_offer_outlined,
+                    color: WayFloTokens.actionBlue,
+                  ),
                   SizedBox(width: 12),
                   Text(
                     'Chưa có ưu đãi',
@@ -133,7 +144,7 @@ class _PromotionTile extends StatelessWidget {
   final String poiName;
   @override
   Widget build(BuildContext context) => Material(
-    color: const Color(0xFFE6ECF4),
+    color: WayFloTokens.surfaceBorder,
     borderRadius: BorderRadius.circular(18),
     clipBehavior: Clip.antiAlias,
     child: InkWell(
@@ -161,7 +172,7 @@ class _PromotionTile extends StatelessWidget {
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [Colors.transparent, Color(0xD9000000)],
+                colors: [WayFloTokens.transparent, WayFloTokens.mediaScrim],
                 stops: [.35, 1],
               ),
             ),
@@ -172,15 +183,15 @@ class _PromotionTile extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: WayFloTokens.bgPrimary,
                 borderRadius: BorderRadius.circular(20),
               ),
               child: const Text(
                 '♙ Ưu đãi',
                 style: TextStyle(
-                  color: Color(0xFF075FFF),
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
+                  color: WayFloTokens.actionBlue,
+                  fontSize: WayFloTypography.smallLabelSize,
+                  fontWeight: WayFloTypography.bold,
                 ),
               ),
             ),
@@ -198,9 +209,9 @@ class _PromotionTile extends StatelessWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w800,
+                    color: WayFloTokens.bgPrimary,
+                    fontSize: WayFloTypography.subheadlineSize,
+                    fontWeight: WayFloTypography.extraBold,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -208,7 +219,7 @@ class _PromotionTile extends StatelessWidget {
                   children: [
                     Icon(
                       Icons.schedule_outlined,
-                      color: Colors.white,
+                      color: WayFloTokens.bgPrimary,
                       size: 14,
                     ),
                     SizedBox(width: 4),
@@ -217,7 +228,10 @@ class _PromotionTile extends StatelessWidget {
                         'Xem chi tiết',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: Colors.white, fontSize: 12),
+                        style: TextStyle(
+                          color: WayFloTokens.bgPrimary,
+                          fontSize: WayFloTypography.captionSize,
+                        ),
                       ),
                     ),
                   ],
@@ -246,7 +260,7 @@ class PromotionListPage extends StatelessWidget {
     child: DashVisitorScaffold(
       modern: true,
       background: null,
-      backgroundColor: Colors.transparent,
+      backgroundColor: WayFloTokens.transparent,
       appBar: AppBar(
         title: Text(
           buildingMode ? 'Ưu đãi trong trung tâm' : 'Ưu đãi tại cửa hàng',
@@ -257,7 +271,10 @@ class PromotionListPage extends StatelessWidget {
         children: [
           Text(
             poiName,
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+            style: const TextStyle(
+              fontSize: WayFloTypography.cardTitleSize,
+              fontWeight: WayFloTypography.bold,
+            ),
           ),
           const SizedBox(height: 16),
           for (final p in items)

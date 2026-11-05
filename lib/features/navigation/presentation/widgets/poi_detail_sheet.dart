@@ -164,7 +164,7 @@ class _Sheet extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) => Container(
         decoration: const BoxDecoration(
-          color: Colors.white,
+          color: WayFloTokens.bgPrimary,
           borderRadius: MapGeometry.sheet,
           boxShadow: WfDashShadows.card,
         ),
@@ -190,7 +190,7 @@ class _Sheet extends StatelessWidget {
                         width: 60,
                         height: 60,
                         decoration: BoxDecoration(
-                          color: const Color(0xFFDCEBFF),
+                          color: WayFloTokens.successFill,
                           borderRadius: BorderRadius.circular(16),
                         ),
                         child: Icon(
@@ -211,7 +211,7 @@ class _Sheet extends StatelessWidget {
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
                                   color: NavColors.blue,
-                                  fontSize: 13,
+                                  fontSize: WayFloTypography.footnoteSize,
                                 ),
                               ),
                             Text(
@@ -219,8 +219,8 @@ class _Sheet extends StatelessWidget {
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
-                                fontSize: 22,
-                                fontWeight: FontWeight.w800,
+                                fontSize: WayFloTypography.title2Size,
+                                fontWeight: WayFloTypography.extraBold,
                                 color: NavColors.ink,
                               ),
                             ),
@@ -391,7 +391,7 @@ class _Sheet extends StatelessWidget {
                             onPressed: onDetails,
                             style: TextButton.styleFrom(
                               minimumSize: const Size(0, 48),
-                              backgroundColor: const Color(0xFFF0F5FC),
+                              backgroundColor: WayFloTokens.bgSecondary,
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(14),
                               ),
@@ -599,7 +599,11 @@ class _Rating extends StatelessWidget {
         crossAxisAlignment: WrapCrossAlignment.center,
         spacing: 6,
         children: [
-          const Icon(Icons.star_rounded, size: 18, color: Color(0xFFF59E0B)),
+          const Icon(
+            Icons.star_rounded,
+            size: 18,
+            color: WayFloTokens.chartAmber,
+          ),
           Text(
             detail.googleRating!.toStringAsFixed(1),
             style: const MapText.button(color: NavColors.ink),

@@ -81,7 +81,7 @@ class AppImageThumbnail extends StatelessWidget {
                   fallbackLabel!,
                   textAlign: TextAlign.center,
                   style: const TextStyle(
-                    fontSize: 12,
+                    fontSize: WayFloTypography.captionSize,
                     color: WfDashColors.textSecondary,
                   ),
                 ),
@@ -185,7 +185,7 @@ class AppToolTile extends StatelessWidget {
   final Color color;
   @override
   Widget build(BuildContext context) => Material(
-    color: Colors.white,
+    color: WayFloTokens.bgPrimary,
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(WfDashRadius.base),
       side: const BorderSide(color: WfDashColors.cardBorder),

@@ -409,7 +409,9 @@ class _PreferenceChoice extends StatelessWidget {
     selected: selected,
     button: true,
     child: Material(
-      color: selected ? WfDashColors.selectedBackground : Colors.white,
+      color: selected
+          ? WfDashColors.selectedBackground
+          : WayFloTokens.bgPrimary,
       shape: RoundedRectangleBorder(
         borderRadius: WfDashRadius.all,
         side: BorderSide(

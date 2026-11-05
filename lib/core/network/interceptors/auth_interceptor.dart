@@ -30,9 +30,6 @@ class AuthInterceptor extends Interceptor {
     ApiConstants.resetPassword,
     ApiConstants.refresh,
     ApiConstants.logout,
-    // Invitation flow — no token yet (staff activating their account)
-    ApiConstants.acceptInvitation,
-    ApiConstants.resendInvitation,
   };
 
   // ── onRequest ─────────────────────────────────────────────────────────────

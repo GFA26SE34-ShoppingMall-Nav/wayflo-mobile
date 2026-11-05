@@ -42,7 +42,7 @@ Future<bool> showAppLogoutConfirmation(
       builder: (ctx) => DashVisitorTheme(
         child: AlertDialog(
           backgroundColor: WfDashColors.cardBackground,
-          surfaceTintColor: Colors.transparent,
+          surfaceTintColor: WayFloTokens.transparent,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(
               dashboard ? 8 : WfDashRadius.base,

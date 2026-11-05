@@ -51,7 +51,6 @@ class FilterAwarePois extends FakePois {
     String keyword = '',
     String? floorId,
     String? categoryId,
-    String? status,
   }) async {
     final result = await super.list(
       buildingId,
@@ -59,7 +58,6 @@ class FilterAwarePois extends FakePois {
       keyword: keyword,
       floorId: floorId,
       categoryId: categoryId,
-      status: status,
     );
     return keyword == 'không khớp'
         ? const BuildingPoiPage([], false, 0)

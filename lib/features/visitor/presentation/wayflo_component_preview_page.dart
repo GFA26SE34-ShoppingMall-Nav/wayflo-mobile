@@ -15,6 +15,7 @@ class _WayFloComponentPreviewPageState
   bool notifications = true;
   String selectedCategory = 'Tất cả';
   String mapMode = '2D';
+  String buildingFilter = 'all';
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -44,6 +45,55 @@ class _WayFloComponentPreviewPageState
             padding: const EdgeInsets.symmetric(
               horizontal: WayFloTokens.pageInset,
             ),
+            sliver: const SliverToBoxAdapter(child: _FoundationPreview()),
+          ),
+          const SliverToBoxAdapter(
+            child: SizedBox(height: WayFloTokens.space24),
+          ),
+          SliverPadding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: WayFloTokens.pageInset,
+            ),
+            sliver: SliverToBoxAdapter(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const WayFloSectionHeader(
+                    title: 'Bộ lọc và thanh chọn',
+                    subtitle: 'Cùng chiều cao 44 pt và bán kính 12 pt',
+                  ),
+                  const SizedBox(height: WayFloTokens.space12),
+                  WayFloFilterDropdown<String>(
+                    value: buildingFilter,
+                    semanticLabel: 'Lọc theo tòa nhà',
+                    leading: Icons.apartment_rounded,
+                    items: const {
+                      'all': 'Tất cả tòa nhà',
+                      'mall': 'WayFlo Demo Mall',
+                    },
+                    onChanged: (value) {
+                      if (value != null) {
+                        setState(() => buildingFilter = value);
+                      }
+                    },
+                  ),
+                  const SizedBox(height: WayFloTokens.space12),
+                  WayFloSegmentedControl<String>(
+                    segments: const {'2D': 'Bản đồ 2D', '3D': 'Mô hình 3D'},
+                    selected: mapMode,
+                    onSelectionChanged: (val) => setState(() => mapMode = val),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SliverToBoxAdapter(
+            child: SizedBox(height: WayFloTokens.space24),
+          ),
+          SliverPadding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: WayFloTokens.pageInset,
+            ),
             sliver: SliverToBoxAdapter(
               child: WayFloSearchField(
                 hint: 'Tìm tòa nhà, cửa hàng hoặc sự kiện',
@@ -66,11 +116,18 @@ class _WayFloComponentPreviewPageState
               ),
               child: Row(
                 children: [
-                  for (final cat in ['Tất cả', 'Ẩm thực', 'Thời trang', 'Giải trí', 'Tiện ích']) ...[
+                  for (final cat in [
+                    'Tất cả',
+                    'Ẩm thực',
+                    'Thời trang',
+                    'Giải trí',
+                    'Tiện ích',
+                  ]) ...[
                     WayFloFilterChip(
                       label: cat,
                       selected: selectedCategory == cat,
-                      onSelected: (val) => setState(() => selectedCategory = cat),
+                      onSelected: (val) =>
+                          setState(() => selectedCategory = cat),
                     ),
                     const SizedBox(width: WayFloTokens.space8),
                   ],
@@ -80,21 +137,6 @@ class _WayFloComponentPreviewPageState
           ),
           const SliverToBoxAdapter(
             child: SizedBox(height: WayFloTokens.space16),
-          ),
-          SliverPadding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: WayFloTokens.pageInset,
-            ),
-            sliver: SliverToBoxAdapter(
-              child: WayFloSegmentedControl<String>(
-                segments: const {'2D': 'Bản đồ 2D', '3D': 'Mô hình 3D'},
-                selected: mapMode,
-                onSelectionChanged: (val) => setState(() => mapMode = val),
-              ),
-            ),
-          ),
-          const SliverToBoxAdapter(
-            child: SizedBox(height: WayFloTokens.space24),
           ),
           SliverPadding(
             padding: const EdgeInsets.symmetric(
@@ -215,9 +257,7 @@ class _WayFloComponentPreviewPageState
             child: SizedBox(height: WayFloTokens.space24),
           ),
           const SliverPadding(
-            padding: EdgeInsets.symmetric(
-              horizontal: WayFloTokens.pageInset,
-            ),
+            padding: EdgeInsets.symmetric(horizontal: WayFloTokens.pageInset),
             sliver: SliverToBoxAdapter(
               child: WayFloTextField(
                 label: 'Email',
@@ -270,6 +310,80 @@ class _WayFloComponentPreviewPageState
           ),
         ],
       ),
+    ),
+  );
+}
+
+class _FoundationPreview extends StatelessWidget {
+  const _FoundationPreview();
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      const WayFloSectionHeader(
+        title: 'Nền tảng WayFlo',
+        subtitle: 'Token màu và typography đã chốt',
+      ),
+      const SizedBox(height: WayFloTokens.space12),
+      const Wrap(
+        spacing: WayFloTokens.space8,
+        runSpacing: WayFloTokens.space8,
+        children: [
+          _TokenSwatch('Primary', WayFloTokens.brandBlue),
+          _TokenSwatch('Background', WayFloTokens.bgPrimary),
+          _TokenSwatch('Subtle', WayFloTokens.bgTint),
+          _TokenSwatch('Text', WayFloTokens.textPrimary),
+          _TokenSwatch('Secondary', WayFloTokens.textSecondary),
+          _TokenSwatch('Border', WayFloTokens.surfaceBorder),
+          _TokenSwatch('Success', WayFloTokens.success),
+          _TokenSwatch('Warning', WayFloTokens.warning),
+          _TokenSwatch('Error', WayFloTokens.destructive),
+        ],
+      ),
+      const SizedBox(height: WayFloTokens.space24),
+      const Text(
+        'WayFlo dẫn bạn đến đúng nơi',
+        style: WayFloTypography.largeTitle,
+      ),
+      const SizedBox(height: WayFloTokens.space8),
+      const Text('Khám phá tòa nhà', style: WayFloTypography.title1),
+      const SizedBox(height: WayFloTokens.space8),
+      const Text('Highlands Coffee', style: WayFloTypography.headline),
+      const SizedBox(height: WayFloTokens.space4),
+      const Text(
+        'Nội dung, mô tả và nhãn điều khiển dùng body 16/22.',
+        style: WayFloTypography.body,
+      ),
+      const SizedBox(height: WayFloTokens.space4),
+      const Text('Tầng 1 · Cách 120 m', style: WayFloTypography.caption),
+    ],
+  );
+}
+
+class _TokenSwatch extends StatelessWidget {
+  const _TokenSwatch(this.label, this.color);
+
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: 96,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          height: 44,
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: WayFloTokens.radiusControl,
+            border: Border.all(color: WayFloTokens.surfaceBorder),
+          ),
+        ),
+        const SizedBox(height: WayFloTokens.space4),
+        Text(label, style: WayFloTypography.caption),
+      ],
     ),
   );
 }

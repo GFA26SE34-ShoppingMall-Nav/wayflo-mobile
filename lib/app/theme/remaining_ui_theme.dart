@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:flutter/material.dart';
 
 /// Opt-in geometry for the approved Visitor / Staff screen refresh.
@@ -17,10 +18,10 @@ abstract final class RemainingUiTheme {
       Theme.of(context).extension<RemainingUiGeometry>() != null;
 
   static ThemeData apply(ThemeData base) {
-    const blue = Color(0xff1460ff);
-    const ink = Color(0xff14213d);
-    const muted = Color(0xff526481);
-    const line = Color(0xffe0e7f2);
+    const blue = WayFloTokens.actionBlue;
+    const ink = WayFloTokens.ink;
+    const muted = WayFloTokens.textMuted;
+    const line = WayFloTokens.selectedFill;
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(12),
     );
@@ -40,7 +41,7 @@ abstract final class RemainingUiTheme {
               child ?? const SizedBox.shrink(),
           backgroundColor: WidgetStateProperty.resolveWith(
             (states) => states.contains(WidgetState.disabled)
-                ? const Color(0xffe4e9f2)
+                ? WayFloTokens.surfaceBorder
                 : background,
           ),
           foregroundColor: WidgetStateProperty.resolveWith(
@@ -48,13 +49,13 @@ abstract final class RemainingUiTheme {
                 states.contains(WidgetState.disabled) ? muted : foreground,
           ),
           side: WidgetStatePropertyAll(
-            BorderSide(color: outline ?? Colors.transparent),
+            BorderSide(color: outline ?? WayFloTokens.transparent),
           ),
           textStyle: const WidgetStatePropertyAll(
             TextStyle(
-              fontFamily: 'Geist',
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
+              fontFamily: WayFloTokens.fontFamily,
+              fontSize: WayFloTypography.compactBodySize,
+              fontWeight: WayFloTypography.semibold,
             ),
           ),
         );
@@ -63,56 +64,56 @@ abstract final class RemainingUiTheme {
         ...base.extensions.values.where((e) => e is! RemainingUiGeometry),
         const RemainingUiGeometry(),
       ],
-      scaffoldBackgroundColor: const Color(0xfff7f8fc),
+      scaffoldBackgroundColor: WayFloTokens.bgTint,
       textTheme: base.textTheme.copyWith(
         titleLarge: const TextStyle(
-          fontFamily: 'Geist',
-          fontSize: 22,
+          fontFamily: WayFloTokens.fontFamily,
+          fontSize: WayFloTypography.title2Size,
           height: 1.3,
-          fontWeight: FontWeight.w700,
+          fontWeight: WayFloTypography.bold,
           color: ink,
         ),
         titleMedium: const TextStyle(
-          fontFamily: 'Geist',
-          fontSize: 16,
+          fontFamily: WayFloTokens.fontFamily,
+          fontSize: WayFloTypography.calloutSize,
           height: 1.4,
-          fontWeight: FontWeight.w600,
+          fontWeight: WayFloTypography.semibold,
           color: ink,
         ),
         bodyMedium: const TextStyle(
-          fontFamily: 'Geist',
-          fontSize: 14,
+          fontFamily: WayFloTokens.fontFamily,
+          fontSize: WayFloTypography.compactBodySize,
           height: 1.5,
           color: ink,
         ),
         bodySmall: const TextStyle(
-          fontFamily: 'Geist',
-          fontSize: 12,
+          fontFamily: WayFloTokens.fontFamily,
+          fontSize: WayFloTypography.captionSize,
           height: 1.45,
           color: muted,
         ),
       ),
       appBarTheme: base.appBarTheme.copyWith(
-        backgroundColor: const Color(0xfff7f8fc),
+        backgroundColor: WayFloTokens.bgTint,
         titleTextStyle: const TextStyle(
-          fontFamily: 'Geist',
-          fontSize: 20,
-          fontWeight: FontWeight.w700,
+          fontFamily: WayFloTokens.fontFamily,
+          fontSize: WayFloTypography.title3Size,
+          fontWeight: WayFloTypography.bold,
           color: ink,
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
-        style: button(Colors.white, blue),
+        style: button(WayFloTokens.bgPrimary, blue),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
-        style: button(Colors.white, blue),
+        style: button(WayFloTokens.bgPrimary, blue),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
-        style: button(blue, Colors.white, outline: line),
+        style: button(blue, WayFloTokens.bgPrimary, outline: line),
       ),
       inputDecorationTheme: base.inputDecorationTheme.copyWith(
         filled: true,
-        fillColor: Colors.white,
+        fillColor: WayFloTokens.bgPrimary,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 14,
           vertical: 14,
@@ -126,11 +127,11 @@ abstract final class RemainingUiTheme {
       chipTheme: base.chipTheme.copyWith(
         shape: shape,
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-        selectedColor: const Color(0xffeaf1ff),
-        backgroundColor: Colors.white,
+        selectedColor: WayFloTokens.selectedFill,
+        backgroundColor: WayFloTokens.bgPrimary,
         labelStyle: const TextStyle(
-          fontFamily: 'Geist',
-          fontSize: 13,
+          fontFamily: WayFloTokens.fontFamily,
+          fontSize: WayFloTypography.footnoteSize,
           color: ink,
         ),
         side: const BorderSide(color: line),
@@ -138,10 +139,10 @@ abstract final class RemainingUiTheme {
       cardTheme: base.cardTheme.copyWith(
         shape: shape,
         elevation: 0,
-        color: Colors.white,
+        color: WayFloTokens.bgPrimary,
       ),
       bottomSheetTheme: base.bottomSheetTheme.copyWith(
-        backgroundColor: Colors.white,
+        backgroundColor: WayFloTokens.bgPrimary,
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
         ),
@@ -174,4 +175,3 @@ class RemainingUiBackdrop extends StatelessWidget {
     ],
   );
 }
-

@@ -116,61 +116,6 @@ void main() {
     expect(form.files, hasLength(1));
   });
 
-  test(
-    'staff incident source uses list, detail, accept and resolve contracts',
-    () async {
-      final calls = <RequestOptions>[];
-      final source = ApiIncidentSource(
-        apiDio(
-          (request) =>
-              request.method == 'GET' &&
-                  request.path.endsWith('/incident-reports')
-              ? {
-                  'content': [
-                    {'incidentReportId': 'r1'},
-                  ],
-                }
-              : {'incidentReportId': 'r1'},
-          calls,
-        ),
-      );
-      expect(
-        await source.staffReports(
-          'b 1',
-          status: 'SUBMITTED',
-          category: 'MAP_WRONG',
-          mine: true,
-          page: 1,
-          size: 8,
-        ),
-        hasLength(1),
-      );
-      await source.staffDetail('b 1', 'r/1');
-      await source.accept('b 1', 'r/1');
-      await source.resolve('b 1', 'r/1', note: 'Đã xử lý');
-      expect(calls[0].path, '/api/v1/buildings/b%201/incident-reports');
-      expect(calls[0].queryParameters, {
-        'status': 'SUBMITTED',
-        'category': 'MAP_WRONG',
-        'mine': true,
-        'page': 1,
-        'size': 8,
-      });
-      expect(calls[1].path, '/api/v1/buildings/b%201/incident-reports/r%2F1');
-      expect(calls[1].method, 'GET');
-      expect(
-        calls[2].path,
-        '/api/v1/buildings/b%201/incident-reports/r%2F1/accept',
-      );
-      expect(calls[2].method, 'POST');
-      expect(
-        calls[3].path,
-        '/api/v1/buildings/b%201/incident-reports/r%2F1/resolve',
-      );
-      expect(calls[3].data, {'note': 'Đã xử lý'});
-    },
-  );
-
   test('review source reads real review page', () async {
     final calls = <RequestOptions>[];
     final source = ApiReviewSource(

@@ -24,12 +24,12 @@ WayFloStatusPalette _statusPalette(
       background: colors.primaryContainer,
     ),
     WayFloStatusTone.success => const WayFloStatusPalette(
-      foreground: Color(0xFF187A32),
-      background: Color(0xFFEAF8EE),
+      foreground: WayFloTokens.successText,
+      background: WayFloTokens.successFill,
     ),
     WayFloStatusTone.warning => const WayFloStatusPalette(
-      foreground: Color(0xFF8A4B00),
-      background: Color(0xFFFFF4E5),
+      foreground: WayFloTokens.warningText,
+      background: WayFloTokens.warningFill,
     ),
     WayFloStatusTone.danger => WayFloStatusPalette(
       foreground: colors.error,
@@ -177,7 +177,7 @@ class WayFloStatusBadge extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.labelSmall?.copyWith(
                     color: palette.foreground,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: WayFloTypography.semibold,
                   ),
                 ),
               ),
@@ -428,7 +428,7 @@ class WayFloIconButton extends StatelessWidget {
       foregroundColor: Theme.of(context).colorScheme.primary,
       backgroundColor: filled
           ? Theme.of(context).colorScheme.primaryContainer
-          : Colors.transparent,
+          : WayFloTokens.transparent,
       shape: const RoundedRectangleBorder(
         borderRadius: WayFloTokens.radiusControl,
       ),
@@ -656,6 +656,7 @@ class WayFloSearchField extends StatelessWidget {
     this.onTap,
     this.readOnly = false,
     this.trailing,
+    this.floating = false,
   });
 
   final String hint;
@@ -665,6 +666,7 @@ class WayFloSearchField extends StatelessWidget {
   final VoidCallback? onTap;
   final bool readOnly;
   final Widget? trailing;
+  final bool floating;
 
   @override
   Widget build(BuildContext context) => TextField(
@@ -680,6 +682,73 @@ class WayFloSearchField extends StatelessWidget {
       prefixIcon: const Icon(Icons.search_rounded),
       suffixIcon: trailing,
       constraints: const BoxConstraints(minHeight: WayFloTokens.searchHeight),
+      filled: true,
+      fillColor: floating ? WayFloTokens.glassSurface : WayFloTokens.bgTint,
+      border: const OutlineInputBorder(
+        borderRadius: WayFloTokens.radiusControl,
+        borderSide: BorderSide.none,
+      ),
+      enabledBorder: const OutlineInputBorder(
+        borderRadius: WayFloTokens.radiusControl,
+        borderSide: BorderSide.none,
+      ),
+    ),
+  );
+}
+
+/// Shared 44pt dropdown used by Events, Reviews and future filter bars.
+class WayFloFilterDropdown<T> extends StatelessWidget {
+  const WayFloFilterDropdown({
+    super.key,
+    required this.value,
+    required this.items,
+    required this.onChanged,
+    this.semanticLabel,
+    this.leading,
+  });
+
+  final T value;
+  final Map<T, String> items;
+  final ValueChanged<T?>? onChanged;
+  final String? semanticLabel;
+  final IconData? leading;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: semanticLabel,
+    button: true,
+    child: DropdownButtonFormField<T>(
+      initialValue: value,
+      isExpanded: true,
+      onChanged: onChanged,
+      icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 20),
+      decoration: InputDecoration(
+        prefixIcon: leading == null ? null : Icon(leading, size: 20),
+        filled: true,
+        fillColor: WayFloTokens.bgTint,
+        constraints: const BoxConstraints(
+          minHeight: WayFloTokens.minimumTouchTarget,
+        ),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: WayFloTokens.space12,
+        ),
+        border: const OutlineInputBorder(
+          borderRadius: WayFloTokens.radiusControl,
+          borderSide: BorderSide.none,
+        ),
+        enabledBorder: const OutlineInputBorder(
+          borderRadius: WayFloTokens.radiusControl,
+          borderSide: BorderSide.none,
+        ),
+      ),
+      items: items.entries
+          .map(
+            (entry) => DropdownMenuItem<T>(
+              value: entry.key,
+              child: Text(entry.value, style: WayFloTypography.body),
+            ),
+          )
+          .toList(growable: false),
     ),
   );
 }
@@ -802,7 +871,9 @@ class WayFloFilterChip extends StatelessWidget {
         label: Text(label),
         labelStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
           color: selected ? colors.onPrimary : colors.onSurface,
-          fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+          fontWeight: selected
+              ? WayFloTypography.semibold
+              : WayFloTypography.medium,
         ),
         backgroundColor: colors.surface,
         selectedColor: colors.primary,
@@ -873,7 +944,7 @@ class WayFloTextField extends StatelessWidget {
           Text(
             label!,
             style: Theme.of(context).textTheme.labelMedium?.copyWith(
-              fontWeight: FontWeight.w600,
+              fontWeight: WayFloTypography.semibold,
               color: colors.onSurface,
             ),
           ),
@@ -985,7 +1056,7 @@ class WayFloAppBar extends StatelessWidget implements PreferredSizeWidget {
               ? Text(
                   title!,
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
+                    fontWeight: WayFloTypography.semibold,
                   ),
                 )
               : null),
@@ -1022,6 +1093,9 @@ class WayFloSegmentedControl<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return Container(
+      constraints: const BoxConstraints(
+        minHeight: WayFloTokens.minimumTouchTarget,
+      ),
       padding: const EdgeInsets.all(2),
       decoration: BoxDecoration(
         color: colors.surfaceContainerHigh,
@@ -1041,7 +1115,7 @@ class WayFloSegmentedControl<T> extends StatelessWidget {
                   vertical: WayFloTokens.space8,
                 ),
                 decoration: BoxDecoration(
-                  color: isSelected ? colors.surface : Colors.transparent,
+                  color: isSelected ? colors.surface : WayFloTokens.transparent,
                   borderRadius: BorderRadius.circular(
                     WayFloTokens.radiusControlValue - 2,
                   ),
@@ -1051,9 +1125,11 @@ class WayFloSegmentedControl<T> extends StatelessWidget {
                 child: Text(
                   entry.value,
                   style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                    fontWeight: isSelected
+                        ? WayFloTypography.semibold
+                        : WayFloTypography.medium,
                     color: isSelected
-                        ? colors.onSurface
+                        ? colors.primary
                         : colors.onSurfaceVariant,
                   ),
                 ),

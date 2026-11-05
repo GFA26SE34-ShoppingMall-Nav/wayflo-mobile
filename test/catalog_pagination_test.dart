@@ -19,7 +19,6 @@ class _PagedPois extends FakePois {
     String keyword = '',
     String? floorId,
     String? categoryId,
-    String? status,
   }) async {
     pages.add((page, size));
     final items = List.generate(

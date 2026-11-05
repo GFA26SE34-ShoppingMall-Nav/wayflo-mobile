@@ -33,6 +33,7 @@ const review = <String, dynamic>{
   'reply': {
     'content': 'Cảm ơn bạn đã ghé cửa hàng.',
     'by': 'STORE',
+    'repliedAt': '2026-10-21T08:00:00Z',
     'toEarlierVersion': false,
   },
 };
@@ -44,6 +45,7 @@ class FakeReviews implements ReviewSource {
   String? createdTarget;
   Map<String, dynamic>? ownBuildingReview;
   bool failSummary = false;
+  List<Map<String, dynamic>> ownReviews = [review];
 
   @override
   Future<Map<String, dynamic>> buildingSummary(String buildingId) async {
@@ -57,7 +59,7 @@ class FakeReviews implements ReviewSource {
   Future<List<Map<String, dynamic>>> mine({
     int page = 0,
     int size = 20,
-  }) async => [review];
+  }) async => ownReviews;
   @override
   Future<BuildingReviewCollection> buildingReviews(
     String buildingId, {
@@ -367,14 +369,45 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Cộng Cà Phê'), findsOneWidget);
-    expect(find.text('Đã có phản hồi'), findsOneWidget);
+    expect(find.text('1 đánh giá'), findsOneWidget);
+    expect(find.text('Địa điểm'), findsOneWidget);
     await tester.tap(find.text('Cộng Cà Phê'));
     await tester.pumpAndSettle();
     expect(find.byType(VisitorReviewDetailPage), findsOneWidget);
-    expect(find.text('Phản hồi từ cửa hàng'), findsOneWidget);
+    expect(find.text('Phản hồi'), findsOneWidget);
+    expect(find.text('Cửa hàng'), findsOneWidget);
+    expect(find.text('21/10/2026'), findsOneWidget);
     expect(find.text('Cảm ơn bạn đã ghé cửa hàng.'), findsOneWidget);
+    await tester.tap(find.byTooltip('Tùy chọn đánh giá'));
+    await tester.pumpAndSettle();
     expect(find.text('Sửa đánh giá'), findsOneWidget);
     expect(find.text('Xóa đánh giá'), findsOneWidget);
+  });
+
+  testWidgets('Own reviews filter by building ID', (tester) async {
+    final source = FakeReviews()
+      ..ownReviews = [
+        review,
+        const {
+          'reviewId': 'r2',
+          'target': 'BUILDING',
+          'buildingId': 'b2',
+          'buildingName': 'Tòa nhà khác',
+          'rating': 5,
+        },
+      ];
+    await tester.pumpWidget(
+      MaterialApp(home: VisitorMyReviewsPage(source: source)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('2 đánh giá'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('my-review-building-filter')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tòa nhà khác').last);
+    await tester.pumpAndSettle();
+    expect(find.text('1 đánh giá'), findsOneWidget);
+    expect(find.text('Cộng Cà Phê'), findsNothing);
+    expect(find.text('Đánh giá tòa nhà'), findsOneWidget);
   });
 
   testWidgets('own POI review exposes compact edit and delete menu', (
@@ -431,6 +464,8 @@ void main() {
         ),
       ),
     );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Tùy chọn đánh giá'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Xóa đánh giá'));
     await tester.pumpAndSettle();

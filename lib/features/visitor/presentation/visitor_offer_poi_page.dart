@@ -49,7 +49,7 @@ class _VisitorOfferPoiPageState extends State<VisitorOfferPoiPage> {
         child: DashVisitorScaffold(
           modern: true,
           background: null,
-          backgroundColor: Colors.transparent,
+          backgroundColor: WayFloTokens.transparent,
           appBar: AppBar(title: const Text('Nơi áp dụng ưu đãi')),
           body: Center(
             child: snapshot.hasError

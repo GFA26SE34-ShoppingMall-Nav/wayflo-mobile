@@ -8,9 +8,6 @@ import 'package:wayflo_mobile/core/widgets/app_bottom_navigation.dart';
 import 'package:wayflo_mobile/core/widgets/app_primary_button.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_widgets.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_discovery_pages.dart';
-import 'package:wayflo_mobile/features/staff/presentation/staff_home_page.dart';
-import 'package:wayflo_mobile/features/staff/presentation/staff_widgets.dart';
-import 'staff_ui_test.dart' as fixtures;
 
 void main() {
   test('Shared theme retains WayFlo primary and consistent control tokens', () {
@@ -42,7 +39,7 @@ void main() {
               body: ListView(
                 padding: const EdgeInsets.all(20),
                 children: [
-                  const StaffCard(child: Text('Tòa nhà đang phụ trách')),
+                  const Text('Tòa nhà đang phụ trách'),
                   const SizedBox(height: 12),
                   VisitorPlaceTile(
                     title: 'Vincom Mega Mall Grand Park',
@@ -80,9 +77,7 @@ void main() {
         expect(tester.takeException(), isNull);
       },
     );
-    testWidgets('Real Visitor offers and Staff overview fit theme at $size', (
-      tester,
-    ) async {
+    testWidgets('Visitor offers fit theme at $size', (tester) async {
       tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
@@ -95,19 +90,6 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.light,
-          home: StaffHomePage(
-            source: fixtures.FakeStaff(),
-            clock: () => fixtures.today,
-            mapBuilder: (_) => const Center(child: Text('Bản đồ')),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull);
-      expect(find.byType(AppBottomNavigation), findsOneWidget);
     });
   }
 }

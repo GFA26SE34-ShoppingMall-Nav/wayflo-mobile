@@ -6,13 +6,11 @@ class AuthSessionModel {
     required this.accessToken,
     required this.refreshToken,
     required this.account,
-    this.mustChangePassword = false,
   });
 
   final String accessToken;
   final String refreshToken;
   final Map<String, dynamic> account;
-  final bool mustChangePassword;
 
   factory AuthSessionModel.fromJson(Map<String, dynamic> json) {
     final rawAccount = json['account'];
@@ -22,15 +20,11 @@ class AuthSessionModel {
     }
 
     final account = Map<String, dynamic>.from(rawAccount);
-    final mustChangePassword =
-        json['mustChangePassword'] == true ||
-        account['mustChangePassword'] == true;
 
     return AuthSessionModel(
       accessToken: json['accessToken']?.toString() ?? '',
       refreshToken: json['refreshToken']?.toString() ?? '',
       account: account,
-      mustChangePassword: mustChangePassword,
     );
   }
 
@@ -44,11 +38,7 @@ class AuthSessionModel {
         fullName: account['fullName']?.toString() ?? '',
         role: account['role']?.toString() ?? '',
         accountStatus: account['accountStatus']?.toString() ?? '',
-        buildingId: account['buildingId']?.toString(),
-        mustChangePassword:
-            mustChangePassword || account['mustChangePassword'] == true,
       ),
     );
   }
 }
-

@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
@@ -95,7 +96,7 @@ class _QrScanPageState extends State<QrScanPage> {
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      backgroundColor: const Color(0xFFF0F8FF),
+      backgroundColor: WayFloTokens.bgTint,
       builder: (sheetContext) => StatefulBuilder(
         builder: (context, update) {
           void submit() {
@@ -125,8 +126,8 @@ class _QrScanPageState extends State<QrScanPage> {
                           child: Text(
                             'Mã điểm bắt đầu',
                             style: TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.w700,
+                              fontSize: WayFloTypography.title2Size,
+                              fontWeight: WayFloTypography.bold,
                             ),
                           ),
                         ),
@@ -152,7 +153,7 @@ class _QrScanPageState extends State<QrScanPage> {
                         hintText: 'K7Q2-M9XP',
                         errorText: problem,
                         filled: true,
-                        fillColor: Colors.white,
+                        fillColor: WayFloTokens.bgPrimary,
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(14),
                         ),
@@ -161,7 +162,7 @@ class _QrScanPageState extends State<QrScanPage> {
                     const SizedBox(height: 8),
                     const Text(
                       'Ví dụ: K7Q2-M9XP',
-                      style: TextStyle(color: Color(0xFF65758C)),
+                      style: TextStyle(color: WayFloTokens.textMuted),
                     ),
                     const SizedBox(height: 20),
                     FilledButton(
@@ -169,7 +170,7 @@ class _QrScanPageState extends State<QrScanPage> {
                       onPressed: submit,
                       style: FilledButton.styleFrom(
                         minimumSize: const Size.fromHeight(50),
-                        backgroundColor: const Color(0xFF007AFF),
+                        backgroundColor: WayFloTokens.brandBlue,
                       ),
                       child: const Text('Xác nhận'),
                     ),
@@ -227,24 +228,26 @@ class _QrScanPageState extends State<QrScanPage> {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
-        backgroundColor: Colors.black,
+        backgroundColor: WayFloTokens.textPrimary,
         extendBodyBehindAppBar: true,
         appBar: AppBar(
-          backgroundColor: Colors.transparent,
-          surfaceTintColor: Colors.transparent,
-          foregroundColor: Colors.white,
+          backgroundColor: WayFloTokens.transparent,
+          surfaceTintColor: WayFloTokens.transparent,
+          foregroundColor: WayFloTokens.bgPrimary,
           elevation: 0,
           centerTitle: true,
           title: const Text(
             'Quét mã QR',
-            style: TextStyle(color: Colors.white),
+            style: TextStyle(color: WayFloTokens.bgPrimary),
           ),
         ),
         body: Stack(
           fit: StackFit.expand,
           children: [
             _view(context),
-            const IgnorePointer(child: ColoredBox(color: Color(0x33000000))),
+            const IgnorePointer(
+              child: ColoredBox(color: WayFloTokens.shadowFloating),
+            ),
             SafeArea(
               child: Column(
                 children: [
@@ -274,10 +277,10 @@ class _QrScanPageState extends State<QrScanPage> {
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         color: _problem == null
-                            ? Colors.white
-                            : Colors.red.shade200,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
+                            ? WayFloTokens.bgPrimary
+                            : WayFloTokens.dangerBorder,
+                        fontSize: WayFloTypography.calloutSize,
+                        fontWeight: WayFloTypography.semibold,
                       ),
                     ),
                   ),
@@ -314,7 +317,7 @@ class _QrScanPageState extends State<QrScanPage> {
             ),
             if (_readingImage)
               const Center(
-                child: CircularProgressIndicator(color: Colors.white),
+                child: CircularProgressIndicator(color: WayFloTokens.bgPrimary),
               ),
           ],
         ),
@@ -329,14 +332,14 @@ class _CameraUnavailable extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const ColoredBox(
-      color: Colors.black87,
+      color: WayFloTokens.strongShadow,
       child: Center(
         child: Padding(
           padding: EdgeInsets.all(32),
           child: Text(
             'Không mở được camera. Cho phép WayFlo dùng camera trong Cài đặt, hoặc nhập mã in dưới mã QR.',
             textAlign: TextAlign.center,
-            style: TextStyle(color: Colors.white),
+            style: TextStyle(color: WayFloTokens.bgPrimary),
           ),
         ),
       ),
@@ -359,10 +362,10 @@ class _ScanAction extends StatelessWidget {
     onPressed: onTap,
     style:
         OutlinedButton.styleFrom(
-          foregroundColor: Colors.white,
-          backgroundColor: const Color(0x55000000),
+          foregroundColor: WayFloTokens.bgPrimary,
+          backgroundColor: WayFloTokens.scrim,
           minimumSize: const Size(48, 50),
-          side: const BorderSide(color: Colors.white70),
+          side: const BorderSide(color: WayFloTokens.mediaLabelMuted),
           shape: const StadiumBorder(),
         ).copyWith(
           backgroundBuilder: (_, _, child) => child ?? const SizedBox.shrink(),
@@ -377,7 +380,7 @@ class _QrCorners extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = Colors.white
+      ..color = WayFloTokens.bgPrimary
       ..strokeWidth = 4
       ..strokeCap = StrokeCap.round
       ..style = PaintingStyle.stroke;

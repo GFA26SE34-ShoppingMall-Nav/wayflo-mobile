@@ -101,14 +101,17 @@ class _ExperienceSetupIntroPageState extends State<ExperienceSetupIntroPage> {
           _greeting,
           style: EntryText.body.copyWith(
             color: WfDashColors.primary,
-            fontSize: 20,
-            fontWeight: FontWeight.w600,
+            fontSize: WayFloTypography.title3Size,
+            fontWeight: WayFloTypography.semibold,
           ),
         ),
         const SizedBox(height: 12),
         Text(
           'Điểm đến nào\ndành cho bạn?',
-          style: EntryText.pageTitle.copyWith(fontSize: 30, height: 1.2),
+          style: EntryText.pageTitle.copyWith(
+            fontSize: WayFloTypography.displaySmallSize,
+            height: 1.2,
+          ),
         ),
         const SizedBox(height: 16),
         Text(
@@ -193,7 +196,7 @@ class _DiscoveryRoutePainter extends CustomPainter {
     canvas.drawPath(
       route,
       Paint()
-        ..color = const Color(0x5534B7FF)
+        ..color = WayFloTokens.accentOverlay
         ..style = PaintingStyle.stroke
         ..strokeWidth = 12
         ..strokeCap = StrokeCap.round
@@ -203,7 +206,7 @@ class _DiscoveryRoutePainter extends CustomPainter {
       route,
       Paint()
         ..shader = const LinearGradient(
-          colors: [Color(0xFF007AFF), Color(0xFF35C7FF)],
+          colors: [WayFloTokens.brandBlue, WayFloTokens.cyan],
         ).createShader(Offset.zero & size)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 4
@@ -212,9 +215,9 @@ class _DiscoveryRoutePainter extends CustomPainter {
 
     final start = Offset(size.width * .19, size.height * .82);
     canvas
-      ..drawCircle(start, 12, Paint()..color = const Color(0x44FFFFFF))
-      ..drawCircle(start, 7, Paint()..color = const Color(0xFF007AFF))
-      ..drawCircle(start, 3, Paint()..color = Colors.white);
+      ..drawCircle(start, 12, Paint()..color = WayFloTokens.glassHighlight)
+      ..drawCircle(start, 7, Paint()..color = WayFloTokens.brandBlue)
+      ..drawCircle(start, 3, Paint()..color = WayFloTokens.bgPrimary);
   }
 
   @override

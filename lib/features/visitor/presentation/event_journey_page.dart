@@ -1,4 +1,4 @@
-import 'package:wayflo_mobile/features/building/presentation/widgets/building_sky_background.dart';
+import 'visitor_event_ui.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -203,156 +203,150 @@ class _EventJourneyPageState extends State<EventJourneyPage> {
               directionsLabel: 'Chỉ đường đến sự kiện',
             );
       }
-      return BuildingSkyBackground(
-        child: DashVisitorScaffold(
-          background: null,
-          backgroundColor: Colors.transparent,
-          modern: true,
-          appBar: AppBar(title: const Text('Hành trình đến sự kiện')),
-          body: snapshot.hasError
-              ? Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Text('Chưa tải được tòa nhà tổ chức.'),
+      return VisitorEventScaffold(
+        title: 'Hành trình đến sự kiện',
+        body: snapshot.hasError
+            ? Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text('Chưa tải được tòa nhà tổ chức.'),
+                    TextButton(
+                      onPressed: () => setState(() {
+                        _building = _read();
+                      }),
+                      child: const Text('Thử lại'),
+                    ),
+                  ],
+                ),
+              )
+            : building == null
+            ? const Center(child: CircularProgressIndicator())
+            : SingleChildScrollView(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      _completed
+                          ? 'Đã hoàn thành hành trình'
+                          : _atBuilding
+                          ? 'Bạn đã đến ${building.name}'
+                          : 'Đến sự kiện',
+                      style: const TextStyle(
+                        fontSize: WayFloTypography.compactTitleSize,
+                        fontWeight: WayFloTypography.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      event.title,
+                      style: const TextStyle(
+                        fontSize: WayFloTypography.cardTitleSize,
+                        fontWeight: WayFloTypography.semibold,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      '${building.name}\n${event.location}',
+                      style: const TextStyle(height: 1.6),
+                    ),
+                    const SizedBox(height: 24),
+                    if (_completed) ...[
+                      FilledButton(
+                        onPressed: () => Navigator.pop(context),
+                        child: const Text('Xem thông tin sự kiện'),
+                      ),
                       TextButton(
-                        onPressed: () => setState(() {
-                          _building = _read();
-                        }),
-                        child: const Text('Thử lại'),
+                        onPressed: () => Navigator.pop(context),
+                        child: const Text('Kết thúc chỉ đường'),
                       ),
-                    ],
-                  ),
-                )
-              : building == null
-              ? const Center(child: CircularProgressIndicator())
-              : SingleChildScrollView(
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        _completed
-                            ? 'Đã hoàn thành hành trình'
-                            : _atBuilding
-                            ? 'Bạn đã đến ${building.name}'
-                            : 'Đến sự kiện',
-                        style: const TextStyle(
-                          fontSize: 23,
-                          fontWeight: FontWeight.w700,
+                    ] else ...[
+                      Material(
+                        color: WayFloTokens.bgPrimary,
+                        borderRadius: BorderRadius.circular(18),
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Column(
+                            children: [
+                              ListTile(
+                                contentPadding: EdgeInsets.zero,
+                                leading: const Icon(
+                                  Icons.apartment_outlined,
+                                  color: WfDashColors.primary,
+                                  size: 22,
+                                ),
+                                title: const Text('1. Đến trung tâm'),
+                                subtitle: Text(building.name),
+                              ),
+                              const Divider(indent: 48),
+                              ListTile(
+                                contentPadding: EdgeInsets.zero,
+                                leading: const Icon(
+                                  Icons.location_on_outlined,
+                                  color: WfDashColors.primary,
+                                  size: 22,
+                                ),
+                                title: const Text('2. Đến sự kiện'),
+                                subtitle: Text(event.location),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        event.title,
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        '${building.name}\n${event.location}',
-                        style: const TextStyle(height: 1.6),
                       ),
                       const SizedBox(height: 24),
-                      if (_completed) ...[
-                        FilledButton(
-                          onPressed: () => Navigator.pop(context),
-                          child: const Text('Xem thông tin sự kiện'),
+                      FilledButton.icon(
+                        onPressed: _opening || !building.hasCoordinates
+                            ? null
+                            : () => _outdoor(building),
+                        icon: const Icon(Icons.directions_outlined),
+                        label: const Text('Chỉ đường đến tòa nhà'),
+                      ),
+                      if (!building.hasCoordinates)
+                        const Text(
+                          'Tòa nhà chưa có tọa độ chỉ đường ngoài trời.',
                         ),
-                        TextButton(
-                          onPressed: () => Navigator.pop(context),
-                          child: const Text('Kết thúc chỉ đường'),
-                        ),
-                      ] else ...[
-                        Material(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(18),
-                          child: Padding(
-                            padding: const EdgeInsets.all(16),
-                            child: Column(
-                              children: [
-                                ListTile(
-                                  contentPadding: EdgeInsets.zero,
-                                  leading: const Icon(
-                                    Icons.apartment_outlined,
-                                    color: WfDashColors.primary,
-                                    size: 22,
-                                  ),
-                                  title: const Text('1. Đến trung tâm'),
-                                  subtitle: Text(building.name),
-                                ),
-                                const Divider(indent: 48),
-                                ListTile(
-                                  contentPadding: EdgeInsets.zero,
-                                  leading: const Icon(
-                                    Icons.location_on_outlined,
-                                    color: WfDashColors.primary,
-                                    size: 22,
-                                  ),
-                                  title: const Text('2. Đến sự kiện'),
-                                  subtitle: Text(event.location),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 24),
-                        FilledButton.icon(
-                          onPressed: _opening || !building.hasCoordinates
-                              ? null
-                              : () => _outdoor(building),
-                          icon: const Icon(Icons.directions_outlined),
-                          label: const Text('Chỉ đường đến tòa nhà'),
-                        ),
-                        if (!building.hasCoordinates)
-                          const Text(
-                            'Tòa nhà chưa có tọa độ chỉ đường ngoài trời.',
-                          ),
-                        TextButton(
-                          onPressed: _opening
-                              ? null
-                              : () async {
-                                  final yes = await showDialog<bool>(
-                                    context: context,
-                                    builder: (c) => AlertDialog(
-                                      title: const Text(
-                                        'Bạn đã ở trong tòa nhà?',
-                                      ),
-                                      content: Text(building.name),
-                                      actions: [
-                                        TextButton(
-                                          onPressed: () =>
-                                              Navigator.pop(c, false),
-                                          child: const Text('Chưa đến nơi'),
-                                        ),
-                                        FilledButton(
-                                          onPressed: () =>
-                                              Navigator.pop(c, true),
-                                          child: const Text('Tôi đã ở đây'),
-                                        ),
-                                      ],
+                      TextButton(
+                        onPressed: _opening
+                            ? null
+                            : () async {
+                                final yes = await showDialog<bool>(
+                                  context: context,
+                                  builder: (c) => AlertDialog(
+                                    title: const Text(
+                                      'Bạn đã ở trong tòa nhà?',
                                     ),
-                                  );
-                                  if (yes == true && mounted) await _arrived();
-                                },
-                          child: const Text('Tôi đã ở trong tòa nhà'),
-                        ),
-                      ],
-                      const SizedBox(height: 16),
-                      const Text(
-                        'Vào trong nhà? Hãy chọn điểm bắt đầu hoặc quét QR.',
-                        style: TextStyle(
-                          fontSize: 13,
-                          height: 1.5,
-                          color: WfDashColors.textSecondary,
-                        ),
+                                    content: Text(building.name),
+                                    actions: [
+                                      TextButton(
+                                        onPressed: () =>
+                                            Navigator.pop(c, false),
+                                        child: const Text('Chưa đến nơi'),
+                                      ),
+                                      FilledButton(
+                                        onPressed: () => Navigator.pop(c, true),
+                                        child: const Text('Tôi đã ở đây'),
+                                      ),
+                                    ],
+                                  ),
+                                );
+                                if (yes == true && mounted) await _arrived();
+                              },
+                        child: const Text('Tôi đã ở trong tòa nhà'),
                       ),
                     ],
-                  ),
+                    const SizedBox(height: 16),
+                    const Text(
+                      'Vào trong nhà? Hãy chọn điểm bắt đầu hoặc quét QR.',
+                      style: TextStyle(
+                        fontSize: WayFloTypography.footnoteSize,
+                        height: 1.5,
+                        color: WfDashColors.textSecondary,
+                      ),
+                    ),
+                  ],
                 ),
-        ),
+              ),
       );
     },
   );

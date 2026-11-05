@@ -88,7 +88,7 @@ class _ProfileReadyPageState extends State<ProfileReadyPage> {
               filter: ui.ImageFilter.blur(sigmaX: 5, sigmaY: 5),
               child: const ModalBarrier(
                 dismissible: false,
-                color: Color(0x40E4F2FF),
+                color: WayFloTokens.glassHighlight,
               ),
             ),
           ),
@@ -146,7 +146,10 @@ class _ProfileReadyPageState extends State<ProfileReadyPage> {
         Text(
           'Sẵn sàng khám phá!',
           textAlign: TextAlign.center,
-          style: EntryText.pageTitle.copyWith(fontSize: 30, height: 1.16),
+          style: EntryText.pageTitle.copyWith(
+            fontSize: WayFloTypography.displaySmallSize,
+            height: 1.16,
+          ),
         ),
         const SizedBox(height: 10),
         Text(
@@ -154,7 +157,7 @@ class _ProfileReadyPageState extends State<ProfileReadyPage> {
           textAlign: TextAlign.center,
           style: EntryText.body.copyWith(
             color: WfDashColors.textSecondary,
-            fontSize: 17,
+            fontSize: WayFloTypography.bodySize,
             height: 1.4,
           ),
         ),
@@ -163,7 +166,7 @@ class _ProfileReadyPageState extends State<ProfileReadyPage> {
           width: double.infinity,
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
           decoration: BoxDecoration(
-            color: const Color(0xF7FFFFFF),
+            color: WayFloTokens.glassSurface,
             borderRadius: WayFloTokens.radiusCard,
             border: Border.all(color: WayFloTokens.borderSubtle),
             boxShadow: WayFloTokens.shadowSoft,
@@ -207,7 +210,7 @@ class _ProfileReadyPageState extends State<ProfileReadyPage> {
           width: 48,
           height: 48,
           decoration: const BoxDecoration(
-            color: Color(0xFFEAF3FF),
+            color: WayFloTokens.bgTint,
             shape: BoxShape.circle,
           ),
           child: Icon(icon, color: WayFloTokens.brandBlue, size: 25),
@@ -228,9 +231,9 @@ class _ProfileReadyPageState extends State<ProfileReadyPage> {
                 value,
                 style: EntryText.body.copyWith(
                   color: WfDashColors.text,
-                  fontSize: 17,
+                  fontSize: WayFloTypography.bodySize,
                   height: 1.3,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: WayFloTypography.semibold,
                 ),
               ),
             ],
@@ -256,11 +259,11 @@ class _ReadySuccessMark extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF2D7DFF), Color(0xFF075CF1)],
+          colors: [WayFloTokens.brandBlue, WayFloTokens.actionPressed],
         ),
         boxShadow: [
           BoxShadow(
-            color: Color(0x331664FF),
+            color: WayFloTokens.accentOverlay,
             blurRadius: 24,
             offset: Offset(0, 10),
           ),
@@ -268,7 +271,7 @@ class _ReadySuccessMark extends StatelessWidget {
       ),
       child: const Icon(
         Icons.check_rounded,
-        color: Colors.white,
+        color: WayFloTokens.bgPrimary,
         size: 50,
         weight: 700,
       ),

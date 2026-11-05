@@ -29,6 +29,7 @@ class RecommendationBlock extends StatefulWidget {
     this.onQuery,
     this.padding = EdgeInsets.zero,
     this.onPoiOpened,
+    this.onPoiSelected,
     this.maxSections,
     this.showStatus = false,
     this.editorial = false,
@@ -45,6 +46,7 @@ class RecommendationBlock extends StatefulWidget {
   final ValueChanged<String>? onQuery;
   final EdgeInsetsGeometry padding;
   final VoidCallback? onPoiOpened;
+  final ValueChanged<PoiRecommendation>? onPoiSelected;
   final int? maxSections;
   final bool showStatus, editorial, showSectionTitles;
 
@@ -92,6 +94,10 @@ class _RecommendationBlockState extends State<RecommendationBlock> {
   void _openPoi(PoiRecommendation item, RecommendationSectionKind kind) {
     _controller.pick(item, kind);
     widget.onPoiOpened?.call();
+    if (widget.onPoiSelected case final select?) {
+      select(item);
+      return;
+    }
     unawaited(
       Navigator.of(context).push<void>(
         MaterialPageRoute(
@@ -364,7 +370,7 @@ class _PhotoPoiCard extends StatelessWidget {
   Widget build(BuildContext context) => SizedBox(
     width: 160,
     child: Material(
-      color: const Color(0xFFEAF2FB),
+      color: WayFloTokens.selectedFill,
       borderRadius: BorderRadius.circular(18),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -380,7 +386,7 @@ class _PhotoPoiCard extends StatelessWidget {
                   child: Icon(
                     Icons.storefront_outlined,
                     size: 40,
-                    color: Color(0xFF9BBBE4),
+                    color: WayFloTokens.lightAccent,
                   ),
                 ),
               )
@@ -389,7 +395,7 @@ class _PhotoPoiCard extends StatelessWidget {
                 child: Icon(
                   Icons.storefront_outlined,
                   size: 40,
-                  color: Color(0xFF9BBBE4),
+                  color: WayFloTokens.lightAccent,
                 ),
               ),
             const DecoratedBox(
@@ -397,7 +403,7 @@ class _PhotoPoiCard extends StatelessWidget {
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [Colors.transparent, Color(0xD9000000)],
+                  colors: [WayFloTokens.transparent, WayFloTokens.mediaScrim],
                   stops: [0.4, 1],
                 ),
               ),
@@ -414,9 +420,9 @@ class _PhotoPoiCard extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
+                      color: WayFloTokens.bgPrimary,
+                      fontSize: WayFloTypography.subheadlineSize,
+                      fontWeight: WayFloTypography.bold,
                     ),
                   ),
                   if (poi.reason != null)
@@ -424,7 +430,10 @@ class _PhotoPoiCard extends StatelessWidget {
                       '✦ ${poi.reason}',
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: Colors.white, fontSize: 12),
+                      style: const TextStyle(
+                        color: WayFloTokens.bgPrimary,
+                        fontSize: WayFloTypography.captionSize,
+                      ),
                     ),
                 ],
               ),
@@ -447,7 +456,7 @@ class _PoiCard extends StatelessWidget {
     return SizedBox(
       width: 236,
       child: Material(
-        color: Colors.white,
+        color: WayFloTokens.bgPrimary,
         borderRadius: BorderRadius.circular(
           DashVisitorScope.radius(context, 16),
         ),

@@ -1,8 +1,9 @@
+import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/core/widgets/liquid_glass_surface.dart';
 
 /// Calm, progressive map chrome. Business callbacks remain owned by HomePage.
-enum HomeMapQuickAction { nearby, events, recommendations }
+enum HomeMapQuickAction { nearby, events, offers }
 
 class HomeMapToolbar extends StatefulWidget {
   const HomeMapToolbar({
@@ -12,12 +13,12 @@ class HomeMapToolbar extends StatefulWidget {
     required this.onScan,
     required this.onNearby,
     required this.onEvents,
-    required this.onRecommendations,
+    required this.onOffers,
     this.initialAction = HomeMapQuickAction.nearby,
   });
 
   final VoidCallback onSearch, onVoice, onScan;
-  final VoidCallback onNearby, onEvents, onRecommendations;
+  final VoidCallback onNearby, onEvents, onOffers;
   final HomeMapQuickAction initialAction;
 
   @override
@@ -42,7 +43,7 @@ class _HomeMapToolbarState extends State<HomeMapToolbar> {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return Material(
-      color: Colors.transparent,
+      color: WayFloTokens.transparent,
       child: SafeArea(
         bottom: false,
         child: Column(
@@ -145,14 +146,11 @@ class _HomeMapToolbarState extends State<HomeMapToolbar> {
                   ),
                   const SizedBox(width: 10),
                   _MapQuickAction(
-                    icon: Icons.auto_awesome_outlined,
-                    label: 'Dành cho bạn',
-                    selected:
-                        _selectedAction == HomeMapQuickAction.recommendations,
-                    onTap: () => _select(
-                      HomeMapQuickAction.recommendations,
-                      widget.onRecommendations,
-                    ),
+                    icon: Icons.sell_outlined,
+                    label: 'Ưu đãi',
+                    selected: _selectedAction == HomeMapQuickAction.offers,
+                    onTap: () =>
+                        _select(HomeMapQuickAction.offers, widget.onOffers),
                   ),
                 ],
               ),
@@ -188,12 +186,12 @@ class _MapQuickAction extends StatelessWidget {
         borderRadius: BorderRadius.circular(25),
         blurSigma: 16,
         shadow: false,
-        tint: selected ? const Color(0xFFDCEEFF) : null,
+        tint: selected ? WayFloTokens.selectedFill : null,
         child: Material(
           key: ValueKey('home-map-action-$label'),
           color: selected
               ? colors.primary.withValues(alpha: .07)
-              : Colors.transparent,
+              : WayFloTokens.transparent,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(25),
           ),
@@ -218,7 +216,7 @@ class _MapQuickAction extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.labelMedium?.copyWith(
                         color: selected ? colors.primary : colors.onSurface,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: WayFloTypography.semibold,
                       ),
                     ),
                   ],

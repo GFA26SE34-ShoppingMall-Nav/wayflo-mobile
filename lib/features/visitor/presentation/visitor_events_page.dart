@@ -1,9 +1,8 @@
 import 'visitor_editorial_ui.dart';
-import 'package:wayflo_mobile/features/building/presentation/widgets/building_sky_background.dart';
-import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
+import 'package:wayflo_mobile/core/widgets/liquid_glass_surface.dart';
+import 'visitor_event_ui.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
-import 'package:wayflo_mobile/core/widgets/app_filter_chip.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/core/widgets/discovery_ui.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
@@ -12,7 +11,6 @@ import 'package:wayflo_mobile/features/building/data/datasources/building_poi_so
 import 'package:wayflo_mobile/features/visitor/data/visitor_poi_source.dart';
 import 'visitor_poi_detail_page.dart';
 export 'package:wayflo_mobile/features/visitor/data/visitor_event.dart';
-import 'visitor_widgets.dart';
 import 'visitor_event_details_page.dart';
 
 /// Fixture data kept for widget tests and design previews only.
@@ -117,23 +115,17 @@ class _VisitorEventPoiPageState extends State<VisitorEventPoiPage> {
           detailLoader: (_) async => detail,
         );
       }
-      return BuildingSkyBackground(
-        child: DashVisitorScaffold(
-          modern: true,
-          background: null,
-          appBar: AppBar(title: const Text('Địa điểm tổ chức')),
-          body: Center(
-            child: snapshot.hasError
-                ? VisitorStateCard(
-                    icon: Icons.storefront_outlined,
-                    title: 'Chưa tải được địa điểm',
-                    message:
-                        'Địa điểm có thể đã thay đổi hoặc không còn được hiển thị.',
-                    action: 'Thử lại',
-                    onAction: () => setState(() => _poi = _read()),
-                  )
-                : const CircularProgressIndicator(),
-          ),
+      return VisitorEventScaffold(
+        title: 'Địa điểm tổ chức',
+        body: Center(
+          child: snapshot.hasError
+              ? VisitorEventState(
+                  title: 'Chưa tải được địa điểm',
+                  message:
+                      'Địa điểm có thể đã thay đổi hoặc không còn được hiển thị.',
+                  onRetry: () => setState(() => _poi = _read()),
+                )
+              : const CircularProgressIndicator(),
         ),
       );
     },
@@ -143,7 +135,8 @@ class _VisitorEventPoiPageState extends State<VisitorEventPoiPage> {
 class _VisitorEventsPageState extends State<VisitorEventsPage> {
   int _filter = 0;
   String _query = '';
-  String? _buildingId;
+  String? _building;
+  String? _type;
   bool _loading = false;
   String? _error;
   List<VisitorEvent>? _loadedEvents;
@@ -183,6 +176,12 @@ class _VisitorEventsPageState extends State<VisitorEventsPage> {
       if (mounted) {
         setState(() {
           _loadedEvents = feed.events;
+          if (!feed.events.any((event) => event.buildingId == _building)) {
+            _building = null;
+          }
+          if (!feed.events.any((event) => event.type == _type)) {
+            _type = null;
+          }
           _warning = feed.failedBuildings.isEmpty
               ? null
               : 'Chưa tải được sự kiện tại ${feed.failedBuildings.map((b) => b.name).join(', ')}.';
@@ -201,139 +200,305 @@ class _VisitorEventsPageState extends State<VisitorEventsPage> {
 
   @override
   Widget build(BuildContext context) {
-    if (_isLive && _loading) {
-      return BuildingSkyBackground(
-        child: DashVisitorScaffold(
-          modern: true,
-          background: null,
-          backgroundColor: Colors.transparent,
-          appBar: AppBar(
-            title: const Text('Sự kiện'),
-            backgroundColor: Colors.transparent,
-            surfaceTintColor: Colors.transparent,
-          ),
-          body: const _EventsLoadingSkeleton(),
-        ),
-      );
-    }
-
-    if (_isLive && _error != null) {
-      return BuildingSkyBackground(
-        child: DashVisitorScaffold(
-          modern: true,
-          background: null,
-          backgroundColor: Colors.transparent,
-          appBar: AppBar(
-            title: const Text('Sự kiện'),
-            backgroundColor: Colors.transparent,
-            surfaceTintColor: Colors.transparent,
-          ),
-          body: Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  _error!,
-                  style: const WfDashTextStyle.body(
-                    color: WfDashColors.textSecondary,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                ElevatedButton(onPressed: _load, child: const Text('Thử lại')),
-              ],
-            ),
-          ),
-        ),
-      );
-    }
-
     final rawList = _isLive
         ? (_loadedEvents ?? const <VisitorEvent>[])
         : widget.events;
+    final buildings = <String, String>{
+      for (final event in rawList)
+        if (event.building.isNotEmpty)
+          (event.buildingId ?? event.building): event.building,
+    };
+    final types = {
+      for (final type in rawList.map((event) => event.type).whereType<String>())
+        if (type.isNotEmpty) type: _eventTypeLabel(type),
+    };
+    final query = normalizeEventQuery(_query);
     final events = rawList
         .where(
           (event) =>
-              (_buildingId == null || event.buildingId == _buildingId) &&
+              (_building == null ||
+                  (event.buildingId ?? event.building) == _building) &&
+              (_type == null || event.type == _type) &&
               (_filter == 0 ||
                   (_filter == 1 ? event.isOngoing : !event.isOngoing)),
         )
         .where(
           (event) => normalizeEventQuery(
             '${event.title} ${event.building} ${event.location}',
-          ).contains(normalizeEventQuery(_query)),
+          ).contains(query),
         )
         .toList();
 
-    return BuildingSkyBackground(
-      child: DashVisitorScaffold(
-        modern: true,
-        background: null,
-        backgroundColor: Colors.transparent,
-        appBar: AppBar(
-          title: const Text('Sự kiện'),
-          backgroundColor: Colors.transparent,
-          surfaceTintColor: Colors.transparent,
-        ),
-        body: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-          children: [
-            TextField(
-              onChanged: (value) => setState(() => _query = value),
-              style: WfDashType.body,
-              decoration: const InputDecoration(
-                hintText: 'Tìm sự kiện…',
-                prefixIcon: Icon(
-                  Icons.search_rounded,
-                  color: WfDashColors.primary,
-                ),
+    return VisitorEventScaffold(
+      title: 'Sự kiện',
+      largeTitle: true,
+      body: _loading
+          ? const _EventsLoadingSkeleton()
+          : _error != null
+          ? Center(
+              child: VisitorEventState(
+                title: 'Chưa tải được sự kiện',
+                message: _error!,
+                onRetry: _load,
               ),
-            ),
-            const SizedBox(height: 12),
-            if (_isLive) ...[if (_warning != null) DiscoveryNotice(_warning!)],
-            if (!_isLive) ...[
-              const DiscoveryNotice('Chưa có nguồn dữ liệu sự kiện.'),
-              const SizedBox(height: 16),
-            ],
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  for (final (index, label) in [
-                    'Tất cả',
-                    'Đang diễn ra',
-                    'Sắp diễn ra',
-                  ].indexed)
-                    Padding(
-                      padding: EdgeInsets.only(right: index == 2 ? 0 : 8),
-                      child: AppFilterChip(
-                        label: label,
-                        selected: _filter == index,
-                        onSelected: (_) => setState(() => _filter = index),
+            )
+          : RefreshIndicator(
+              onRefresh: _isLive ? _load : () async {},
+              child: CustomScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                slivers: [
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                    sliver: SliverToBoxAdapter(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          LiquidGlassSurface(
+                            borderRadius: WayFloTokens.radiusCard,
+                            tint: WayFloTokens.bgSecondary,
+                            shadow: false,
+                            child: TextField(
+                              onChanged: (value) =>
+                                  setState(() => _query = value),
+                              style: WayFloTypography.body,
+                              decoration: const InputDecoration(
+                                hintText: 'Tìm sự kiện...',
+                                prefixIcon: Icon(
+                                  Icons.search_rounded,
+                                  color: WayFloTokens.textSecondary,
+                                ),
+                                filled: false,
+                                border: OutlineInputBorder(
+                                  borderRadius: WayFloTokens.radiusControl,
+                                  borderSide: BorderSide.none,
+                                ),
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius: WayFloTokens.radiusControl,
+                                  borderSide: BorderSide.none,
+                                ),
+                                contentPadding: EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 12,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: WayFloTokens.space16),
+                          DecoratedBox(
+                            decoration: const BoxDecoration(
+                              color: WayFloTokens.bgSecondary,
+                              borderRadius: WayFloTokens.radiusCard,
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.all(
+                                WayFloTokens.space4,
+                              ),
+                              child: Row(
+                                children: [
+                                  for (final (index, label) in [
+                                    'Tất cả',
+                                    'Đang diễn ra',
+                                    'Sắp diễn ra',
+                                  ].indexed)
+                                    Expanded(
+                                      child: Semantics(
+                                        selected: _filter == index,
+                                        button: true,
+                                        child: Material(
+                                          color: _filter == index
+                                              ? WayFloTokens.bgElevated
+                                              : WayFloTokens.transparent,
+                                          borderRadius:
+                                              WayFloTokens.radiusButton,
+                                          child: InkWell(
+                                            borderRadius:
+                                                WayFloTokens.radiusButton,
+                                            onTap: () =>
+                                                setState(() => _filter = index),
+                                            child: ConstrainedBox(
+                                              constraints: const BoxConstraints(
+                                                minHeight: WayFloTokens
+                                                    .minimumTouchTarget,
+                                              ),
+                                              child: Center(
+                                                child: Padding(
+                                                  padding: const EdgeInsets.all(
+                                                    WayFloTokens.space4,
+                                                  ),
+                                                  child: Text(
+                                                    label,
+                                                    textAlign: TextAlign.center,
+                                                    style: WayFloTypography
+                                                        .subheadline
+                                                        .copyWith(
+                                                          color:
+                                                              _filter == index
+                                                              ? WayFloTokens
+                                                                    .actionBlue
+                                                              : WayFloTokens
+                                                                    .textSecondary,
+                                                          fontWeight:
+                                                              _filter == index
+                                                              ? WayFloTypography
+                                                                    .semibold
+                                                              : WayFloTypography
+                                                                    .regular,
+                                                        ),
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: WayFloTokens.space12),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: _EventFilterMenu(
+                                  label: 'Tòa nhà',
+                                  options: buildings,
+                                  selection: _building,
+                                  onSelected: (value) =>
+                                      setState(() => _building = value),
+                                ),
+                              ),
+                              const SizedBox(width: WayFloTokens.space8),
+                              Expanded(
+                                child: _EventFilterMenu(
+                                  label: 'Loại sự kiện',
+                                  options: types,
+                                  selection: _type,
+                                  onSelected: (value) =>
+                                      setState(() => _type = value),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: WayFloTokens.space16),
+                          Text(
+                            '${events.length} sự kiện',
+                            style: WayFloTypography.subheadline,
+                          ),
+                          if (_warning != null) DiscoveryNotice(_warning!),
+                          if (!_isLive && rawList.isEmpty)
+                            const DiscoveryNotice(
+                              'Chưa có nguồn dữ liệu sự kiện.',
+                            ),
+                          const SizedBox(height: WayFloTokens.space16),
+                        ],
+                      ),
+                    ),
+                  ),
+                  if (events.isEmpty)
+                    const SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: Align(
+                        alignment: Alignment(0, -.4),
+                        child: VisitorEventState(
+                          title: 'Chưa có sự kiện',
+                          message: 'Hãy chọn bộ lọc khác để khám phá thêm.',
+                        ),
+                      ),
+                    )
+                  else
+                    SliverPadding(
+                      padding: EdgeInsets.fromLTRB(
+                        16,
+                        0,
+                        16,
+                        24 + MediaQuery.paddingOf(context).bottom,
+                      ),
+                      sliver: SliverList.builder(
+                        itemCount: events.length,
+                        itemBuilder: (context, index) =>
+                            _EventListingCard(event: events[index]),
                       ),
                     ),
                 ],
               ),
             ),
-            const SizedBox(height: 20),
-            Text(
-              '${events.length} sự kiện',
-              style: const WfDashTextStyle.button(
-                color: WfDashColors.textSecondary,
-              ),
-            ),
-            const SizedBox(height: 12),
-            if (events.isEmpty)
-              const VisitorStateCard(
-                icon: Icons.event_outlined,
-                title: 'Chưa có sự kiện',
-                message: 'Hãy chọn bộ lọc khác để khám phá thêm.',
-              ),
-            for (final event in events) _EventListingCard(event: event),
-          ],
-        ),
-      ),
     );
   }
+}
+
+String _eventTypeLabel(String type) => switch (type) {
+  'ENTERTAINMENT' => 'Giải trí',
+  'SALE' => 'Giảm giá',
+  'EXHIBITION' => 'Triển lãm',
+  'WORKSHOP' => 'Workshop',
+  'STORE_OPENING' => 'Khai trương',
+  'COMMUNITY' => 'Cộng đồng',
+  _ => type,
+};
+
+class _EventFilterMenu extends StatelessWidget {
+  const _EventFilterMenu({
+    required this.label,
+    required this.options,
+    required this.selection,
+    required this.onSelected,
+  });
+
+  final String label;
+  final Map<String, String> options;
+  final String? selection;
+  final ValueChanged<String?> onSelected;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: WayFloTokens.bgSecondary,
+    borderRadius: WayFloTokens.radiusControl,
+    child: PopupMenuButton<String>(
+      enabled: options.isNotEmpty,
+      initialValue: selection ?? '',
+      tooltip: label,
+      constraints: const BoxConstraints(maxHeight: 288, maxWidth: 280),
+      onSelected: (value) => onSelected(value.isEmpty ? null : value),
+      itemBuilder: (_) => [
+        PopupMenuItem(value: '', child: Text('Tất cả ${label.toLowerCase()}')),
+        for (final option in options.entries)
+          PopupMenuItem(value: option.key, child: Text(option.value)),
+      ],
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(
+          minHeight: WayFloTokens.minimumTouchTarget,
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: WayFloTokens.space12,
+            vertical: WayFloTokens.space8,
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  options[selection] ?? label,
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: WayFloTypography.subheadline.copyWith(
+                    color: selection == null
+                        ? WayFloTokens.textSecondary
+                        : WayFloTokens.actionBlue,
+                  ),
+                ),
+              ),
+              const SizedBox(width: WayFloTokens.space4),
+              const Icon(Icons.keyboard_arrow_down_rounded, size: 20),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 class _EventListingCard extends StatelessWidget {
@@ -343,6 +508,7 @@ class _EventListingCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => VisitorEditorialCard(
     title: event.title,
+    eventFeed: true,
     imageUrl: event.bannerUrl,
     location: [
       event.location,
@@ -400,7 +566,7 @@ class _EventCardSkeleton extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     clipBehavior: Clip.antiAlias,
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: WayFloTokens.bgPrimary,
       borderRadius: BorderRadius.circular(16),
       border: Border.all(color: WfDashColors.cardBorder),
     ),
@@ -450,7 +616,7 @@ class _EventSkeletonBone extends StatelessWidget {
     width: width,
     height: height,
     decoration: BoxDecoration(
-      color: const Color(0xFFE8EDF5),
+      color: WayFloTokens.surfaceBorder,
       borderRadius: BorderRadius.circular(radius),
     ),
   );

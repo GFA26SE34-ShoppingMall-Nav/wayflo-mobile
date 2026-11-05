@@ -13,37 +13,37 @@ class MobileMockupGeometry extends ThemeExtension<MobileMockupGeometry> {
 /// Approved mobile entry design; deliberately independent of web dashboard radii.
 abstract final class EntryText {
   static const pageTitle = TextStyle(
-    fontFamily: 'Geist',
-    fontSize: 28,
+    fontFamily: WayFloTokens.fontFamily,
+    fontSize: WayFloTypography.title1Size,
     height: 1.2,
-    fontWeight: FontWeight.w700,
+    fontWeight: WayFloTypography.bold,
     color: WfDashColors.text,
     letterSpacing: -.6,
   );
   static const cardTitle = TextStyle(
-    fontFamily: 'Geist',
-    fontSize: 18,
+    fontFamily: WayFloTokens.fontFamily,
+    fontSize: WayFloTypography.cardTitleSize,
     height: 1.35,
-    fontWeight: FontWeight.w600,
+    fontWeight: WayFloTypography.semibold,
     color: WfDashColors.text,
   );
   static const body = TextStyle(
-    fontFamily: 'Geist',
-    fontSize: 16,
+    fontFamily: WayFloTokens.fontFamily,
+    fontSize: WayFloTypography.calloutSize,
     height: 1.45,
     color: WfDashColors.text,
   );
   static const caption = TextStyle(
-    fontFamily: 'Geist',
-    fontSize: 14,
+    fontFamily: WayFloTokens.fontFamily,
+    fontSize: WayFloTypography.compactBodySize,
     height: 1.4,
-    color: Color(0xFF526481),
+    color: WayFloTokens.textMuted,
   );
   static const button = TextStyle(
-    fontFamily: 'Geist',
-    fontSize: 16,
+    fontFamily: WayFloTokens.fontFamily,
+    fontSize: WayFloTypography.calloutSize,
     height: 1.25,
-    fontWeight: FontWeight.w600,
+    fontWeight: WayFloTypography.semibold,
   );
   static const input = body;
 }
@@ -65,7 +65,7 @@ abstract final class EntryMockupTheme {
       (s) => s.contains(WidgetState.disabled)
           ? WfDashSemantic.disabledBackground
           : outlined
-          ? Colors.white
+          ? WayFloTokens.bgPrimary
           : WfDashColors.primary,
     ),
     foregroundColor: WidgetStateProperty.resolveWith(
@@ -73,11 +73,11 @@ abstract final class EntryMockupTheme {
           ? WfDashSemantic.disabledText
           : outlined
           ? WfDashColors.text
-          : Colors.white,
+          : WayFloTokens.bgPrimary,
     ),
     side: WidgetStatePropertyAll(
       BorderSide(
-        color: outlined ? const Color(0xFFB6C5DC) : Colors.transparent,
+        color: outlined ? WayFloTokens.lightAccent : WayFloTokens.transparent,
       ),
     ),
     backgroundBuilder: (_, _, child) => child ?? const SizedBox.shrink(),
@@ -85,7 +85,7 @@ abstract final class EntryMockupTheme {
   static ThemeData apply(ThemeData base) {
     const border = OutlineInputBorder(
       borderRadius: radius,
-      borderSide: BorderSide(color: Color(0xFFAFBFDA)),
+      borderSide: BorderSide(color: WayFloTokens.lightAccent),
     );
     return base.copyWith(
       extensions: [
@@ -101,7 +101,7 @@ abstract final class EntryMockupTheme {
       ),
       inputDecorationTheme: base.inputDecorationTheme.copyWith(
         filled: true,
-        fillColor: Colors.white,
+        fillColor: WayFloTokens.bgPrimary,
         border: border,
         enabledBorder: border,
         focusedBorder: border.copyWith(
@@ -116,7 +116,7 @@ abstract final class EntryMockupTheme {
             width: 1.5,
           ),
         ),
-        hintStyle: EntryText.input.copyWith(color: const Color(0xFF7183A0)),
+        hintStyle: EntryText.input.copyWith(color: WayFloTokens.textMuted),
         errorStyle: EntryText.caption.copyWith(
           color: WfDashSemantic.dangerText,
         ),

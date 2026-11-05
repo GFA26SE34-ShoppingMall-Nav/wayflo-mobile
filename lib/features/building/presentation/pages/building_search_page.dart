@@ -22,12 +22,27 @@ import 'package:wayflo_mobile/features/recommendation/presentation/recommendatio
 import 'package:wayflo_mobile/features/search/data/search_models.dart';
 import 'package:wayflo_mobile/features/search/data/search_source.dart';
 import 'package:wayflo_mobile/features/visitor/data/visitor_poi_source.dart';
-import 'package:wayflo_mobile/features/visitor/presentation/poi_search_page.dart';
+import 'package:wayflo_mobile/features/visitor/presentation/poi_search_page.dart'
+    show PoiSearchLoader;
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_poi_detail_page.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_widgets.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_events_page.dart';
 import 'package:wayflo_mobile/features/visitor/data/visitor_event_source.dart';
 import 'package:wayflo_mobile/features/building/data/datasources/building_poi_source.dart';
+
+Widget searchPoiDetailsDestination(
+  VisitorPoi poi,
+  List<BuildingModel> buildings,
+) {
+  BuildingModel? building;
+  for (final candidate in buildings) {
+    if (candidate.id == poi.buildingId) {
+      building = candidate;
+      break;
+    }
+  }
+  return VisitorPoiDetailPage(poi: poi, building: building);
+}
 
 /// The home screen search. A keyword searches buildings, POIs and categories in
 /// one call to `GET /api/v1/search`, which logs a visitor's searches itself; a
@@ -73,65 +88,6 @@ class BuildingSearchPage extends StatefulWidget {
   State<BuildingSearchPage> createState() => _BuildingSearchPageState();
 }
 
-class _SearchGlassFilterChip extends StatelessWidget {
-  const _SearchGlassFilterChip({
-    required this.label,
-    required this.selected,
-    required this.onSelected,
-  });
-  final String label;
-  final bool selected;
-  final ValueChanged<bool> onSelected;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
-    selected: selected,
-    child: LiquidGlassSurface(
-      borderRadius: BorderRadius.circular(14),
-      blurSigma: 18,
-      shadow: false,
-      child: Material(
-        color: selected ? const Color(0xFF075FFF) : Colors.transparent,
-        child: InkWell(
-          onTap: () => onSelected(!selected),
-          borderRadius: BorderRadius.circular(14),
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 44),
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            decoration: BoxDecoration(
-              border: Border.all(
-                color: selected ? Colors.transparent : const Color(0xFFC8D3E6),
-              ),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (selected) ...[
-                  const Icon(
-                    Icons.check_rounded,
-                    size: 18,
-                    color: Colors.white,
-                  ),
-                  const SizedBox(width: 6),
-                ],
-                Text(
-                  label,
-                  style: TextStyle(
-                    color: selected ? Colors.white : const Color(0xFF075FFF),
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    ),
-  );
-}
-
 class _SearchGlassCategoryChip extends StatelessWidget {
   const _SearchGlassCategoryChip({
     required this.label,
@@ -160,7 +116,7 @@ class _SearchGlassCategoryChip extends StatelessWidget {
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontWeight: FontWeight.w700),
+                  style: const TextStyle(fontWeight: WayFloTypography.bold),
                 ),
               ),
             ),
@@ -231,7 +187,6 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
   PoiCategoryModel? _category;
   bool _categoriesFailed = false;
   List<RecentSearch> _recent = [];
-  int? _quickDestination;
 
   /// The keyword search shown, with the id that reports what is picked from it.
   SearchResult? _result;
@@ -255,7 +210,7 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
   int _buildingSearchPage = 0;
   bool _loadingMoreBuildings = false;
   String? _buildingPageError;
-  int _kind = 0; // all, buildings, POIs, events
+  int _kind = 0; // all, buildings, POIs, events, offers
   String? _filterBuildingId;
   bool? _eventOngoing;
   int get _filterCount =>
@@ -266,13 +221,14 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
   void _selectKind(int kind) {
     FocusScope.of(context).unfocus();
     if (_resultsScroll.hasClients) _resultsScroll.jumpTo(0);
+    final wasPromotionQuery = _promotionQuery;
     final clearCategory = _category != null && kind != 2;
     setState(() {
       _kind = kind;
       if (kind == 1 || kind == 2) _eventOngoing = null;
       if (clearCategory) _category = null;
     });
-    if (clearCategory) _changed();
+    if (clearCategory || wasPromotionQuery != _promotionQuery) _changed();
     if (kind == 3 && _hasMoreEvents) unawaited(_loadEvents());
   }
 
@@ -296,14 +252,18 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
   bool get _inCategory => _category != null;
   bool get _promotionQuery =>
       !_inCategory &&
-      const [
-        'uu dai',
-        'voucher',
-        'khuyen mai',
-        'giam gia',
-      ].contains(_normalize(_text.text));
+      (_kind == 4 ||
+          (_kind == 0 &&
+              const [
+                'uu dai',
+                'voucher',
+                'khuyen mai',
+                'giam gia',
+              ].contains(_normalize(_text.text))));
   bool get _canSearch =>
       !_promotionQuery && (_inCategory || _text.text.trim().length >= 2);
+  bool _showAllRecommendations = false;
+
   bool get _showRecent => _text.text.trim().isEmpty && !_inCategory;
   bool get _hasMore =>
       _inCategory ? _categoryHasMore : _pois.length < _poiTotal;
@@ -736,7 +696,7 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
     final result = await showModalBottomSheet<SearchCategorySelection>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFFF0F8FF),
+      backgroundColor: WayFloTokens.bgTint,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -803,6 +763,15 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
   }
 
   /// The building of a result, with the position known from the full list.
+  void _openPoi(VisitorPoi poi) {
+    FocusScope.of(context).unfocus();
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => searchPoiDetailsDestination(poi, _buildings),
+      ),
+    );
+  }
+
   BuildingModel _buildingOf(SearchItem item) =>
       _buildings.where((b) => b.id == item.id).firstOrNull ??
       BuildingModel(
@@ -832,7 +801,9 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
 
   @override
   Widget build(BuildContext context) {
-    final buildings = _inCategory || (_kind != 0 && _kind != 1)
+    final buildings = _showRecent && _kind == 1
+        ? _buildings.take(6).toList()
+        : _inCategory || (_kind != 0 && _kind != 1)
         ? <BuildingModel>[]
         : (_result?.items(SearchResultType.building) ?? const [])
               .map(_buildingOf)
@@ -891,10 +862,10 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
     ];
     return MockupDiscoveryTheme(
       child: Scaffold(
-        backgroundColor: Colors.white,
+        backgroundColor: WayFloTokens.bgPrimary,
         appBar: MapFlowAppBar(
           title: 'Tìm kiếm',
-          backgroundColor: Colors.white,
+          backgroundColor: WayFloTokens.bgPrimary,
           height: MapFlowAppBar.heightFor(context),
           onBack: () => Navigator.of(context).maybePop(),
         ),
@@ -909,7 +880,7 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
                   child: DiscoverySearchField(
                     controller: _text,
                     hint: 'Bạn muốn đi đâu?',
-                    minimal: _showRecent,
+                    minimal: true,
                     onChanged: (_) => _changed(),
                     onSubmitted: (_) => _search(trigger: SearchTrigger.submit),
                     onClear: _text.text.isEmpty
@@ -921,21 +892,6 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
                     onFilter: _openAllCategories,
                   ),
                 ),
-                if (!_showRecent)
-                  const Padding(
-                    padding: EdgeInsets.fromLTRB(20, 10, 20, 2),
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        'Tìm tòa nhà, cửa hàng, tiện ích và ưu đãi',
-                        style: MapText.caption(
-                          color: WfDashColors.textSecondary,
-                        ),
-                      ),
-                    ),
-                  ),
-                const SizedBox(height: 8),
-                if (_loading) const LinearProgressIndicator(minHeight: 2),
                 Expanded(
                   child: RefreshIndicator(
                     onRefresh: _refresh,
@@ -946,38 +902,9 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
                       cacheExtent: 600,
                       keyboardDismissBehavior:
                           ScrollViewKeyboardDismissBehavior.onDrag,
-                      padding: EdgeInsets.fromLTRB(
-                        16,
-                        _showRecent ? 24 : 8,
-                        16,
-                        28,
-                      ),
+                      padding: const EdgeInsets.fromLTRB(16, 24, 16, 28),
                       children: [
-                        if (!_showRecent) _resultsToolbar(),
-                        if (!_showRecent && !_promotionQuery) ...[
-                          const SizedBox(height: 8),
-                          SingleChildScrollView(
-                            scrollDirection: Axis.horizontal,
-                            child: Row(
-                              children: [
-                                for (final (index, label) in [
-                                  'Tất cả',
-                                  'Tòa nhà',
-                                  'Cửa hàng',
-                                  'Sự kiện',
-                                ].indexed)
-                                  Padding(
-                                    padding: const EdgeInsets.only(right: 8),
-                                    child: _SearchGlassFilterChip(
-                                      label: label,
-                                      selected: _kind == index,
-                                      onSelected: (_) => _selectKind(index),
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ),
-                        ],
+                        _quickDestinations(),
                         if (_category != null || _filterCount > 0)
                           Padding(
                             padding: const EdgeInsets.only(top: 14),
@@ -1001,7 +928,7 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
                             ),
                           ),
                         SizedBox(height: _showRecent ? 24 : 12),
-                        if (_promotionQuery)
+                        if (_promotionQuery && !_showRecent)
                           SearchPromotionResults(
                             key: ValueKey(
                               'offers-$_filterBuildingId-$_recommendationRefresh',
@@ -1009,7 +936,7 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
                             buildingId: _filterBuildingId,
                             loader: widget.promotionSearchLoader,
                           ),
-                        if (_showRecent) ...[
+                        if (_showRecent && _kind != 1) ...[
                           if (_recent.isNotEmpty) ...[
                             RecentSearchesList(
                               items: _recent,
@@ -1022,8 +949,7 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
                             const Divider(height: 1),
                             const SizedBox(height: 22),
                           ],
-                          _quickDestinations(),
-                          if (_quickDestination != null) ...[
+                          if (_kind == 3 || _kind == 4) ...[
                             const SizedBox(height: 16),
                             _quickDestinationPanel(),
                           ],
@@ -1043,42 +969,57 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
                                 ),
                               ),
                               TextButton(
-                                onPressed: () => Navigator.of(context).push(
-                                  MaterialPageRoute<void>(
-                                    builder: (_) => const PoiSearchPage(),
-                                  ),
+                                onPressed: () => setState(() {
+                                  _showAllRecommendations =
+                                      !_showAllRecommendations;
+                                }),
+                                child: Text(
+                                  _showAllRecommendations
+                                      ? 'Thu gọn'
+                                      : 'Xem tất cả',
                                 ),
-                                child: const Text('Xem tất cả'),
                               ),
                             ],
                           ),
                           const SizedBox(height: 12),
                         ],
-                        if (_showRecent)
+                        if (_showRecent && _kind != 1)
                           RecommendationBlock(
                             key: ValueKey(_recommendationRefresh),
                             surface: RecommendationSurface.home,
                             source: widget.recommendationSource,
-                            layout: RecommendationLayout.photoStrip,
+                            layout: _showAllRecommendations
+                                ? RecommendationLayout.list
+                                : RecommendationLayout.photoStrip,
                             kinds: const {
                               RecommendationSectionKind.forYou,
                               RecommendationSectionKind.popular,
                               RecommendationSectionKind.recentVisits,
                             },
-                            maxSections: 1,
+                            maxSections: _showAllRecommendations ? null : 1,
                             showStatus: true,
-                            showSectionTitles: false,
+                            showSectionTitles: _showAllRecommendations,
                             padding: EdgeInsets.zero,
                             onQuery: _searchQuery,
+                            onPoiSelected: (item) =>
+                                _openPoi(item.toVisitorPoi()),
                           ),
-                        if (buildings.isNotEmpty) ...[
-                          _section(
+                        if (_kind == 1) ...[
+                          Text(
                             'Tòa nhà',
-                            _result
-                                    ?.section(SearchResultType.building)
-                                    ?.total ??
-                                buildings.length,
+                            style: Theme.of(context).textTheme.titleLarge,
                           ),
+                          const SizedBox(height: 10),
+                        ],
+                        if (buildings.isNotEmpty) ...[
+                          if (_kind == 0)
+                            _section(
+                              'Tòa nhà',
+                              _result
+                                      ?.section(SearchResultType.building)
+                                      ?.total ??
+                                  buildings.length,
+                            ),
                           for (final building
                               in (_kind == 0 ? buildings.take(2) : buildings))
                             _buildingTile(building),
@@ -1141,14 +1082,8 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
                               promotions: _offersFor(poi),
                               photo: _photoFor(poi),
                               onTap: () {
-                                FocusScope.of(context).unfocus();
                                 _report(SearchResultType.poi, poi.id);
-                                Navigator.of(context).push(
-                                  MaterialPageRoute<void>(
-                                    builder: (_) =>
-                                        VisitorPoiDetailPage(poi: poi),
-                                  ),
-                                );
+                                _openPoi(poi);
                               },
                             ),
                           if (_kind == 0 && (pois.length > 2 || _poiTotal > 2))
@@ -1271,18 +1206,18 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
       const SizedBox(height: 12),
       Row(
         children: [
-          _quickDestinationButton(0, 'Tòa nhà', Icons.apartment_rounded),
+          _quickDestinationButton(1, 'Tòa nhà', Icons.apartment_rounded),
           const SizedBox(width: 8),
-          _quickDestinationButton(1, 'Ưu đãi', Icons.local_offer_outlined),
+          _quickDestinationButton(4, 'Ưu đãi', Icons.local_offer_outlined),
           const SizedBox(width: 8),
-          _quickDestinationButton(2, 'Sự kiện', Icons.event_outlined),
+          _quickDestinationButton(3, 'Sự kiện', Icons.event_outlined),
         ],
       ),
     ],
   );
 
   Widget _quickDestinationButton(int index, String label, IconData icon) {
-    final selected = _quickDestination == index;
+    final selected = _kind == index;
     final color = Theme.of(context).colorScheme.primary;
     return Expanded(
       child: Semantics(
@@ -1293,16 +1228,15 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
           borderRadius: BorderRadius.circular(25),
           blurSigma: 16,
           shadow: false,
-          tint: selected ? const Color(0xFFDCEEFF) : null,
+          tint: selected ? WayFloTokens.selectedFill : null,
           child: Material(
-            color: selected ? color.withValues(alpha: .07) : Colors.transparent,
+            color: selected
+                ? color.withValues(alpha: .07)
+                : WayFloTokens.transparent,
             borderRadius: BorderRadius.circular(25),
             clipBehavior: Clip.antiAlias,
             child: InkWell(
-              onTap: () {
-                FocusScope.of(context).unfocus();
-                setState(() => _quickDestination = selected ? null : index);
-              },
+              onTap: () => _selectKind(selected ? 0 : index),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(minHeight: 48),
                 child: Padding(
@@ -1325,7 +1259,7 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
                                 color: selected
                                     ? color
                                     : Theme.of(context).colorScheme.onSurface,
-                                fontWeight: FontWeight.w600,
+                                fontWeight: WayFloTypography.semibold,
                               ),
                         ),
                       ),
@@ -1341,27 +1275,14 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
   }
 
   Widget _quickDestinationPanel() {
-    switch (_quickDestination) {
-      case 0:
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Tòa nhà', style: Theme.of(context).textTheme.titleLarge),
-            const SizedBox(height: 10),
-            if (_buildings.isEmpty)
-              const Text('Chưa có tòa nhà để khám phá.')
-            else
-              for (final building in _buildings.take(6))
-                _buildingTile(building),
-          ],
-        );
-      case 1:
+    switch (_kind) {
+      case 4:
         return SearchPromotionResults(
           key: ValueKey('search-quick-offers-$_recommendationRefresh'),
           loader: widget.promotionSearchLoader,
           compactPreview: true,
         );
-      case 2:
+      case 3:
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -1445,14 +1366,6 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
           icon: const Icon(Icons.refresh, size: 16),
           label: const Text('Tải lại danh mục'),
         ),
-    ],
-  );
-
-  Widget _resultsToolbar() => Row(
-    children: [
-      const Expanded(
-        child: Text('Kết quả tìm kiếm', style: MapLabelStyle.resultCaption()),
-      ),
     ],
   );
 

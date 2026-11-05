@@ -26,11 +26,13 @@ class PoiStartSource implements StartPointSource {
     required this.pois,
     required this.floors,
     this.excludePoiId,
+    this.pickerTitle = 'Chọn điểm đi',
   });
 
   final List<MapSpace> pois;
   final List<MapFloor> floors;
   final String? excludePoiId;
+  final String pickerTitle;
 
   @override
   String get label => 'Chọn địa điểm trong tòa nhà';
@@ -55,6 +57,7 @@ class PoiStartSource implements StartPointSource {
           pois: pois,
           floors: floors,
           excludePoiId: excludePoiId,
+          title: pickerTitle,
         ),
       ),
     );

@@ -198,9 +198,10 @@ class ApiReviewSource implements ReviewSource {
       'Không thể tải đánh giá của bạn.',
     );
     final map = ApiResponseDecoder.tryDecodeMap(data);
-    final content = map?['content'] is List
-        ? map!['content'] as List
-        : const [];
+    final content = map?['content'];
+    if (content is! List) {
+      throw const ServerException('Danh sách đánh giá không hợp lệ.');
+    }
     return [
       for (final item in content)
         if (item is Map) Map<String, dynamic>.from(item),

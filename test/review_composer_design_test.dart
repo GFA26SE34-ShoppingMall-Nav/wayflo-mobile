@@ -1,4 +1,3 @@
-import 'package:wayflo_mobile/features/visitor/presentation/visitor_flow_ui.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -78,32 +77,13 @@ void main() {
       );
       await t.pumpAndSettle();
       expect(find.text('4 sao · Hài lòng'), findsOneWidget);
-      expect(find.byType(VisitorFlowCard), findsOneWidget);
+      final addPhotos = find.byKey(const ValueKey('add-review-photos'));
       expect(
-        find.ancestor(
-          of: find.text('Wayflo Demo Mall'),
-          matching: find.byType(VisitorFlowCard),
-        ),
-        findsNothing,
+        t.getSize(addPhotos).width,
+        t.getSize(find.byType(TextField)).width,
       );
-      expect(
-        find.ancestor(
-          of: find.byTooltip('1 sao'),
-          matching: find.byType(VisitorFlowCard),
-        ),
-        findsNothing,
-      );
+      expect(find.text('Để sau').hitTestable(), findsOneWidget);
       if (const bool.fromEnvironment('REVIEW_COMPOSER_PREVIEW') && scale == 1) {
-        final context = t.element(find.byType(VisitorReviewComposerPage));
-        await t.runAsync(
-          () => precacheImage(
-            const AssetImage(
-              'assets/backgrounds/entry/app-soft-blue-portrait.png',
-            ),
-            context,
-          ),
-        );
-        await t.pumpAndSettle();
         final boundary = t.renderObject<RenderRepaintBoundary>(
           find.byKey(const ValueKey('writer-preview')),
         );

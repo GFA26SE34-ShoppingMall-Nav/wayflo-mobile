@@ -35,7 +35,7 @@ void main() {
                     onScan: () => calls[2]++,
                     onNearby: () => calls[3]++,
                     onEvents: () => calls[4]++,
-                    onRecommendations: () => calls[5]++,
+                    onOffers: () => calls[5]++,
                   ),
                   const Expanded(child: SizedBox()),
                 ],
@@ -44,7 +44,7 @@ void main() {
                 items: const [
                   AppNavItem(Icons.map, 'Bản đồ'),
                   AppNavItem(Icons.chat_outlined, 'Trợ lý'),
-                  AppNavItem(Icons.sell_outlined, 'Ưu đãi'),
+                  AppNavItem(Icons.auto_awesome_outlined, 'Dành cho bạn'),
                   AppNavItem(Icons.favorite_outline, 'Đã lưu'),
                   AppNavItem(Icons.person_outline, 'Tôi'),
                 ],
@@ -67,7 +67,13 @@ void main() {
             )
             .color;
         expect(nearbySelectedColor, isNot(eventNeutralColor));
-        for (final label in ['Bản đồ', 'Trợ lý', 'Ưu đãi', 'Đã lưu', 'Tôi']) {
+        for (final label in [
+          'Bản đồ',
+          'Trợ lý',
+          'Dành cho bạn',
+          'Đã lưu',
+          'Tôi',
+        ]) {
           final text = tester.widget<Text>(find.text(label));
           final paragraph = tester.renderObject<RenderParagraph>(
             find.text(label),
@@ -91,7 +97,7 @@ void main() {
             lessThanOrEqualTo(nav.bottom),
           );
         }
-        for (final label in ['Gần tôi', 'Sự kiện', 'Dành cho bạn']) {
+        for (final label in ['Gần tôi', 'Sự kiện', 'Ưu đãi']) {
           final action = find.text(label);
           await tester.ensureVisible(action);
           expect(action.hitTestable(), findsOneWidget);

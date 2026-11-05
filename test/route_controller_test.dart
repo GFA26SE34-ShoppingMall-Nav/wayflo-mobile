@@ -18,6 +18,19 @@ RouteController _controller(FakeRouteSource source) => RouteController(
 );
 
 void main() {
+  test('swapping sends the previous destination as the new start', () async {
+    final source = FakeRouteSource();
+    final controller = _controller(source)..setStart(_start);
+    addTearDown(controller.dispose);
+    controller.swapEndpoints();
+
+    expect(controller.start?.title, 'Haidilao');
+    expect(controller.destination.poiId, 'zara');
+    expect(await controller.findRoute(), isTrue);
+    expect(source.asked.single.from.toJson(), {'poiId': 'haidilao'});
+    expect(source.asked.single.to.toJson(), {'poiId': 'zara'});
+  });
+
   test('cannot search before a start is chosen', () async {
     final source = FakeRouteSource();
     final controller = _controller(source);

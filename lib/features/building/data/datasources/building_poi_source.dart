@@ -86,40 +86,21 @@ abstract class BuildingPoiSource {
     String keyword = '',
     String? floorId,
     String? categoryId,
-    String? status,
   });
   Future<List<PoiOption>> floors(String buildingId);
   Future<List<PoiOption>> categories();
   Future<BuildingPoi> detail(String buildingId, String poiId);
-  Future<BuildingPoi> update(
-    String buildingId,
-    String poiId,
-    Map<String, dynamic> changes,
-  );
-  Future<BuildingPoi> setStatus(String buildingId, String poiId, String status);
 }
 
 class ApiBuildingPoiSource implements BuildingPoiSource {
-  const ApiBuildingPoiSource.visitor(this.dio) : _visitor = true;
-  const ApiBuildingPoiSource.staff(this.dio) : _visitor = false;
+  const ApiBuildingPoiSource.visitor(this.dio);
   final Dio dio;
-  final bool _visitor;
   String _path(String buildingId, [String suffix = '']) =>
       '/api/v1/buildings/${Uri.encodeComponent(buildingId)}/pois$suffix';
 
-  Future<Object?> _request(
-    String path, {
-    String method = 'GET',
-    Object? data,
-    Map<String, dynamic>? query,
-  }) async {
+  Future<Object?> _request(String path, {Map<String, dynamic>? query}) async {
     try {
-      final response = await dio.request<Object?>(
-        path,
-        data: data,
-        queryParameters: query,
-        options: Options(method: method),
-      );
+      final response = await dio.get<Object?>(path, queryParameters: query);
       final body = ApiResponseDecoder.tryDecodeMap(response.data);
       if (body?['success'] != true) {
         throw const PoiApiException(
@@ -176,7 +157,6 @@ class ApiBuildingPoiSource implements BuildingPoiSource {
     String keyword = '',
     String? floorId,
     String? categoryId,
-    String? status,
   }) async {
     final data = await _request(
       _path(buildingId),
@@ -186,7 +166,6 @@ class ApiBuildingPoiSource implements BuildingPoiSource {
         if (keyword.trim().isNotEmpty) 'keyword': keyword.trim(),
         'floorId': ?floorId,
         'categoryId': ?categoryId,
-        if (!_visitor) 'displayStatus': ?status,
       },
     );
     if (data is! Map || data['content'] is! List) {
@@ -230,14 +209,6 @@ class ApiBuildingPoiSource implements BuildingPoiSource {
         .toList();
   }
 
-  void _requireStaff() {
-    if (_visitor) {
-      throw const PoiApiException(
-        'Visitor chỉ được xem POI, không được cập nhật.',
-      );
-    }
-  }
-
   BuildingPoi _readPoi(Object? data, String id) {
     if (data is! Map) {
       throw const PoiApiException('Phản hồi chi tiết POI không hợp lệ.');
@@ -255,49 +226,6 @@ class ApiBuildingPoiSource implements BuildingPoiSource {
   Future<BuildingPoi> detail(String buildingId, String poiId) async {
     return _readPoi(
       await _request(_path(buildingId, '/${Uri.encodeComponent(poiId)}')),
-      poiId,
-    );
-  }
-
-  @override
-  Future<BuildingPoi> update(
-    String buildingId,
-    String poiId,
-    Map<String, dynamic> changes,
-  ) async {
-    _requireStaff();
-    const allowed = {'poiName', 'description', 'openingHours', 'googleMapsUrl'};
-    if (changes.keys.any((key) => !allowed.contains(key))) {
-      throw const PoiApiException(
-        'Trường cập nhật không được hỗ trợ trong màn này.',
-      );
-    }
-    return _readPoi(
-      await _request(
-        _path(buildingId, '/${Uri.encodeComponent(poiId)}'),
-        method: 'PATCH',
-        data: changes,
-      ),
-      poiId,
-    );
-  }
-
-  @override
-  Future<BuildingPoi> setStatus(
-    String buildingId,
-    String poiId,
-    String status,
-  ) async {
-    _requireStaff();
-    if (!{'VISIBLE', 'HIDDEN', 'PENDING_REVIEW'}.contains(status)) {
-      throw const PoiApiException('Trạng thái không hợp lệ.');
-    }
-    return _readPoi(
-      await _request(
-        _path(buildingId, '/${Uri.encodeComponent(poiId)}/display-status'),
-        method: 'PATCH',
-        data: {'displayStatus': status},
-      ),
       poiId,
     );
   }

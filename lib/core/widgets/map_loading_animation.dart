@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:flutter/material.dart';
 
 /// Decorative loading only: never actual map data or a percentage complete.
@@ -64,13 +65,13 @@ class _MapLoadingAnimationState extends State<MapLoadingAnimation>
     label: '${widget.title}. ${widget.message}',
     child: ExcludeSemantics(
       child: ColoredBox(
-        color: const Color(0xFFF7F9FC),
+        color: WayFloTokens.bgTint,
         child: AnimatedBuilder(
           animation: _motion,
           builder: (context, _) {
             final color = Color.lerp(
-              const Color(0xFFDDE5F0),
-              const Color(0xFFF1F4F8),
+              WayFloTokens.selectedFill,
+              WayFloTokens.bgSecondary,
               _motion.value,
             )!;
             return Stack(
@@ -109,7 +110,7 @@ class _MapLoadingAnimationState extends State<MapLoadingAnimation>
                       16 + MediaQuery.paddingOf(context).bottom,
                     ),
                     decoration: const BoxDecoration(
-                      color: Colors.white,
+                      color: WayFloTokens.bgPrimary,
                       borderRadius: BorderRadius.vertical(
                         top: Radius.circular(24),
                       ),
@@ -135,11 +136,11 @@ class _RouteFieldsSkeleton extends StatelessWidget {
     key: const ValueKey('map-route-fields-skeleton'),
     padding: const EdgeInsets.all(18),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: WayFloTokens.bgPrimary,
       borderRadius: BorderRadius.circular(20),
       boxShadow: const [
         BoxShadow(
-          color: Color(0x12000000),
+          color: WayFloTokens.shadowSubtle,
           blurRadius: 18,
           offset: Offset(0, 6),
         ),

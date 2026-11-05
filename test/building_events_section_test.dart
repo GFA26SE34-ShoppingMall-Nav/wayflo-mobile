@@ -70,7 +70,7 @@ void main() {
     });
   }
   testWidgets(
-    'empty hides, errors retry, previews at most two and opens details/list',
+    'empty hides, errors retry, carousel opens details and full list',
     (t) async {
       final source = Events();
       await t.pumpWidget(
@@ -102,7 +102,10 @@ void main() {
       await t.tap(find.text('Tải lại sự kiện'));
       await t.pumpAndSettle();
       expect(find.text('Event 1'), findsOneWidget);
-      expect(find.text('Event 3'), findsNothing);
+      expect(
+        find.byKey(const ValueKey('building-events-carousel')),
+        findsOneWidget,
+      );
       await t.tap(find.text('Event 1'));
       await t.pumpAndSettle();
       expect(find.text('Nội dung 1'), findsOneWidget);

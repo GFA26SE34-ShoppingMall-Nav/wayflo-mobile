@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:flutter/material.dart';
 
 /// Quiet blue edges keep all six setup screens in the same visual family.
@@ -23,12 +24,16 @@ class _SetupSkyPainter extends CustomPainter {
         ..shader = const LinearGradient(
           begin: Alignment.topRight,
           end: Alignment.bottomLeft,
-          colors: [Color(0xFFD4EAFF), Color(0xFFF0F8FF), Color(0xFFDCEFFF)],
+          colors: [
+            WayFloTokens.successFill,
+            WayFloTokens.bgTint,
+            WayFloTokens.successFill,
+          ],
           stops: [0, .48, 1],
         ).createShader(bounds),
     );
     final ribbon = Paint()
-      ..color = const Color(0x45FFFFFF)
+      ..color = WayFloTokens.glassHighlight
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.5;
     for (var i = 0; i < 3; i++) {
@@ -74,10 +79,10 @@ class MallArtworkFade extends StatelessWidget {
     blendMode: BlendMode.dstIn,
     shaderCallback: (bounds) => const LinearGradient(
       colors: [
-        Colors.transparent,
-        Colors.white,
-        Colors.white,
-        Colors.transparent,
+        WayFloTokens.transparent,
+        WayFloTokens.bgPrimary,
+        WayFloTokens.bgPrimary,
+        WayFloTokens.transparent,
       ],
       stops: [0, .14, .86, 1],
     ).createShader(bounds),
@@ -87,10 +92,10 @@ class MallArtworkFade extends StatelessWidget {
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
         colors: [
-          Colors.transparent,
-          Colors.white,
-          Colors.white,
-          Colors.transparent,
+          WayFloTokens.transparent,
+          WayFloTokens.bgPrimary,
+          WayFloTokens.bgPrimary,
+          WayFloTokens.transparent,
         ],
         stops: [0, .12, .88, 1],
       ).createShader(bounds),

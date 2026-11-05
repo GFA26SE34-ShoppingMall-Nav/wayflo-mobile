@@ -7,8 +7,6 @@ import 'package:wayflo_mobile/core/widgets/app_feedback.dart';
 import 'package:wayflo_mobile/core/widgets/app_primary_button.dart';
 import 'package:wayflo_mobile/core/widgets/reference_ui.dart';
 import 'package:wayflo_mobile/core/widgets/sky_mobile_page.dart';
-import 'package:wayflo_mobile/features/staff/data/staff_source.dart';
-import 'package:wayflo_mobile/features/staff/presentation/reference_staff_widgets.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_preview_settings_page.dart';
 import 'support/fake_notification_source.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_widgets.dart';
@@ -83,42 +81,6 @@ void main() {
     await t.tap(find.text('Thông tin cá nhân'));
     expect(opened, isTrue);
   });
-
-  for (final status in [
-    'IN_PROGRESS',
-    'COMPLETED',
-    'SCHEDULED',
-    'NO_SHOW',
-    'CANCELLED',
-  ]) {
-    testWidgets('Shift $status has the correct semantic colour', (t) async {
-      final shift = StaffShift(
-        id: 's',
-        buildingId: 'b',
-        staffId: 'me',
-        type: 'MORNING',
-        start: DateTime(2026, 10, 16, 8),
-        end: DateTime(2026, 10, 16, 16),
-        status: status,
-      );
-      await t.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: ReferenceShiftCard(shift: shift, onTap: () {}),
-          ),
-        ),
-      );
-      final badge = t.widget<AppStatusBadge>(find.byType(AppStatusBadge));
-      expect(badge.color, switch (status) {
-        'IN_PROGRESS' => WfDashColors.success,
-        'SCHEDULED' => WfDashSemantic.warningText,
-        'NO_SHOW' => WfDashColors.danger,
-        _ => WfDashColors.textSecondary,
-      });
-      expect(find.text(shift.statusLabel), findsOneWidget);
-      expect(t.takeException(), isNull);
-    });
-  }
 
   for (final notifications in [true, false]) {
     for (final scale in [1.0, 1.5, 2.0]) {

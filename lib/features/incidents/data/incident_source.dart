@@ -31,21 +31,6 @@ abstract interface class IncidentSource {
   Future<List<Map<String, dynamic>>> mine({int page = 0, int size = 20});
   Future<Map<String, dynamic>> detail(String reportId);
   Future<void> cancel(String reportId);
-  Future<List<Map<String, dynamic>>> staffReports(
-    String buildingId, {
-    String? status,
-    String? category,
-    bool mine = false,
-    int page = 0,
-    int size = 20,
-  });
-  Future<Map<String, dynamic>> staffDetail(String buildingId, String reportId);
-  Future<Map<String, dynamic>> accept(String buildingId, String reportId);
-  Future<Map<String, dynamic>> resolve(
-    String buildingId,
-    String reportId, {
-    required String note,
-  });
 }
 
 class ApiIncidentSource implements IncidentSource {
@@ -120,71 +105,6 @@ class ApiIncidentSource implements IncidentSource {
       'Không thể hủy báo cáo sự cố.',
     );
   }
-
-  @override
-  Future<List<Map<String, dynamic>>> staffReports(
-    String buildingId, {
-    String? status,
-    String? category,
-    bool mine = false,
-    int page = 0,
-    int size = 20,
-  }) async {
-    final data = await _value(
-      () => _dio.get<Object?>(
-        '/api/v1/buildings/${Uri.encodeComponent(buildingId)}/incident-reports',
-        queryParameters: {
-          'status': ?status,
-          'category': ?category,
-          'mine': mine,
-          'page': page,
-          'size': size,
-        },
-      ),
-      'Không thể tải danh sách sự cố.',
-    );
-    final map = ApiResponseDecoder.tryDecodeMap(data);
-    final items = map?['content'] is List ? map!['content'] as List : const [];
-    return [
-      for (final item in items)
-        if (item is Map) Map<String, dynamic>.from(item),
-    ];
-  }
-
-  @override
-  Future<Map<String, dynamic>> staffDetail(
-    String buildingId,
-    String reportId,
-  ) => _map(
-    () => _dio.get<Object?>(
-      '/api/v1/buildings/${Uri.encodeComponent(buildingId)}/incident-reports/${Uri.encodeComponent(reportId)}',
-    ),
-    'Không thể tải chi tiết sự cố.',
-  );
-
-  @override
-  Future<Map<String, dynamic>> accept(
-    String buildingId,
-    String reportId,
-  ) => _map(
-    () => _dio.post<Object?>(
-      '/api/v1/buildings/${Uri.encodeComponent(buildingId)}/incident-reports/${Uri.encodeComponent(reportId)}/accept',
-    ),
-    'Không thể nhận xử lý sự cố.',
-  );
-
-  @override
-  Future<Map<String, dynamic>> resolve(
-    String buildingId,
-    String reportId, {
-    required String note,
-  }) => _map(
-    () => _dio.post<Object?>(
-      '/api/v1/buildings/${Uri.encodeComponent(buildingId)}/incident-reports/${Uri.encodeComponent(reportId)}/resolve',
-      data: {'note': note},
-    ),
-    'Không thể hoàn tất sự cố.',
-  );
 
   Future<Map<String, dynamic>> _map(
     Future<Response<Object?>> Function() call,

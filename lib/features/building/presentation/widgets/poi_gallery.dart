@@ -47,7 +47,7 @@ class _PoiGalleryState extends State<PoiGallery> {
             bottom: 28,
             child: DecoratedBox(
               decoration: BoxDecoration(
-                color: Colors.black54,
+                color: WayFloTokens.mediaShadow,
                 borderRadius: BorderRadius.circular(
                   DashVisitorScope.radius(context, 20),
                 ),
@@ -59,7 +59,9 @@ class _PoiGalleryState extends State<PoiGallery> {
                 ),
                 child: Text(
                   '${_index + 1}/${widget.images.length}',
-                  style: const WfDashTextStyle.body(color: Colors.white),
+                  style: const WfDashTextStyle.body(
+                    color: WayFloTokens.bgPrimary,
+                  ),
                 ),
               ),
             ),

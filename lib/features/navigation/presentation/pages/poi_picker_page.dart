@@ -15,12 +15,14 @@ class PoiPickerPage extends StatefulWidget {
     required this.pois,
     required this.floors,
     this.excludePoiId,
+    this.title = 'Chọn điểm đi',
   });
 
   final List<MapSpace> pois;
   final List<MapFloor> floors;
 
   final String? excludePoiId;
+  final String title;
 
   @override
   State<PoiPickerPage> createState() => _PoiPickerPageState();
@@ -44,7 +46,8 @@ class _PoiPickerPageState extends State<PoiPickerPage> {
     final needle = _query.trim().toLowerCase();
     return [
       for (final space in widget.pois)
-        if (space.poiId != widget.excludePoiId &&
+        if (space.poiId != null &&
+            space.poiId != widget.excludePoiId &&
             (_floorId == null || space.floorId == _floorId) &&
             (needle.isEmpty || space.title.toLowerCase().contains(needle)))
           space,
@@ -74,16 +77,13 @@ class _PoiPickerPageState extends State<PoiPickerPage> {
       modern: true,
       child: BuildingSkyBackground(
         child: Scaffold(
-          backgroundColor: Colors.transparent,
+          backgroundColor: WayFloTokens.transparent,
           appBar: AppBar(
-            backgroundColor: Colors.transparent,
-            surfaceTintColor: Colors.transparent,
+            backgroundColor: WayFloTokens.transparent,
+            surfaceTintColor: WayFloTokens.transparent,
             foregroundColor: NavColors.ink,
             elevation: 0,
-            title: const Text(
-              'Chọn điểm đi',
-              style: WfDashTextStyle.pageTitle(),
-            ),
+            title: Text(widget.title, style: const WfDashTextStyle.pageTitle()),
           ),
           body: Column(
             children: [
@@ -109,7 +109,7 @@ class _PoiPickerPageState extends State<PoiPickerPage> {
                             },
                           ),
                     filled: true,
-                    fillColor: Colors.white,
+                    fillColor: WayFloTokens.bgPrimary,
                     contentPadding: const EdgeInsets.symmetric(vertical: 10),
                     border: OutlineInputBorder(
                       borderRadius: WfDashRadius.all,
@@ -178,7 +178,7 @@ class _PoiPickerPageState extends State<PoiPickerPage> {
                                   ),
                                 ),
                               ListTile(
-                                tileColor: Colors.white,
+                                tileColor: WayFloTokens.bgPrimary,
                                 minTileHeight: 76,
                                 shape: RoundedRectangleBorder(
                                   borderRadius: WfDashRadius.all,
@@ -245,7 +245,7 @@ class _FloorChip extends StatelessWidget {
         onSelected: (_) => onTap(),
         selectedColor: NavColors.blue,
         labelStyle: WfDashTextStyle.caption(
-          color: selected ? Colors.white : NavColors.ink,
+          color: selected ? WayFloTokens.bgPrimary : NavColors.ink,
         ),
         showCheckmark: false,
         backgroundColor: NavColors.surface,

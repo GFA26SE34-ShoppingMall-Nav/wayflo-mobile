@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:wayflo_mobile/app/theme/map_experience_theme.dart';
@@ -24,25 +25,34 @@ class BuildingPhotoImage extends StatelessWidget {
         ? child
         : fallback ??
               const ColoredBox(
-                color: Color(0xFFEAF0F8),
+                color: WayFloTokens.bgSecondary,
                 child: Center(
-                  child: Icon(Icons.photo_outlined, color: Color(0xFF99AAC4)),
+                  child: Icon(
+                    Icons.photo_outlined,
+                    color: WayFloTokens.actionBlue,
+                  ),
                 ),
               );
     Widget error(BuildContext _, Object error, StackTrace? stack) =>
         fallback ??
         const ColoredBox(
-          color: Color(0xFFEAF0F8),
+          color: WayFloTokens.bgSecondary,
           child: Center(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.broken_image_outlined, color: Color(0xFF526481)),
+                Icon(
+                  Icons.broken_image_outlined,
+                  color: WayFloTokens.textMuted,
+                ),
                 SizedBox(height: 4),
                 Text(
                   'Không tải được ảnh',
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 12, color: Color(0xFF526481)),
+                  style: TextStyle(
+                    fontSize: WayFloTypography.captionSize,
+                    color: WayFloTokens.textMuted,
+                  ),
                 ),
               ],
             ),
@@ -153,7 +163,7 @@ class _BuildingPhotoGalleryState extends State<BuildingPhotoGallery> {
                 child: IgnorePointer(
                   child: DecoratedBox(
                     decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: .65),
+                      color: WayFloTokens.textPrimary.withValues(alpha: .65),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Padding(
@@ -164,8 +174,8 @@ class _BuildingPhotoGalleryState extends State<BuildingPhotoGallery> {
                       child: Text(
                         '${index + 1}/${widget.photos.length}',
                         style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 12,
+                          color: WayFloTokens.bgPrimary,
+                          fontSize: WayFloTypography.captionSize,
                         ),
                       ),
                     ),
@@ -180,7 +190,10 @@ class _BuildingPhotoGalleryState extends State<BuildingPhotoGallery> {
             padding: EdgeInsets.only(top: 6),
             child: Text(
               'Ảnh minh họa',
-              style: TextStyle(fontSize: 12, color: Color(0xFF526481)),
+              style: TextStyle(
+                fontSize: WayFloTypography.captionSize,
+                color: WayFloTokens.textMuted,
+              ),
             ),
           ),
       ],
@@ -213,10 +226,10 @@ class _BuildingPhotoViewerState extends State<_BuildingPhotoViewer> {
   @override
   Widget build(BuildContext context) => MapExperienceTheme(
     child: Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: WayFloTokens.textPrimary,
       appBar: AppBar(
-        backgroundColor: Colors.black,
-        foregroundColor: Colors.white,
+        backgroundColor: WayFloTokens.textPrimary,
+        foregroundColor: WayFloTokens.bgPrimary,
         systemOverlayStyle: SystemUiOverlayStyle.light,
         toolbarHeight: MediaQuery.textScalerOf(context).scale(14) > 20
             ? 112
@@ -233,12 +246,18 @@ class _BuildingPhotoViewerState extends State<_BuildingPhotoViewer> {
               widget.title,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+              style: const TextStyle(
+                fontSize: WayFloTypography.bodySize,
+                fontWeight: WayFloTypography.semibold,
+              ),
             ),
             const SizedBox(height: 4),
             Text(
               '${_index + 1} / ${widget.photos.length}',
-              style: const TextStyle(fontSize: 14, color: Colors.white70),
+              style: const TextStyle(
+                fontSize: WayFloTypography.compactBodySize,
+                color: WayFloTokens.mediaLabelMuted,
+              ),
             ),
           ],
         ),
@@ -272,13 +291,16 @@ class _BuildingPhotoViewerState extends State<_BuildingPhotoViewer> {
               child: Text(
                 'Chụm hai ngón để thu phóng',
                 textAlign: TextAlign.center,
-                style: TextStyle(color: Colors.white60, fontSize: 13),
+                style: TextStyle(
+                  color: WayFloTokens.mediaLabelSecondary,
+                  fontSize: WayFloTypography.footnoteSize,
+                ),
               ),
             ),
             if (widget.photos[_index].isMock)
               const Text(
                 'Ảnh minh họa',
-                style: TextStyle(color: Colors.white60),
+                style: TextStyle(color: WayFloTokens.mediaLabelSecondary),
               ),
             SizedBox(
               height: 32,
@@ -295,7 +317,9 @@ class _BuildingPhotoViewerState extends State<_BuildingPhotoViewer> {
                           margin: const EdgeInsets.symmetric(horizontal: 4),
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: i == _index ? Colors.white : Colors.white38,
+                            color: i == _index
+                                ? WayFloTokens.bgPrimary
+                                : WayFloTokens.mediaLabelFaint,
                           ),
                         ),
                     ],

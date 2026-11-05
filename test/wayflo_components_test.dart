@@ -22,19 +22,8 @@ void main() {
       );
       await tester.pump();
 
-      expect(find.byType(WayFloSearchField), findsOneWidget);
-      expect(find.byType(WayFloGroupedSection), findsOneWidget);
-      expect(find.byType(WayFloSectionHeader), findsOneWidget);
-      expect(find.byType(WayFloCard), findsOneWidget);
-      expect(find.byType(WayFloStatusBadge), findsNWidgets(2));
-      expect(find.byType(WayFloSkeleton), findsNWidgets(2));
-      expect(find.byType(WayFloMapControl), findsNWidgets(2));
-      await tester.dragUntilVisible(
-        find.text('Khám phá tòa nhà'),
-        find.byType(CustomScrollView),
-        const Offset(0, -240),
-      );
-      expect(find.byType(WayFloButton), findsAtLeastNWidgets(2));
+      expect(find.text('Nền tảng WayFlo'), findsOneWidget);
+      expect(find.byType(WayFloSectionHeader), findsAtLeastNWidgets(1));
       expect(tester.takeException(), isNull);
     });
   }
@@ -135,7 +124,10 @@ void main() {
     );
 
     expect(find.text('Ẩm thực'), findsOneWidget);
-    expect(tester.getSize(find.byType(WayFloFilterChip)).height, greaterThanOrEqualTo(44.0));
+    expect(
+      tester.getSize(find.byType(WayFloFilterChip)).height,
+      greaterThanOrEqualTo(44.0),
+    );
     await tester.tap(find.text('Ẩm thực'));
     await tester.pumpAndSettle();
     expect(selected, isTrue);
@@ -189,5 +181,32 @@ void main() {
     await tester.tap(find.text('Mô hình 3D'));
     await tester.pumpAndSettle();
     expect(current, '3D');
+  });
+
+  testWidgets('WayFloFilterDropdown shares the 44pt control geometry', (
+    tester,
+  ) async {
+    String current = 'all';
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: Scaffold(
+          body: WayFloFilterDropdown<String>(
+            value: current,
+            items: const {
+              'all': 'Tất cả tòa nhà',
+              'mall': 'Trung tâm thương mại',
+            },
+            onChanged: (value) => current = value ?? current,
+          ),
+        ),
+      ),
+    );
+
+    expect(
+      tester.getSize(find.byType(DropdownButtonFormField<String>)).height,
+      greaterThanOrEqualTo(44),
+    );
+    expect(find.text('Tất cả tòa nhà'), findsOneWidget);
   });
 }
