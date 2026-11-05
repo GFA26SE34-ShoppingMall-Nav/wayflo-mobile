@@ -125,6 +125,11 @@ class AuthRepositoryImpl implements AuthRepository {
     try {
       final model = await request();
       final session = model.toEntity();
+      if (session.user.role != 'VISITOR') {
+        throw const UnauthorizedException(
+          'Ứng dụng WayFlo chỉ hỗ trợ tài khoản khách tham quan.',
+        );
+      }
 
       if (session.accessToken.isEmpty || session.refreshToken.isEmpty) {
         throw const ServerException(

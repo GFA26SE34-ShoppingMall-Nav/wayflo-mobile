@@ -9,7 +9,7 @@ class SkyAuthBackground extends StatelessWidget {
   @override
   Widget build(BuildContext context) => const ColoredBox(
     key: ValueKey('entry-background-tint'),
-    color: Color(0xFFF6FAFF),
+    color: WayFloTokens.bgTint,
     child: ApprovedEntryBackground(),
   );
 }
@@ -36,7 +36,7 @@ class SkyAuthHeader extends StatelessWidget {
             ),
             const SizedBox(width: 8),
             const Flexible(
-              child: DashEntryBrand(size: 22, color: Color(0xFF15233F)),
+              child: DashEntryBrand(size: 22, color: WayFloTokens.ink),
             ),
           ],
         ),
@@ -95,7 +95,7 @@ class SkyAuthButton extends StatelessWidget {
         if (loading) ...[
           CupertinoActivityIndicator(
             radius: 9,
-            color: outlined ? const Color(0xFF007AFF) : Colors.white,
+            color: outlined ? WayFloTokens.brandBlue : WayFloTokens.bgPrimary,
             animating: !MediaQuery.disableAnimationsOf(context),
           ),
           const SizedBox(width: 10),
@@ -110,18 +110,18 @@ class SkyAuthButton extends StatelessWidget {
       minimumSize: const Size.fromHeight(52),
       elevation: 0,
       backgroundColor: outlined
-          ? const Color(0xAAFFFFFF)
-          : const Color(0xFF007AFF),
-      foregroundColor: outlined ? const Color(0xFF15233F) : Colors.white,
-      disabledBackgroundColor: loading ? const Color(0xFF007AFF) : null,
-      disabledForegroundColor: loading ? Colors.white : null,
+          ? WayFloTokens.mediaLabelMuted
+          : WayFloTokens.brandBlue,
+      foregroundColor: outlined ? WayFloTokens.ink : WayFloTokens.bgPrimary,
+      disabledBackgroundColor: loading ? WayFloTokens.brandBlue : null,
+      disabledForegroundColor: loading ? WayFloTokens.bgPrimary : null,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       textStyle: EntryText.button,
       shape: const RoundedRectangleBorder(
         borderRadius: EntryMockupTheme.radius,
       ),
       side: outlined
-          ? const BorderSide(color: Color(0xFFD5E0ED))
+          ? const BorderSide(color: WayFloTokens.selectedFill)
           : BorderSide.none,
     );
     return SizedBox(

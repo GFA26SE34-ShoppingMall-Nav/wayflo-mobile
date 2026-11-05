@@ -1,12 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/app/theme/app_colors.dart';
-import 'package:wayflo_mobile/app/theme/wayflo_design_tokens.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:wayflo_mobile/features/assistant/data/assistant_models.dart';
 
 /// Height of the row that holds the cards under an assistant answer.
-const assistantCardRowHeight = 204.0;
+const assistantCardRowHeight = 216.0;
 const _cardWidth = 252.0;
 
 /// Large text uses a vertical shelf so card content can grow naturally.
@@ -176,11 +174,11 @@ class AssistantCardTile extends StatelessWidget {
         runSpacing: 6,
         children: [
           if (type != null)
-            _Pill(type, WfColors.backgroundSelected, AppColors.primary),
+            _Pill(type, WayFloTokens.selectedFill, AppColors.primary),
           if (live != null)
             _Pill(
               live ? 'Đang diễn ra' : 'Sắp diễn ra',
-              WfColors.backgroundSelected,
+              WayFloTokens.selectedFill,
               AppColors.primary,
             ),
         ],
@@ -215,8 +213,8 @@ class AssistantCardTile extends StatelessWidget {
         if (open != null) ...[
           _Pill(
             open ? 'Đang mở' : closedLabel,
-            open ? const Color(0xFFDCFCE7) : const Color(0xFFFEE2E2),
-            open ? const Color(0xFF166534) : const Color(0xFF991B1B),
+            open ? WayFloTokens.successFill : WayFloTokens.dangerFill,
+            open ? WayFloTokens.successText : WayFloTokens.dangerText,
           ),
           const SizedBox(width: 6),
         ],
@@ -227,7 +225,7 @@ class AssistantCardTile extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
-                fontSize: 12,
+                fontSize: WayFloTypography.captionSize,
                 color: AppColors.textSecondary,
               ),
             ),
@@ -293,7 +291,9 @@ class _Shell extends StatelessWidget {
                             padding: const EdgeInsets.only(top: 4),
                             child: Text(
                               line,
-                              maxLines: 2,
+                              // Metadata stays scannable in a horizontal card.
+                              // The detail screen contains the complete value.
+                              maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: WayFloTypography.footnote,
                             ),
@@ -315,7 +315,7 @@ class _Shell extends StatelessWidget {
                       'Xem',
                       style: TextStyle(
                         color: AppColors.primary,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: WayFloTypography.semibold,
                       ),
                     ),
                     SizedBox(width: 4),
@@ -348,7 +348,7 @@ class _Cover extends StatelessWidget {
     final placeholder = DecoratedBox(
       decoration: const BoxDecoration(
         gradient: LinearGradient(
-          colors: [WfColors.backgroundSelected, WfColors.backgroundSubtle],
+          colors: [WayFloTokens.selectedFill, WayFloTokens.bgTint],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -412,9 +412,9 @@ class AssistantItineraryTile extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: WayFloTokens.bgPrimary,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: WfColors.borderDefault),
+        border: Border.all(color: WayFloTokens.surfaceBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -441,8 +441,8 @@ class AssistantItineraryTile extends StatelessWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 14,
+                    fontWeight: WayFloTypography.bold,
+                    fontSize: WayFloTypography.compactBodySize,
                     color: AppColors.textPrimary,
                   ),
                 ),
@@ -481,9 +481,9 @@ class AssistantItineraryTile extends StatelessWidget {
                       child: Text(
                         '${stop.stage ?? i + 1}',
                         style: const TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.white,
+                          fontSize: WayFloTypography.smallLabelSize,
+                          fontWeight: WayFloTypography.bold,
+                          color: WayFloTokens.bgPrimary,
                         ),
                       ),
                     ),
@@ -501,8 +501,8 @@ class AssistantItineraryTile extends StatelessWidget {
                                     if (stop.floorName != null) stop.floorName!,
                                   ].join(' · '),
                                   style: const TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w600,
+                                    fontSize: WayFloTypography.footnoteSize,
+                                    fontWeight: WayFloTypography.semibold,
                                     color: AppColors.textPrimary,
                                   ),
                                 ),
@@ -525,7 +525,7 @@ class AssistantItineraryTile extends StatelessWidget {
                               if (stop.purpose != null) stop.purpose!,
                             ].join(' · '),
                             style: const TextStyle(
-                              fontSize: 12,
+                              fontSize: WayFloTypography.captionSize,
                               color: AppColors.textSecondary,
                             ),
                           ),
@@ -535,8 +535,8 @@ class AssistantItineraryTile extends StatelessWidget {
                               child: Text(
                                 'Cùng lúc với điểm ${stop.overlapsStage}',
                                 style: const TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
+                                  fontSize: WayFloTypography.smallLabelSize,
+                                  fontWeight: WayFloTypography.semibold,
                                   color: AppColors.primary,
                                 ),
                               ),
@@ -612,9 +612,9 @@ class AssistantRouteTile extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: WayFloTokens.bgPrimary,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: WfColors.borderDefault),
+        border: Border.all(color: WayFloTokens.surfaceBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -644,8 +644,8 @@ class AssistantRouteTile extends StatelessWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 14,
+                        fontWeight: WayFloTypography.bold,
+                        fontSize: WayFloTypography.compactBodySize,
                         color: AppColors.textPrimary,
                       ),
                     ),
@@ -655,7 +655,7 @@ class AssistantRouteTile extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          fontSize: 12,
+                          fontSize: WayFloTypography.captionSize,
                           color: AppColors.textSecondary,
                         ),
                       ),
@@ -686,8 +686,8 @@ class AssistantRouteTile extends StatelessWidget {
                       child: Text(
                         '${i + 1}.',
                         style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
+                          fontSize: WayFloTypography.captionSize,
+                          fontWeight: WayFloTypography.bold,
                           color: AppColors.primary,
                         ),
                       ),
@@ -696,7 +696,7 @@ class AssistantRouteTile extends StatelessWidget {
                       child: Text(
                         step,
                         style: const TextStyle(
-                          fontSize: 12,
+                          fontSize: WayFloTypography.captionSize,
                           height: 1.35,
                           color: AppColors.textPrimary,
                         ),
@@ -711,7 +711,7 @@ class AssistantRouteTile extends StatelessWidget {
                 child: Text(
                   'và $more bước nữa trên bản đồ',
                   style: const TextStyle(
-                    fontSize: 12,
+                    fontSize: WayFloTypography.captionSize,
                     color: AppColors.textSecondary,
                   ),
                 ),
@@ -725,15 +725,15 @@ class AssistantRouteTile extends StatelessWidget {
                   const Icon(
                     Icons.warning_amber_rounded,
                     size: 16,
-                    color: Color(0xFFB45309),
+                    color: WayFloTokens.warningText,
                   ),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
                       'Đi vòng qua chỗ đang chặn: $warning',
                       style: const TextStyle(
-                        fontSize: 12,
-                        color: Color(0xFFB45309),
+                        fontSize: WayFloTypography.captionSize,
+                        color: WayFloTokens.warningText,
                       ),
                     ),
                   ),
@@ -745,7 +745,10 @@ class AssistantRouteTile extends StatelessWidget {
               padding: EdgeInsets.only(top: 8),
               child: Text(
                 'Bản vẽ chưa có lối vào nơi này: đường đi dẫn tới ngay cạnh.',
-                style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                style: TextStyle(
+                  fontSize: WayFloTypography.captionSize,
+                  color: AppColors.textSecondary,
+                ),
               ),
             ),
           const SizedBox(height: 12),
@@ -781,192 +784,10 @@ class _Pill extends StatelessWidget {
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: TextStyle(
-        fontSize: 11,
-        fontWeight: FontWeight.w700,
+        fontSize: WayFloTypography.smallLabelSize,
+        fontWeight: WayFloTypography.bold,
         color: foreground,
       ),
     ),
   );
-}
-
-/// Details of an event the visitor tapped: the card's facts at once, the description once the building service answers.
-Future<void> showAssistantEventSheet(
-  BuildContext context,
-  AssistantEventCard event, {
-  VoidCallback? onOpenMap,
-}) => showModalBottomSheet<void>(
-  context: context,
-  showDragHandle: true,
-  isScrollControlled: true,
-  builder: (_) => _EventSheet(event: event, onOpenMap: onOpenMap),
-);
-
-class _EventSheet extends StatefulWidget {
-  const _EventSheet({required this.event, this.onOpenMap});
-
-  final AssistantEventCard event;
-  final VoidCallback? onOpenMap;
-
-  @override
-  State<_EventSheet> createState() => _EventSheetState();
-}
-
-class _EventSheetState extends State<_EventSheet> {
-  late final Future<Map<String, dynamic>?> _detail = _load();
-
-  Future<Map<String, dynamic>?> _load() async {
-    final buildingId = widget.event.buildingId;
-    if (buildingId == null) return null;
-    try {
-      final response = await AppDependencies.dioClient.dio
-          .get<Map<String, dynamic>>(
-            // The visitor's view of the event: an approved one that is on or coming.
-            '/api/v1/buildings/$buildingId/events/live/${widget.event.eventId}',
-          );
-      final data = response.data?['data'];
-      return data is Map<String, dynamic> ? data : null;
-    } catch (_) {
-      return null;
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final event = widget.event;
-    final type = eventTypeLabel(event.eventType);
-    final time = eventTimeText(event.startTime, event.endTime);
-    final where = [
-      if (event.venueName != null) event.venueName!,
-      if (event.buildingName != null) event.buildingName!,
-    ].join(' · ');
-    return SafeArea(
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.sizeOf(context).height * 0.9,
-        ),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
-          child: FutureBuilder<Map<String, dynamic>?>(
-            future: _detail,
-            builder: (context, snapshot) {
-              final data = snapshot.data;
-              final banner = _https(data?['bannerUrl']) ?? event.imageUrl;
-              final description = data?['description']?.toString().trim();
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (banner != null)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 14),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(16),
-                        child: AspectRatio(
-                          aspectRatio: 16 / 9,
-                          child: Image.network(
-                            banner,
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                          ),
-                        ),
-                      ),
-                    ),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: [
-                      if (type != null)
-                        _Pill(
-                          type,
-                          WfColors.backgroundSelected,
-                          AppColors.primary,
-                        ),
-                      if (event.live == true)
-                        const _Pill(
-                          'Đang diễn ra',
-                          AppColors.success,
-                          Colors.white,
-                        )
-                      else if (event.live == false)
-                        const _Pill(
-                          'Sắp diễn ra',
-                          AppColors.primary,
-                          Colors.white,
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    event.title,
-                    style: const TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
-                  if (time != null) _fact(Icons.schedule_rounded, time),
-                  if (where.isNotEmpty) _fact(Icons.place_outlined, where),
-                  if (description != null && description.isNotEmpty) ...[
-                    const SizedBox(height: 12),
-                    Text(
-                      description,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        height: 1.5,
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
-                  ] else if (snapshot.connectionState != ConnectionState.done)
-                    const Padding(
-                      padding: EdgeInsets.only(top: 14),
-                      child: LinearProgressIndicator(minHeight: 2),
-                    ),
-                  if (event.poiId != null && widget.onOpenMap != null) ...[
-                    const SizedBox(height: 16),
-                    SizedBox(
-                      width: double.infinity,
-                      child: FilledButton.icon(
-                        onPressed: () {
-                          Navigator.of(context).pop();
-                          widget.onOpenMap!();
-                        },
-                        icon: const Icon(Icons.map_outlined, size: 18),
-                        label: const Text('Xem trên bản đồ'),
-                      ),
-                    ),
-                  ],
-                ],
-              );
-            },
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _fact(IconData icon, String text) => Padding(
-    padding: const EdgeInsets.only(top: 8),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(icon, size: 16, color: AppColors.textSecondary),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(
-            text,
-            style: const TextStyle(
-              fontSize: 13,
-              height: 1.4,
-              color: AppColors.textSecondary,
-            ),
-          ),
-        ),
-      ],
-    ),
-  );
-
-  static String? _https(Object? value) {
-    final text = value?.toString().trim();
-    return text != null && text.startsWith('https://') ? text : null;
-  }
 }

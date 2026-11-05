@@ -132,9 +132,9 @@ class _CompactRecentSearches extends StatelessWidget {
           Expanded(
             child: Text(
               'Gần đây',
-              style: Theme.of(
-                context,
-              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                fontWeight: WayFloTypography.bold,
+              ),
             ),
           ),
           TextButton(onPressed: onClear, child: const Text('Xóa tất cả')),

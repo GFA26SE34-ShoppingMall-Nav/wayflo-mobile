@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:wayflo_mobile/core/location/native_map_rendering.dart';
@@ -18,14 +19,14 @@ class MyApp extends StatelessWidget {
 
   static const SystemUiOverlayStyle _defaultSystemUiStyle =
       SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
+        statusBarColor: WayFloTokens.transparent,
         statusBarIconBrightness: Brightness.dark,
 
         statusBarBrightness: Brightness.light,
 
         systemNavigationBarColor: AppColors.background,
         systemNavigationBarIconBrightness: Brightness.dark,
-        systemNavigationBarDividerColor: Colors.transparent,
+        systemNavigationBarDividerColor: WayFloTokens.transparent,
       );
 
   @override

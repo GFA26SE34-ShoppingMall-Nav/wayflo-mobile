@@ -247,6 +247,35 @@ void main() {
       );
     });
 
+    testWidgets('a long event fits inside the horizontal card shelf', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          AssistantCardShelf(
+            cards: [
+              AssistantEventCard(
+                eventId: 'long-event',
+                title: 'Workshop Nghệ thuật Pha chế Cà phê cuối tuần',
+                eventType: 'WORKSHOP',
+                live: true,
+                startTime: DateTime(2026, 11, 1, 23, 5),
+                endTime: DateTime(2026, 11, 17, 23, 5),
+                venueName: 'Starbucks',
+                buildingName: 'Wayflo Demo Mall',
+              ),
+            ],
+            onTap: (_) {},
+          ),
+        ),
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Workshop'), findsOneWidget);
+      expect(find.text('Đang diễn ra'), findsOneWidget);
+      expect(find.text('Xem'), findsOneWidget);
+    });
+
     testWidgets('a building shows its address and opening hours', (
       tester,
     ) async {

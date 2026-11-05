@@ -20,7 +20,7 @@ class ReferenceSurface extends StatelessWidget {
     super.key,
     required this.child,
     this.onTap,
-    this.color = Colors.white,
+    this.color = WayFloTokens.bgPrimary,
     this.radius = WfDashRadius.base,
     this.featured = false,
   });
@@ -36,11 +36,11 @@ class ReferenceSurface extends StatelessWidget {
       decoration: dashScopedSurface(
         context,
         radius: WfDashRadius.base,
-        color: featured || color == Colors.white ? null : color,
+        color: featured || color == WayFloTokens.bgPrimary ? null : color,
         featured: featured,
       ),
       child: Material(
-        color: Colors.transparent,
+        color: WayFloTokens.transparent,
         borderRadius: BorderRadius.circular(
           DashVisitorScope.radius(context, radius),
         ),
@@ -71,7 +71,7 @@ class ReferenceIconButton extends StatelessWidget {
       onPressed: loading ? null : onPressed,
       style: IconButton.styleFrom(
         foregroundColor: ReferenceStyle.blue,
-        backgroundColor: Colors.white,
+        backgroundColor: WayFloTokens.bgPrimary,
         side: const BorderSide(color: ReferenceStyle.line),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(WfDashRadius.base),
@@ -200,7 +200,7 @@ class ReferenceChip extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(right: 8),
     child: Material(
-      color: selected && solid ? ReferenceStyle.blue : Colors.white,
+      color: selected && solid ? ReferenceStyle.blue : WayFloTokens.bgPrimary,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(WfDashRadius.base),
         side: BorderSide(
@@ -219,7 +219,9 @@ class ReferenceChip extends StatelessWidget {
                 Icon(
                   icon,
                   size: 18,
-                  color: selected && solid ? Colors.white : ReferenceStyle.blue,
+                  color: selected && solid
+                      ? WayFloTokens.bgPrimary
+                      : ReferenceStyle.blue,
                 ),
                 const SizedBox(width: 6),
               ],
@@ -227,7 +229,7 @@ class ReferenceChip extends StatelessWidget {
                 label,
                 style: WfDashTypography.statusLabel.copyWith(
                   color: selected && solid
-                      ? Colors.white
+                      ? WayFloTokens.bgPrimary
                       : selected
                       ? ReferenceStyle.blue
                       : ReferenceStyle.muted,
@@ -256,7 +258,7 @@ class ReferenceMedia extends StatelessWidget {
   Widget build(BuildContext context) {
     final uri = Uri.tryParse(url ?? '');
     final fallback = Container(
-      color: const Color(0xFFEAF3FF),
+      color: WayFloTokens.bgTint,
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
@@ -452,7 +454,7 @@ class ReferencePage extends StatelessWidget {
   final Widget? action;
   @override
   Widget build(BuildContext context) => ColoredBox(
-    color: Colors.white,
+    color: WayFloTokens.bgPrimary,
     child: SafeArea(
       bottom: false,
       child: Column(

@@ -9,7 +9,7 @@ class SearchDiscoveryBackground extends StatelessWidget {
   final Widget child;
   @override
   Widget build(BuildContext context) =>
-      ColoredBox(color: Colors.white, child: child);
+      ColoredBox(color: WayFloTokens.bgPrimary, child: child);
 }
 
 IconData searchCategoryIcon(String name) {
@@ -61,7 +61,7 @@ class SearchCategoryShortcut extends StatelessWidget {
     button: true,
     selected: selected,
     child: Material(
-      color: Colors.transparent,
+      color: WayFloTokens.transparent,
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(20),
@@ -73,7 +73,7 @@ class SearchCategoryShortcut extends StatelessWidget {
               LiquidGlassSurface(
                 borderRadius: BorderRadius.circular(32),
                 blurSigma: 16,
-                tint: selected ? const Color(0xFFDCEEFF) : null,
+                tint: selected ? WayFloTokens.selectedFill : null,
                 child: SizedBox(
                   width: 56,
                   height: 56,
@@ -91,7 +91,7 @@ class SearchCategoryShortcut extends StatelessWidget {
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  fontWeight: FontWeight.w500,
+                  fontWeight: WayFloTypography.medium,
                   color: Theme.of(context).colorScheme.onSurface,
                 ),
               ),
@@ -126,7 +126,7 @@ class SearchCategoryRow extends StatelessWidget {
     child: Material(
       color: selected
           ? Theme.of(context).colorScheme.primaryContainer
-          : Colors.transparent,
+          : WayFloTokens.transparent,
       borderRadius: WayFloTokens.radiusControl,
       child: InkWell(
         onTap: onTap,
@@ -153,7 +153,9 @@ class SearchCategoryRow extends StatelessWidget {
                 child: Text(
                   category.name,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                    fontWeight: selected
+                        ? WayFloTypography.semibold
+                        : WayFloTypography.regular,
                     color: selected
                         ? Theme.of(context).colorScheme.primary
                         : Theme.of(context).colorScheme.onSurface,
@@ -194,7 +196,7 @@ class SearchBuildingResult extends StatelessWidget {
     child: Material(
       color: Theme.of(context).colorScheme.surface,
       elevation: 0,
-      shadowColor: const Color(0x16214E8A),
+      shadowColor: WayFloTokens.shadowFloating,
       shape: RoundedRectangleBorder(
         borderRadius: WayFloTokens.radiusCard,
         side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
@@ -251,7 +253,7 @@ class SearchBuildingResult extends StatelessWidget {
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: Theme.of(context).textTheme.bodyLarge
-                              ?.copyWith(fontWeight: FontWeight.w600),
+                              ?.copyWith(fontWeight: WayFloTypography.semibold),
                         ),
                         if (address.isNotEmpty) ...[
                           const SizedBox(height: 6),
@@ -368,8 +370,8 @@ class _SearchCategorySheetState extends State<SearchCategorySheet> {
                 child: Text(
                   'Danh mục',
                   style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w600,
+                    fontSize: WayFloTypography.cardTitleSize,
+                    fontWeight: WayFloTypography.semibold,
                     color: WfDashColors.text,
                   ),
                 ),
@@ -410,7 +412,7 @@ class _SearchCategorySheetState extends State<SearchCategorySheet> {
                   )
                 : SingleChildScrollView(
                     child: Material(
-                      color: Colors.white,
+                      color: WayFloTokens.bgPrimary,
                       borderRadius: BorderRadius.circular(16),
                       child: Column(
                         children: [
@@ -472,22 +474,36 @@ class DiscoverySearchField extends StatefulWidget {
     this.onClear,
     this.onFilter,
     this.minimal = false,
+    this.compact = false,
+    this.focusNode,
   });
   final TextEditingController controller;
   final String hint;
   final ValueChanged<String> onChanged, onSubmitted;
   final VoidCallback? onClear, onFilter;
   final bool minimal;
+  final bool compact;
+  final FocusNode? focusNode;
   @override
   State<DiscoverySearchField> createState() => _DiscoverySearchFieldState();
 }
 
 class _DiscoverySearchFieldState extends State<DiscoverySearchField> {
-  final _focus = FocusNode();
+  final _internalFocus = FocusNode();
+  FocusNode get _focus => widget.focusNode ?? _internalFocus;
   @override
   void initState() {
     super.initState();
     _focus.addListener(_changed);
+  }
+
+  @override
+  void didUpdateWidget(covariant DiscoverySearchField oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.focusNode != widget.focusNode) {
+      (oldWidget.focusNode ?? _internalFocus).removeListener(_changed);
+      _focus.addListener(_changed);
+    }
   }
 
   void _changed() {
@@ -497,7 +513,7 @@ class _DiscoverySearchFieldState extends State<DiscoverySearchField> {
   @override
   void dispose() {
     _focus.removeListener(_changed);
-    _focus.dispose();
+    _internalFocus.dispose();
     super.dispose();
   }
 
@@ -510,8 +526,11 @@ class _DiscoverySearchFieldState extends State<DiscoverySearchField> {
           child: LiquidGlassSurface(
             borderRadius: BorderRadius.circular(26),
             blurSigma: 22,
+            shadow: !widget.compact,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 62),
+              constraints: BoxConstraints(
+                minHeight: widget.compact ? WayFloTokens.controlHeight : 62,
+              ),
               child: Row(
                 children: [
                   Expanded(

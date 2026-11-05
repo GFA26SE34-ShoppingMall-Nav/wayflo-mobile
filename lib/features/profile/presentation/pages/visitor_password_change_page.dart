@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
@@ -161,7 +162,7 @@ class _VisitorPasswordChangePageState extends State<VisitorPasswordChangePage> {
             _hidden[index]
                 ? Icons.visibility_outlined
                 : Icons.visibility_off_outlined,
-            color: const Color(0xFF007AFF),
+            color: WayFloTokens.brandBlue,
           ),
         ),
       ),
@@ -219,7 +220,7 @@ class _VisitorPasswordChangePageState extends State<VisitorPasswordChangePage> {
                     padding: const EdgeInsets.only(top: 12),
                     child: Text(
                       _error!,
-                      style: const TextStyle(color: Colors.red),
+                      style: const TextStyle(color: WayFloTokens.destructive),
                     ),
                   ),
                 const SizedBox(height: 24),

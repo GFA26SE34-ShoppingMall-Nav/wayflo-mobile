@@ -29,7 +29,7 @@ class SetupOptionTile extends StatelessWidget {
     inMutuallyExclusiveGroup: !multiSelect,
     button: true,
     child: Material(
-      color: selected ? WfDashColors.tint100 : Colors.white,
+      color: selected ? WfDashColors.tint100 : WayFloTokens.bgPrimary,
       borderRadius: BorderRadius.circular(14),
       child: InkWell(
         onTap: onTap,

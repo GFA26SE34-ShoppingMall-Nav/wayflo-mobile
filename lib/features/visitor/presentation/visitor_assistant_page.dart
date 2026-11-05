@@ -16,13 +16,19 @@ import 'package:wayflo_mobile/features/assistant/presentation/assistant_history_
 import 'package:wayflo_mobile/features/assistant/presentation/markdown_text.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
 import 'package:wayflo_mobile/features/building/presentation/pages/building_3d_page.dart';
+import 'package:wayflo_mobile/features/building/presentation/widgets/building_details_sheet.dart';
 import 'package:wayflo_mobile/features/navigation/presentation/controllers/route_controller.dart';
 import 'package:wayflo_mobile/features/start_point/data/parse_start_point_code.dart';
 import 'package:wayflo_mobile/features/start_point/data/qr_image_decoder.dart';
 import '../data/visitor_poi_source.dart';
+import 'assistant_event_navigation.dart';
+import 'visitor_event_details_page.dart';
 import 'visitor_poi_detail_page.dart';
 
 enum _ChatChoice { fresh, earlier }
+
+Widget assistantBuildingDetailsDestination(BuildingModel building) =>
+    BuildingDetailsPage(building: building, backLabel: 'Quay lại trợ lý');
 
 class VisitorChatMessage {
   const VisitorChatMessage(
@@ -67,10 +73,12 @@ class VisitorAssistantPage extends StatefulWidget {
     this.source,
     this.buildingId,
     this.locationRequester,
+    this.buildingLoader,
     this.qrPhotoPicker = _takeQrPhoto,
     this.qrPhotoReader = decodeQrFromImage,
   });
   final Future<AssistantDeviceLocation?> Function()? locationRequester;
+  final Future<BuildingModel> Function(String buildingId)? buildingLoader;
   final VisitorChatSender? sender;
   final AssistantSource? source;
   final QrPhotoPicker qrPhotoPicker;
@@ -240,7 +248,7 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
               const Icon(
                 Icons.location_on_outlined,
                 size: 28,
-                color: Color(0xFF007AFF),
+                color: WayFloTokens.brandBlue,
               ),
               const SizedBox(height: 16),
               Text(
@@ -359,7 +367,7 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFFF0F8FF),
+      backgroundColor: WayFloTokens.bgTint,
       builder: (context) => SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
@@ -373,8 +381,8 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
                     child: Text(
                       'Chọn điểm bắt đầu',
                       style: TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w700,
+                        fontSize: WayFloTypography.title2Size,
+                        fontWeight: WayFloTypography.bold,
                       ),
                     ),
                   ),
@@ -387,11 +395,11 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
               ),
               const Text(
                 'Dùng mã QR tại trung tâm',
-                style: TextStyle(color: Color(0xFF65758C)),
+                style: TextStyle(color: WayFloTokens.textMuted),
               ),
               const SizedBox(height: 18),
               Material(
-                color: Colors.white,
+                color: WayFloTokens.bgPrimary,
                 borderRadius: BorderRadius.circular(18),
                 clipBehavior: Clip.antiAlias,
                 child: Column(
@@ -399,7 +407,7 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
                     ListTile(
                       leading: const Icon(
                         Icons.photo_camera_outlined,
-                        color: Color(0xFF007AFF),
+                        color: WayFloTokens.brandBlue,
                         size: 22,
                       ),
                       title: const Text('Chụp ảnh mã QR'),
@@ -411,7 +419,7 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
                     ListTile(
                       leading: const Icon(
                         Icons.photo_library_outlined,
-                        color: Color(0xFF007AFF),
+                        color: WayFloTokens.brandBlue,
                         size: 22,
                       ),
                       title: const Text('Chọn ảnh có sẵn'),
@@ -423,7 +431,7 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
                     ListTile(
                       leading: const Icon(
                         Icons.keyboard_outlined,
-                        color: Color(0xFF007AFF),
+                        color: WayFloTokens.brandBlue,
                         size: 22,
                       ),
                       title: const Text('Nhập mã in dưới tem'),
@@ -561,15 +569,9 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
           ),
         );
       case AssistantEventCard():
-        await showAssistantEventSheet(
-          context,
-          card,
-          onOpenMap: card.buildingId == null || card.poiId == null
-              ? null
-              : () => unawaited(_openMap(card.buildingId!, poiId: card.poiId)),
-        );
+        await _openEvent(card);
       case AssistantBuildingCard():
-        await _openMap(card.buildingId!);
+        await _openBuildingDetails(card.buildingId!);
       case AssistantAmenityCard():
         await _openMap(card.buildingId!, spaceId: card.spaceId);
       case AssistantItineraryCard():
@@ -594,6 +596,67 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
     }
   }
 
+  /// A building recommendation is informational, so it opens the canonical
+  /// detail route. Indoor Map remains the destination of an explicit map or
+  /// directions action from that page.
+  Future<void> _openBuildingDetails(String buildingId) async {
+    try {
+      final building = widget.buildingLoader == null
+          ? await _loadBuilding(buildingId)
+          : await widget.buildingLoader!(buildingId);
+      if (building.id != buildingId) throw StateError('Invalid building');
+      if (!mounted) return;
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute(
+          builder: (_) => assistantBuildingDetailsDestination(building),
+        ),
+      );
+    } catch (_) {
+      if (mounted) {
+        AppTopNotification.showError(
+          context,
+          'Chưa mở được chi tiết tòa nhà. Vui lòng thử lại.',
+        );
+      }
+    }
+  }
+
+  Future<BuildingModel> _loadBuilding(String buildingId) async {
+    final response = await AppDependencies.dioClient.dio
+        .get<Map<String, dynamic>>('/api/v1/buildings/$buildingId');
+    final data = response.data?['data'];
+    if (data is! Map<String, dynamic>) throw StateError('Invalid building');
+    return BuildingModel.fromJson(data);
+  }
+
+  /// Event cards from chat use the same detail destination as Search and the
+  /// event feed. The API enrichment is best-effort so a temporary network
+  /// failure never turns a valid assistant card into a dead end.
+  Future<void> _openEvent(AssistantEventCard card) async {
+    Map<String, dynamic>? detail;
+    final buildingId = card.buildingId;
+    if (buildingId != null) {
+      try {
+        final response = await AppDependencies.dioClient.dio
+            .get<Map<String, dynamic>>(
+              '/api/v1/buildings/$buildingId/events/live/${card.eventId}',
+            );
+        detail = response.data?['data'] as Map<String, dynamic>?;
+      } catch (_) {
+        // The card already contains enough information for the canonical page.
+      }
+    }
+    if (!mounted) return;
+
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => VisitorEventDetailsPage(
+          event: visitorEventFromAssistant(card, detail: detail),
+        ),
+      ),
+    );
+  }
+
   /// Opens the building's map, centred on a place when there is one, or showing a route worked out in chat.
   Future<void> _openMap(
     String buildingId, {
@@ -602,11 +665,9 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
     PreparedRoute? route,
   }) async {
     try {
-      final response = await AppDependencies.dioClient.dio
-          .get<Map<String, dynamic>>('/api/v1/buildings/$buildingId');
-      final data = response.data?['data'];
-      if (data is! Map<String, dynamic>) throw StateError('Invalid building');
-      final building = BuildingModel.fromJson(data);
+      final building = widget.buildingLoader == null
+          ? await _loadBuilding(buildingId)
+          : await widget.buildingLoader!(buildingId);
       if (!mounted) return;
       await Navigator.of(context).push<void>(
         MaterialPageRoute(
@@ -632,7 +693,7 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
   Widget build(BuildContext context) => ColoredBox(
     color: Theme.of(context).colorScheme.surfaceContainerLowest,
     child: Material(
-      color: Colors.transparent,
+      color: WayFloTokens.transparent,
       child: SafeArea(
         bottom: false,
         child: Column(
@@ -775,7 +836,7 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
               top: false,
               minimum: const EdgeInsets.fromLTRB(12, 8, 12, 8),
               child: Material(
-                color: Colors.transparent,
+                color: WayFloTokens.transparent,
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     color: Theme.of(context).colorScheme.surface,
@@ -821,7 +882,7 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
                           tooltip: 'Gửi tin nhắn',
                           style: IconButton.styleFrom(
                             backgroundColor: WayFloTokens.actionBlue,
-                            foregroundColor: Colors.white,
+                            foregroundColor: WayFloTokens.bgPrimary,
                             minimumSize: const Size(48, 48),
                             shape: const CircleBorder(),
                           ),
@@ -877,7 +938,7 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
         Padding(
           padding: const EdgeInsets.only(bottom: 8),
           child: Material(
-            color: Colors.white,
+            color: WayFloTokens.bgPrimary,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
               side: const BorderSide(color: WayFloTokens.borderSubtle),

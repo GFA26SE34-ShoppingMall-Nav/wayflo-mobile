@@ -282,7 +282,7 @@ class _OtpVerificationPageState extends State<OtpVerificationPage> {
                 width: 72,
                 height: 72,
                 decoration: const BoxDecoration(
-                  color: Color(0xFFEAF3FF),
+                  color: WayFloTokens.bgTint,
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
@@ -314,7 +314,9 @@ class _OtpVerificationPageState extends State<OtpVerificationPage> {
             child: Text(
               widget.email,
               textAlign: TextAlign.center,
-              style: EntryText.body.copyWith(fontWeight: FontWeight.w600),
+              style: EntryText.body.copyWith(
+                fontWeight: WayFloTypography.semibold,
+              ),
             ),
           ),
           const SizedBox(height: 28),
@@ -418,7 +420,7 @@ class _OtpVerificationPageState extends State<OtpVerificationPage> {
             semanticCounterText: 'Số thứ ${index + 1} trong mã 6 số',
             counterText: '',
             filled: true,
-            fillColor: const Color(0xFFF2F4F8),
+            fillColor: WayFloTokens.bgSecondary,
             contentPadding: EdgeInsets.zero,
             border: OutlineInputBorder(
               borderRadius: EntryMockupTheme.radius,

@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/theme/map_experience_theme.dart';
 import 'map_loading_animation.dart';
@@ -20,14 +21,14 @@ class MapLoadState extends StatelessWidget {
     child: icon == null
         ? MapLoadingAnimation(title: title, message: message)
         : ColoredBox(
-            color: const Color(0xFFF7F9FC),
+            color: WayFloTokens.bgTint,
             child: Center(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.all(28),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(icon, size: 40, color: const Color(0xFF92400E)),
+                    Icon(icon, size: 40, color: WayFloTokens.warningText),
                     const SizedBox(height: 20),
                     Semantics(
                       liveRegion: true,
@@ -41,7 +42,7 @@ class MapLoadState extends StatelessWidget {
                     Text(
                       message,
                       textAlign: TextAlign.center,
-                      style: const MapText.body(color: Color(0xFF526481)),
+                      style: const MapText.body(color: WayFloTokens.textMuted),
                     ),
                     if (onRetry != null) ...[
                       const SizedBox(height: 20),

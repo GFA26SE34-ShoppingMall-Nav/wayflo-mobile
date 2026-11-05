@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:flutter/material.dart';
 
 /// Draws the small markdown subset the assistant is allowed to use: **bold**, "- " and "1. " lists and line breaks.
@@ -21,7 +22,7 @@ class MarkdownText extends StatelessWidget {
     if (parts.length < 3 || parts.length.isEven) {
       return [TextSpan(text: text, style: style)];
     }
-    final bold = style.copyWith(fontWeight: FontWeight.w700);
+    final bold = style.copyWith(fontWeight: WayFloTypography.bold);
     return [
       for (var i = 0; i < parts.length; i++)
         if (parts[i].isNotEmpty)

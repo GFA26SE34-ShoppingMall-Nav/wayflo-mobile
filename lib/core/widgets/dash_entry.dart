@@ -84,7 +84,7 @@ class DashEntryPage extends StatelessWidget {
                     Expanded(
                       child: ColoredBox(
                         key: const ValueKey('auth-body-background'),
-                        color: Colors.transparent,
+                        color: WayFloTokens.transparent,
                         child: LayoutBuilder(
                           builder: (context, box) => SingleChildScrollView(
                             keyboardDismissBehavior:
@@ -243,9 +243,9 @@ class DashEntryBrand extends StatelessWidget {
     maxLines: 1,
     overflow: TextOverflow.ellipsis,
     style: TextStyle(
-      fontFamily: 'Geist',
+      fontFamily: WayFloTokens.fontFamily,
       fontSize: size,
-      fontWeight: FontWeight.w600,
+      fontWeight: WayFloTypography.semibold,
       color: color,
       letterSpacing: -.5,
     ),

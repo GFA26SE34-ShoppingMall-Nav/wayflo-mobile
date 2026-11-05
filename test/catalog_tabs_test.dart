@@ -267,7 +267,7 @@ void main() {
       expect(t.takeException(), isNull);
     });
   }
-  testWidgets('building detail no longer embeds long recommendation lists', (
+  testWidgets('building detail loads only a compact recommendation preview', (
     t,
   ) async {
     final source = FakeRecommendationSource(_data);
@@ -281,9 +281,9 @@ void main() {
       ),
     );
     await t.pumpAndSettle();
-    expect(source.fetches, isEmpty);
-    expect(find.text('Quán cho bạn'), findsNothing);
-    expect(find.text('Quán phổ biến'), findsNothing);
+    expect(source.fetches.single.limit, 5);
+    expect(find.text('Quán cho bạn'), findsOneWidget);
+    expect(find.byType(CatalogRecommendations), findsNothing);
     expect(t.takeException(), isNull);
   });
   testWidgets(
@@ -308,13 +308,14 @@ void main() {
       );
       await t.pumpAndSettle();
       await t.tap(find.text('Quán cho bạn'));
-      await t.pumpAndSettle();
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 400));
       expect(find.byType(VisitorPoiDetailPage), findsOneWidget);
       expect(pois.details, 1);
       expect(recs.clicks, [('rank', 'a')]);
-      await t.pageBack();
+      Navigator.of(t.element(find.byType(VisitorPoiDetailPage))).pop();
       await t.pumpAndSettle();
-      expect(find.text('Gợi ý theo sở thích'), findsOneWidget);
+      expect(find.text('Dành riêng cho bạn'), findsOneWidget);
       expect(recs.fetches.length, 1);
     },
   );
@@ -343,7 +344,7 @@ void main() {
       await t.enterText(find.byType(TextField), 'không khớp');
       await t.pumpAndSettle();
       expect(find.text('Quán cho bạn'), findsNothing);
-      expect(find.textContaining('Chưa có gợi ý phù hợp'), findsOneWidget);
+      expect(find.text('Chưa tìm thấy gợi ý phù hợp'), findsOneWidget);
       await t.enterText(find.byType(TextField), '');
       await t.tap(find.byKey(const ValueKey('catalog-tab-2')));
       await t.pumpAndSettle();
@@ -388,24 +389,6 @@ void main() {
     await t.pumpAndSettle();
     expect(find.byType(CatalogRecommendations), findsNothing);
     expect(find.text('Cửa hàng A'), findsOneWidget);
-    expect(t.takeException(), isNull);
-  });
-
-  testWidgets('Staff directory keeps status controls, without Visitor tabs', (
-    t,
-  ) async {
-    await t.pumpWidget(
-      MaterialApp(
-        home: BuildingPoiListPage(
-          building: _building,
-          staff: true,
-          source: FakePois(),
-        ),
-      ),
-    );
-    await t.pumpAndSettle();
-    expect(find.byKey(const ValueKey('catalog-tab-1')), findsNothing);
-    expect(find.byTooltip('Lọc theo trạng thái'), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 }

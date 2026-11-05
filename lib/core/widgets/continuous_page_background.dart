@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -18,24 +19,24 @@ class ContinuousPageBackground extends StatelessWidget {
     return _ContinuousBackgroundScope(
       child: AnnotatedRegion<SystemUiOverlayStyle>(
         value: const SystemUiOverlayStyle(
-          statusBarColor: Colors.transparent,
+          statusBarColor: WayFloTokens.transparent,
           statusBarIconBrightness: Brightness.dark,
           statusBarBrightness: Brightness.light,
           systemStatusBarContrastEnforced: false,
-          systemNavigationBarColor: Colors.transparent,
+          systemNavigationBarColor: WayFloTokens.transparent,
           systemNavigationBarIconBrightness: Brightness.dark,
           systemNavigationBarContrastEnforced: false,
         ),
         child: Theme(
           data: theme.copyWith(
-            scaffoldBackgroundColor: Colors.transparent,
+            scaffoldBackgroundColor: WayFloTokens.transparent,
             appBarTheme: theme.appBarTheme.copyWith(
-              backgroundColor: Colors.transparent,
-              surfaceTintColor: Colors.transparent,
+              backgroundColor: WayFloTokens.transparent,
+              surfaceTintColor: WayFloTokens.transparent,
               elevation: 0,
               scrolledUnderElevation: 0,
               systemOverlayStyle: const SystemUiOverlayStyle(
-                statusBarColor: Colors.transparent,
+                statusBarColor: WayFloTokens.transparent,
                 statusBarIconBrightness: Brightness.dark,
                 statusBarBrightness: Brightness.light,
                 systemStatusBarContrastEnforced: false,
@@ -46,7 +47,7 @@ class ContinuousPageBackground extends StatelessWidget {
             fit: StackFit.expand,
             children: [
               const Positioned.fill(
-                child: ColoredBox(color: Color(0xFFF1F7FF)),
+                child: ColoredBox(color: WayFloTokens.bgSecondary),
               ),
               Positioned.fill(
                 child: ExcludeSemantics(
@@ -90,7 +91,7 @@ class ContinuousPageScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ContinuousPageBackground(
     child: Scaffold(
-      backgroundColor: Colors.transparent,
+      backgroundColor: WayFloTokens.transparent,
       appBar: appBar,
       body: body,
       bottomNavigationBar: bottomNavigationBar,

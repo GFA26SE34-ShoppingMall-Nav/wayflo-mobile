@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:flutter/material.dart';
 
 class BuildingSkyBackground extends StatelessWidget {
@@ -12,7 +13,11 @@ class BuildingSkyBackground extends StatelessWidget {
           gradient: LinearGradient(
             begin: Alignment.topRight,
             end: Alignment.bottomLeft,
-            colors: [Color(0xFFD8EDFF), Color(0xFFF0F8FF), Color(0xFFDFEFFF)],
+            colors: [
+              WayFloTokens.successFill,
+              WayFloTokens.bgTint,
+              WayFloTokens.successFill,
+            ],
             stops: [0, .48, 1],
           ),
         ),

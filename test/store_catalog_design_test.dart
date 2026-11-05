@@ -10,6 +10,8 @@ import 'package:wayflo_mobile/features/building/data/models/building_model.dart'
 import 'package:wayflo_mobile/features/building/presentation/pages/building_poi_list_page.dart';
 import 'package:wayflo_mobile/features/building/presentation/widgets/store_catalog_backdrop.dart';
 import 'building_poi_ui_test.dart' show FakePois;
+import 'support/fake_recommendation_source.dart';
+import 'package:wayflo_mobile/app/theme/app_theme.dart';
 
 class _CatalogSource extends FakePois {
   @override
@@ -32,7 +34,6 @@ class _CatalogSource extends FakePois {
     String keyword = '',
     String? floorId,
     String? categoryId,
-    String? status,
   }) async => const BuildingPoiPage(
     [
       BuildingPoi(
@@ -62,6 +63,14 @@ class _CatalogSource extends FakePois {
   );
 }
 
+class _LongCategorySource extends _CatalogSource {
+  @override
+  Future<List<PoiOption>> categories() async => [
+    for (var index = 1; index <= 12; index++)
+      PoiOption('category-$index', 'Danh mục $index'),
+  ];
+}
+
 void main() {
   setUpAll(() async {
     final font = FontLoader('Geist');
@@ -78,6 +87,107 @@ void main() {
     expect(catalogFloorLabel('Second Floor'), 'Tầng 2');
     expect(catalogFloorLabel('Ground Floor'), 'Tầng G');
     expect(catalogFloorLabel('Lầu lửng A'), 'Lầu lửng A');
+  });
+
+  testWidgets('long category menu scrolls within six visible rows', (t) async {
+    await t.pumpWidget(
+      MaterialApp(
+        home: BuildingPoiListPage(
+          building: const BuildingModel(
+            id: 'preview',
+            name: 'Mall',
+            address: '',
+            latitude: 0,
+            longitude: 0,
+          ),
+          source: _LongCategorySource(),
+          recommendationSource: FakeRecommendationSource(),
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    await t.tap(find.byTooltip('Lọc theo danh mục'));
+    await t.pumpAndSettle();
+    final last = find.byWidgetPredicate(
+      (widget) =>
+          widget is CheckedPopupMenuItem<String> &&
+          widget.value == 'category-12',
+    );
+    final menuScroll = find
+        .ancestor(of: last, matching: find.byType(Scrollable))
+        .first;
+    expect(t.getSize(menuScroll).height, lessThanOrEqualTo(304));
+    expect(last.hitTestable(), findsNothing);
+    await t.scrollUntilVisible(last, 160, scrollable: menuScroll);
+    await t.pumpAndSettle();
+    await Scrollable.ensureVisible(t.element(last), alignment: .5);
+    await t.pumpAndSettle();
+    expect(last.hitTestable(), findsOneWidget);
+    await t.tap(last);
+    await t.pumpAndSettle();
+    expect(find.text('Danh mục: Danh mục 12'), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('popular empty state supports floor selection and reset', (
+    t,
+  ) async {
+    t.view.devicePixelRatio = 1;
+    t.view.physicalSize = const Size(393, 850);
+    addTearDown(t.view.resetPhysicalSize);
+    addTearDown(t.view.resetDevicePixelRatio);
+    await t.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: RepaintBoundary(
+          key: const ValueKey('empty-catalog-preview'),
+          child: BuildingPoiListPage(
+            building: const BuildingModel(
+              id: 'preview',
+              name: 'Wayflo Demo Mall',
+              address: '',
+              latitude: 0,
+              longitude: 0,
+            ),
+            source: _CatalogSource(),
+            recommendationSource: FakeRecommendationSource(),
+            initialTab: 2,
+          ),
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    await t.tap(find.byTooltip('Lọc theo tầng'));
+    await t.pumpAndSettle();
+    await t.tap(
+      find.byWidgetPredicate(
+        (w) => w is CheckedPopupMenuItem<String> && w.value == 'g',
+      ),
+    );
+    await t.pumpAndSettle();
+    expect(find.text('Tầng: G'), findsOneWidget);
+    expect(
+      find.text('Chưa tìm thấy gợi ý phù hợp').hitTestable(),
+      findsOneWidget,
+    );
+    if (const bool.fromEnvironment('STORE_CATALOG_PREVIEW')) {
+      final boundary = t.renderObject<RenderRepaintBoundary>(
+        find.byKey(const ValueKey('empty-catalog-preview')),
+      );
+      await t.runAsync(() async {
+        final frame = await boundary.toImage(pixelRatio: 2);
+        final bytes = await frame.toByteData(format: ui.ImageByteFormat.png);
+        await File(
+          'build/store-catalog-empty-preview.png',
+        ).writeAsBytes(bytes!.buffer.asUint8List());
+        frame.dispose();
+      });
+    }
+    await t.tap(find.text('Xóa bộ lọc'));
+    await t.pumpAndSettle();
+    expect(find.text('Tầng: Tất cả'), findsOneWidget);
+    expect(find.text('Xóa bộ lọc'), findsNothing);
+    expect(t.takeException(), isNull);
   });
 
   for (final large in [false, true]) {
@@ -112,7 +222,7 @@ void main() {
       await t.pumpAndSettle();
       expect(find.byType(StoreCatalogBackdrop), findsOneWidget);
       expect(find.text('Chưa có ảnh'), findsNothing);
-      expect(find.widgetWithText(ChoiceChip, 'Tất cả'), findsOneWidget);
+      expect(find.byTooltip('Lọc theo tầng'), findsOneWidget);
       expect(
         t.getSize(find.byTooltip('Lọc theo danh mục')).height,
         greaterThanOrEqualTo(44),

@@ -157,9 +157,9 @@ class _PromotionCard extends StatelessWidget {
             child: const Text(
               'Ưu đãi',
               style: TextStyle(
-                color: Colors.white,
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
+                color: WayFloTokens.bgPrimary,
+                fontSize: WayFloTypography.captionSize,
+                fontWeight: WayFloTypography.semibold,
               ),
             ),
           ),
@@ -174,7 +174,7 @@ class _PromotionCard extends StatelessWidget {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: const TextStyle(
-            fontSize: 13,
+            fontSize: WayFloTypography.footnoteSize,
             height: 1.3,
             color: WfDashColors.textSecondary,
           ),
@@ -185,9 +185,9 @@ class _PromotionCard extends StatelessWidget {
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
           style: const TextStyle(
-            fontSize: 15,
+            fontSize: WayFloTypography.subheadlineSize,
             height: 1.3,
-            fontWeight: FontWeight.w700,
+            fontWeight: WayFloTypography.bold,
           ),
         ),
         const Spacer(),
@@ -196,7 +196,7 @@ class _PromotionCard extends StatelessWidget {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: const TextStyle(
-            fontSize: 13,
+            fontSize: WayFloTypography.footnoteSize,
             height: 1.3,
             color: WfDashColors.primary,
           ),
@@ -208,7 +208,7 @@ class _PromotionCard extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
-              fontSize: 12,
+              fontSize: WayFloTypography.captionSize,
               height: 1.3,
               color: WfDashColors.textSecondary,
             ),
@@ -229,14 +229,14 @@ class _OfferSkeleton extends StatelessWidget {
         Container(
           height: 110,
           decoration: BoxDecoration(
-            color: const Color(0xFFECEFF4),
+            color: WayFloTokens.bgSecondary,
             borderRadius: BorderRadius.circular(20),
           ),
         ),
         const SizedBox(height: 10),
-        Container(height: 14, color: const Color(0xFFECEFF4)),
+        Container(height: 14, color: WayFloTokens.bgSecondary),
         const SizedBox(height: 8),
-        Container(height: 12, width: 100, color: const Color(0xFFECEFF4)),
+        Container(height: 12, width: 100, color: WayFloTokens.bgSecondary),
       ],
     ),
   );

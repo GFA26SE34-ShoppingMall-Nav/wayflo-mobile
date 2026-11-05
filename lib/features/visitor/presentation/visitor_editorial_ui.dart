@@ -49,19 +49,25 @@ class VisitorEditorialCard extends StatelessWidget {
     this.schedule,
     this.badge,
     this.date,
+    this.eventFeed = false,
   });
   final String title;
   final VoidCallback onTap;
   final String? imageUrl, eyebrow, location, schedule, badge;
   final DateTime? date;
+  final bool eventFeed;
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 16),
     child: Material(
-      color: Theme.of(context).colorScheme.surface,
+      color: eventFeed
+          ? WayFloTokens.transparent
+          : Theme.of(context).colorScheme.surface,
       shape: RoundedRectangleBorder(
         borderRadius: WayFloTokens.radiusCard,
-        side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+        side: eventFeed
+            ? BorderSide.none
+            : BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -70,7 +76,7 @@ class VisitorEditorialCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             AspectRatio(
-              aspectRatio: 16 / 9,
+              aspectRatio: eventFeed ? 1.9 : 16 / 9,
               child: Stack(
                 fit: StackFit.expand,
                 children: [
@@ -78,7 +84,7 @@ class VisitorEditorialCard extends StatelessWidget {
                     url: imageUrl,
                     width: double.infinity,
                     height: double.infinity,
-                    radius: 0,
+                    radius: eventFeed ? WayFloTokens.radiusCardValue : 0,
                     decodeWidth: 960,
                     icon: date == null
                         ? Icons.local_offer_outlined
@@ -103,9 +109,9 @@ class VisitorEditorialCard extends StatelessWidget {
                           child: Text(
                             badge!,
                             style: const TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w600,
-                              fontSize: 12,
+                              color: WayFloTokens.bgPrimary,
+                              fontWeight: WayFloTypography.semibold,
+                              fontSize: WayFloTypography.captionSize,
                             ),
                           ),
                         ),
@@ -128,10 +134,9 @@ class VisitorEditorialCard extends StatelessWidget {
                           children: [
                             Text(
                               'TH${date!.toLocal().month}',
-                              style: const TextStyle(
-                                color: Color(0xFFD34646),
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
+                              style: WayFloTypography.caption.copyWith(
+                                color: WayFloTokens.destructive,
+                                fontWeight: WayFloTypography.bold,
                               ),
                             ),
                             Text(
@@ -146,7 +151,12 @@ class VisitorEditorialCard extends StatelessWidget {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.all(14),
+              padding: eventFeed
+                  ? const EdgeInsets.symmetric(
+                      horizontal: WayFloTokens.space8,
+                      vertical: WayFloTokens.space12,
+                    )
+                  : const EdgeInsets.all(14),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -158,7 +168,14 @@ class VisitorEditorialCard extends StatelessWidget {
                         style: WayFloTypography.subheadline,
                       ),
                     ),
-                  Text(title, style: WayFloTypography.headline),
+                  Text(
+                    title,
+                    style: eventFeed
+                        ? WayFloTypography.title3.copyWith(
+                            color: WfDashColors.text,
+                          )
+                        : WayFloTypography.headline,
+                  ),
                   if (location?.isNotEmpty == true)
                     _line(Icons.location_on_outlined, location!),
                   if (schedule?.isNotEmpty == true)
@@ -166,6 +183,11 @@ class VisitorEditorialCard extends StatelessWidget {
                 ],
               ),
             ),
+            if (eventFeed)
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: WayFloTokens.space8),
+                child: Divider(height: 1, color: WayFloTokens.borderSubtle),
+              ),
           ],
         ),
       ),

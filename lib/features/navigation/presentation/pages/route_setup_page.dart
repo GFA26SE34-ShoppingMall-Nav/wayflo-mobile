@@ -22,7 +22,11 @@ class RouteSetupPage extends StatelessWidget {
   final List<StartPointSource> sources;
   final String? journeyTitle;
 
-  Future<void> _choose(BuildContext context, StartPointSource source) async {
+  Future<void> _choose(
+    BuildContext context,
+    StartPointSource source, {
+    bool destination = false,
+  }) async {
     if (!source.available) {
       AppTopNotification.showInfo(
         context,
@@ -30,8 +34,23 @@ class RouteSetupPage extends StatelessWidget {
       );
       return;
     }
-    final point = await source.pick(context);
-    if (point != null) controller.setStart(point);
+    final startEndpoint = controller.start?.endpoint;
+    final point = source is PoiStartSource
+        ? await PoiStartSource(
+            pois: source.pois,
+            floors: source.floors,
+            pickerTitle: destination ? 'Chọn điểm đến' : 'Chọn điểm đi',
+            excludePoiId: destination
+                ? (startEndpoint is PoiEndpoint ? startEndpoint.poiId : null)
+                : controller.destination.poiId,
+          ).pick(context)
+        : await source.pick(context);
+    if (point == null || !context.mounted) return;
+    if (destination) {
+      controller.setDestination(point);
+    } else {
+      controller.setStart(point);
+    }
   }
 
   Future<void> _search(BuildContext context) async {
@@ -51,10 +70,10 @@ class RouteSetupPage extends StatelessWidget {
         final qrSource = sources.whereType<QrStartSource>().firstOrNull;
         return MapExperienceTheme(
           child: Scaffold(
-            backgroundColor: Colors.white,
+            backgroundColor: WayFloTokens.bgPrimary,
             appBar: AppBar(
-              backgroundColor: Colors.white,
-              surfaceTintColor: Colors.transparent,
+              backgroundColor: WayFloTokens.bgPrimary,
+              surfaceTintColor: WayFloTokens.transparent,
               elevation: 0,
               toolbarHeight: 72,
               leading: IconButton(
@@ -72,9 +91,9 @@ class RouteSetupPage extends StatelessWidget {
                   const Text(
                     'Thiết lập lộ trình',
                     style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.w800,
-                      color: Color(0xFF17245C),
+                      fontSize: WayFloTypography.sectionTitleSize,
+                      fontWeight: WayFloTypography.extraBold,
+                      color: WayFloTokens.ink,
                     ),
                   ),
                   Text(
@@ -84,7 +103,7 @@ class RouteSetupPage extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontSize: 14,
+                      fontSize: WayFloTypography.compactBodySize,
                       color: NavColors.muted,
                     ),
                   ),
@@ -102,38 +121,44 @@ class RouteSetupPage extends StatelessWidget {
                       bottom: 38,
                       child: Container(
                         width: 3,
-                        color: const Color(0xFFE3E9F4),
+                        color: WayFloTokens.selectedFill,
                       ),
                     ),
-                    Column(
-                      children: [
-                        _PlaceCard(
-                          icon: Icons.trip_origin_rounded,
-                          color: const Color(0xFF34A853),
-                          caption: 'Điểm xuất phát',
-                          onTap: loading || poiSource == null
-                              ? null
-                              : () => _choose(context, poiSource),
-                          title: start?.title ?? 'Chọn điểm bắt đầu',
-                          subtitle: start?.subtitle,
-                          trailing: start == null
-                              ? null
-                              : TextButton(
-                                  onPressed: loading
-                                      ? null
-                                      : () => controller.setStart(null),
-                                  child: const Text('Đổi'),
-                                ),
-                        ),
-                        const Divider(height: 10, indent: 48, endIndent: 58),
-                        _PlaceCard(
-                          icon: Icons.location_on_outlined,
-                          color: NavColors.blue,
-                          caption: 'Điểm đến',
-                          title:
-                              '${controller.destination.name} · ${indoorFloorLabel(controller.destination.floorTitle)}',
-                        ),
-                      ],
+                    Padding(
+                      padding: const EdgeInsets.only(right: 52),
+                      child: Column(
+                        children: [
+                          _PlaceCard(
+                            icon: Icons.trip_origin_rounded,
+                            color: WayFloTokens.successText,
+                            caption: 'Điểm xuất phát',
+                            onTap: loading || poiSource == null
+                                ? null
+                                : () => _choose(context, poiSource),
+                            title: start?.title ?? 'Chọn điểm bắt đầu',
+                            subtitle: indoorFloorLabel(start?.subtitle),
+                          ),
+                          const Divider(height: 10, indent: 48, endIndent: 58),
+                          _PlaceCard(
+                            icon: Icons.location_on_outlined,
+                            color: NavColors.blue,
+                            caption: 'Điểm đến',
+                            onTap: loading || poiSource == null
+                                ? null
+                                : () => _choose(
+                                    context,
+                                    poiSource,
+                                    destination: true,
+                                  ),
+                            title: [
+                              controller.destination.name,
+                              indoorFloorLabel(
+                                controller.destination.floorTitle,
+                              ),
+                            ].where((label) => label.isNotEmpty).join(' · '),
+                          ),
+                        ],
+                      ),
                     ),
                     Positioned(
                       right: 0,
@@ -142,10 +167,9 @@ class RouteSetupPage extends StatelessWidget {
                         borderRadius: BorderRadius.circular(18),
                         child: IconButton(
                           tooltip: 'Đổi chiều lộ trình',
-                          onPressed: () => AppTopNotification.showInfo(
-                            context,
-                            'Điểm đến của lộ trình này đã được chọn từ địa điểm. Chọn điểm bắt đầu bên dưới để tiếp tục.',
-                          ),
+                          onPressed: controller.canSearch
+                              ? controller.swapEndpoints
+                              : null,
                           icon: const Icon(
                             Icons.swap_vert_rounded,
                             color: NavColors.blue,
@@ -258,7 +282,7 @@ class RouteSetupPage extends StatelessWidget {
                               height: 20,
                               child: CircularProgressIndicator(
                                 strokeWidth: 2,
-                                color: Colors.white,
+                                color: WayFloTokens.bgPrimary,
                               ),
                             )
                           : Text(
@@ -300,7 +324,6 @@ class _PlaceCard extends StatelessWidget {
     required this.caption,
     required this.title,
     this.subtitle,
-    this.trailing,
     this.onTap,
   });
 
@@ -309,7 +332,6 @@ class _PlaceCard extends StatelessWidget {
   final String caption;
   final String title;
   final String? subtitle;
-  final Widget? trailing;
   final VoidCallback? onTap;
 
   @override
@@ -320,7 +342,7 @@ class _PlaceCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
         decoration: BoxDecoration(
-          color: Colors.transparent,
+          color: WayFloTokens.transparent,
           borderRadius: MapGeometry.control,
         ),
         child: Row(
@@ -349,7 +371,6 @@ class _PlaceCard extends StatelessWidget {
                 ],
               ),
             ),
-            ?trailing,
           ],
         ),
       ),
@@ -379,7 +400,7 @@ class _SourceTile extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration: BoxDecoration(
-                color: Colors.transparent,
+                color: WayFloTokens.transparent,
                 borderRadius: MapGeometry.control,
                 border: Border.all(
                   color: WfDashColors.cardBorder.withValues(alpha: .5),
@@ -453,7 +474,7 @@ class _ModeTile extends StatelessWidget {
         padding: const EdgeInsets.all(3),
         child: LiquidGlassSurface(
           borderRadius: BorderRadius.circular(18),
-          tint: selected ? const Color(0xFFE1EEFF) : null,
+          tint: selected ? WayFloTokens.successFill : null,
           child: InkWell(
             onTap: onTap,
             borderRadius: BorderRadius.circular(18),
@@ -462,7 +483,7 @@ class _ModeTile extends StatelessWidget {
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(18),
                 border: Border.all(
-                  color: selected ? NavColors.blue : Colors.transparent,
+                  color: selected ? NavColors.blue : WayFloTokens.transparent,
                   width: 1.5,
                 ),
               ),
@@ -482,8 +503,8 @@ class _ModeTile extends StatelessWidget {
                     mode.label,
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
+                      fontSize: WayFloTypography.compactBodySize,
+                      fontWeight: WayFloTypography.semibold,
                       color: selected ? NavColors.blue : NavColors.ink,
                     ),
                   ),

@@ -9,8 +9,6 @@ class UserAccountModel extends UserAccount {
     super.avatarUrl,
     super.address,
     super.role,
-    super.buildingId,
-    super.mustChangePassword,
   });
 
   factory UserAccountModel.fromJson(Map<String, dynamic> json) {
@@ -24,8 +22,6 @@ class UserAccountModel extends UserAccount {
       avatarUrl: json['avatarUrl'] as String?,
       address: json['address'] as String?,
       role: json['role'] as String?,
-      buildingId: json['buildingId'] as String?,
-      mustChangePassword: json['mustChangePassword'] == true,
     );
   }
 
@@ -38,8 +34,6 @@ class UserAccountModel extends UserAccount {
     String? avatarUrl,
     String? address,
     String? role,
-    String? buildingId,
-    bool? mustChangePassword,
   }) {
     return UserAccountModel(
       id: id ?? this.id,
@@ -49,8 +43,6 @@ class UserAccountModel extends UserAccount {
       avatarUrl: avatarUrl ?? this.avatarUrl,
       address: address ?? this.address,
       role: role ?? this.role,
-      buildingId: buildingId ?? this.buildingId,
-      mustChangePassword: mustChangePassword ?? this.mustChangePassword,
     );
   }
 
@@ -63,8 +55,6 @@ class UserAccountModel extends UserAccount {
       'avatarUrl': avatarUrl,
       'address': address,
       'role': role,
-      'buildingId': buildingId,
-      'mustChangePassword': mustChangePassword,
     };
   }
 }

@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/theme/map_experience_theme.dart';
 
@@ -39,13 +40,13 @@ class MapPoiIdentity extends StatelessWidget {
         height: size,
         padding: const EdgeInsets.all(8),
         decoration: const BoxDecoration(
-          color: Colors.white,
+          color: WayFloTokens.bgPrimary,
           borderRadius: MapGeometry.control,
         ),
         child: asset == null
             ? const Icon(
                 Icons.storefront_outlined,
-                color: Color(0xFF1664FF),
+                color: WayFloTokens.actionBlue,
                 size: 24,
               )
             : Image.asset(
@@ -54,7 +55,7 @@ class MapPoiIdentity extends StatelessWidget {
                 cacheWidth: 144,
                 errorBuilder: (_, _, _) => const Icon(
                   Icons.storefront_outlined,
-                  color: Color(0xFF1664FF),
+                  color: WayFloTokens.actionBlue,
                 ),
               ),
       ),

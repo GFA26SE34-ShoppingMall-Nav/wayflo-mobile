@@ -105,11 +105,15 @@ class SessionRestorer {
         body?['message'] == 'Account not found';
   }
 
-  Future<UserAccountModel> _profile() async {
+  Future<UserAccountModel?> _profile() async {
     final response = await _dio.get<Object?>(ApiConstants.accountMe);
     final user = UserAccountModel.fromJson(_data(response.data));
     if (user.email.isEmpty) {
       throw const FormatException('Missing account email');
+    }
+    if (user.role != 'VISITOR') {
+      await _storage.clear();
+      return null;
     }
     return user;
   }

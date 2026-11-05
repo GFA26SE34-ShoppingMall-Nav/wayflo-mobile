@@ -122,17 +122,21 @@ class _OnboardingPageState extends State<OnboardingPage> {
             shaderCallback: (r) => const LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [Colors.white, Colors.white, Colors.transparent],
+              colors: [
+                WayFloTokens.bgPrimary,
+                WayFloTokens.bgPrimary,
+                WayFloTokens.transparent,
+              ],
               stops: [0, .88, 1],
             ).createShader(r),
             child: ShaderMask(
               blendMode: BlendMode.dstIn,
               shaderCallback: (r) => const LinearGradient(
                 colors: [
-                  Colors.transparent,
-                  Colors.white,
-                  Colors.white,
-                  Colors.transparent,
+                  WayFloTokens.transparent,
+                  WayFloTokens.bgPrimary,
+                  WayFloTokens.bgPrimary,
+                  WayFloTokens.transparent,
                 ],
                 stops: [0, .035, .965, 1],
               ).createShader(r),

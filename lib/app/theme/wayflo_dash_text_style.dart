@@ -6,67 +6,67 @@ class WfDashTextStyle extends TextStyle {
   const WfDashTextStyle.body({super.color})
     : super(
         fontFamily: WfDashTypography.fontFamily,
-        fontSize: 14,
+        fontSize: WayFloTypography.compactBodySize,
         height: 22 / 14,
-        fontWeight: FontWeight.w400,
+        fontWeight: WayFloTypography.regular,
         letterSpacing: WfDashTypography.letterSpacing,
       );
   const WfDashTextStyle.button({super.color})
     : super(
         fontFamily: WfDashTypography.fontFamily,
-        fontSize: 14,
+        fontSize: WayFloTypography.compactBodySize,
         height: 22 / 14,
-        fontWeight: FontWeight.w500,
+        fontWeight: WayFloTypography.medium,
         letterSpacing: WfDashTypography.letterSpacing,
       );
   const WfDashTextStyle.caption({super.color})
     : super(
         fontFamily: WfDashTypography.fontFamily,
-        fontSize: 12,
+        fontSize: WayFloTypography.captionSize,
         height: 18 / 12,
-        fontWeight: FontWeight.w400,
+        fontWeight: WayFloTypography.regular,
         letterSpacing: WfDashTypography.letterSpacing,
       );
   const WfDashTextStyle.input({super.color})
     : super(
         fontFamily: WfDashTypography.fontFamily,
-        fontSize: 16,
+        fontSize: WayFloTypography.calloutSize,
         height: 24 / 16,
-        fontWeight: FontWeight.w400,
+        fontWeight: WayFloTypography.regular,
         letterSpacing: WfDashTypography.letterSpacing,
       );
   const WfDashTextStyle.cardTitle({super.color})
     : super(
         fontFamily: WfDashTypography.fontFamily,
-        fontSize: 16,
+        fontSize: WayFloTypography.calloutSize,
         height: 24 / 16,
-        fontWeight: FontWeight.w600,
+        fontWeight: WayFloTypography.semibold,
         letterSpacing: WfDashTypography.letterSpacing,
       );
   const WfDashTextStyle.pageTitle({super.color})
     : super(
         fontFamily: WfDashTypography.fontFamily,
-        fontSize: 24,
+        fontSize: WayFloTypography.sectionTitleSize,
         height: 32 / 24,
-        fontWeight: FontWeight.w600,
+        fontWeight: WayFloTypography.semibold,
         letterSpacing: WfDashTypography.letterSpacing,
       );
   const WfDashTextStyle.metricSmall({super.color})
     : super(
         fontFamily: WfDashTypography.fontFamily,
-        fontSize: 28,
+        fontSize: WayFloTypography.title1Size,
         fontFeatures: const [FontFeature.tabularFigures()],
         height: 36 / 28,
-        fontWeight: FontWeight.w600,
+        fontWeight: WayFloTypography.semibold,
         letterSpacing: WfDashTypography.letterSpacing,
       );
   const WfDashTextStyle.metric({super.color})
     : super(
         fontFamily: WfDashTypography.fontFamily,
-        fontSize: 36,
+        fontSize: WayFloTypography.displayLargeSize,
         fontFeatures: const [FontFeature.tabularFigures()],
         height: 44 / 36,
-        fontWeight: FontWeight.w600,
+        fontWeight: WayFloTypography.semibold,
         letterSpacing: WfDashTypography.letterSpacing,
       );
 }

@@ -178,7 +178,9 @@ class MapBuildingPreview extends StatelessWidget {
 
   Widget _imageFallback() => const DecoratedBox(
     decoration: BoxDecoration(
-      gradient: LinearGradient(colors: [Color(0xFFE4F1FF), Color(0xFFF5F9FF)]),
+      gradient: LinearGradient(
+        colors: [WayFloTokens.successFill, WayFloTokens.bgTint],
+      ),
     ),
     child: Center(
       child: Icon(

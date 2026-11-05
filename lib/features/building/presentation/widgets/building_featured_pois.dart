@@ -16,6 +16,7 @@ class BuildingFeaturedPois extends StatefulWidget {
     super.key,
     required this.building,
     required this.onViewAll,
+    this.onViewAllForYou,
     this.source,
     this.onOpenPoi,
     this.photoLoader,
@@ -30,6 +31,7 @@ class BuildingFeaturedPois extends StatefulWidget {
   final String? subtitle;
   final bool showViewAll;
   final VoidCallback onViewAll;
+  final VoidCallback? onViewAllForYou;
   final RecommendationSource? source;
   final ValueChanged<PoiRecommendation>? onOpenPoi;
   final Future<List<String>> Function(PoiRecommendation)? photoLoader;
@@ -261,7 +263,7 @@ class _BuildingFeaturedPoisState extends State<BuildingFeaturedPois> {
         BuildingShelfHeader(
           title: title,
           subtitle: subtitle,
-          onViewAll: widget.onViewAll,
+          onViewAll: widget.onViewAllForYou ?? widget.onViewAll,
         ),
         _itemsBody(
           context,
@@ -329,7 +331,10 @@ class _BuildingFeaturedPoisState extends State<BuildingFeaturedPois> {
                             gradient: LinearGradient(
                               begin: Alignment.topCenter,
                               end: Alignment.bottomCenter,
-                              colors: [Colors.transparent, Color(0xD9000000)],
+                              colors: [
+                                WayFloTokens.transparent,
+                                WayFloTokens.mediaScrim,
+                              ],
                             ),
                           ),
                         ),
@@ -346,9 +351,9 @@ class _BuildingFeaturedPoisState extends State<BuildingFeaturedPois> {
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w700,
+                                  color: WayFloTokens.bgPrimary,
+                                  fontSize: WayFloTypography.subheadlineSize,
+                                  fontWeight: WayFloTypography.bold,
                                 ),
                               ),
                               if (poi.floorName?.isNotEmpty == true)
@@ -357,8 +362,8 @@ class _BuildingFeaturedPoisState extends State<BuildingFeaturedPois> {
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 12,
+                                    color: WayFloTokens.bgPrimary,
+                                    fontSize: WayFloTypography.captionSize,
                                   ),
                                 ),
                               if (poi.reason?.isNotEmpty == true)
@@ -367,8 +372,8 @@ class _BuildingFeaturedPoisState extends State<BuildingFeaturedPois> {
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 12,
+                                    color: WayFloTokens.bgPrimary,
+                                    fontSize: WayFloTypography.captionSize,
                                   ),
                                 ),
                             ],
@@ -426,8 +431,8 @@ class _BuildingFeaturedPoisState extends State<BuildingFeaturedPois> {
                                   begin: Alignment.topCenter,
                                   end: Alignment.bottomCenter,
                                   colors: [
-                                    Colors.transparent,
-                                    Color(0xDE000000),
+                                    WayFloTokens.transparent,
+                                    WayFloTokens.mediaScrim,
                                   ],
                                   stops: [.35, 1],
                                 ),
@@ -446,9 +451,10 @@ class _BuildingFeaturedPoisState extends State<BuildingFeaturedPois> {
                                     maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w700,
+                                      color: WayFloTokens.bgPrimary,
+                                      fontSize:
+                                          WayFloTypography.subheadlineSize,
+                                      fontWeight: WayFloTypography.bold,
                                     ),
                                   ),
                                   const SizedBox(height: 5),
@@ -456,8 +462,8 @@ class _BuildingFeaturedPoisState extends State<BuildingFeaturedPois> {
                                     Text(
                                       _floorLabel(poi.floorName!),
                                       style: const TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 13,
+                                        color: WayFloTokens.bgPrimary,
+                                        fontSize: WayFloTypography.footnoteSize,
                                       ),
                                     ),
                                   Text(
@@ -465,8 +471,8 @@ class _BuildingFeaturedPoisState extends State<BuildingFeaturedPois> {
                                     maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 12,
+                                      color: WayFloTokens.bgPrimary,
+                                      fontSize: WayFloTypography.captionSize,
                                     ),
                                   ),
                                 ],
@@ -532,7 +538,7 @@ class _BuildingFeaturedPoisState extends State<BuildingFeaturedPois> {
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.center,
-              colors: [Color(0x52000000), Colors.transparent],
+              colors: [WayFloTokens.scrim, WayFloTokens.transparent],
             ),
           ),
         ),
@@ -579,7 +585,7 @@ class _BuildingFeaturedPoisState extends State<BuildingFeaturedPois> {
               ? Icons.star_rounded
               : Icons.star_outline_rounded,
           color: poi.rating != null && poi.rating! > 0
-              ? const Color(0xFFFFA800)
+              ? WayFloTokens.warning
               : WfDashColors.textSecondary,
           size: 18,
         ),
@@ -658,7 +664,7 @@ class _BuildingFeaturedPoisState extends State<BuildingFeaturedPois> {
   };
 
   Widget _fallback() => const ColoredBox(
-    color: Color(0xFFEAF3FF),
+    color: WayFloTokens.bgTint,
     child: Center(
       child: Text(
         'Chưa có ảnh',
@@ -687,7 +693,7 @@ class _PoiHighlightBadge extends StatelessWidget {
           kind == RecommendationSectionKind.popular
               ? Icons.trending_up_rounded
               : Icons.auto_awesome_rounded,
-          color: Colors.white,
+          color: WayFloTokens.bgPrimary,
           size: 14,
         ),
         const SizedBox(width: 4),
@@ -696,9 +702,9 @@ class _PoiHighlightBadge extends StatelessWidget {
               ? 'Nổi bật'
               : 'Dành cho bạn',
           style: const TextStyle(
-            color: Colors.white,
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
+            color: WayFloTokens.bgPrimary,
+            fontSize: WayFloTypography.captionSize,
+            fontWeight: WayFloTypography.semibold,
           ),
         ),
       ],

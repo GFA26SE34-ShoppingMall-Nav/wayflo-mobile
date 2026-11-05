@@ -348,7 +348,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                 ),
               ),
             ).copyWith(
-              fillColor: const Color(0xFFF2F4F8),
+              fillColor: WayFloTokens.bgSecondary,
               constraints: const BoxConstraints(minHeight: 52),
               prefixIconColor: WfDashColors.textSecondary,
             ),
@@ -361,7 +361,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: 8),
       decoration: BoxDecoration(
-        color: Colors.transparent,
+        color: WayFloTokens.transparent,
         borderRadius: EntryMockupTheme.radius,
       ),
       child: Column(
@@ -411,12 +411,18 @@ class _PasswordRule extends StatelessWidget {
           width: 16,
           height: 16,
           decoration: BoxDecoration(
-            color: isCompleted ? WfDashColors.success : Colors.transparent,
+            color: isCompleted
+                ? WfDashColors.success
+                : WayFloTokens.transparent,
             shape: BoxShape.circle,
             border: Border.all(color: color, width: 1.5),
           ),
           child: isCompleted
-              ? const Icon(Icons.check_rounded, color: Colors.white, size: 11)
+              ? const Icon(
+                  Icons.check_rounded,
+                  color: WayFloTokens.bgPrimary,
+                  size: 11,
+                )
               : null,
         ),
         const SizedBox(width: 8),

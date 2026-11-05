@@ -105,7 +105,7 @@ class DashProfilePage extends StatelessWidget {
                     ColoredBox(
                       color: backdrop == null
                           ? WfDashColors.glassTint
-                          : Colors.transparent,
+                          : WayFloTokens.transparent,
                       child: bottom!,
                     ),
                 ],
@@ -147,7 +147,9 @@ class DashProfileSection extends StatelessWidget {
     padding: const EdgeInsets.only(top: 24, bottom: 8, left: 4),
     child: Text(
       title.toUpperCase(),
-      style: WayFloTypography.caption.copyWith(fontWeight: FontWeight.w600),
+      style: WayFloTypography.caption.copyWith(
+        fontWeight: WayFloTypography.semibold,
+      ),
     ),
   );
 }
@@ -273,7 +275,7 @@ class DashProfileAvatar extends StatelessWidget {
                     ),
                     child: const Icon(
                       Icons.edit_outlined,
-                      color: Colors.white,
+                      color: WayFloTokens.bgPrimary,
                       size: 14,
                     ),
                   ),

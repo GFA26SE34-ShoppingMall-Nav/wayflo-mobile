@@ -110,14 +110,17 @@ class PoiDetailGallery extends StatelessWidget {
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.black54,
+                      color: WayFloTokens.mediaShadow,
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
                       photos.any((p) => p.isMock)
                           ? 'Ảnh minh họa'
                           : '${photos.length} ảnh',
-                      style: const TextStyle(fontSize: 11, color: Colors.white),
+                      style: const TextStyle(
+                        fontSize: WayFloTypography.smallLabelSize,
+                        color: WayFloTokens.bgPrimary,
+                      ),
                     ),
                   ),
                 ),
@@ -161,7 +164,10 @@ class PoiPreviewReviews extends StatelessWidget {
           final children = <Widget>[
             const Text(
               'Đánh giá khách hàng',
-              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+              style: TextStyle(
+                fontSize: WayFloTypography.bodySize,
+                fontWeight: WayFloTypography.bold,
+              ),
             ),
             TextButton(
               onPressed: () => Navigator.of(context).push<void>(
@@ -176,8 +182,8 @@ class PoiPreviewReviews extends StatelessWidget {
                             Text(
                               name,
                               style: const TextStyle(
-                                fontSize: 20,
-                                fontWeight: FontWeight.w700,
+                                fontSize: WayFloTypography.title3Size,
+                                fontWeight: WayFloTypography.bold,
                               ),
                             ),
                             const SizedBox(height: 8),
@@ -213,7 +219,10 @@ class PoiPreviewReviews extends StatelessWidget {
       ),
       const Text(
         'Nội dung đánh giá minh họa',
-        style: TextStyle(fontSize: 12, color: Color(0xFF526481)),
+        style: TextStyle(
+          fontSize: WayFloTypography.captionSize,
+          color: WayFloTokens.textMuted,
+        ),
       ),
       const SizedBox(height: 16),
       PoiReviewTile(review: content.reviews.first),
@@ -244,8 +253,8 @@ class PoiReviewTile extends StatelessWidget {
                 Text(
                   review.name,
                   style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
+                    fontSize: WayFloTypography.subheadlineSize,
+                    fontWeight: WayFloTypography.semibold,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -256,7 +265,9 @@ class PoiReviewTile extends StatelessWidget {
                   children: [
                     Text(
                       '${review.stars},0',
-                      style: const TextStyle(fontSize: 12),
+                      style: const TextStyle(
+                        fontSize: WayFloTypography.captionSize,
+                      ),
                     ),
                     BuildingRatingStars(
                       rating: review.stars.toDouble(),
@@ -265,8 +276,8 @@ class PoiReviewTile extends StatelessWidget {
                     Text(
                       '· ${review.dateLabel}',
                       style: const TextStyle(
-                        fontSize: 12,
-                        color: Color(0xFF526481),
+                        fontSize: WayFloTypography.captionSize,
+                        color: WayFloTokens.textMuted,
                       ),
                     ),
                   ],
@@ -277,7 +288,13 @@ class PoiReviewTile extends StatelessWidget {
         ],
       ),
       const SizedBox(height: 10),
-      Text(review.comment, style: const TextStyle(fontSize: 14, height: 1.5)),
+      Text(
+        review.comment,
+        style: const TextStyle(
+          fontSize: WayFloTypography.compactBodySize,
+          height: 1.5,
+        ),
+      ),
       if (review.photos.isNotEmpty) ...[
         const SizedBox(height: 12),
         SizedBox(
@@ -333,14 +350,20 @@ class PoiDetailRating extends StatelessWidget {
       children: [
         Text(
           value.toStringAsFixed(1).replaceAll('.', ','),
-          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+          style: const TextStyle(
+            fontSize: WayFloTypography.compactBodySize,
+            fontWeight: WayFloTypography.semibold,
+          ),
         ),
         BuildingRatingStars(rating: value, size: 14),
         Text(
           real
               ? (count == null ? '' : '($count đánh giá)')
               : '(2 đánh giá) · Minh họa',
-          style: const TextStyle(fontSize: 11, color: Color(0xFF526481)),
+          style: const TextStyle(
+            fontSize: WayFloTypography.smallLabelSize,
+            color: WayFloTokens.textMuted,
+          ),
         ),
       ],
     );

@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/features/navigation/presentation/widgets/nav_theme.dart';
 
@@ -41,8 +42,8 @@ class KioskSheet extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         color: NavColors.ink,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
+                        fontSize: WayFloTypography.cardTitleSize,
+                        fontWeight: WayFloTypography.bold,
                       ),
                     ),
                   ),
@@ -87,8 +88,8 @@ class KioskSheet extends StatelessWidget {
                             '$note. Bạn vẫn có thể đi tới đây nhưng kiosk chưa dùng được.',
                             style: const TextStyle(
                               color: NavColors.amber,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
+                              fontSize: WayFloTypography.footnoteSize,
+                              fontWeight: WayFloTypography.semibold,
                             ),
                           ),
                         ),
@@ -99,7 +100,10 @@ class KioskSheet extends StatelessWidget {
               const SizedBox(height: 14),
               const Text(
                 'Xem lộ trình đến kiosk này.',
-                style: TextStyle(color: NavColors.muted, fontSize: 14),
+                style: TextStyle(
+                  color: NavColors.muted,
+                  fontSize: WayFloTypography.compactBodySize,
+                ),
               ),
               const SizedBox(height: 14),
               SizedBox(

@@ -901,7 +901,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           index,
           () => switch (index) {
             1 => VisitorAssistantPage(buildingId: () => _selectedBuilding?.id),
-            2 => VisitorOffersPage(onExplore: () => _selectTab(0), live: true),
+            2 => const HomeRecommendationsPage(),
             3 => SavedPlacesPage(
               onBuilding: (building) =>
                   _openBuildingDetails(building, backLabel: 'Quay lại đã lưu'),
@@ -1209,7 +1209,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       attributionButtonMargins: Point(8, 120),
       attributionButtonPosition: AttributionButtonPosition.bottomLeft,
       // Keep the native info glyph hidden on the visitor map.
-      attributionButtonColor: Colors.transparent,
+      attributionButtonColor: WayFloTokens.transparent,
       logoViewMargins: const Point(8, 90),
     );
   }
@@ -1257,9 +1257,12 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                     VisitorEventsPage(buildings: _buildings, live: true),
               ),
             ),
-            onRecommendations: () => Navigator.of(context).push<void>(
-              MaterialPageRoute(
-                builder: (_) => const HomeRecommendationsPage(),
+            onOffers: () => Navigator.of(context).push<void>(
+              MaterialPageRoute<void>(
+                builder: (context) => VisitorOffersPage(
+                  onExplore: () => Navigator.of(context).pop(),
+                  live: true,
+                ),
               ),
             ),
           ),
@@ -1581,7 +1584,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         right: 0,
         bottom: 0,
         child: Material(
-          color: Colors.white,
+          color: WayFloTokens.bgPrimary,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
           child: SafeArea(
             top: false,
@@ -1600,7 +1603,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                         height: 4,
                         margin: const EdgeInsets.only(bottom: 16),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFBCCBDD),
+                          color: WayFloTokens.separatorOpaque,
                           borderRadius: BorderRadius.circular(2),
                         ),
                       ),
@@ -1610,8 +1613,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                           ? 'Bạn đã đến ${_routeDestination?.name ?? 'tòa nhà'}'
                           : _routeDestination?.name ?? 'Đến trung tâm',
                       style: const TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w700,
+                        fontSize: WayFloTypography.title2Size,
+                        fontWeight: WayFloTypography.bold,
                       ),
                     ),
                     const SizedBox(height: 6),
@@ -1719,9 +1722,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   Widget _buildRoutePreviewBanner() => Material(
     key: const ValueKey('outdoor-route-preview-header'),
-    color: Colors.white,
+    color: WayFloTokens.bgPrimary,
     elevation: 2,
-    shadowColor: const Color(0x2214213D),
+    shadowColor: WayFloTokens.shadowFloating,
     borderRadius: BorderRadius.circular(18),
     child: Padding(
       padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
@@ -1734,7 +1737,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               children: [
                 Icon(
                   Icons.my_location_rounded,
-                  color: Color(0xFF1677FF),
+                  color: WayFloTokens.actionBlue,
                   size: 19,
                 ),
                 SizedBox(height: 4),
@@ -1743,13 +1746,13 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                   child: VerticalDivider(
                     width: 1,
                     thickness: 1.5,
-                    color: Color(0xFFB7C4D8),
+                    color: WayFloTokens.lightAccent,
                   ),
                 ),
                 SizedBox(height: 4),
                 Icon(
                   Icons.location_on_rounded,
-                  color: Color(0xFFEA4335),
+                  color: WayFloTokens.destructive,
                   size: 21,
                 ),
               ],
@@ -1762,16 +1765,19 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               children: [
                 const Text(
                   'Vị trí của bạn',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                  style: TextStyle(
+                    fontSize: WayFloTypography.calloutSize,
+                    fontWeight: WayFloTypography.semibold,
+                  ),
                 ),
-                const Divider(height: 25, color: Color(0xFFE3EAF3)),
+                const Divider(height: 25, color: WayFloTokens.surfaceBorder),
                 Text(
                   _routeDestination?.name ?? 'Tòa nhà',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
+                    fontSize: WayFloTypography.calloutSize,
+                    fontWeight: WayFloTypography.semibold,
                   ),
                 ),
               ],
@@ -1782,7 +1788,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             onPressed: () => _showComingSoon('Đổi điểm đi và điểm đến'),
             icon: const Icon(Icons.swap_vert_rounded),
             style: IconButton.styleFrom(
-              backgroundColor: const Color(0xFFF0F4FA),
+              backgroundColor: WayFloTokens.bgSecondary,
             ),
           ),
         ],
@@ -1829,7 +1835,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         'Trợ lý',
         activeIcon: Icons.auto_awesome_rounded,
       ),
-      AppNavItem(Icons.sell_outlined, 'Ưu đãi', activeIcon: Icons.sell_rounded),
+      AppNavItem(
+        Icons.explore_outlined,
+        'Dành cho bạn',
+        activeIcon: Icons.explore_rounded,
+      ),
       AppNavItem(
         Icons.bookmark_border_rounded,
         'Đã lưu',
@@ -1887,8 +1897,8 @@ Future<Uint8List> _createBuildingMarkerImage() async {
   final recorder = ui.PictureRecorder();
   final canvas = ui.Canvas(recorder);
   final circle = ui.Path()..addOval(const ui.Rect.fromLTWH(7, 8, 50, 50));
-  canvas.drawShadow(circle, const ui.Color(0x22122555), 4, true);
-  canvas.drawPath(circle, ui.Paint()..color = Colors.white);
+  canvas.drawShadow(circle, WayFloTokens.shadowFloating, 4, true);
+  canvas.drawPath(circle, ui.Paint()..color = WayFloTokens.bgPrimary);
   final blue = ui.Paint()..color = WfDashColors.primary;
   canvas.drawRRect(
     ui.RRect.fromRectAndRadius(
@@ -1923,13 +1933,13 @@ Future<Uint8List> _createDestinationMarkerImage() async {
   final recorder = ui.PictureRecorder();
   final canvas = ui.Canvas(recorder);
   const center = ui.Offset(size / 2, size / 2);
-  canvas.drawCircle(center, 32, ui.Paint()..color = const ui.Color(0x1F007AFF));
-  canvas.drawCircle(center, 24, ui.Paint()..color = const ui.Color(0x2E007AFF));
+  canvas.drawCircle(center, 32, ui.Paint()..color = WayFloTokens.accentOverlay);
+  canvas.drawCircle(center, 24, ui.Paint()..color = WayFloTokens.accentOverlay);
   final shadow = ui.Path()
     ..addOval(ui.Rect.fromCircle(center: center, radius: 15));
-  canvas.drawShadow(shadow, const ui.Color(0x44005FCC), 4, true);
-  canvas.drawCircle(center, 15, ui.Paint()..color = Colors.white);
-  canvas.drawCircle(center, 11, ui.Paint()..color = const ui.Color(0xFF007AFF));
+  canvas.drawShadow(shadow, WayFloTokens.accentOverlay, 4, true);
+  canvas.drawCircle(center, 15, ui.Paint()..color = WayFloTokens.bgPrimary);
+  canvas.drawCircle(center, 11, ui.Paint()..color = WayFloTokens.brandBlue);
 
   final picture = recorder.endRecording();
   final image = await picture.toImage(size.toInt(), size.toInt());

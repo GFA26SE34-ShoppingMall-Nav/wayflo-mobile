@@ -1,3 +1,4 @@
+import 'building_poi_list_page.dart';
 import '../widgets/indoor_map_ui.dart';
 import '../../data/models/poi_metadata.dart';
 import 'package:wayflo_mobile/features/visitor/data/visitor_poi_source.dart';
@@ -7,7 +8,6 @@ import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:wayflo_mobile/core/widgets/indoor_place_labels.dart';
 import 'package:wayflo_mobile/core/widgets/map_flow_ui.dart';
 import 'package:wayflo_mobile/core/widgets/map_load_state.dart';
 import 'package:wayflo_mobile/core/widgets/liquid_glass_surface.dart';
@@ -36,9 +36,7 @@ import 'package:wayflo_mobile/features/personalization/domain/models/user_prefer
 import 'package:wayflo_mobile/features/recommendation/data/recommendation_models.dart';
 import 'package:wayflo_mobile/features/recommendation/data/recommendation_source.dart';
 import 'package:wayflo_mobile/features/recommendation/presentation/recommendation_block.dart';
-import 'package:wayflo_mobile/features/search/data/search_models.dart';
 import 'package:wayflo_mobile/features/search/data/search_source.dart';
-import 'package:wayflo_mobile/features/search/presentation/map_search_controller.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/poi_incident_report_page.dart';
 
 /// Builds the map surface; a test hands in a plain widget.
@@ -65,10 +63,9 @@ class Building3DPage extends StatefulWidget {
     this.journeyTitle,
     this.onJourneyCompleted,
     this.preparedRoute,
-    this.enableStaffTools = false,
-    this.onStaffOperations,
     this.onBack,
     this.searchSource,
+    this.initialCatalogTab,
     this.recommendationSource,
     this.startPointDataSource,
     this.scannerBuilder,
@@ -83,14 +80,13 @@ class Building3DPage extends StatefulWidget {
 
   /// A route already worked out (the assistant knows where the visitor stands): the map opens showing it.
   final PreparedRoute? preparedRoute;
-  final bool enableStaffTools;
-  final VoidCallback? onStaffOperations;
   final VoidCallback? onBack;
   final BuildingMapRemoteDataSource? dataSource;
   final IndoorMapBuilder? mapBuilder;
 
-  /// The POI search of the map; the app's API when null.
+  /// Legacy map search source retained for existing callers.
   final SearchSource? searchSource;
+  final int? initialCatalogTab;
 
   final RecommendationSource? recommendationSource;
 
@@ -115,12 +111,11 @@ class _Building3DPageState extends State<Building3DPage> {
   static const _muted = WfDashColors.textSecondary;
   static const _bgLight = WfDashColors.background;
 
-  final TextEditingController _searchController = TextEditingController();
-  final _directoryFocus = FocusNode();
+  final _catalogSearchFocus = FocusNode();
   StartPoint? _confirmedQrStart;
   late final Building3DController _controller;
 
-  bool _exploreVisible = false;
+  late bool _exploreVisible = widget.initialCatalogTab != null;
   bool _displayOptionsOpen = false;
   double? _exploreHeight;
   double _availableHeight = 600;
@@ -209,8 +204,6 @@ class _Building3DPageState extends State<Building3DPage> {
   RoutePhase? _lastPhase;
   int _lastStep = -1;
   int _lastRevision = 0;
-  bool _isStaffMode = false;
-  late final MapSearchController _mapSearch;
 
   BuildingModel get building => widget.building;
 
@@ -222,10 +215,6 @@ class _Building3DPageState extends State<Building3DPage> {
       anchor: GeoAnchor(building.latitude ?? 0, building.longitude ?? 0),
       dataSource:
           widget.dataSource ?? AppDependencies.buildingMapRemoteDataSource,
-    );
-    _mapSearch = MapSearchController(
-      buildingId: building.id,
-      source: widget.searchSource ?? AppDependencies.searchSource,
     );
     unawaited(_loadInitialMap());
   }
@@ -275,9 +264,7 @@ class _Building3DPageState extends State<Building3DPage> {
   void dispose() {
     _route?.removeListener(_onRouteChanged);
     _controller.dispose();
-    _mapSearch.dispose();
-    _searchController.dispose();
-    _directoryFocus.dispose();
+    _catalogSearchFocus.dispose();
     super.dispose();
   }
 
@@ -290,6 +277,16 @@ class _Building3DPageState extends State<Building3DPage> {
       return;
     }
     unawaited(_controller.openPoi(space));
+  }
+
+  Future<bool> _selectCatalogPoi(String poiId) async {
+    final space = _controller.allPois
+        .where((space) => space.poiId == poiId)
+        .firstOrNull;
+    if (space == null) return false;
+    FocusScope.of(context).unfocus();
+    await _selectSpace(space.spaceId);
+    return true;
   }
 
   MapSpace? _kioskSpace;
@@ -628,7 +625,7 @@ class _Building3DPageState extends State<Building3DPage> {
     context: context,
     builder: (dialog) => MapExperienceTheme(
       child: AlertDialog(
-        backgroundColor: Colors.white,
+        backgroundColor: WayFloTokens.bgPrimary,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
         title: const Column(
           children: [
@@ -648,7 +645,10 @@ class _Building3DPageState extends State<Building3DPage> {
             Text(
               _confirmedQrStart?.title ?? 'Chưa chọn điểm bắt đầu',
               textAlign: TextAlign.center,
-              style: const TextStyle(color: _muted, fontSize: 14),
+              style: const TextStyle(
+                color: _muted,
+                fontSize: WayFloTypography.compactBodySize,
+              ),
             ),
           ],
         ),
@@ -679,7 +679,7 @@ class _Building3DPageState extends State<Building3DPage> {
     context: context,
     showDragHandle: true,
     isScrollControlled: true,
-    backgroundColor: const Color(0xFFF4F9FF),
+    backgroundColor: WayFloTokens.bgTint,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
     ),
@@ -692,7 +692,7 @@ class _Building3DPageState extends State<Building3DPage> {
       _exploreHeight = _expandedHeight;
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _directoryFocus.requestFocus();
+      if (mounted) _catalogSearchFocus.requestFocus();
     });
   }
 
@@ -702,7 +702,7 @@ class _Building3DPageState extends State<Building3DPage> {
     final headerInset =
         MediaQuery.paddingOf(context).top + _headerHeight(context);
     return ListenableBuilder(
-      listenable: Listenable.merge([_controller, _mapSearch]),
+      listenable: _controller,
       builder: (context, _) => PopScope(
         // Back first leaves the route, then the POI, then the page.
         canPop:
@@ -748,11 +748,6 @@ class _Building3DPageState extends State<Building3DPage> {
                   ),
                   ?_buildPoiSheet(headerInset),
                   ?_buildKioskSheet(),
-                  if (_displayOptionsOpen &&
-                      !_routeActive &&
-                      !_isStaffMode &&
-                      _controller.status == Building3DStatus.ready)
-                    _buildDisplayPopover(top: headerInset + 78),
                 ],
               ),
             ),
@@ -762,18 +757,17 @@ class _Building3DPageState extends State<Building3DPage> {
     );
   }
 
+  bool get _visitorGuidance => _route?.phase == RoutePhase.guidance;
+
   String get _floorLabel => _controller.selectedFloor == null
       ? 'Tổng quát 3D'
       : 'Tầng ${_controller.selectedFloor!.shortLabel}';
 
   double _headerHeight(BuildContext context) =>
-      !_isStaffMode && _route == null ? 60 : MapFlowAppBar.heightFor(context);
+      _route == null ? 60 : MapFlowAppBar.heightFor(context);
 
   PreferredSizeWidget _buildAppBar(BuildContext context) {
-    if (!_isStaffMode &&
-        !widget.enableStaffTools &&
-        widget.onStaffOperations == null &&
-        _route == null) {
+    if (_route == null) {
       return IndoorMapHeader(
         buildingName: building.name,
         backLabel: _controller.detailPoiId == null
@@ -788,7 +782,7 @@ class _Building3DPageState extends State<Building3DPage> {
       );
     }
     return MapFlowAppBar(
-      backgroundColor: Colors.transparent,
+      backgroundColor: WayFloTokens.transparent,
       height: MapFlowAppBar.heightFor(context),
       title: _route?.phase == RoutePhase.guidance
           ? 'Chỉ đường trong nhà'
@@ -799,9 +793,7 @@ class _Building3DPageState extends State<Building3DPage> {
           : building.name.isEmpty
           ? 'Khám phá tòa nhà'
           : building.name,
-      subtitle: _isStaffMode
-          ? 'Bản đồ Staff'
-          : _route != null
+      subtitle: _route != null
           ? '${_route!.destination.name} · $_floorLabel'
           : 'Trong nhà · $_floorLabel',
       backLabel: _route != null
@@ -816,33 +808,6 @@ class _Building3DPageState extends State<Building3DPage> {
           icon: const Icon(Icons.qr_code_scanner_rounded),
           onPressed: _showQrPreview,
         ),
-        if (widget.onStaffOperations != null)
-          IconButton(
-            tooltip: 'Công cụ vận hành',
-            onPressed: widget.onStaffOperations,
-            icon: const Icon(Icons.handyman_outlined, color: _blue),
-          ),
-        if (widget.enableStaffTools)
-          IconButton(
-            tooltip: _isStaffMode
-                ? 'Chế độ Nhân viên (Active)'
-                : 'Chế độ Khách tham quan',
-            onPressed: () {
-              setState(() => _isStaffMode = !_isStaffMode);
-              AppTopNotification.showSuccess(
-                context,
-                _isStaffMode
-                    ? 'Đã bật Chế độ Nhân viên Tòa nhà (Staff Mode)'
-                    : 'Đã chuyển về Chế độ Khách tham quan',
-              );
-            },
-            icon: Icon(
-              _isStaffMode
-                  ? Icons.admin_panel_settings_rounded
-                  : Icons.person_outline_rounded,
-              color: _isStaffMode ? _blue : _muted,
-            ),
-          ),
         PopupMenuButton<String>(
           tooltip: 'Tùy chọn bản đồ',
           icon: const Icon(Icons.more_vert_rounded),
@@ -904,7 +869,9 @@ class _Building3DPageState extends State<Building3DPage> {
               Column(
                 children: [
                   if (!_routeActive) SizedBox(height: headerInset),
-                  if (_route?.phase == RoutePhase.guidance)
+                  if (_visitorGuidance)
+                    SizedBox(height: MediaQuery.paddingOf(context).top)
+                  else if (_route?.phase == RoutePhase.guidance)
                     SafeArea(
                       bottom: false,
                       child: RouteInstructionBanner(
@@ -916,44 +883,36 @@ class _Building3DPageState extends State<Building3DPage> {
                   Expanded(
                     child: LayoutBuilder(
                       builder: (context, controls) {
-                        final compactVisitor = !_routeActive && !_isStaffMode;
-                        if (compactVisitor) {
+                        if (_visitorGuidance) {
                           return Stack(
                             children: [
+                              Positioned(
+                                top: WayFloTokens.space12,
+                                left: WayFloTokens.pageInset,
+                                child: Material(
+                                  color: WayFloTokens.bgElevated,
+                                  shape: const CircleBorder(),
+                                  child: IconButton(
+                                    tooltip: 'Quay lại',
+                                    color: WayFloTokens.brandBlue,
+                                    onPressed: _handleMapBack,
+                                    icon: const Icon(Icons.arrow_back_rounded),
+                                  ),
+                                ),
+                              ),
                               _buildCompactDisplayControl(),
+                              if (_displayOptionsOpen)
+                                _buildDisplayPopover(controls.maxHeight),
                               _buildCompactRecenterControl(),
                             ],
                           );
                         }
                         return Stack(
                           children: [
-                            _buildFloorBar(
-                              maxHeight: (controls.maxHeight - 170).clamp(
-                                48,
-                                300,
-                              ),
-                            ),
-                            _buildViewControls(),
-                            _buildRouteViewSwitch(
-                              vertical:
-                                  controls.maxHeight >= 350 && !_routeActive,
-                              top:
-                                  (((_controller.floors.length +
-                                                  (_controller.view2D
-                                                      ? 0
-                                                      : 1)) *
-                                              44 +
-                                          4)
-                                      .toDouble()
-                                      .clamp(
-                                        48,
-                                        (controls.maxHeight - 170).clamp(
-                                          48,
-                                          300,
-                                        ),
-                                      )) +
-                                  22,
-                            ),
+                            _buildCompactDisplayControl(),
+                            _buildCompactRecenterControl(),
+                            if (_displayOptionsOpen)
+                              _buildDisplayPopover(controls.maxHeight),
                           ],
                         );
                       },
@@ -980,7 +939,7 @@ class _Building3DPageState extends State<Building3DPage> {
       key: const ValueKey('map-display-control'),
       borderRadius: BorderRadius.circular(24),
       child: Material(
-        color: Colors.transparent,
+        color: WayFloTokens.transparent,
         child: InkWell(
           onTap: _showDisplayOptions,
           borderRadius: BorderRadius.circular(24),
@@ -993,9 +952,18 @@ class _Building3DPageState extends State<Building3DPage> {
                 children: [
                   const Icon(Icons.layers_outlined, color: _blue, size: 22),
                   const SizedBox(width: 8),
-                  Text(
-                    _compactDisplayLabel,
-                    style: const MapText.button(color: _ink),
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: (MediaQuery.sizeOf(context).width - 168)
+                          .clamp(72.0, 280.0)
+                          .toDouble(),
+                    ),
+                    child: Text(
+                      _compactDisplayLabel,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const MapText.button(color: _ink),
+                    ),
                   ),
                   const SizedBox(width: 4),
                   const Icon(
@@ -1016,9 +984,9 @@ class _Building3DPageState extends State<Building3DPage> {
     right: 16,
     bottom: 16,
     child: Material(
-      color: const Color(0xF7FFFFFF),
+      color: WayFloTokens.glassSurface,
       elevation: 2,
-      shadowColor: const Color(0x1F142540),
+      shadowColor: WayFloTokens.shadowFloating,
       shape: const CircleBorder(),
       child: IconButton(
         key: const ValueKey('map-recenter-control'),
@@ -1034,24 +1002,21 @@ class _Building3DPageState extends State<Building3DPage> {
     ),
   );
 
-  void _showDisplayOptions() {
-    if (MediaQuery.sizeOf(context).height < 450 ||
-        MediaQuery.textScalerOf(context).scale(14) > 22) {
-      _showDisplayOptionsSheet();
-      return;
-    }
-    setState(() => _displayOptionsOpen = !_displayOptionsOpen);
-  }
+  void _showDisplayOptions() =>
+      setState(() => _displayOptionsOpen = !_displayOptionsOpen);
 
-  Widget _buildDisplayPopover({required double top}) => Positioned(
-    top: top,
+  Widget _buildDisplayPopover(double availableHeight) => Positioned(
+    top: 68,
     right: 16,
     child: LiquidGlassSurface(
       borderRadius: BorderRadius.circular(22),
       blurSigma: 22,
-      child: SizedBox(
-        width: 116,
-        child: Padding(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: (availableHeight - 76).clamp(0.0, availableHeight),
+          maxWidth: 136,
+        ),
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(9),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -1063,9 +1028,9 @@ class _Building3DPageState extends State<Building3DPage> {
                     child: Text(
                       'Chế độ',
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: WayFloTypography.captionSize,
                         color: _muted,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: WayFloTypography.semibold,
                       ),
                     ),
                   ),
@@ -1083,26 +1048,30 @@ class _Building3DPageState extends State<Building3DPage> {
                 ],
               ),
               const SizedBox(height: 6),
-              _displayOption(
-                '2D',
-                _controller.view2D,
-                () => _setRouteView(true),
-                key: const ValueKey('display-sheet-2d'),
-              ),
-              const SizedBox(height: 5),
-              _displayOption(
-                '3D',
-                !_controller.view2D,
-                () => _setRouteView(false),
-                key: const ValueKey('display-sheet-3d'),
+              Row(
+                children: [
+                  for (final flat in [true, false]) ...[
+                    if (!flat) const SizedBox(width: 5),
+                    Expanded(
+                      child: _displayOption(
+                        flat ? '2D' : '3D',
+                        _controller.view2D == flat,
+                        () => _setRouteView(flat),
+                        key: ValueKey(
+                          flat ? 'display-sheet-2d' : 'display-sheet-3d',
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
               ),
               const Divider(height: 22),
               const Text(
                 'Tầng',
                 style: TextStyle(
-                  fontSize: 12,
+                  fontSize: WayFloTypography.captionSize,
                   color: _muted,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: WayFloTypography.semibold,
                 ),
               ),
               const SizedBox(height: 7),
@@ -1135,7 +1104,7 @@ class _Building3DPageState extends State<Building3DPage> {
     button: true,
     selected: selected,
     child: Material(
-      color: selected ? _blue : Colors.white.withValues(alpha: .48),
+      color: selected ? _blue : WayFloTokens.bgPrimary.withValues(alpha: .48),
       borderRadius: BorderRadius.circular(12),
       child: InkWell(
         onTap: onTap,
@@ -1146,9 +1115,9 @@ class _Building3DPageState extends State<Building3DPage> {
             child: Text(
               label,
               style: TextStyle(
-                fontWeight: FontWeight.w700,
-                fontSize: 13,
-                color: selected ? Colors.white : _ink,
+                fontWeight: WayFloTypography.bold,
+                fontSize: WayFloTypography.footnoteSize,
+                color: selected ? WayFloTokens.bgPrimary : _ink,
               ),
             ),
           ),
@@ -1156,203 +1125,6 @@ class _Building3DPageState extends State<Building3DPage> {
       ),
     ),
   );
-
-  Future<void> _showDisplayOptionsSheet() => showModalBottomSheet<void>(
-    context: context,
-    showDragHandle: true,
-    useSafeArea: true,
-    backgroundColor: Colors.white,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-    ),
-    builder: (sheetContext) => ListenableBuilder(
-      listenable: _controller,
-      builder: (context, _) => SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                const Expanded(
-                  child: Text(
-                    'Hiển thị bản đồ',
-                    style: TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w700,
-                      color: _ink,
-                    ),
-                  ),
-                ),
-                IconButton(
-                  tooltip: 'Đóng',
-                  onPressed: () => Navigator.pop(sheetContext),
-                  icon: const Icon(Icons.close_rounded),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            const Text('Chế độ', style: MapText.button(color: _muted)),
-            const SizedBox(height: 8),
-            _MapSegmentedSelector(
-              entries: const [('2D', true), ('3D', false)],
-              selected: _controller.view2D,
-              onSelected: (flat) => _setRouteView(flat),
-            ),
-            const SizedBox(height: 24),
-            const Text('Tầng', style: MapText.button(color: _muted)),
-            const SizedBox(height: 8),
-            _FloorSelector(
-              floors: _controller.floors,
-              selectedFloorId: _controller.selectedFloorId,
-              allowAll: !_controller.view2D,
-              onAll: () {
-                _controller.setView2D(false);
-                _controller.showWholeBuilding();
-              },
-              onFloor: _controller.selectFloor,
-            ),
-            const SizedBox(height: 12),
-            Text(
-              _controller.selectedFloor == null
-                  ? 'Hiển thị toàn bộ các tầng của tòa nhà.'
-                  : 'Đang hiển thị tầng ${_controller.selectedFloor!.shortLabel}.',
-              style: const MapText.caption(color: _muted),
-            ),
-          ],
-        ),
-      ),
-    ),
-  );
-
-  Widget _buildRouteViewSwitch({bool vertical = false, double top = 10}) =>
-      Positioned(
-        top: vertical ? top : 10,
-        left: vertical ? null : 16,
-        right: vertical ? 16 : null,
-        child: DecoratedBox(
-          key: const ValueKey('map-mode-controls'),
-          decoration: MapGeometry.surface(radius: 16, floating: true),
-          child: Material(
-            color: Colors.white,
-            borderRadius: MapGeometry.control,
-            child: Padding(
-              padding: const EdgeInsets.all(3),
-              child: Flex(
-                direction: vertical ? Axis.vertical : Axis.horizontal,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  for (final flat in [true, false])
-                    Semantics(
-                      selected: _controller.view2D == flat,
-                      child: TextButton.icon(
-                        key: ValueKey(flat ? 'route-view-2d' : 'route-view-3d'),
-                        onPressed: () => _setRouteView(flat),
-                        style: TextButton.styleFrom(
-                          backgroundColor: _controller.view2D == flat
-                              ? _blue
-                              : Colors.white,
-                          foregroundColor: _controller.view2D == flat
-                              ? Colors.white
-                              : _muted,
-                          minimumSize: const Size(64, 44),
-                          padding: const EdgeInsets.symmetric(horizontal: 10),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: MapGeometry.control,
-                          ),
-                        ),
-                        icon: Icon(
-                          flat ? Icons.map_outlined : Icons.view_in_ar_rounded,
-                          size: 16,
-                        ),
-                        label: Text(flat ? '2D' : '3D'),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      );
-
-  Widget _buildFloorBar({double maxHeight = 360}) {
-    // Top floor first, like a lift panel.
-    final entries = <MapFloor?>[
-      if (!_controller.view2D) null,
-      ..._controller.floors.reversed,
-    ];
-    return Positioned(
-      top: 10,
-      right: 16,
-      child: Container(
-        padding: const EdgeInsets.all(2),
-        key: const ValueKey('map-floor-controls'),
-        constraints: BoxConstraints(maxHeight: maxHeight),
-        decoration: MapGeometry.surface(radius: 16, floating: true),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (final floor in entries)
-                _FloorButton(
-                  label: floor == null ? 'Tất cả' : floor.shortLabel,
-                  tooltip: floor == null ? 'Toàn tòa nhà' : floor.title,
-                  selected: floor?.floorId == _controller.selectedFloorId,
-                  onTap: () => floor == null
-                      ? _controller.showWholeBuilding()
-                      : _controller.selectFloor(floor.floorId),
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildViewControls() {
-    return Positioned(
-      bottom: 8,
-      right: 16,
-      child: Material(
-        color: Colors.white,
-        borderRadius: MapGeometry.control,
-        elevation: 1,
-        shadowColor: const Color(0x1F142540),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (!_routeActive)
-              Tooltip(
-                message: 'Xem toàn tòa nhà',
-                child: TextButton.icon(
-                  onPressed: _showBuildingOverview,
-                  style: TextButton.styleFrom(
-                    minimumSize: const Size(0, 48),
-                    foregroundColor: _blue,
-                  ),
-                  icon: const Icon(Icons.layers_outlined, size: 20),
-                  label: const Text('Tổng quát 3D'),
-                ),
-              ),
-            if (!_routeActive)
-              const SizedBox(height: 24, child: VerticalDivider(width: 1)),
-            IconButton(
-              tooltip: 'Vừa màn hình',
-              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-              padding: EdgeInsets.zero,
-              onPressed: _controller.resetCamera,
-              icon: const Icon(
-                Icons.center_focus_strong_rounded,
-                color: _blue,
-                size: 18,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 
   bool _relocating = false;
   Future<void> _relocalizeRoute(RouteController route) async {
@@ -1363,7 +1135,7 @@ class _Building3DPageState extends State<Building3DPage> {
         context: context,
         showDragHandle: true,
         isScrollControlled: true,
-        backgroundColor: const Color(0xFFF0F8FF),
+        backgroundColor: WayFloTokens.bgTint,
         builder: (c) => SafeArea(
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
@@ -1374,13 +1146,16 @@ class _Building3DPageState extends State<Building3DPage> {
                 const Icon(
                   Icons.qr_code_scanner_rounded,
                   size: 28,
-                  color: Color(0xFF007AFF),
+                  color: WayFloTokens.brandBlue,
                 ),
                 const SizedBox(height: 12),
                 const Text(
                   'Xác định lại vị trí',
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+                  style: TextStyle(
+                    fontSize: WayFloTypography.title2Size,
+                    fontWeight: WayFloTypography.bold,
+                  ),
                 ),
                 const SizedBox(height: 8),
                 const Text(
@@ -1443,7 +1218,8 @@ class _Building3DPageState extends State<Building3DPage> {
         case RoutePhase.guidance:
           return RouteGuidancePanel(
             controller: route,
-            showInstruction: false,
+            showInstruction: _visitorGuidance,
+            journeyTitle: _visitorGuidance ? widget.journeyTitle : null,
             onRelocalize: () => _relocalizeRoute(route),
             floorTitle: titles[route.currentStep?.floorId] ?? '',
             onClose: _requestEndRoute,
@@ -1456,7 +1232,7 @@ class _Building3DPageState extends State<Building3DPage> {
                 maxHeight: MediaQuery.sizeOf(context).height * .5,
               ),
               child: Material(
-                color: Colors.white,
+                color: WayFloTokens.bgPrimary,
                 borderRadius: const BorderRadius.vertical(
                   top: Radius.circular(18),
                 ),
@@ -1473,14 +1249,16 @@ class _Building3DPageState extends State<Building3DPage> {
                               ? 'Bạn đã đến gần địa điểm tổ chức'
                               : 'Bạn đã đến địa điểm tổ chức',
                           style: const TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.w700,
+                            fontSize: WayFloTypography.title3Size,
+                            fontWeight: WayFloTypography.bold,
                           ),
                         ),
                         const SizedBox(height: 10),
                         Text(
                           widget.journeyTitle ?? '',
-                          style: const TextStyle(fontSize: 17),
+                          style: const TextStyle(
+                            fontSize: WayFloTypography.bodySize,
+                          ),
                         ),
                         const SizedBox(height: 6),
                         Text(route.destination.name),
@@ -1558,7 +1336,7 @@ class _Building3DPageState extends State<Building3DPage> {
         key: ValueKey(_controller.detailPoiId),
         name: detail?.name ?? space?.title ?? '',
         poiId: _controller.detailPoiId,
-        favorites: _isStaffMode ? null : AppDependencies.favorites,
+        favorites: AppDependencies.favorites,
         floorTitle: (detail?.floorTitle.isNotEmpty ?? false)
             ? detail!.floorTitle
             : (floor?.title ?? ''),
@@ -1569,7 +1347,7 @@ class _Building3DPageState extends State<Building3DPage> {
         onClose: _controller.closePoi,
         onDirections: _startDirections,
         onRetry: space == null ? null : () => _controller.openPoi(space),
-        onDetails: _isStaffMode ? null : () => _openFullPoi(),
+        onDetails: _openFullPoi,
         onOpenMaps: _openMapsLink,
         onReport: () => Navigator.of(context).push<void>(
           MaterialPageRoute(
@@ -1641,9 +1419,9 @@ class _Building3DPageState extends State<Building3DPage> {
           onVerticalDragUpdate: _updateCollapsedExploreDrag,
           onVerticalDragEnd: _endCollapsedExploreDrag,
           child: Material(
-            color: Colors.white,
+            color: WayFloTokens.bgPrimary,
             elevation: 8,
-            shadowColor: const Color(0x1F142540),
+            shadowColor: WayFloTokens.shadowFloating,
             borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
             child: SafeArea(
               top: false,
@@ -1696,646 +1474,37 @@ class _Building3DPageState extends State<Building3DPage> {
         ),
       );
     }
-    // from two characters the server search (every floor); below that the
-    // POIs of the floor shown
-    final searching = _mapSearch.active;
-    final found = <String, SearchItem>{};
-    final pois = searching
-        ? [
-            for (final item in _mapSearch.pois)
-              if (_controller.spaceById(item.spaceId) case final space?)
-                if (found.putIfAbsent(space.spaceId, () => item) == item) space,
-          ]
-        : _controller.pois;
-    // Keep the map's published floor order and the existing order within a floor.
-    // Searching remains across floors, but results are grouped for orientation.
-    final groups = <String, List<MapSpace>>{};
-    for (final floor in _controller.floors) {
-      final items = pois.where((poi) => poi.floorId == floor.floorId).toList();
-      if (items.isNotEmpty) groups[floor.floorId] = items;
-    }
-    for (final poi in pois) {
-      if (!_controller.floors.any((floor) => floor.floorId == poi.floorId)) {
-        groups.putIfAbsent(poi.floorId, () => []).add(poi);
-      }
-    }
-    final directoryRows = <({String? title, MapSpace? space})>[];
-    for (final group in groups.entries) {
-      final floor = _controller.floorOf(group.value.first);
-      directoryRows.add((
-        title: floor == null
-            ? 'Chưa rõ tầng'
-            : indoorFloorLabel('Tầng ${floor.shortLabel}'),
-        space: null,
-      ));
-      for (final space in group.value) {
-        directoryRows.add((title: null, space: space));
-      }
-    }
-    return GestureDetector(
+    return Material(
       key: const ValueKey('building-3d-explore-sheet'),
-      behavior: HitTestBehavior.opaque,
-      onVerticalDragStart: _startExploreDrag,
-      onVerticalDragUpdate: _updateExploreDrag,
-      onVerticalDragEnd: _endExploreDrag,
-      child: Container(
-        width: double.infinity,
+      color: WayFloTokens.bgPrimary,
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+      clipBehavior: Clip.antiAlias,
+      child: SizedBox(
         height: _panelHeight,
-        padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: MapGeometry.sheet,
-          boxShadow: DashVisitorVisuals.floatingShadow,
-        ),
         child: Column(
           children: [
-            ConstrainedBox(
-              constraints: BoxConstraints(
-                maxHeight: (_panelHeight - 104).clamp(0, _panelHeight),
-              ),
-              child: SingleChildScrollView(
-                physics: const ClampingScrollPhysics(),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onVerticalDragStart: _startExploreDrag,
-                      onVerticalDragUpdate: _updateExploreDrag,
-                      onVerticalDragEnd: _endExploreDrag,
-                      child: Center(
-                        child: Container(
-                          width: 32,
-                          height: 4,
-                          decoration: BoxDecoration(
-                            color: WfDashColors.cardBorder,
-                            borderRadius: MapGeometry.control,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onVerticalDragStart: _startExploreDrag,
-                      onVerticalDragUpdate: _updateExploreDrag,
-                      onVerticalDragEnd: _endExploreDrag,
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              searching
-                                  ? 'Kết quả tìm kiếm'
-                                  : _controller.selectedFloor == null
-                                  ? 'Địa điểm'
-                                  : 'Địa điểm tầng ${_controller.selectedFloor!.shortLabel}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const MapText.cardTitle(color: _ink),
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            '${pois.length} địa điểm',
-                            style: const MapText.caption(color: _muted),
-                          ),
-                          if (_isStaffMode) ...[
-                            const SizedBox(width: 6),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 2,
-                              ),
-                              decoration: BoxDecoration(
-                                color: WfDashSemantic.warningBackground,
-                                borderRadius: MapGeometry.control,
-                                border: Border.all(
-                                  color: WfDashColors.series[3],
-                                ),
-                              ),
-                              child: const Text(
-                                'Staff',
-                                style: MapText.caption(
-                                  color: WfDashSemantic.warningText,
-                                ),
-                              ),
-                            ),
-                          ],
-                          IconButton(
-                            tooltip: _panelHeight > _collapsedHeight + 1
-                                ? 'Thu gọn danh sách'
-                                : 'Mở rộng danh sách',
-                            onPressed: _toggleExplore,
-                            visualDensity: VisualDensity.compact,
-                            icon: Icon(
-                              _panelHeight > _collapsedHeight + 1
-                                  ? Icons.keyboard_arrow_down
-                                  : Icons.keyboard_arrow_up,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    if (_panelHeight > _collapsedHeight + 1) ...[
-                      SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(
-                          children: [
-                            Padding(
-                              padding: const EdgeInsets.only(right: 8),
-                              child: ChoiceChip(
-                                label: const Text('Tất cả tầng'),
-                                selected: _controller.selectedFloorId == null,
-                                onSelected: (_) =>
-                                    _controller.selectFloor(null),
-                              ),
-                            ),
-                            for (final floor in _controller.floors)
-                              Padding(
-                                padding: const EdgeInsets.only(right: 8),
-                                child: ChoiceChip(
-                                  label: Text('Tầng ${floor.shortLabel}'),
-                                  selected:
-                                      floor.floorId ==
-                                      _controller.selectedFloorId,
-                                  onSelected: (_) =>
-                                      _controller.selectFloor(floor.floorId),
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                    ],
-                    const SizedBox(height: 8),
-                    TextField(
-                      controller: _searchController,
-                      focusNode: _directoryFocus,
-                      textInputAction: TextInputAction.search,
-                      onChanged: (value) {
-                        _controller.setQuery(value);
-                        _mapSearch.changed(value);
-                      },
-                      onSubmitted: (_) => _mapSearch.submit(),
-                      decoration: InputDecoration(
-                        hintText: 'Tìm cửa hàng, tiện ích',
-                        hintStyle: const MapText.caption(
-                          color: WfDashColors.textSecondary,
-                        ),
-                        prefixIcon: const Icon(
-                          Icons.search_rounded,
-                          color: _blue,
-                          size: 19,
-                        ),
-                        suffixIcon: _controller.query.isNotEmpty
-                            ? IconButton(
-                                icon: const Icon(Icons.clear_rounded, size: 16),
-                                onPressed: () {
-                                  _searchController.clear();
-                                  _controller.setQuery('');
-                                  _mapSearch.changed('');
-                                },
-                              )
-                            : null,
-                        filled: true,
-                        fillColor: const Color(0xFFF5F7FB),
-                        contentPadding: const EdgeInsets.symmetric(vertical: 8),
-                        disabledBorder: OutlineInputBorder(
-                          borderRadius: MapGeometry.control,
-                          borderSide: BorderSide.none,
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: MapGeometry.control,
-                          borderSide: const BorderSide(
-                            color: WfDashColors.cardBorder,
-                          ),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: MapGeometry.control,
-                          borderSide: const BorderSide(
-                            color: _blue,
-                            width: 1.5,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 8),
-            Expanded(
-              child: pois.isEmpty
-                  ? Center(
-                      child: Text(
-                        searching && _mapSearch.loading
-                            ? 'Đang tìm…'
-                            : searching && _mapSearch.error != null
-                            ? _mapSearch.error!
-                            : _controller.query.isEmpty
-                            ? 'Tầng này chưa có địa điểm nào.'
-                            : 'Không tìm thấy địa điểm phù hợp.',
-                        style: const MapText.caption(color: _muted),
-                      ),
-                    )
-                  : LayoutBuilder(
-                      builder: (context, constraints) {
-                        final expanded = _panelHeight > _collapsedHeight + 1;
-                        final rowHeight =
-                            80 *
-                            (MediaQuery.textScalerOf(context).scale(14) / 14)
-                                .clamp(1, 3);
-                        final headingHeight =
-                            40 *
-                            (MediaQuery.textScalerOf(context).scale(14) / 14)
-                                .clamp(1, 3);
-                        var listHeight = constraints.maxHeight;
-                        if (!expanded) {
-                          var used = 0.0;
-                          for (final row in directoryRows) {
-                            final height = row.space == null
-                                ? headingHeight
-                                : rowHeight;
-                            if (used + height > constraints.maxHeight) break;
-                            used += height;
-                          }
-                          // Very small viewports must still allow scrolling.
-                          if (used > 0) listHeight = used;
-                        }
-                        return Align(
-                          alignment: Alignment.topCenter,
-                          child: SizedBox(
-                            height: listHeight.toDouble(),
-                            child: ListView.builder(
-                              padding: EdgeInsets.zero,
-                              itemCount: directoryRows.length,
-                              itemBuilder: (context, index) {
-                                final row = directoryRows[index];
-                                final space = row.space;
-                                if (space == null) {
-                                  return SizedBox(
-                                    key: ValueKey(
-                                      'indoor-floor-section:${row.title}',
-                                    ),
-                                    height: headingHeight.toDouble(),
-                                    child: Align(
-                                      alignment: Alignment.centerLeft,
-                                      child: Row(
-                                        children: [
-                                          const Icon(
-                                            Icons.layers_outlined,
-                                            size: 18,
-                                            color: _blue,
-                                          ),
-                                          const SizedBox(width: 8),
-                                          Expanded(
-                                            child: Text(
-                                              row.title!,
-                                              style: const MapText.button(
-                                                color: _ink,
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  );
-                                }
-                                return Column(
-                                  children: [
-                                    _PoiTile(
-                                      space: space,
-                                      floor: _controller.floorOf(space),
-                                      selected:
-                                          space.spaceId ==
-                                          _controller.selectedSpaceId,
-                                      onTap: () {
-                                        final item = found[space.spaceId];
-                                        if (item != null) {
-                                          _mapSearch.picked(item);
-                                        }
-                                        _selectSpace(space.spaceId);
-                                      },
-                                    ),
-                                    const Divider(
-                                      height: 1,
-                                      indent: 60,
-                                      color: WfDashColors.cardBorder,
-                                    ),
-                                  ],
-                                );
-                              },
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-            ),
-            if (pois.isNotEmpty)
-              SizedBox(
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onVerticalDragStart: _startExploreDrag,
+              onVerticalDragUpdate: _updateExploreDrag,
+              onVerticalDragEnd: _endExploreDrag,
+              child: SizedBox(
                 width: double.infinity,
-                height: 48,
-                child: OutlinedButton(
-                  key: const ValueKey('indoor-explore-all'),
+                child: IconButton(
+                  tooltip: 'Đổi chiều cao danh sách',
                   onPressed: _toggleExplore,
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: _blue,
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    side: const BorderSide(color: _blue),
-                    shape: const RoundedRectangleBorder(
-                      borderRadius: MapGeometry.control,
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          _panelHeight > _collapsedHeight + 1
-                              ? 'Thu gọn danh sách'
-                              : 'Xem tất cả ${pois.length} địa điểm',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      Icon(
-                        _panelHeight > _collapsedHeight + 1
-                            ? Icons.keyboard_arrow_down
-                            : Icons.chevron_right,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _MapSegmentedSelector extends StatelessWidget {
-  const _MapSegmentedSelector({
-    required this.entries,
-    required this.selected,
-    required this.onSelected,
-  });
-
-  final List<(String, bool)> entries;
-  final bool selected;
-  final ValueChanged<bool> onSelected;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(3),
-    decoration: BoxDecoration(
-      color: WfDashColors.background,
-      borderRadius: BorderRadius.circular(14),
-    ),
-    child: Row(
-      children: [
-        for (final entry in entries)
-          Expanded(
-            child: Semantics(
-              selected: selected == entry.$2,
-              button: true,
-              child: InkWell(
-                key: ValueKey(
-                  entry.$2 ? 'display-sheet-2d' : 'display-sheet-3d',
-                ),
-                onTap: () => onSelected(entry.$2),
-                borderRadius: BorderRadius.circular(12),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
-                  constraints: const BoxConstraints(minHeight: 48),
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: selected == entry.$2 ? WfDashColors.primary : null,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Text(
-                    entry.$1,
-                    style: MapText.button(
-                      color: selected == entry.$2
-                          ? Colors.white
-                          : WfDashColors.text,
-                    ),
-                  ),
+                  icon: const Icon(Icons.drag_handle_rounded),
                 ),
               ),
             ),
-          ),
-      ],
-    ),
-  );
-}
-
-class _FloorSelector extends StatelessWidget {
-  const _FloorSelector({
-    required this.floors,
-    required this.selectedFloorId,
-    required this.allowAll,
-    required this.onAll,
-    required this.onFloor,
-  });
-
-  final List<MapFloor> floors;
-  final String? selectedFloorId;
-  final bool allowAll;
-  final VoidCallback onAll;
-  final ValueChanged<String?> onFloor;
-
-  @override
-  Widget build(BuildContext context) {
-    final items = <({String label, String? id})>[
-      (label: 'Tất cả', id: null),
-      for (final floor in floors) (label: floor.shortLabel, id: floor.floorId),
-    ];
-    return Container(
-      padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(
-        color: WfDashColors.background,
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Row(
-        children: [
-          for (final item in items)
             Expanded(
-              flex: item.id == null ? 2 : 1,
-              child: Semantics(
-                selected: item.id == selectedFloorId,
-                button: true,
-                child: InkWell(
-                  onTap: item.id == null
-                      ? (allowAll ? onAll : null)
-                      : () => onFloor(item.id),
-                  borderRadius: BorderRadius.circular(12),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 180),
-                    constraints: const BoxConstraints(minHeight: 48),
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: item.id == selectedFloorId
-                          ? WfDashColors.primary
-                          : null,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      item.label,
-                      maxLines: 1,
-                      style: MapText.button(
-                        color: item.id == selectedFloorId
-                            ? Colors.white
-                            : item.id == null && !allowAll
-                            ? WfDashColors.textSecondary.withValues(alpha: .45)
-                            : WfDashColors.text,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-class _FloorButton extends StatelessWidget {
-  const _FloorButton({
-    required this.label,
-    required this.tooltip,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final String tooltip;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Tooltip(
-      message: tooltip,
-      child: Semantics(
-        button: true,
-        selected: selected,
-        child: InkWell(
-          onTap: onTap,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
-            margin: const EdgeInsets.symmetric(vertical: 1),
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: selected ? WfDashColors.primary : Colors.transparent,
-              borderRadius: MapGeometry.control,
-            ),
-            child: Center(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: MapText.caption(
-                  color: selected ? Colors.white : WfDashColors.text,
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _PoiTile extends StatelessWidget {
-  const _PoiTile({
-    required this.space,
-    required this.floor,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final MapSpace space;
-  final MapFloor? floor;
-  final bool selected;
-  final VoidCallback onTap;
-
-  static const _blue = WfDashColors.primary;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: MapGeometry.control,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-        height:
-            80 * (MediaQuery.textScalerOf(context).scale(14) / 14).clamp(1, 3) -
-            1,
-        decoration: BoxDecoration(
-          color: selected ? WfDashColors.tint50 : Colors.white,
-          borderRadius: MapGeometry.control,
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: WfDashColors.tint50,
-                borderRadius: MapGeometry.control,
-              ),
-              child: const Icon(
-                Icons.storefront_outlined,
-                color: _blue,
-                size: 25,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    space.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const MapText.button(color: WfDashColors.text),
-                  ),
-                  const SizedBox(height: 1),
-                  Text(
-                    [
-                      ?indoorCategoryLabel(space.category),
-                      if (floor != null)
-                        indoorFloorLabel('Tầng ${floor!.shortLabel}'),
-                    ].join(' · '),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const MapText.caption(
-                      color: WfDashColors.textSecondary,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 4),
-            Tooltip(
-              message: 'Định vị ${space.title} trên bản đồ',
-              child: Container(
-                width: 40,
-                height: 40,
-                decoration: const BoxDecoration(
-                  color: WfDashColors.tint50,
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
-                  Icons.location_on_outlined,
-                  color: _blue,
-                  size: 21,
-                ),
+              child: BuildingPoiListPage(
+                building: building,
+                embedded: true,
+                onSelectOnMap: _selectCatalogPoi,
+                searchFocusNode: _catalogSearchFocus,
+                initialTab: widget.initialCatalogTab ?? 0,
+                recommendationSource: widget.recommendationSource,
               ),
             ),
           ],

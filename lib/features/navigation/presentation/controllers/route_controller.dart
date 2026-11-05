@@ -63,17 +63,19 @@ enum RoutePhase { setup, overview, guidance, arrived }
 class RouteController extends ChangeNotifier {
   RouteController({
     required this.buildingId,
-    required this.destination,
+    required RouteDestination destination,
     required RouteRemoteDataSource dataSource,
     this.mode = RouteMode.fastest,
     this.blocksVersion,
     this.blocksPollEvery = const Duration(seconds: 30),
     this.navigationLog,
     this.recommendationAttribution,
-  }) : _dataSource = dataSource;
+  }) : _destination = destination,
+       _dataSource = dataSource;
 
   final String buildingId;
-  final RouteDestination destination;
+  RouteDestination _destination;
+  RouteDestination get destination => _destination;
   final RouteRemoteDataSource _dataSource;
 
   /// Tells which temporary blocks are in force (an opaque version that changes with them); null stops the watching.
@@ -162,6 +164,36 @@ class RouteController extends ChangeNotifier {
   }
 
   bool get canSearch => start != null && status != RouteStatus.loading;
+
+  void setDestination(StartPoint point) {
+    _destination = _destinationFrom(point);
+    _forgetRoute();
+    _notify();
+  }
+
+  RouteDestination _destinationFrom(StartPoint point) {
+    final endpoint = point.endpoint;
+    return RouteDestination(
+      poiId: endpoint is PoiEndpoint ? endpoint.poiId : null,
+      name: point.title,
+      floorTitle: point.subtitle,
+      to: endpoint,
+    );
+  }
+
+  void swapEndpoints() {
+    final from = start;
+    if (from == null || status == RouteStatus.loading) return;
+    final previous = destination;
+    _destination = _destinationFrom(from);
+    setStart(
+      StartPoint(
+        endpoint: previous.endpoint,
+        title: previous.name,
+        subtitle: previous.floorTitle,
+      ),
+    );
+  }
 
   void setStart(StartPoint? value) {
     start = value;

@@ -616,7 +616,7 @@ class _RegisterPageState extends State<RegisterPage> {
       suffix: suffixIcon,
     ).copyWith(
       filled: true,
-      fillColor: const Color(0xFFF2F4F8),
+      fillColor: WayFloTokens.bgSecondary,
       prefixIconColor: WfDashColors.textSecondary,
       errorMaxLines: 3,
       constraints: const BoxConstraints(minHeight: 52),
@@ -751,12 +751,16 @@ class _PasswordRule extends StatelessWidget {
           decoration: BoxDecoration(
             color: isCompleted
                 ? WfDashSemantic.successText
-                : Colors.transparent,
+                : WayFloTokens.transparent,
             shape: BoxShape.circle,
             border: Border.all(color: color, width: 1.5),
           ),
           child: isCompleted
-              ? const Icon(Icons.check_rounded, color: Colors.white, size: 11)
+              ? const Icon(
+                  Icons.check_rounded,
+                  color: WayFloTokens.bgPrimary,
+                  size: 11,
+                )
               : null,
         ),
         const SizedBox(width: 8),

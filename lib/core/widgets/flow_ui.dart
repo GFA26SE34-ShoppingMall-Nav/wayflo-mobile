@@ -29,7 +29,7 @@ class FlowPoiRow extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: EdgeInsets.only(bottom: catalog ? 0 : 1),
     child: Material(
-      color: Colors.white,
+      color: WayFloTokens.bgPrimary,
       borderRadius: BorderRadius.circular(catalog ? 0 : 12),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -158,7 +158,7 @@ class _CatalogIdentity extends StatelessWidget {
         width: 64,
         height: 64,
         decoration: BoxDecoration(
-          color: const Color(0xffeef4ff),
+          color: WayFloTokens.bgTint,
           borderRadius: BorderRadius.circular(10),
         ),
         clipBehavior: Clip.antiAlias,
@@ -205,7 +205,7 @@ class FlowFeedCard extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 16),
     child: Material(
-      color: Colors.white,
+      color: WayFloTokens.bgPrimary,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
         side: const BorderSide(color: WfDashColors.cardBorder),
@@ -264,8 +264,8 @@ class FlowActionBar extends StatelessWidget {
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
       color: ContinuousPageBackground.active(context)
-          ? Colors.transparent
-          : Colors.white,
+          ? WayFloTokens.transparent
+          : WayFloTokens.bgPrimary,
       border: ContinuousPageBackground.active(context)
           ? null
           : const Border(top: BorderSide(color: WfDashColors.cardBorder)),
@@ -296,7 +296,7 @@ class FlowListSkeleton extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: WayFloTokens.bgPrimary,
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: Row(
@@ -328,7 +328,7 @@ class FlowListSkeleton extends StatelessWidget {
     width: width,
     height: height,
     decoration: BoxDecoration(
-      color: const Color(0xffe8edf5),
+      color: WayFloTokens.surfaceBorder,
       borderRadius: BorderRadius.circular(8),
     ),
   );

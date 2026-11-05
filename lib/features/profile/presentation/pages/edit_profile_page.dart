@@ -450,7 +450,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
                 ? null
                 : const Icon(Icons.lock_outline_rounded, size: 19),
           ).copyWith(
-            fillColor: enabled ? Colors.white : WfDashColors.tint50,
+            fillColor: enabled ? WayFloTokens.bgPrimary : WfDashColors.tint50,
             disabledBorder: const OutlineInputBorder(
               borderRadius: WfDashRadius.all,
               borderSide: BorderSide(color: WfDashColors.cardBorder),

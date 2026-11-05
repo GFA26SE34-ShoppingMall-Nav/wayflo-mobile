@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:flutter/material.dart';
 
 /// Paint-only pulse: the row tree is static, with no timer or artificial delay.
@@ -76,7 +77,7 @@ class _CatalogListSkeletonState extends State<CatalogListSkeleton>
                   const Divider(
                     indent: 76,
                     height: 1,
-                    color: Color(0xFFF0F3F8),
+                    color: WayFloTokens.bgSecondary,
                   ),
               ],
             ],
@@ -89,7 +90,7 @@ class _CatalogListSkeletonState extends State<CatalogListSkeleton>
     width: width,
     height: height,
     decoration: BoxDecoration(
-      color: const Color(0xFFE5EBF4),
+      color: WayFloTokens.surfaceBorder,
       borderRadius: BorderRadius.circular(radius),
     ),
   );

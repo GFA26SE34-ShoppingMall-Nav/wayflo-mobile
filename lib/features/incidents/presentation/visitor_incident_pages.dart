@@ -620,7 +620,7 @@ class _VisitorIncidentDetailPageState extends State<VisitorIncidentDetailPage> {
                   style: OutlinedButton.styleFrom(
                     foregroundColor: WfDashColors.danger,
                     minimumSize: const Size.fromHeight(48),
-                    backgroundColor: Colors.white,
+                    backgroundColor: WayFloTokens.bgPrimary,
                   ),
                   icon: const Icon(Icons.cancel_outlined),
                   label: Text(_cancelling ? 'Đang hủy…' : 'Hủy báo cáo'),

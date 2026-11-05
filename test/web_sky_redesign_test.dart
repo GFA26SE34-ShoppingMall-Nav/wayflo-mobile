@@ -15,8 +15,6 @@ import 'package:wayflo_mobile/core/widgets/sky_mobile_page.dart';
 import 'package:wayflo_mobile/features/building/data/datasources/building_map_remote_data_source.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_map_models.dart';
 import 'package:wayflo_mobile/features/building/presentation/map3d/indoor_geojson.dart';
-import 'package:wayflo_mobile/features/staff/presentation/staff_home_page.dart';
-import 'staff_ui_test.dart' as fixtures;
 
 void main() {
   setUpAll(() async {
@@ -224,32 +222,6 @@ void main() {
       );
     }
   }
-
-  testWidgets('Staff hero, shifts and navigation use the real bundled font', (
-    t,
-  ) async {
-    t.view.physicalSize = const Size(390, 844);
-    t.view.devicePixelRatio = 1;
-    addTearDown(t.view.resetPhysicalSize);
-    addTearDown(t.view.resetDevicePixelRatio);
-    await t.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.light,
-        home: RepaintBoundary(
-          key: const ValueKey('capture'),
-          child: StaffHomePage(
-            source: fixtures.FakeStaff(),
-            clock: () => fixtures.today,
-          ),
-        ),
-      ),
-    );
-    await t.pumpAndSettle();
-    expect(t.takeException(), isNull);
-    if (const bool.fromEnvironment('SKY_WEB_PREVIEWS')) {
-      await capture(t, 'staff');
-    }
-  });
 
   testWidgets('Reduced motion stops press animation, without losing callback', (
     t,

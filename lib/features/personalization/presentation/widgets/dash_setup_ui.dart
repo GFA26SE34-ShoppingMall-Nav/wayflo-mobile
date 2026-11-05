@@ -72,7 +72,7 @@ class DashSetupEmblem extends StatelessWidget {
             borderRadius: EntryMockupTheme.card,
             boxShadow: WfDashShadows.card,
           ),
-          child: Icon(icon, size: 34, color: Colors.white),
+          child: Icon(icon, size: 34, color: WayFloTokens.bgPrimary),
         ),
       ),
     ),
@@ -126,9 +126,9 @@ class DashSetupButton extends StatelessWidget {
       minimumSize: const Size(double.infinity, 52),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
       elevation: 0,
-      shadowColor: Colors.transparent,
-      backgroundColor: const Color(0xFF007AFF),
-      foregroundColor: Colors.white,
+      shadowColor: WayFloTokens.transparent,
+      backgroundColor: WayFloTokens.brandBlue,
+      foregroundColor: WayFloTokens.bgPrimary,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       textStyle: EntryText.button,
     );
@@ -154,13 +154,13 @@ class DashSetupButton extends StatelessWidget {
               onPressed: loading ? null : onPressed,
               style: style.copyWith(
                 backgroundColor: const WidgetStatePropertyAll(
-                  Colors.transparent,
+                  WayFloTokens.transparent,
                 ),
                 foregroundColor: const WidgetStatePropertyAll(
-                  Color(0xFF007AFF),
+                  WayFloTokens.brandBlue,
                 ),
                 side: const WidgetStatePropertyAll(
-                  BorderSide(color: Color(0xFF007AFF)),
+                  BorderSide(color: WayFloTokens.brandBlue),
                 ),
               ),
               child: child,

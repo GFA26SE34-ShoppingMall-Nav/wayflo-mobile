@@ -187,6 +187,43 @@ void main() {
       });
     }
   }
+  testWidgets('building previews five reviews and opens the rest', (
+    tester,
+  ) async {
+    await show(
+      tester,
+      reviews: BuildingReviewCollection(
+        isMock: false,
+        items: [
+          for (var index = 1; index <= 6; index++)
+            BuildingReview(
+              id: 'review-$index',
+              name: 'Khách $index',
+              initials: 'K',
+              dateLabel: 'Hôm nay',
+              stars: 5,
+              comment: 'Nội dung đánh giá $index',
+            ),
+        ],
+      ),
+    );
+    final more = find.text('Xem thêm');
+    await tester.scrollUntilVisible(more, 160, scrollable: scroll());
+    await tester.pumpAndSettle();
+    await Scrollable.ensureVisible(tester.element(more), alignment: .5);
+    await tester.pumpAndSettle();
+    expect(find.byType(BuildingReviewTile), findsNWidgets(5));
+    expect(find.text('Khách 6'), findsNothing);
+    await tester.tap(more);
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Khách 6'),
+      160,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Khách 6').hitTestable(), findsOneWidget);
+  });
+
   testWidgets('a real review collection is not mixed with mock reviews', (
     tester,
   ) async {
@@ -215,6 +252,7 @@ void main() {
       findsNothing,
     );
     expect(find.text('Khách thật'), findsOneWidget);
+    expect(find.text('Xem thêm'), findsNothing);
     expect(
       tester
           .widget<DashProfileAvatar>(

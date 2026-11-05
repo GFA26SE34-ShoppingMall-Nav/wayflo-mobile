@@ -7,13 +7,17 @@ abstract final class MapGeometry {
   static const card = BorderRadius.all(Radius.circular(16));
   static const sheet = BorderRadius.vertical(top: Radius.circular(24));
   static const shadow = [
-    BoxShadow(color: Color(0x1214213D), blurRadius: 12, offset: Offset(0, 3)),
+    BoxShadow(
+      color: WayFloTokens.shadowSubtle,
+      blurRadius: 12,
+      offset: Offset(0, 3),
+    ),
   ];
   static BoxDecoration surface({double radius = 16, bool floating = false}) =>
       BoxDecoration(
-        color: Colors.white,
+        color: WayFloTokens.bgPrimary,
         borderRadius: BorderRadius.circular(radius),
-        border: Border.all(color: const Color(0xFFE3EAF3)),
+        border: Border.all(color: WayFloTokens.surfaceBorder),
         boxShadow: floating ? shadow : null,
       );
 }
@@ -21,45 +25,45 @@ abstract final class MapGeometry {
 class MapText extends TextStyle {
   const MapText.caption({super.color})
     : super(
-        fontFamily: 'Geist',
-        fontSize: 14,
+        fontFamily: WayFloTokens.fontFamily,
+        fontSize: WayFloTypography.compactBodySize,
         height: 1.4,
-        fontWeight: FontWeight.w400,
+        fontWeight: WayFloTypography.regular,
       );
   const MapText.body({super.color})
     : super(
-        fontFamily: 'Geist',
-        fontSize: 16,
+        fontFamily: WayFloTokens.fontFamily,
+        fontSize: WayFloTypography.calloutSize,
         height: 1.4,
-        fontWeight: FontWeight.w400,
+        fontWeight: WayFloTypography.regular,
       );
   const MapText.input({super.color})
     : super(
-        fontFamily: 'Geist',
-        fontSize: 16,
+        fontFamily: WayFloTokens.fontFamily,
+        fontSize: WayFloTypography.calloutSize,
         height: 1.4,
-        fontWeight: FontWeight.w400,
+        fontWeight: WayFloTypography.regular,
       );
   const MapText.button({super.color})
     : super(
-        fontFamily: 'Geist',
-        fontSize: 16,
+        fontFamily: WayFloTokens.fontFamily,
+        fontSize: WayFloTypography.calloutSize,
         height: 1.25,
-        fontWeight: FontWeight.w600,
+        fontWeight: WayFloTypography.semibold,
       );
   const MapText.cardTitle({super.color})
     : super(
-        fontFamily: 'Geist',
-        fontSize: 18,
+        fontFamily: WayFloTokens.fontFamily,
+        fontSize: WayFloTypography.cardTitleSize,
         height: 1.3,
-        fontWeight: FontWeight.w600,
+        fontWeight: WayFloTypography.semibold,
       );
   const MapText.pageTitle({super.color})
     : super(
-        fontFamily: 'Geist',
-        fontSize: 24,
+        fontFamily: WayFloTokens.fontFamily,
+        fontSize: WayFloTypography.sectionTitleSize,
         height: 1.25,
-        fontWeight: FontWeight.w700,
+        fontWeight: WayFloTypography.bold,
         letterSpacing: -.4,
       );
 }
@@ -69,36 +73,40 @@ class MapText extends TextStyle {
 class MapLabelStyle extends TextStyle {
   const MapLabelStyle.buildingTitle()
     : super(
-        fontSize: 22,
-        fontWeight: FontWeight.w700,
+        fontSize: WayFloTypography.title2Size,
+        fontWeight: WayFloTypography.bold,
         color: WfDashColors.text,
       );
   const MapLabelStyle.searchHint()
-    : super(fontSize: 14, height: 1.5, color: WfDashColors.textSecondary);
+    : super(
+        fontSize: WayFloTypography.compactBodySize,
+        height: 1.5,
+        color: WfDashColors.textSecondary,
+      );
   const MapLabelStyle.sectionLabel()
     : super(
-        fontSize: 16,
-        fontWeight: FontWeight.w600,
+        fontSize: WayFloTypography.calloutSize,
+        fontWeight: WayFloTypography.semibold,
         color: WfDashColors.text,
       );
   const MapLabelStyle.resultCaption()
     : super(
-        fontSize: 14,
-        fontWeight: FontWeight.w400,
+        fontSize: WayFloTypography.compactBodySize,
+        fontWeight: WayFloTypography.regular,
         color: WfDashColors.textSecondary,
       );
   const MapLabelStyle.resultSection()
     : super(
-        fontSize: 16,
+        fontSize: WayFloTypography.calloutSize,
         height: 1.4,
-        fontWeight: FontWeight.w600,
+        fontWeight: WayFloTypography.semibold,
         color: WfDashColors.text,
       );
   const MapLabelStyle.historyItem()
     : super(
-        fontSize: 16,
+        fontSize: WayFloTypography.calloutSize,
         height: 1.4,
-        fontWeight: FontWeight.w400,
+        fontWeight: WayFloTypography.regular,
         color: WfDashColors.text,
       );
 }
@@ -120,20 +128,22 @@ class MapExperienceTheme extends StatelessWidget {
     elevation: const WidgetStatePropertyAll(0),
     backgroundColor: WidgetStateProperty.resolveWith(
       (states) => states.contains(WidgetState.disabled)
-          ? const Color(0xFFE2E8F0)
+          ? WayFloTokens.loadingFill
           : primary
           ? WfDashColors.primary
-          : Colors.white,
+          : WayFloTokens.bgPrimary,
     ),
     foregroundColor: WidgetStateProperty.resolveWith(
       (states) => states.contains(WidgetState.disabled)
-          ? const Color(0xFF526481)
+          ? WayFloTokens.textMuted
           : primary
-          ? Colors.white
+          ? WayFloTokens.bgPrimary
           : WfDashColors.primary,
     ),
     side: WidgetStatePropertyAll(
-      BorderSide(color: primary ? Colors.transparent : const Color(0xFFD6E4F5)),
+      BorderSide(
+        color: primary ? WayFloTokens.transparent : WayFloTokens.surfaceBorder,
+      ),
     ),
     backgroundBuilder: (_, _, child) => child ?? const SizedBox.shrink(),
   );
@@ -143,12 +153,12 @@ class MapExperienceTheme extends StatelessWidget {
     final base = DashVisitorTheme.themeData(Theme.of(context));
     const border = OutlineInputBorder(
       borderRadius: MapGeometry.control,
-      borderSide: BorderSide(color: Color(0xFFD6E4F5)),
+      borderSide: BorderSide(color: WayFloTokens.surfaceBorder),
     );
     return DashVisitorScope(
       child: Theme(
         data: base.copyWith(
-          scaffoldBackgroundColor: const Color(0xFFF3F5F7),
+          scaffoldBackgroundColor: WayFloTokens.bgPrimary,
           textTheme: base.textTheme.copyWith(
             bodyMedium: const MapText.body(color: WfDashColors.text),
             titleMedium: const MapText.cardTitle(color: WfDashColors.text),
@@ -185,12 +195,12 @@ class MapExperienceTheme extends StatelessWidget {
                 width: 2,
               ),
             ),
-            fillColor: Colors.white,
-            hintStyle: const MapText.input(color: Color(0xFF526481)),
+            fillColor: WayFloTokens.bgPrimary,
+            hintStyle: const MapText.input(color: WayFloTokens.textMuted),
           ),
           bottomSheetTheme: const BottomSheetThemeData(
-            backgroundColor: Colors.white,
-            surfaceTintColor: Colors.transparent,
+            backgroundColor: WayFloTokens.bgPrimary,
+            surfaceTintColor: WayFloTokens.transparent,
             shape: RoundedRectangleBorder(borderRadius: MapGeometry.sheet),
           ),
         ),

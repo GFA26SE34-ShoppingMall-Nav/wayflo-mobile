@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/core/widgets/liquid_glass_surface.dart';
@@ -12,7 +13,7 @@ class IndoorGlass extends StatelessWidget {
     borderRadius: BorderRadius.circular(radius),
     child: BackdropFilter(
       filter: ui.ImageFilter.blur(sigmaX: 8, sigmaY: 8),
-      child: ColoredBox(color: const Color(0xEDFFFFFF), child: child),
+      child: ColoredBox(color: WayFloTokens.glassSurface, child: child),
     ),
   );
 }
@@ -50,7 +51,7 @@ class IndoorMapHeader extends StatelessWidget implements PreferredSizeWidget {
               constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
               icon: const Icon(
                 Icons.chevron_left_rounded,
-                color: Color(0xFF007AFF),
+                color: WayFloTokens.brandBlue,
               ),
             ),
           ),
@@ -72,7 +73,7 @@ class IndoorMapHeader extends StatelessWidget implements PreferredSizeWidget {
                               Icon(
                                 Icons.search_rounded,
                                 size: 20,
-                                color: Color(0xFF64748B),
+                                color: WayFloTokens.textMuted,
                               ),
                               SizedBox(width: 10),
                               Expanded(
@@ -81,8 +82,8 @@ class IndoorMapHeader extends StatelessWidget implements PreferredSizeWidget {
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
-                                    fontSize: 14,
-                                    color: Color(0xFF64748B),
+                                    fontSize: WayFloTypography.compactBodySize,
+                                    color: WayFloTokens.textMuted,
                                   ),
                                 ),
                               ),
@@ -102,7 +103,7 @@ class IndoorMapHeader extends StatelessWidget implements PreferredSizeWidget {
                     icon: const Icon(
                       Icons.qr_code_scanner_rounded,
                       size: 22,
-                      color: Color(0xFF007AFF),
+                      color: WayFloTokens.brandBlue,
                     ),
                   ),
                 ],
@@ -130,7 +131,10 @@ class IndoorMapHelp extends StatelessWidget {
               const Expanded(
                 child: Text(
                   'Khám phá bản đồ',
-                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+                  style: TextStyle(
+                    fontSize: WayFloTypography.title2Size,
+                    fontWeight: WayFloTypography.bold,
+                  ),
                 ),
               ),
               IconButton(
@@ -193,10 +197,10 @@ class _HelpRow extends StatelessWidget {
           width: 44,
           height: 44,
           decoration: BoxDecoration(
-            color: const Color(0xFFEAF4FF),
+            color: WayFloTokens.selectedFill,
             borderRadius: BorderRadius.circular(12),
           ),
-          child: Icon(icon, color: const Color(0xFF007AFF), size: 23),
+          child: Icon(icon, color: WayFloTokens.brandBlue, size: 23),
         ),
         const SizedBox(width: 14),
         Expanded(
@@ -206,14 +210,17 @@ class _HelpRow extends StatelessWidget {
               Text(
                 title,
                 style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
+                  fontSize: WayFloTypography.calloutSize,
+                  fontWeight: WayFloTypography.semibold,
                 ),
               ),
               const SizedBox(height: 4),
               Text(
                 text,
-                style: const TextStyle(fontSize: 14, color: Color(0xFF64748B)),
+                style: const TextStyle(
+                  fontSize: WayFloTypography.compactBodySize,
+                  color: WayFloTokens.textMuted,
+                ),
               ),
             ],
           ),

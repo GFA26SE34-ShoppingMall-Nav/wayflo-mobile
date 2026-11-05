@@ -46,15 +46,18 @@ class BuildingShelfHeader extends StatelessWidget {
             Text(
               title,
               style: const TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.w800,
-                color: Color(0xFF17245C),
+                fontSize: WayFloTypography.title3Size,
+                fontWeight: WayFloTypography.extraBold,
+                color: WayFloTokens.ink,
               ),
             ),
             if (subtitle?.isNotEmpty == true)
               Text(
                 subtitle!,
-                style: const TextStyle(fontSize: 13, color: Color(0xFF53628D)),
+                style: const TextStyle(
+                  fontSize: WayFloTypography.footnoteSize,
+                  color: WayFloTokens.textMuted,
+                ),
               ),
             if (onViewAll != null)
               TextButton(onPressed: onViewAll, child: const Text('Xem tất cả')),
@@ -70,9 +73,9 @@ class BuildingShelfHeader extends StatelessWidget {
                   Text(
                     title,
                     style: const TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w800,
-                      color: Color(0xFF17245C),
+                      fontSize: WayFloTypography.title3Size,
+                      fontWeight: WayFloTypography.extraBold,
+                      color: WayFloTokens.ink,
                     ),
                   ),
                   if (subtitle?.isNotEmpty == true) ...[
@@ -80,8 +83,8 @@ class BuildingShelfHeader extends StatelessWidget {
                     Text(
                       subtitle!,
                       style: const TextStyle(
-                        fontSize: 13,
-                        color: Color(0xFF53628D),
+                        fontSize: WayFloTypography.footnoteSize,
+                        color: WayFloTokens.textMuted,
                       ),
                     ),
                   ],

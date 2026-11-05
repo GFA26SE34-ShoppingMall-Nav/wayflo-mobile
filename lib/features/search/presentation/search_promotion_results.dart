@@ -70,7 +70,10 @@ class _SearchPromotionResultsState extends State<SearchPromotionResults> {
           builder: (context, box) {
             final heading = const Text(
               'Ưu đãi nổi bật',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+              style: TextStyle(
+                fontSize: WayFloTypography.cardTitleSize,
+                fontWeight: WayFloTypography.bold,
+              ),
             );
             final more = !_all && (_items.isNotEmpty || _more)
                 ? TextButton(
@@ -141,7 +144,7 @@ class _SearchPromotionResultsState extends State<SearchPromotionResults> {
   }
 
   Widget _compactCard(StorePromotion p) => Material(
-    color: Colors.white,
+    color: WayFloTokens.bgPrimary,
     borderRadius: BorderRadius.circular(16),
     clipBehavior: Clip.antiAlias,
     child: InkWell(
@@ -174,8 +177,8 @@ class _SearchPromotionResultsState extends State<SearchPromotionResults> {
                   Text(
                     p.poiName,
                     style: const TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 16,
+                      fontWeight: WayFloTypography.bold,
+                      fontSize: WayFloTypography.calloutSize,
                     ),
                   ),
                   Text(
@@ -189,7 +192,7 @@ class _SearchPromotionResultsState extends State<SearchPromotionResults> {
                       p.buildingName,
                       style: const TextStyle(
                         color: WfDashColors.textSecondary,
-                        fontSize: 13,
+                        fontSize: WayFloTypography.footnoteSize,
                       ),
                     ),
                 ],
@@ -207,7 +210,7 @@ class _SearchPromotionResultsState extends State<SearchPromotionResults> {
   );
 
   Widget _card(StorePromotion p) => Material(
-    color: Colors.white,
+    color: WayFloTokens.bgPrimary,
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(12),
       side: const BorderSide(color: WfDashColors.cardBorder),
@@ -244,9 +247,9 @@ class _SearchPromotionResultsState extends State<SearchPromotionResults> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 14,
+                    fontSize: WayFloTypography.compactBodySize,
                     height: 1.3,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: WayFloTypography.bold,
                   ),
                 ),
                 const SizedBox(height: 3),
@@ -255,7 +258,7 @@ class _SearchPromotionResultsState extends State<SearchPromotionResults> {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 13,
+                    fontSize: WayFloTypography.footnoteSize,
                     height: 1.3,
                     color: WfDashColors.primary,
                   ),
@@ -267,7 +270,7 @@ class _SearchPromotionResultsState extends State<SearchPromotionResults> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontSize: 12,
+                      fontSize: WayFloTypography.captionSize,
                       height: 1.3,
                       color: WfDashColors.textSecondary,
                     ),

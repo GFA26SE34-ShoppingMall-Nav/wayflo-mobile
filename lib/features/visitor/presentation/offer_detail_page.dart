@@ -64,7 +64,7 @@ class _OfferDetailPageState extends State<OfferDetailPage> {
     backgroundColor: Theme.of(context).colorScheme.surfaceContainerLowest,
     appBar: AppBar(
       title: const Text('Chi tiết ưu đãi'),
-      surfaceTintColor: Colors.transparent,
+      surfaceTintColor: WayFloTokens.transparent,
     ),
     body: ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
@@ -119,7 +119,7 @@ class _OfferDetailPageState extends State<OfferDetailPage> {
             ),
             title: Text(
               offer.merchantName,
-              style: const TextStyle(fontWeight: FontWeight.w600),
+              style: const TextStyle(fontWeight: WayFloTypography.semibold),
             ),
             subtitle: Text(
               [
@@ -208,7 +208,7 @@ class _OfferHero extends StatelessWidget {
               gradient: LinearGradient(
                 begin: Alignment.center,
                 end: Alignment.bottomCenter,
-                colors: [Colors.transparent, Color(0x8A000000)],
+                colors: [WayFloTokens.transparent, WayFloTokens.mediaShadow],
                 stops: [.48, 1],
               ),
             ),
@@ -221,8 +221,8 @@ class _OfferHero extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
               decoration: BoxDecoration(
                 color: offer.isDemo
-                    ? const Color(0xE05F6673)
-                    : const Color(0xE00759C7),
+                    ? WayFloTokens.mediaScrim
+                    : WayFloTokens.gradientHighlight,
                 borderRadius: BorderRadius.circular(18),
               ),
               child: Row(
@@ -230,16 +230,16 @@ class _OfferHero extends StatelessWidget {
                 children: [
                   const Icon(
                     Icons.local_offer_outlined,
-                    color: Colors.white,
+                    color: WayFloTokens.bgPrimary,
                     size: 17,
                   ),
                   const SizedBox(width: 7),
                   Text(
                     _status,
                     style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
+                      color: WayFloTokens.bgPrimary,
+                      fontSize: WayFloTypography.compactBodySize,
+                      fontWeight: WayFloTypography.semibold,
                     ),
                   ),
                 ],

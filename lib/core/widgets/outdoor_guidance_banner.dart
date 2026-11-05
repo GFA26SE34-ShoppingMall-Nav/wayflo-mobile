@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:flutter/material.dart';
 import '../location/outdoor_guidance.dart';
 
@@ -108,9 +109,9 @@ class OutdoorGuidanceBanner extends StatelessWidget {
     }
     return Material(
       key: const ValueKey('outdoor-guidance-surface'),
-      color: const Color(0xFF063B63),
+      color: WayFloTokens.ink,
       elevation: 6,
-      shadowColor: const Color(0x4404213D),
+      shadowColor: WayFloTokens.scrim,
       borderRadius: BorderRadius.circular(22),
       clipBehavior: Clip.antiAlias,
       child: Stack(
@@ -124,7 +125,11 @@ class OutdoorGuidanceBanner extends StatelessWidget {
                   Row(
                     children: [
                       ExcludeSemantics(
-                        child: Icon(icon, color: Colors.white, size: 60),
+                        child: Icon(
+                          icon,
+                          color: WayFloTokens.bgPrimary,
+                          size: 60,
+                        ),
                       ),
                       const SizedBox(width: 20),
                       Expanded(
@@ -135,17 +140,17 @@ class OutdoorGuidanceBanner extends StatelessWidget {
                             Text(
                               title,
                               style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 28,
-                                fontWeight: FontWeight.w800,
+                                color: WayFloTokens.bgPrimary,
+                                fontSize: WayFloTypography.title1Size,
+                                fontWeight: WayFloTypography.extraBold,
                               ),
                             ),
                             const SizedBox(height: 4),
                             Text(
                               subtitle,
                               style: const TextStyle(
-                                color: Color(0xFFC8D9E8),
-                                fontSize: 17,
+                                color: WayFloTokens.separatorOpaque,
+                                fontSize: WayFloTypography.bodySize,
                                 height: 1.3,
                               ),
                             ),
@@ -155,12 +160,15 @@ class OutdoorGuidanceBanner extends StatelessWidget {
                     ],
                   ),
                   if (nextInstruction != null) ...[
-                    const Divider(height: 26, color: Color(0x446E9ABB)),
+                    const Divider(
+                      height: 26,
+                      color: WayFloTokens.accentOverlay,
+                    ),
                     Row(
                       children: [
                         const Icon(
                           Icons.straight_rounded,
-                          color: Colors.white,
+                          color: WayFloTokens.bgPrimary,
                           size: 28,
                         ),
                         const SizedBox(width: 18),
@@ -170,9 +178,9 @@ class OutdoorGuidanceBanner extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
-                              color: Color(0xFFE3EEF7),
-                              fontSize: 17,
-                              fontWeight: FontWeight.w600,
+                              color: WayFloTokens.selectedFill,
+                              fontSize: WayFloTypography.bodySize,
+                              fontWeight: WayFloTypography.semibold,
                             ),
                           ),
                         ),

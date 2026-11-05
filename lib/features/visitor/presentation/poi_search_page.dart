@@ -118,7 +118,7 @@ class _PoiSearchPageState extends State<PoiSearchPage> {
       ? BuildingSkyBackground(
           child: DashVisitorScaffold(
             background: null,
-            backgroundColor: Colors.transparent,
+            backgroundColor: WayFloTokens.transparent,
             appBar: AppBar(
               toolbarHeight: 76,
               title: const Column(

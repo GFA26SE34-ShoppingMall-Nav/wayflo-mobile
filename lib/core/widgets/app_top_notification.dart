@@ -165,7 +165,7 @@ class _TopNotificationCardState extends State<_TopNotificationCard>
                 direction: DismissDirection.up,
                 onDismissed: (_) => widget.onDismissed(),
                 child: Material(
-                  color: Colors.transparent,
+                  color: WayFloTokens.transparent,
                   child: Container(
                     constraints: const BoxConstraints(maxWidth: 520),
                     padding: const EdgeInsets.symmetric(

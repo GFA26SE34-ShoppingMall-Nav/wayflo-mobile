@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:wayflo_mobile/core/widgets/place_detail_primitives.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
 import 'package:wayflo_mobile/features/visitor/data/visitor_event_source.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_events_page.dart';
-import 'package:wayflo_mobile/features/visitor/presentation/visitor_widgets.dart';
+import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 
 class PoiEventsSection extends StatefulWidget {
   const PoiEventsSection({
@@ -45,27 +46,35 @@ class _PoiEventsSectionState extends State<PoiEventsSection> {
     future: _feed,
     builder: (context, snapshot) {
       final events = snapshot.data ?? const <VisitorEvent>[];
+      if (snapshot.hasData && events.isEmpty) {
+        return const Column(
+          children: [
+            Divider(height: 32, color: WayFloTokens.borderSubtle),
+            PlaceDetailEmptySection(
+              icon: Icons.event_outlined,
+              title: 'Sự kiện tại địa điểm',
+              message: 'Chưa có sự kiện',
+            ),
+          ],
+        );
+      }
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Divider(height: 32, color: Color(0xFFD9E2F6)),
+          const Divider(height: 32, color: WayFloTokens.borderSubtle),
           Row(
             children: [
               const Expanded(
                 child: Text(
                   'Sự kiện tại địa điểm',
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w800,
-                    color: Color(0xFF17245C),
-                  ),
+                  style: WayFloTypography.title3,
                 ),
               ),
               if (events.length > 2)
                 TextButton(
                   onPressed: () => Navigator.of(context).push<void>(
                     MaterialPageRoute(
-                      builder: (_) => _PoiEventListPage(events: events),
+                      builder: (_) => VisitorEventsPage(events: events),
                     ),
                   ),
                   child: const Text('Xem tất cả'),
@@ -76,11 +85,11 @@ class _PoiEventsSectionState extends State<PoiEventsSection> {
           if (snapshot.hasData && events.isEmpty)
             const Row(
               children: [
-                Icon(Icons.event_outlined, color: Color(0xFF0875FF)),
+                Icon(Icons.event_outlined, color: WayFloTokens.brandBlue),
                 SizedBox(width: 12),
                 Text(
                   'Chưa có sự kiện',
-                  style: TextStyle(color: Color(0xFF64708C)),
+                  style: TextStyle(color: WayFloTokens.textSecondary),
                 ),
               ],
             )
@@ -117,7 +126,7 @@ class _EventCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: const Color(0xFFE6ECF4),
+    color: WayFloTokens.surfaceBorder,
     borderRadius: BorderRadius.circular(18),
     clipBehavior: Clip.antiAlias,
     child: InkWell(
@@ -139,7 +148,7 @@ class _EventCard extends StatelessWidget {
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [Colors.transparent, Color(0xD9000000)],
+                colors: [WayFloTokens.transparent, WayFloTokens.mediaScrim],
                 stops: [.35, 1],
               ),
             ),
@@ -150,15 +159,15 @@ class _EventCard extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: WayFloTokens.bgPrimary,
                 borderRadius: BorderRadius.circular(20),
               ),
               child: const Text(
                 '▦ Sự kiện',
                 style: TextStyle(
-                  color: Color(0xFF075FFF),
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
+                  color: WayFloTokens.actionBlue,
+                  fontSize: WayFloTypography.smallLabelSize,
+                  fontWeight: WayFloTypography.bold,
                 ),
               ),
             ),
@@ -176,9 +185,9 @@ class _EventCard extends StatelessWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w800,
+                    color: WayFloTokens.bgPrimary,
+                    fontSize: WayFloTypography.subheadlineSize,
+                    fontWeight: WayFloTypography.extraBold,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -186,7 +195,7 @@ class _EventCard extends StatelessWidget {
                   children: [
                     Icon(
                       Icons.schedule_outlined,
-                      color: Colors.white,
+                      color: WayFloTokens.bgPrimary,
                       size: 14,
                     ),
                     SizedBox(width: 4),
@@ -195,7 +204,10 @@ class _EventCard extends StatelessWidget {
                         'Xem chi tiết',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: Colors.white, fontSize: 12),
+                        style: TextStyle(
+                          color: WayFloTokens.bgPrimary,
+                          fontSize: WayFloTypography.captionSize,
+                        ),
                       ),
                     ),
                   ],
@@ -205,30 +217,6 @@ class _EventCard extends StatelessWidget {
           ),
         ],
       ),
-    ),
-  );
-}
-
-class _PoiEventListPage extends StatelessWidget {
-  const _PoiEventListPage({required this.events});
-  final List<VisitorEvent> events;
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Sự kiện tại địa điểm')),
-    body: ListView.builder(
-      padding: const EdgeInsets.all(16),
-      itemCount: events.length,
-      itemBuilder: (context, index) {
-        final event = events[index];
-        return VisitorPlaceTile(
-          title: event.title,
-          subtitle: event.schedule,
-          icon: Icons.event_outlined,
-          imageUrl: event.bannerUrl,
-          onTap: () => showVisitorEventDetails(context, event),
-        );
-      },
     ),
   );
 }

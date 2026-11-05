@@ -60,7 +60,7 @@ class SkyPage extends StatelessWidget {
     data: SkyGlass.theme(context),
     child: AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark.copyWith(
-        statusBarColor: Colors.transparent,
+        statusBarColor: WayFloTokens.transparent,
         systemNavigationBarColor: WfDashColors.background,
       ),
       child: Scaffold(
@@ -125,7 +125,7 @@ class SkyWordmark extends StatelessWidget {
     textScaler: TextScaler.noScaling,
     style: TextStyle(
       fontSize: size,
-      fontWeight: FontWeight.w800,
+      fontWeight: WayFloTypography.extraBold,
       letterSpacing: -1.2,
     ),
   );
@@ -140,7 +140,7 @@ class SkyBack extends StatelessWidget {
       tooltip: MaterialLocalizations.of(context).backButtonTooltip,
       onPressed: () => Navigator.of(context).maybePop(),
       style: IconButton.styleFrom(
-        backgroundColor: Colors.white.withValues(alpha: .8),
+        backgroundColor: WayFloTokens.bgPrimary.withValues(alpha: .8),
       ),
       icon: const Icon(Icons.arrow_back_rounded),
     ),
@@ -258,7 +258,7 @@ class SkyButton extends StatelessWidget {
               height: 22,
               child: CircularProgressIndicator(
                 strokeWidth: 2.5,
-                color: outlined ? WfDashColors.primary : Colors.white,
+                color: outlined ? WfDashColors.primary : WayFloTokens.bgPrimary,
               ),
             ),
           )
@@ -370,7 +370,7 @@ class SkyChoice extends StatelessWidget {
     button: true,
     label: title,
     child: Material(
-      color: selected ? WfDashColors.tint100 : Colors.white,
+      color: selected ? WfDashColors.tint100 : WayFloTokens.bgPrimary,
       borderRadius: WfDashRadius.all,
       child: InkWell(
         onTap: onTap,

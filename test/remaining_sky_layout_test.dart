@@ -11,31 +11,10 @@ import 'package:wayflo_mobile/features/profile/presentation/pages/profile_page.d
 import 'package:wayflo_mobile/features/profile/presentation/pages/edit_profile_page.dart';
 import 'package:wayflo_mobile/features/profile/presentation/pages/edit_preferences_page.dart';
 import 'package:wayflo_mobile/features/profile/presentation/pages/personalization_summary_page.dart';
-import 'package:wayflo_mobile/features/staff/data/staff_source.dart';
-import 'package:wayflo_mobile/features/staff/presentation/staff_home_page.dart';
-import 'package:wayflo_mobile/features/staff/presentation/staff_shift_pages.dart';
-import 'package:wayflo_mobile/features/staff/presentation/staff_activation_page.dart';
-import 'package:wayflo_mobile/features/staff/presentation/staff_password_change_page.dart';
-import 'package:wayflo_mobile/features/staff/presentation/staff_poi_detail_page.dart';
-import 'package:wayflo_mobile/features/staff/presentation/staff_operations_page.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_preview_settings_page.dart';
 import 'support/fake_notification_source.dart';
-import 'staff_ui_test.dart' show FakeStaff, today, testBuilding, shift;
-import 'building_poi_ui_test.dart' show FakePois;
-import 'support/fake_block_source.dart';
-import 'support/fake_map_source.dart';
 
 // API fixtures stay in tests: never replace live account/building data.
-FakeStaff staffed() => FakeStaff()
-  ..incoming = StaffHandover(
-    id: 'handover',
-    outgoingId: 'previous',
-    incomingId: 'a',
-    time: today,
-    status: 'PENDING',
-    notes: 'Kiểm tra chiếu sáng tại sảnh tầng 1.',
-  );
-
 void main() {
   setUpAll(() async {
     for (final entry in {
@@ -112,38 +91,6 @@ void main() {
     'notifications': () => VisitorPreviewSettingsPage(
       notifications: true,
       notificationSource: FakeNotificationSource(),
-    ),
-    'staff-home': () => StaffHomePage(source: staffed(), clock: () => today),
-    'staff-shift': () => StaffShiftDetailPage(
-      shift: shift('a'),
-      buildingName: testBuilding.name,
-      source: staffed(),
-      accountId: 'me',
-    ),
-    'staff-handover': () => StaffHandoverPage(
-      shift: shift('a'),
-      incoming: true,
-      source: staffed(),
-      buildingName: testBuilding.name,
-    ),
-    'staff-create': () => StaffCreateHandoverPage(
-      shift: shift('a', status: 'IN_PROGRESS'),
-      source: staffed(),
-      buildingName: testBuilding.name,
-    ),
-    'staff-activation': () => const StaffActivationPage(),
-    'staff-password': () => const StaffPasswordChangePage(),
-    'staff-poi': () => StaffPoiDetailPage(
-      building: testBuilding,
-      poiId: 'p',
-      source: FakePois(),
-    ),
-    'staff-blocks': () => StaffOperationsPage(
-      building: testBuilding,
-      accountId: 'me',
-      onMap: () {},
-      blocks: FakeBlockSource(blocks: [block()]),
-      map: FakeMapSource(),
     ),
   };
   for (final screen in screens.entries) {

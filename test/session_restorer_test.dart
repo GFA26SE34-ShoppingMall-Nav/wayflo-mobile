@@ -4,6 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:wayflo_mobile/core/constants/api_constants.dart';
 import 'package:wayflo_mobile/core/network/interceptors/auth_interceptor.dart';
 import 'package:wayflo_mobile/core/storage/token_storage.dart';
+import 'package:wayflo_mobile/core/utils/result.dart';
+import 'package:wayflo_mobile/features/authentication/data/datasources/auth_remote_data_source.dart';
+import 'package:wayflo_mobile/features/authentication/data/repositories/auth_repository_impl.dart';
 import 'package:wayflo_mobile/features/authentication/data/session_restorer.dart';
 
 class MemoryTokens extends TokenStorage {
@@ -34,6 +37,53 @@ class MemoryTokens extends TokenStorage {
 }
 
 void main() {
+  test('Non-Visitor accounts cannot sign in or restore a session', () async {
+    final tokens = MemoryTokens(access: null, refresh: null);
+    final dio = Dio()
+      ..interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (request, handler) {
+            const account = {
+              'email': 'staff@example.com',
+              'role': 'BUILDING_STAFF',
+            };
+            handler.resolve(
+              Response(
+                requestOptions: request,
+                data: {
+                  'success': true,
+                  'data': request.path == ApiConstants.login
+                      ? {
+                          'accessToken': 'access',
+                          'refreshToken': 'refresh',
+                          'account': account,
+                        }
+                      : account,
+                },
+              ),
+            );
+          },
+        ),
+      );
+    addTearDown(dio.close);
+    final auth = AuthRepositoryImpl(AuthRemoteDataSource(dio), tokens);
+    final result = await auth.login(
+      email: 'staff@example.com',
+      password: 'password',
+    );
+    expect(result, isA<ResultFailure>());
+    expect(tokens.access, isNull);
+    expect(tokens.refresh, isNull);
+
+    await tokens.saveTokens(
+      accessToken: 'old-staff',
+      refreshToken: 'old-refresh',
+    );
+    expect(await SessionRestorer(dio, tokens).restore(), isNull);
+    expect(tokens.cleared, isTrue);
+    expect(tokens.access, isNull);
+  });
+
   for (final afterRefresh in [false, true]) {
     for (final missingAccount in [false, true]) {
       test('404 account=$missingAccount afterRefresh=$afterRefresh', () async {
@@ -163,6 +213,7 @@ void main() {
                       : {
                           'accountId': '1',
                           'email': 'test@example.com',
+                          'role': 'VISITOR',
                           'fullName': 'Test',
                         },
                 },

@@ -12,28 +12,77 @@ import 'package:flutter/material.dart';
 /// mới một widget, ưu tiên dùng các token này thay vì hard-code màu, bán kính
 /// và bóng đổ trong widget.
 abstract final class WayFloTokens {
-  static const String fontFamily = 'Geist';
+  // Null lets Flutter use the platform system font (SF Pro on iOS).
+  static const String? fontFamily = null;
 
   // Semantic colors. Widgets should consume these names instead of raw colors.
   static const Color bgPrimary = Color(0xFFFFFFFF);
-  static const Color bgSecondary = Color(0xFFF2F2F7);
+  static const Color bgSecondary = Color(0xFFFFFFFF);
   static const Color bgElevated = Color(0xFFFFFFFF);
-  static const Color bgTint = Color(0xFFF3F8FF);
-  static const Color brandBlue = Color(0xFF007AFF);
-  // Darker action blue keeps white button labels at WCAG AA contrast.
-  static const Color actionBlue = Color(0xFF0062CC);
-  static const Color textPrimary = Color(0xFF000000);
-  static const Color textSecondary = Color(0x993C3C43);
+  static const Color bgTint = Color(0xFFF2F4F7);
+  static const Color brandBlue = Color(0xFF0066F5);
+  static const Color actionBlue = brandBlue;
+  static const Color textPrimary = Color(0xFF101C33);
+  static const Color textSecondary = Color(0xFF526078);
   static const Color textTertiary = Color(0x4D3C3C43);
   static const Color placeholder = Color(0x4D3C3C43);
   static const Color separator = Color(0x493C3C43);
-  static const Color separatorOpaque = Color(0xFFC6C6C8);
-  static const Color borderSubtle = Color(0x1A3C3C43);
-  static const Color destructive = Color(0xFFFF3B30);
-  static const Color success = Color(0xFF34C759);
-  static const Color warning = Color(0xFFFF9500);
+  static const Color separatorOpaque = Color(0xFFE1E6EF);
+  static const Color borderSubtle = Color(0xFFE1E6EF);
+  static const Color destructive = Color(0xFFB42332);
+  static const Color success = Color(0xFF187548);
+  static const Color warning = Color(0xFF8A5600);
   static const Color disabled = Color(0xFFE5E5EA);
   static const Color disabledLabel = Color(0xFF8E8E93);
+
+  // Shared colors for text contrast, feedback and overlays.
+  static const Color textMuted = textSecondary;
+  static const Color textInverse = Color(0xFFFFFFFF);
+  static const Color ink = textPrimary;
+  static const Color controlBorder = Color(0xFF7C91B0);
+  static const Color surfaceBorder = separatorOpaque;
+  static const Color selectedFill = Color(0xFFDCEEFF);
+  static const Color actionPressed = Color(0xFF0049EE);
+  static const Color info = Color(0xFF1D4ED8);
+  static const Color successText = success;
+  static const Color successFill = Color(0xFFEAFBF1);
+  static const Color successBorder = Color(0xFFBBF7D0);
+  static const Color warningText = warning;
+  static const Color warningFill = Color(0xFFFFFBEB);
+  static const Color warningBorder = Color(0xFFFDE68A);
+  static const Color dangerText = destructive;
+  static const Color dangerFill = Color(0xFFFFF1F3);
+  static const Color dangerBorder = Color(0xFFFECACA);
+  static const Color cyan = Color(0xFF0369A1);
+  static const Color lightAccent = Color(0xFF93C5FD);
+  static const Color loadingFill = Color(0xFFE2E8F0);
+  static const Color googleBrand = Color(0xFF4285F4);
+  static const Color mapCanvas = Color(0xFFEDF5FE);
+  static const Color glassSurface = Color(0xF7FFFFFF);
+  static const Color glassTint = Color(0xEBF6FAFF);
+  static const Color glassHighlight = Color(0x2EFFFFFF);
+  static const Color glassSelected = Color(0x3DFFFFFF);
+  static const Color shadowSubtle = Color(0x12000000);
+  static const Color shadowFloating = Color(0x1F142540);
+  static const Color shadowAccent = Color(0x1C5B93D2);
+  static const Color accentOverlay = Color(0x1F007AFF);
+  static const Color scrim = Color(0x66101B3B);
+  static const Color mediaScrim = Color(0xD9000000);
+  static const Color mediaLabelMuted = Color(0xB3FFFFFF);
+  static const Color mediaLabelSecondary = Color(0x99FFFFFF);
+  static const Color mediaLabelDim = Color(0x8AFFFFFF);
+  static const Color mediaLabelFaint = Color(0x61FFFFFF);
+  static const Color mediaShadow = Color(0x8A000000);
+  static const Color strongShadow = Color(0xDD000000);
+  static const Color transparent = Color(0x00000000);
+  static const Color aiAccentStart = Color(0xFF56A5FF);
+  static const Color aiAccentEnd = Color(0xFFAC5BFF);
+  static const Color gradientHighlight = Color(0x708CE5FF);
+  static const Color gradientTint = Color(0xFFD5EDFF);
+  static const Color chartBlue = Color(0xFF1D64EC);
+  static const Color chartPurple = Color(0xFF8B5CF6);
+  static const Color chartGreen = Color(0xFF10B981);
+  static const Color chartAmber = Color(0xFFF59E0B);
 
   // Dark palette is defined now so components stay semantic during migration.
   // AppTheme.dark is available for verification; production remains light-only
@@ -51,9 +100,9 @@ abstract final class WayFloTokens {
 
   // Geometry: a small, deliberate scale instead of per-widget radii.
   static const double radiusControlValue = 12;
-  static const double radiusButtonValue = 14;
+  static const double radiusButtonValue = 12;
   static const double radiusCardValue = 16;
-  static const double radiusSheetValue = 28;
+  static const double radiusSheetValue = 24;
   static const BorderRadius radiusControl = BorderRadius.all(
     Radius.circular(radiusControlValue),
   );
@@ -79,8 +128,8 @@ abstract final class WayFloTokens {
   static const double space40 = 40;
   static const double pageInset = space16;
   static const double minimumTouchTarget = 44;
-  static const double controlHeight = 48;
-  static const double searchHeight = 52;
+  static const double controlHeight = 44;
+  static const double searchHeight = 44;
   static const double mapControlSize = 48;
 
   // Motion respects Reduce Motion at the call site.
@@ -101,120 +150,151 @@ abstract final class WayFloTokens {
 
 /// Apple-style type roles, adapted to WayFlo's bundled Geist typeface.
 abstract final class WayFloTypography {
+  // Shared type scale for screens that need a custom role.
+  static const double smallLabelSize = 11;
+  static const double captionSize = 12;
+  static const double footnoteSize = 13;
+  static const double compactBodySize = 14;
+  static const double subheadlineSize = 15;
+  static const double calloutSize = 16;
+  static const double bodySize = 16;
+  static const double headlineSize = 17;
+  static const double cardTitleSize = 18;
+  static const double title3Size = 20;
+  static const double title2Size = 22;
+  static const double compactTitleSize = 23;
+  static const double sectionTitleSize = 24;
+  static const double pageTitleSize = 26;
+  static const double title1Size = 28;
+  static const double displaySmallSize = 30;
+  static const double displayMediumSize = 32;
+  static const double largeTitleSize = 34;
+  static const double displayLargeSize = 36;
+
+  static const thin = FontWeight.w100;
+  static const extraLight = FontWeight.w200;
+  static const light = FontWeight.w300;
+  static const regular = FontWeight.w400;
+  static const medium = FontWeight.w500;
+  static const semibold = FontWeight.w600;
+  static const bold = FontWeight.w700;
+  static const extraBold = FontWeight.w800;
+  static const black = FontWeight.w900;
+
   static const TextStyle largeTitle = TextStyle(
     fontFamily: WayFloTokens.fontFamily,
-    fontSize: 34,
+    fontSize: WayFloTypography.largeTitleSize,
     height: 41 / 34,
-    fontWeight: FontWeight.w700,
+    fontWeight: WayFloTypography.bold,
     color: WayFloTokens.textPrimary,
   );
   static const TextStyle title1 = TextStyle(
     fontFamily: WayFloTokens.fontFamily,
-    fontSize: 28,
+    fontSize: WayFloTypography.title1Size,
     height: 34 / 28,
-    fontWeight: FontWeight.w700,
+    fontWeight: WayFloTypography.bold,
     color: WayFloTokens.textPrimary,
   );
   static const TextStyle title2 = TextStyle(
     fontFamily: WayFloTokens.fontFamily,
-    fontSize: 22,
+    fontSize: WayFloTypography.title2Size,
     height: 28 / 22,
-    fontWeight: FontWeight.w700,
+    fontWeight: WayFloTypography.bold,
     color: WayFloTokens.textPrimary,
   );
   static const TextStyle title3 = TextStyle(
     fontFamily: WayFloTokens.fontFamily,
-    fontSize: 20,
+    fontSize: WayFloTypography.title3Size,
     height: 25 / 20,
-    fontWeight: FontWeight.w600,
+    fontWeight: WayFloTypography.semibold,
     color: WayFloTokens.textPrimary,
   );
   static const TextStyle headline = TextStyle(
     fontFamily: WayFloTokens.fontFamily,
-    fontSize: 17,
+    fontSize: WayFloTypography.headlineSize,
     height: 22 / 17,
-    fontWeight: FontWeight.w600,
+    fontWeight: WayFloTypography.semibold,
     color: WayFloTokens.textPrimary,
   );
   static const TextStyle body = TextStyle(
     fontFamily: WayFloTokens.fontFamily,
-    fontSize: 17,
-    height: 22 / 17,
-    fontWeight: FontWeight.w400,
+    fontSize: WayFloTypography.bodySize,
+    height: 22 / 16,
+    fontWeight: WayFloTypography.regular,
     color: WayFloTokens.textPrimary,
   );
   static const TextStyle callout = TextStyle(
     fontFamily: WayFloTokens.fontFamily,
-    fontSize: 16,
+    fontSize: WayFloTypography.calloutSize,
     height: 21 / 16,
-    fontWeight: FontWeight.w400,
+    fontWeight: WayFloTypography.regular,
     color: WayFloTokens.textPrimary,
   );
   static const TextStyle subheadline = TextStyle(
     fontFamily: WayFloTokens.fontFamily,
-    fontSize: 15,
+    fontSize: WayFloTypography.subheadlineSize,
     height: 20 / 15,
-    fontWeight: FontWeight.w400,
+    fontWeight: WayFloTypography.regular,
     color: WayFloTokens.textSecondary,
   );
   static const TextStyle footnote = TextStyle(
     fontFamily: WayFloTokens.fontFamily,
-    fontSize: 13,
+    fontSize: WayFloTypography.footnoteSize,
     height: 18 / 13,
-    fontWeight: FontWeight.w400,
+    fontWeight: WayFloTypography.regular,
     color: WayFloTokens.textSecondary,
   );
   static const TextStyle caption = TextStyle(
     fontFamily: WayFloTokens.fontFamily,
-    fontSize: 12,
-    height: 16 / 12,
-    fontWeight: FontWeight.w400,
+    fontSize: WayFloTypography.footnoteSize,
+    height: 18 / 13,
+    fontWeight: WayFloTypography.medium,
     color: WayFloTokens.textSecondary,
   );
 }
 
 abstract final class WfDashColors {
-  static const text = Color(0xFF14213D);
-  static const textSecondary = Color(0xFF64748B);
-  static const primary = Color(0xFF1664FF);
-  static const background = Color(0xFFF5F8FC);
-  static const cardBackground = Color(0xFFFFFFFF);
-  static const cardBorder = Color(0xFFD3E0F1);
+  static const text = WayFloTokens.ink;
+  static const textSecondary = WayFloTokens.textMuted;
+  static const primary = WayFloTokens.actionBlue;
+  static const background = WayFloTokens.bgSecondary;
+  static const cardBackground = WayFloTokens.bgPrimary;
+  static const cardBorder = WayFloTokens.surfaceBorder;
 
-  static const hoverBackground = Color(0xFFEEF4FF); // trạng thái nhấn / rê
-  static const selectedBackground = Color(0xFFE4EEFF);
+  static const hoverBackground = WayFloTokens.bgTint; // trạng thái nhấn / rê
+  static const selectedBackground = WayFloTokens.selectedFill;
 
   // Nền xanh nhạt từ nhạt tới đậm (icon tile, ảnh, thẻ nổi bật).
-  static const tint50 = Color(0xFFF3FAFF);
-  static const tint100 = Color(0xFFEAF3FF);
-  static const tint200 = Color(0xFFDCEEFF);
-  static const tint300 = Color(0xFFBDD8F8);
+  static const tint50 = WayFloTokens.bgTint;
+  static const tint100 = WayFloTokens.bgTint;
+  static const tint200 = WayFloTokens.selectedFill;
+  static const tint300 = WayFloTokens.selectedFill;
 
-  static const success = Color(0xFF05A545);
-  static const successBackground = Color(0xFFEAFBF1);
-  static const danger = Color(0xFFEF334A);
-  static const dangerBackground = Color(0xFFFFF1F3);
+  static const success = WayFloTokens.successText;
+  static const successBackground = WayFloTokens.successFill;
+  static const danger = WayFloTokens.destructive;
+  static const dangerBackground = WayFloTokens.dangerFill;
 
-  static const track = Color(0xFFD9E7FF); // rãnh vòng / thanh tiến độ
+  static const track = WayFloTokens.selectedFill; // rãnh vòng / thanh tiến độ
 
   // Gradient nút chính và huy hiệu AI.
-  static const actionFrom = Color(0xFF1166FF);
-  static const actionTo = Color(0xFF0049EE);
-  static const aiFrom = Color(0xFF56A5FF);
-  static const aiTo = Color(0xFFAC5BFF);
+  static const actionFrom = WayFloTokens.brandBlue;
+  static const actionTo = WayFloTokens.actionPressed;
+  static const aiFrom = WayFloTokens.aiAccentStart;
+  static const aiTo = WayFloTokens.aiAccentEnd;
 
   // Màu phân biệt từng toà nhà / chuỗi dữ liệu.
   static const series = <Color>[
-    Color(0xFF1D64EC),
-    Color(0xFF8B5CF6),
-    Color(0xFF10B981),
-    Color(0xFFF59E0B),
+    WayFloTokens.chartBlue,
+    WayFloTokens.chartPurple,
+    WayFloTokens.chartGreen,
+    WayFloTokens.chartAmber,
   ];
 
   // Nền kính mờ (header, thẻ nổi).
-  static const glass = Color(0xF7FFFFFF); // 97%
-  static const glassTint = Color(0xEBF6FAFF); // 92%
-  static const headerBackground = Color(0x2EFFFFFF); // 18%
+  static const glass = WayFloTokens.glassSurface; // 97%
+  static const glassTint = WayFloTokens.glassTint; // 92%
+  static const headerBackground = WayFloTokens.glassHighlight; // 18%
 }
 
 abstract final class WfDashRadius {
@@ -247,8 +327,8 @@ abstract final class WfDashSize {
 }
 
 abstract final class WfDashSegmented {
-  static const background = Color(0xFFF4F7FC);
-  static const border = Color(0xFFE3EAF3);
+  static const background = WayFloTokens.bgSecondary;
+  static const border = WayFloTokens.surfaceBorder;
   static const double padding = 4.0;
   static const double gap = 4.0;
 
@@ -257,9 +337,9 @@ abstract final class WfDashSegmented {
   static const double itemPaddingX = 14.0;
   static const text = WfDashColors.textSecondary;
   static const activeBackground = WfDashColors.primary;
-  static const activeText = Colors.white;
-  static const countBackground = Color(0xFFE3E9F2);
-  static const countActiveBackground = Color(0x3DFFFFFF); // trắng 24%
+  static const activeText = WayFloTokens.bgPrimary;
+  static const countBackground = WayFloTokens.surfaceBorder;
+  static const countActiveBackground = WayFloTokens.glassSelected; // trắng 24%
   static const double countHeight = 24.0;
   static const double countRadius = WfDashRadius.segmentedItem;
 }
@@ -269,64 +349,64 @@ abstract final class WfDashPagination {
   static const double size = 36.0; // web 32, mobile tăng cho dễ chạm
   static const double gap = 6.0;
   static const border = WfDashColors.cardBorder;
-  static const background = Colors.white;
+  static const background = WayFloTokens.bgPrimary;
   static const text = WfDashColors.textSecondary;
   static const activeBackground = WfDashColors.primary;
-  static const activeText = Colors.white;
+  static const activeText = WayFloTokens.bgPrimary;
   static const double radius = WfDashRadius.base;
 }
 
 /// Chữ dùng font của app (Geist); web dùng Inter. Màu mặc định theo token.
 abstract final class WfDashType {
   static const pageTitle = TextStyle(
-    fontSize: 24.0, // web 28/36
+    fontSize: WayFloTypography.sectionTitleSize, // web 28/36
     height: 32 / 24,
-    fontWeight: FontWeight.w600,
+    fontWeight: WayFloTypography.semibold,
     color: WfDashColors.text,
   );
   static const cardTitle = TextStyle(
-    fontSize: 16.0,
+    fontSize: WayFloTypography.calloutSize,
     height: 24 / 16,
-    fontWeight: FontWeight.w600,
+    fontWeight: WayFloTypography.semibold,
     color: WfDashColors.text,
   );
   static const metric = TextStyle(
-    fontSize: 36.0, // web 44/52
+    fontSize: WayFloTypography.displayLargeSize, // web 44/52
     height: 44 / 36,
-    fontWeight: FontWeight.w600,
+    fontWeight: WayFloTypography.semibold,
     color: WfDashColors.text,
     fontFeatures: [FontFeature.tabularFigures()],
   );
   static const metricSmall = TextStyle(
-    fontSize: 28.0, // web 32/40
+    fontSize: WayFloTypography.title1Size, // web 32/40
     height: 36 / 28,
-    fontWeight: FontWeight.w600,
+    fontWeight: WayFloTypography.semibold,
     color: WfDashColors.text,
     fontFeatures: [FontFeature.tabularFigures()],
   );
   static const body = TextStyle(
-    fontSize: 14.0,
+    fontSize: WayFloTypography.compactBodySize,
     height: 22 / 14,
-    fontWeight: FontWeight.w400,
+    fontWeight: WayFloTypography.regular,
     color: WfDashColors.text,
   );
   static const button = TextStyle(
-    fontSize: 14.0,
+    fontSize: WayFloTypography.compactBodySize,
     height: 22 / 14,
-    fontWeight: FontWeight.w500,
+    fontWeight: WayFloTypography.medium,
   );
   static const caption = TextStyle(
-    fontSize: 12.0,
+    fontSize: WayFloTypography.captionSize,
     height: 18 / 12,
-    fontWeight: FontWeight.w400,
+    fontWeight: WayFloTypography.regular,
     color: WfDashColors.textSecondary,
   );
 
   /// Ô nhập: 16 để iOS không tự phóng to khi focus.
   static const input = TextStyle(
-    fontSize: 16.0,
+    fontSize: WayFloTypography.calloutSize,
     height: 24 / 16,
-    fontWeight: FontWeight.w400,
+    fontWeight: WayFloTypography.regular,
     color: WfDashColors.text,
   );
 }
@@ -335,12 +415,12 @@ abstract final class WfDashType {
 abstract final class WfDashShadows {
   static const card = <BoxShadow>[
     BoxShadow(
-      color: Color(0x16214E8A),
+      color: WayFloTokens.shadowFloating,
       blurRadius: 18.0,
       offset: Offset(0.0, 6.0),
     ),
     BoxShadow(
-      color: Color(0x0A1664FF),
+      color: WayFloTokens.shadowSubtle,
       blurRadius: 4.0,
       offset: Offset(0.0, 1.0),
     ),
@@ -361,67 +441,66 @@ BoxDecoration wfDashCardDecoration() => BoxDecoration(
 
 /// Keep bright dashboard trend colors above; use these for readable state text.
 abstract final class WfDashSemantic {
-  static const successText = Color(0xFF15803D);
-  static const successBorder = Color(0xFFBBF7D0);
-  static const dangerText = Color(0xFFB91C1C);
-  static const dangerBorder = Color(0xFFFECACA);
-  static const warningText = Color(0xFF92400E);
-  static const warningBackground = Color(0xFFFFFBEB);
-  static const warningBorder = Color(0xFFFDE68A);
-  static const infoText = Color(0xFF1D4ED8);
-  static const infoBackground = Color(0xFFEFF6FF);
-  static const infoBorder = Color(0xFFBFDBFE);
+  static const successText = WayFloTokens.successText;
+  static const successBorder = WayFloTokens.successBorder;
+  static const dangerText = WayFloTokens.dangerText;
+  static const dangerBorder = WayFloTokens.dangerBorder;
+  static const warningText = WayFloTokens.warningText;
+  static const warningBackground = WayFloTokens.warningFill;
+  static const warningBorder = WayFloTokens.warningBorder;
+  static const infoText = WayFloTokens.info;
+  static const infoBackground = WayFloTokens.bgTint;
+  static const infoBorder = WayFloTokens.lightAccent;
   static const neutralText = WfDashColors.textSecondary;
-  static const neutralBackground = Color(0xFFF1F5F9);
-  static const disabledBackground = Color(0xFFE2E8F0);
-  static const disabledText = Color(0xFF64748B);
-  static const placeholder = Color(0xFF64748B);
-  static const inputBorder = Color(0xFF7C91B0);
+  static const neutralBackground = WayFloTokens.bgSecondary;
+  static const disabledBackground = WayFloTokens.loadingFill;
+  static const disabledText = WayFloTokens.textMuted;
+  static const placeholder = WayFloTokens.textMuted;
+  static const inputBorder = WayFloTokens.controlBorder;
   static const focus = WfDashColors.primary;
-  static const inverse = Colors.white;
+  static const inverse = WayFloTokens.bgPrimary;
   static const divider = WfDashColors.cardBorder;
 }
 
 abstract final class WfDashTypography {
-  static const fontFamily =
-      'Geist'; // retain bundled Mobile font; Owner uses Inter
+  static const fontFamily = WayFloTokens.fontFamily;
   static const sectionTitle = TextStyle(
     fontFamily: fontFamily,
-    fontSize: 20,
+    fontSize: WayFloTypography.title3Size,
     height: 28 / 20,
-    fontWeight: FontWeight.w600,
+    fontWeight: WayFloTypography.semibold,
     color: WfDashColors.text,
   );
   static const label = TextStyle(
     fontFamily: fontFamily,
-    fontSize: 14,
+    fontSize: WayFloTypography.compactBodySize,
     height: 22 / 14,
-    fontWeight: FontWeight.w500,
+    fontWeight: WayFloTypography.medium,
     color: WfDashColors.text,
   );
   static const listTitle = TextStyle(
     fontFamily: fontFamily,
-    fontSize: 16,
+    fontSize: WayFloTypography.calloutSize,
     height: 24 / 16,
-    fontWeight: FontWeight.w600,
+    fontWeight: WayFloTypography.semibold,
     color: WfDashColors.text,
   );
   static const navigationLabel = TextStyle(
     fontFamily: fontFamily,
-    fontSize: 12,
+    fontSize: WayFloTypography.captionSize,
     height: 18 / 12,
-    fontWeight: FontWeight.w500,
+    fontWeight: WayFloTypography.medium,
   );
   static const statusLabel = TextStyle(
     fontFamily: fontFamily,
-    fontSize: 12,
+    fontSize: WayFloTypography.captionSize,
     height: 18 / 12,
-    fontWeight: FontWeight.w600,
+    fontWeight: WayFloTypography.semibold,
   );
   static const helper = WfDashType.caption;
   static const error = TextStyle(
     fontFamily: fontFamily,
-    fontSize: 12,
+    fontSize: WayFloTypography.captionSize,
     height: 18 / 12,
     color: WfDashSemantic.dangerText,
   );
@@ -439,14 +518,14 @@ abstract final class WfDashButtons {
   static const double iconSize = 20;
   static const double iconGap = 8;
   static const double radius = WfDashRadius.base;
-  static const primaryText = Colors.white;
-  static const secondaryText = Color(0xFF122B60);
-  static const secondaryIcon = Color(0xFF086AFF);
-  static const primaryBorder = Color(0xFF63CAFF);
-  static const secondaryBorder = Color(0xFFD6E8FF);
-  static const dangerBorder = Color(0xFFFFC3CF);
-  static const dangerText = Color(0xFFD8213E);
-  static const pressedOverlay = Color(0x140A399F);
+  static const primaryText = WayFloTokens.bgPrimary;
+  static const secondaryText = WayFloTokens.ink;
+  static const secondaryIcon = WayFloTokens.brandBlue;
+  static const primaryBorder = WayFloTokens.lightAccent;
+  static const secondaryBorder = WayFloTokens.surfaceBorder;
+  static const dangerBorder = WayFloTokens.destructive;
+  static const dangerText = WayFloTokens.dangerText;
+  static const pressedOverlay = WayFloTokens.accentOverlay;
   static const primary = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
@@ -455,28 +534,32 @@ abstract final class WfDashButtons {
   static const primarySheen = RadialGradient(
     center: Alignment.topRight,
     radius: 1.2,
-    colors: [Color(0x708CE5FF), Color(0x008CE5FF)],
+    colors: [WayFloTokens.gradientHighlight, WayFloTokens.transparent],
   );
   static const secondary = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Colors.white, Color(0xFFF0F8FF)],
+    colors: [WayFloTokens.bgPrimary, WayFloTokens.bgTint],
   );
   static const secondarySheen = RadialGradient(
     center: Alignment.bottomRight,
     radius: 1.2,
-    colors: [Color(0xFFD5EDFF), Color(0x00D5EDFF)],
+    colors: [WayFloTokens.gradientTint, WayFloTokens.transparent],
   );
   static const danger = LinearGradient(
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
-    colors: [Color(0xFFFFFDFD), Color(0xFFFFF0F3)],
+    colors: [WayFloTokens.bgPrimary, WayFloTokens.bgSecondary],
   );
   static const disabledBackground = WfDashSemantic.disabledBackground;
   static const disabledText = WfDashSemantic.disabledText;
   static const double pressedScale = .98;
   static const shadow = <BoxShadow>[
-    BoxShadow(color: Color(0x1C5B93D2), blurRadius: 12, offset: Offset(0, 4)),
+    BoxShadow(
+      color: WayFloTokens.shadowAccent,
+      blurRadius: 12,
+      offset: Offset(0, 4),
+    ),
   ];
   // Loading keeps width/label context, announces progress, blocks duplicate submit.
   // Disabled: no shadow/press animation. Text buttons have no painted surface.
@@ -493,7 +576,7 @@ abstract final class WfDashInput {
   static const double borderWidth = 1;
   static const double focusBorderWidth = 2;
   static const double multilineMinHeight = 120;
-  static const background = Colors.white;
+  static const background = WayFloTokens.bgPrimary;
   static const border = WfDashSemantic.inputBorder;
   static const focusedBorder = WfDashSemantic.focus;
   static const errorBorder = WfDashSemantic.dangerText;
@@ -564,8 +647,8 @@ abstract final class WfDashNavigation {
 }
 
 abstract final class WfDashOverlays {
-  static const scrim = Color(0x66101B3B);
-  static const background = Colors.white;
+  static const scrim = WayFloTokens.scrim;
+  static const background = WayFloTokens.bgPrimary;
   static const double radius = 8;
   static const double dialogMaxWidth = 560;
   static const double horizontalInset = 16;
@@ -576,7 +659,11 @@ abstract final class WfDashOverlays {
   static const double focusRingWidth = 2;
   static const double focusRingOffset = 2;
   static const floatingShadow = <BoxShadow>[
-    BoxShadow(color: Color(0x1F1F4782), blurRadius: 24, offset: Offset(0, 8)),
+    BoxShadow(
+      color: WayFloTokens.shadowFloating,
+      blurRadius: 24,
+      offset: Offset(0, 8),
+    ),
   ];
   // Bounded scrolling + keyboard insets + safe area, never fixed content height.
   // Confirm destructive operations; surface real errors, never success on failure.

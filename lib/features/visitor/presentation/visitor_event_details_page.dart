@@ -120,10 +120,10 @@ class _VisitorEventDetailsPageState extends State<VisitorEventDetailsPage> {
   @override
   Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
     value: SystemUiOverlayStyle.light.copyWith(
-      statusBarColor: Colors.transparent,
+      statusBarColor: WayFloTokens.transparent,
     ),
     child: Scaffold(
-      backgroundColor: const Color(0xFFF8FAFF),
+      backgroundColor: WayFloTokens.bgPrimary,
       body: ListView(
         padding: EdgeInsets.zero,
         children: [
@@ -141,16 +141,7 @@ class _VisitorEventDetailsPageState extends State<VisitorEventDetailsPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  event.title,
-                  style: const TextStyle(
-                    color: Color(0xFF17245C),
-                    fontSize: 30,
-                    height: 1.13,
-                    letterSpacing: -.5,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
+                Text(event.title, style: WayFloTypography.largeTitle),
                 const SizedBox(height: 26),
                 PlaceDetailExpandableIntro(
                   description: event.description.trim().isEmpty
@@ -162,7 +153,7 @@ class _VisitorEventDetailsPageState extends State<VisitorEventDetailsPage> {
                   ),
                 ),
                 const SizedBox(height: 20),
-                const Divider(height: 1, color: Color(0xFFD6E1F6)),
+                const Divider(height: 1, color: WayFloTokens.borderSubtle),
                 const SizedBox(height: 18),
                 _EventInformationCard(
                   schedule: _schedule,
@@ -224,7 +215,7 @@ class _EventHero extends StatelessWidget {
                 gradient: LinearGradient(
                   begin: Alignment.center,
                   end: Alignment.bottomCenter,
-                  colors: [Colors.transparent, Color(0x78000000)],
+                  colors: [WayFloTokens.transparent, WayFloTokens.scrim],
                   stops: [.55, 1],
                 ),
               ),
@@ -233,14 +224,14 @@ class _EventHero extends StatelessWidget {
               top: top + 12,
               left: 18,
               child: Material(
-                color: const Color(0x990B1A24),
+                color: WayFloTokens.mediaScrim,
                 shape: const CircleBorder(),
                 child: IconButton(
                   tooltip: 'Quay lại',
                   onPressed: onBack,
                   icon: const Icon(
                     Icons.arrow_back_ios_new_rounded,
-                    color: Colors.white,
+                    color: WayFloTokens.bgPrimary,
                   ),
                   constraints: const BoxConstraints(
                     minWidth: 48,
@@ -260,8 +251,8 @@ class _EventHero extends StatelessWidget {
                 ),
                 decoration: BoxDecoration(
                   color: event.isOngoing
-                      ? const Color(0xDF087A38)
-                      : const Color(0xE00759C7),
+                      ? WayFloTokens.mediaScrim
+                      : WayFloTokens.gradientHighlight,
                   borderRadius: BorderRadius.circular(18),
                 ),
                 child: Row(
@@ -272,8 +263,8 @@ class _EventHero extends StatelessWidget {
                       height: 9,
                       decoration: BoxDecoration(
                         color: event.isOngoing
-                            ? const Color(0xFF32E779)
-                            : const Color(0xFF9DCEFF),
+                            ? WayFloTokens.success
+                            : WayFloTokens.lightAccent,
                         shape: BoxShape.circle,
                       ),
                     ),
@@ -281,9 +272,9 @@ class _EventHero extends StatelessWidget {
                     Text(
                       event.isOngoing ? 'Đang diễn ra' : 'Sắp diễn ra',
                       style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
+                        color: WayFloTokens.bgPrimary,
+                        fontSize: WayFloTypography.compactBodySize,
+                        fontWeight: WayFloTypography.semibold,
                       ),
                     ),
                   ],
@@ -357,29 +348,16 @@ class _EventInfoRow extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: const Color(0xFF075FFF), size: 23),
+          Icon(icon, color: WayFloTokens.brandBlue, size: 23),
           const SizedBox(width: WayFloTokens.space12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  value,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFF17245C),
-                  ),
-                ),
+                Text(value, style: WayFloTypography.headline),
                 if (detail?.trim().isNotEmpty == true) ...[
                   const SizedBox(height: 2),
-                  Text(
-                    detail!,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      color: Color(0xFF53628D),
-                    ),
-                  ),
+                  Text(detail!, style: WayFloTypography.subheadline),
                 ],
               ],
             ),
@@ -397,44 +375,33 @@ class _EventActions extends StatelessWidget {
   final VoidCallback onShare;
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, bounds) {
-      final largeText = MediaQuery.textScalerOf(context).scale(14) > 19;
-      final directions = WayFloButton(
-        key: const ValueKey('event-directions'),
-        onPressed: onDirections,
-        icon: Icons.near_me_outlined,
-        label: 'Chỉ đường',
-      );
-      final share = IconButton.outlined(
+  Widget build(BuildContext context) => Row(
+    children: [
+      Expanded(
+        child: WayFloButton(
+          key: const ValueKey('event-directions'),
+          onPressed: onDirections,
+          icon: Icons.near_me_outlined,
+          label: 'Chỉ đường',
+        ),
+      ),
+      const SizedBox(width: WayFloTokens.space8),
+      IconButton.outlined(
         tooltip: 'Chia sẻ sự kiện',
         onPressed: onShare,
         icon: const Icon(Icons.ios_share_outlined),
         style: IconButton.styleFrom(
-          minimumSize: const Size(48, 48),
-          foregroundColor: const Color(0xFF075FFF),
-          side: const BorderSide(color: Color(0xFFD3DFFF)),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
+          minimumSize: const Size(
+            WayFloTokens.controlHeight,
+            WayFloTokens.controlHeight,
+          ),
+          foregroundColor: WayFloTokens.brandBlue,
+          side: const BorderSide(color: WayFloTokens.borderSubtle),
+          shape: const RoundedRectangleBorder(
+            borderRadius: WayFloTokens.radiusButton,
           ),
         ),
-      );
-      if (bounds.maxWidth < 330 || largeText) {
-        return Row(
-          children: [
-            Expanded(child: directions),
-            const SizedBox(width: WayFloTokens.space8),
-            share,
-          ],
-        );
-      }
-      return Row(
-        children: [
-          Expanded(child: directions),
-          const SizedBox(width: 8),
-          share,
-        ],
-      );
-    },
+      ),
+    ],
   );
 }

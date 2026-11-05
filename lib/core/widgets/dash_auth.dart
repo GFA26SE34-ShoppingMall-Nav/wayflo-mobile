@@ -139,61 +139,65 @@ Future<void> showDashAuthDialog(
   }
 
   return showDialog<void>(
-  context: context,
-  barrierDismissible: false,
-  builder: (dialogContext) => Dialog(
-    backgroundColor: Colors.white,
-    surfaceTintColor: Colors.transparent,
-    shape: const RoundedRectangleBorder(borderRadius: EntryMockupTheme.radius),
-    insetPadding: const EdgeInsets.all(16),
-    child: ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 360),
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(WfDashOverlays.padding),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Icon(
-              Icons.error_outline,
-              size: 32,
-              color: WfDashColors.danger,
-            ),
-            const SizedBox(height: 16),
-            Text(
-              title,
-              style: EntryText.cardTitle.copyWith(fontFamily: 'Geist'),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              description,
-              style: EntryText.body.copyWith(
-                fontFamily: 'Geist',
-                color: WfDashColors.textSecondary,
+    context: context,
+    barrierDismissible: false,
+    builder: (dialogContext) => Dialog(
+      backgroundColor: WayFloTokens.bgPrimary,
+      surfaceTintColor: WayFloTokens.transparent,
+      shape: const RoundedRectangleBorder(
+        borderRadius: EntryMockupTheme.radius,
+      ),
+      insetPadding: const EdgeInsets.all(16),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 360),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(WfDashOverlays.padding),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(
+                Icons.error_outline,
+                size: 32,
+                color: WfDashColors.danger,
               ),
-            ),
-            const SizedBox(height: 24),
-            DashEntryButton(
-              action,
-              onPressed: () {
-                Navigator.of(dialogContext).pop();
-                onAction();
-              },
-            ),
-            if (allowClose) ...[
+              const SizedBox(height: 16),
+              Text(
+                title,
+                style: EntryText.cardTitle.copyWith(
+                  fontFamily: WayFloTokens.fontFamily,
+                ),
+              ),
               const SizedBox(height: 8),
-              DashEntryButton(
-                'Đóng',
-                outlined: true,
-                onPressed: () => Navigator.of(dialogContext).pop(),
+              Text(
+                description,
+                style: EntryText.body.copyWith(
+                  fontFamily: WayFloTokens.fontFamily,
+                  color: WfDashColors.textSecondary,
+                ),
               ),
+              const SizedBox(height: 24),
+              DashEntryButton(
+                action,
+                onPressed: () {
+                  Navigator.of(dialogContext).pop();
+                  onAction();
+                },
+              ),
+              if (allowClose) ...[
+                const SizedBox(height: 8),
+                DashEntryButton(
+                  'Đóng',
+                  outlined: true,
+                  onPressed: () => Navigator.of(dialogContext).pop(),
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     ),
-  ),
-);
+  );
 }
 
 Future<void> _showDashAuthSuccessSheet(
@@ -208,8 +212,8 @@ Future<void> _showDashAuthSuccessSheet(
   enableDrag: false,
   isScrollControlled: true,
   useSafeArea: true,
-  backgroundColor: Colors.transparent,
-  barrierColor: const Color(0x8A0A1830),
+  backgroundColor: WayFloTokens.transparent,
+  barrierColor: WayFloTokens.scrim,
   builder: (sheetContext) => PopScope(
     canPop: false,
     child: Container(
@@ -218,11 +222,11 @@ Future<void> _showDashAuthSuccessSheet(
         maxHeight: MediaQuery.sizeOf(sheetContext).height * .78,
       ),
       decoration: const BoxDecoration(
-        color: Colors.white,
+        color: WayFloTokens.bgPrimary,
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         boxShadow: [
           BoxShadow(
-            color: Color(0x2406172E),
+            color: WayFloTokens.shadowFloating,
             blurRadius: 32,
             offset: Offset(0, -8),
           ),
@@ -242,7 +246,7 @@ Future<void> _showDashAuthSuccessSheet(
               width: 42,
               height: 5,
               decoration: BoxDecoration(
-                color: const Color(0xFFD4DCEE),
+                color: WayFloTokens.selectedFill,
                 borderRadius: BorderRadius.circular(99),
               ),
             ),
@@ -253,8 +257,8 @@ Future<void> _showDashAuthSuccessSheet(
               title,
               textAlign: TextAlign.center,
               style: EntryText.pageTitle.copyWith(
-                fontFamily: 'Geist',
-                fontSize: 28,
+                fontFamily: WayFloTokens.fontFamily,
+                fontSize: WayFloTypography.title1Size,
                 height: 1.15,
               ),
             ),
@@ -263,7 +267,7 @@ Future<void> _showDashAuthSuccessSheet(
               description,
               textAlign: TextAlign.center,
               style: EntryText.body.copyWith(
-                fontFamily: 'Geist',
+                fontFamily: WayFloTokens.fontFamily,
                 color: WfDashColors.textSecondary,
                 height: 1.5,
               ),
@@ -307,7 +311,7 @@ class _SuccessMedallion extends StatelessWidget {
               width: 132,
               height: 132,
               decoration: const BoxDecoration(
-                color: Color(0xFFE8FFF5),
+                color: WayFloTokens.successFill,
                 shape: BoxShape.circle,
               ),
             ),
@@ -315,20 +319,20 @@ class _SuccessMedallion extends StatelessWidget {
               width: 94,
               height: 94,
               decoration: BoxDecoration(
-                color: const Color(0xFFD4FBEA),
+                color: WayFloTokens.successFill,
                 shape: BoxShape.circle,
-                border: Border.all(color: Colors.white, width: 2),
+                border: Border.all(color: WayFloTokens.bgPrimary, width: 2),
               ),
             ),
             Container(
               width: 66,
               height: 66,
               decoration: const BoxDecoration(
-                color: Color(0xFF08C779),
+                color: WayFloTokens.successText,
                 shape: BoxShape.circle,
                 boxShadow: [
                   BoxShadow(
-                    color: Color(0x3D08C779),
+                    color: WayFloTokens.accentOverlay,
                     blurRadius: 18,
                     offset: Offset(0, 8),
                   ),
@@ -336,7 +340,7 @@ class _SuccessMedallion extends StatelessWidget {
               ),
               child: const Icon(
                 Icons.check_rounded,
-                color: Colors.white,
+                color: WayFloTokens.bgPrimary,
                 size: 40,
                 weight: 700,
               ),

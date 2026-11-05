@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'wayflo_dash_tokens.dart';
 
 abstract final class AppColors {
@@ -9,7 +8,7 @@ abstract final class AppColors {
   static const background = WayFloTokens.bgSecondary;
   static const surface = WayFloTokens.bgPrimary;
   static const surfaceSoft = WayFloTokens.bgTint;
-  static const selected = Color(0x1F007AFF);
+  static const selected = WayFloTokens.accentOverlay;
 
   static const textPrimary = WayFloTokens.textPrimary;
   static const textSecondary = WayFloTokens.textSecondary;
@@ -22,5 +21,5 @@ abstract final class AppColors {
   static const success = WayFloTokens.success;
   static const warning = WayFloTokens.warning;
   static const error = WayFloTokens.destructive;
-  static const google = Color(0xFF4285F4);
+  static const google = WayFloTokens.googleBrand;
 }

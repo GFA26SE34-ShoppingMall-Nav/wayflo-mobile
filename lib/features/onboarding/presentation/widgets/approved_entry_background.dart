@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:flutter/material.dart';
 
 /// Sky textures extracted from the user-approved artwork; no baked UI text.
@@ -12,7 +13,11 @@ class ApprovedEntryBackground extends StatelessWidget {
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Color(0xFFE5F3FF), Color(0xFFF6FAFF), Color(0xFFEAF5FF)],
+            colors: [
+              WayFloTokens.successFill,
+              WayFloTokens.bgTint,
+              WayFloTokens.selectedFill,
+            ],
             stops: [0, .55, 1],
           ),
         ),
@@ -27,7 +32,7 @@ class ApprovedEntryBackground extends StatelessWidget {
             shaderCallback: (r) => const LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [Colors.white, Colors.transparent],
+              colors: [WayFloTokens.bgPrimary, WayFloTokens.transparent],
             ).createShader(r),
             child: Image.asset(
               'assets/backgrounds/entry/approved-sky-top.png',
@@ -47,7 +52,7 @@ class ApprovedEntryBackground extends StatelessWidget {
             shaderCallback: (r) => const LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [Colors.transparent, Colors.white],
+              colors: [WayFloTokens.transparent, WayFloTokens.bgPrimary],
             ).createShader(r),
             child: Image.asset(
               'assets/backgrounds/entry/approved-sky-bottom.png',

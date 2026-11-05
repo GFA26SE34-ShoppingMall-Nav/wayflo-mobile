@@ -8,7 +8,7 @@ import 'package:wayflo_mobile/features/navigation/data/models/route_models.dart'
 abstract final class NavColors {
   static const blue = WfDashColors.primary;
   static const ink = WfDashColors.text;
-  static const muted = Color(0xFF526481);
+  static const muted = WayFloTokens.textMuted;
   static const line = WfDashColors.cardBorder;
   static const tint = WfDashColors.tint50;
   static const surface = WfDashColors.background;
@@ -35,7 +35,7 @@ class NavPanel extends StatelessWidget {
                   .clamp(0.0, MediaQuery.sizeOf(context).height * .85),
         ),
         decoration: const BoxDecoration(
-          color: Colors.white,
+          color: WayFloTokens.bgPrimary,
           borderRadius: MapGeometry.sheet,
           boxShadow: MapGeometry.shadow,
         ),
