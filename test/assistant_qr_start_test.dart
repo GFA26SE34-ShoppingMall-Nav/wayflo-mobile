@@ -324,7 +324,7 @@ void main() {
       await tester.tap(find.byTooltip('Gửi tin nhắn'));
       await tester.pumpAndSettle();
 
-      final done = find.widgetWithText(FilledButton, 'Xong');
+      final done = find.widgetWithText(FilledButton, 'Lên lộ trình');
       expect(tester.widget<FilledButton>(done).onPressed, isNull);
       await tester.tap(find.widgetWithText(FilterChip, 'Có bé đi cùng'));
       await tester.tap(find.widgetWithText(FilterChip, '1–2 tiếng'));

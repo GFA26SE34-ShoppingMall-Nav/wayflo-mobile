@@ -8,7 +8,6 @@ import 'package:wayflo_mobile/features/assistant/data/assistant_source.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
 import 'package:wayflo_mobile/features/building/presentation/pages/building_3d_page.dart';
 import 'package:wayflo_mobile/features/navigation/presentation/controllers/route_controller.dart';
-import 'package:wayflo_mobile/features/navigation/data/models/route_models.dart';
 import '../data/visit_plan_models.dart';
 import '../data/visit_plan_source.dart';
 
@@ -62,11 +61,23 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
         _stale = false;
       });
       if (initial && widget.proposalId != null) {
-        final proposal = await _source.proposal(
-          widget.planId,
-          widget.proposalId!,
-        );
-        if (mounted) await _showPreview(proposal);
+        try {
+          final proposal = await _source.proposal(
+            widget.planId,
+            widget.proposalId!,
+          );
+          if (mounted) await _showPreview(proposal);
+        } catch (_) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text(
+                  'Đề xuất cũ không còn áp dụng được. Bạn đang xem lộ trình hiện tại.',
+                ),
+              ),
+            );
+          }
+        }
       }
     } catch (error) {
       _fail(error);
@@ -97,7 +108,23 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
         _plan!.version,
         operation,
       );
-      if (mounted) await _showPreview(proposal);
+      if (!mounted) return;
+      if (operation['type'] == 'PIN') {
+        final updated = await _source.commit(widget.planId, proposal.id);
+        if (!mounted) return;
+        setState(() => _plan = updated);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              operation['pinned'] == true
+                  ? 'Đã giữ địa điểm này. Trợ lý sẽ không tự đổi hoặc bỏ.'
+                  : 'Đã bỏ giữ địa điểm. Bạn có thể đổi hoặc bỏ điểm này.',
+            ),
+          ),
+        );
+      } else {
+        await _showPreview(proposal);
+      }
     } catch (error) {
       _fail(error);
     } finally {
@@ -244,6 +271,24 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
     }
   }
 
+  Future<void> _replace(VisitStop stop) async {
+    final selected = await showModalBottomSheet<VisitStop>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (_) =>
+          _ReplacementSheet(source: _source, planId: widget.planId, stop: stop),
+    );
+    if (selected != null && mounted) {
+      await _edit({
+        'type': 'REPLACE',
+        'stopId': stop.id,
+        'poiId': selected.poiId,
+      });
+    }
+  }
+
   Future<void> _more(VisitStop stop) async {
     final choice = await showModalBottomSheet<String>(
       context: context,
@@ -259,7 +304,9 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
               (
                 'PIN',
                 Icons.push_pin_outlined,
-                stop.pinned ? 'Bỏ ghim địa điểm' : 'Ghim địa điểm này',
+                stop.pinned
+                    ? 'Bỏ giữ địa điểm này'
+                    : 'Giữ địa điểm · không tự đổi hoặc bỏ',
               ),
               ('MORE', Icons.more_time_rounded, 'Ở thêm 15 phút'),
               (
@@ -357,39 +404,6 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
   }) async {
     if (_plan == null || _busy || _stale) return;
     final plan = _plan!;
-    bool confirmedStart = false;
-    if (directions || returning) {
-      final fromLabel = returning
-          ? plan.stops.lastWhere((s) => !s.paired).title
-          : stop?.json['walkFromLabel'] as String?;
-      if (fromLabel != null) {
-        final choice = await showDialog<String>(
-          context: context,
-          builder: (context) => AlertDialog(
-            title: const Text('Xác nhận điểm bắt đầu'),
-            content: Text(
-              'Bạn đang ở $fromLabel? Đây là điểm theo lịch trình, không phải vị trí được theo dõi tự động.',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: const Text('Hủy'),
-              ),
-              TextButton(
-                onPressed: () => Navigator.pop(context, 'OTHER'),
-                child: const Text('Chọn điểm khác'),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.pop(context, 'YES'),
-                child: const Text('Đúng, chỉ đường'),
-              ),
-            ],
-          ),
-        );
-        if (!mounted || choice == null) return;
-        confirmedStart = choice == 'YES';
-      }
-    }
     if (widget.onOpenMap != null) {
       await widget.onOpenMap!(plan, stop, directions);
       return;
@@ -400,53 +414,24 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
           .get<Map<String, dynamic>>('/api/v1/buildings/${plan.buildingId}');
       final building = BuildingModel.fromJson(visitMap(response.data?['data']));
       if (!mounted) return;
-      PreparedRoute? prepared;
-      if (returning && plan.returnTo != null && confirmedStart) {
-        final last = plan.stops.lastWhere((s) => !s.paired);
-        prepared = PreparedRoute(
-          destination: RouteDestination(
-            name: plan.json['returnLabel'] as String? ?? 'Điểm quay về',
-            to: plan.returnTo,
-          ),
-          start: StartPoint(
-            endpoint: PoiEndpoint(last.poiId),
-            title: last.title,
-          ),
-          mode: plan.mode,
-        );
-      } else if (directions &&
-          confirmedStart &&
-          stop != null &&
-          stop.walkFrom != null &&
-          stop.routeKnown &&
-          !stop.paired) {
-        prepared = PreparedRoute(
-          destination: RouteDestination(poiId: stop.poiId, name: stop.title),
-          start: StartPoint(
-            endpoint: stop.walkFrom!,
-            title: 'Điểm trước trong lịch trình',
-          ),
-          mode: plan.mode,
-        );
-      }
       // This opens the existing route setup/overview, never marks a stop arrived automatically.
       await Navigator.of(context).push<void>(
         MaterialPageRoute(
           builder: (_) => Building3DPage(
             building: building,
             initialPoiId: stop?.poiId,
-            preparedRoute: prepared,
-            initialRouteDestination: prepared != null
-                ? null
-                : returning && plan.returnTo != null
+            initialRouteDestination: returning && plan.returnTo != null
                 ? RouteDestination(name: 'Điểm quay về', to: plan.returnTo)
                 : directions && stop != null
-                ? RouteDestination(poiId: stop.poiId, name: stop.title)
+                ? RouteDestination(
+                    poiId: stop.poiId,
+                    name: stop.title,
+                    floorTitle: stop.floor,
+                  )
                 : null,
-            openDirectionsToInitialPoi:
-                directions && prepared == null && stop != null,
+            openDirectionsToInitialPoi: directions && stop != null,
             defaultRouteMode: plan.mode,
-            journeyTitle: 'Buổi đi của bạn',
+            journeyTitle: 'Lộ trình của bạn',
           ),
         ),
       );
@@ -464,7 +449,7 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
     return Scaffold(
       backgroundColor: WayFloTokens.bgSecondary,
       appBar: AppBar(
-        title: const Text('Buổi đi của bạn'),
+        title: const Text('Lộ trình của bạn'),
         actions: [
           IconButton(
             tooltip: 'Tải lại kế hoạch',
@@ -586,7 +571,7 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
                       for (final stop in plan.stops)
                         Padding(
                           padding: const EdgeInsets.only(bottom: 12),
-                          child: _stopCard(
+                          child: _timelineStop(
                             plan,
                             stop,
                             editable && !plan.protected(stop),
@@ -670,12 +655,12 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
                   Text(
                     plan.hasReturn
                         ? 'Về điểm xuất phát ~${plan.returnAt}'
-                        : 'Rời điểm cuối ~${plan.end}',
+                        : 'Kết thúc khoảng ${plan.end}',
                     style: WayFloTypography.title3,
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Ngân sách tới ${plan.returnBy} · Dự phòng ${plan.buffer} phút',
+                    'Trước ${plan.returnBy} · Chừa ${plan.buffer} phút dự phòng',
                     style: WayFloTypography.caption,
                   ),
                 ],
@@ -697,7 +682,7 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
           Padding(
             padding: const EdgeInsets.only(top: 12),
             child: Text(
-              'Theo lịch dự kiến: còn ${plan.flex!.clamp(0, 720)} phút ngoài dự phòng.',
+              'Còn ${plan.flex!.clamp(0, 720)} phút thư thả ngoài thời gian dự phòng.',
               style: WayFloTypography.subheadline,
             ),
           ),
@@ -776,10 +761,77 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
     );
   }
 
+  Widget _timelineStop(VisitPlan plan, VisitStop stop, bool editable) =>
+      IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(
+              width: 45,
+              child: Padding(
+                padding: const EdgeInsets.only(top: 16),
+                child: Text(
+                  stop.arrive,
+                  style: WayFloTypography.caption.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ),
+            SizedBox(
+              width: 24,
+              child: Column(
+                children: [
+                  const SizedBox(height: 14),
+                  CircleAvatar(
+                    radius: 11,
+                    backgroundColor: WayFloTokens.actionBlue,
+                    child: Text(
+                      '${plan.stops.indexWhere((s) => s.id == stop.id) + 1}',
+                      style: const TextStyle(color: Colors.white, fontSize: 12),
+                    ),
+                  ),
+                  Expanded(
+                    child: Container(
+                      width: 2,
+                      color: WayFloTokens.actionBlue.withValues(alpha: .3),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _stopCard(plan, stop, editable),
+                  if (stop.walkMinutes != null && stop.walkMinutes! > 0)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFE8EDF5),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          '↳ ${stop.walkMinutes} phút đi bộ tới đây',
+                          style: WayFloTypography.caption,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+
   Widget _stopCard(VisitPlan plan, VisitStop stop, bool editable) {
-    final index = plan.stops.indexWhere(
-      (s) => s.id == stop.id,
-    ); // stable IDs, not time order, drive edits
     final state = plan.stopStatus(stop.id);
     return _panel(
       child: Column(
@@ -788,14 +840,7 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              CircleAvatar(
-                radius: 15,
-                backgroundColor: WayFloTokens.bgTint,
-                child: Text(
-                  '${index + 1}',
-                  style: const TextStyle(color: WayFloTokens.actionBlue),
-                ),
-              ),
+              _placeImage(stop),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -805,11 +850,6 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
                     Text(
                       '${stop.floor} · ${stop.minutes} phút',
                       style: WayFloTypography.subheadline,
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      '${stop.arrive}–${stop.leave}',
-                      style: WayFloTypography.caption,
                     ),
                   ],
                 ),
@@ -827,18 +867,19 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
             spacing: 8,
             runSpacing: 6,
             children: [
-              _tag(
-                stop.pinned
-                    ? Icons.push_pin
-                    : stop.suggested
-                    ? Icons.auto_awesome_outlined
-                    : Icons.person_outline,
-                stop.pinned
-                    ? 'Đã ghim'
-                    : stop.suggested
-                    ? 'Gợi ý thêm'
-                    : 'Bạn chọn',
-              ),
+              if (stop.pinned || stop.suggested)
+                _tag(
+                  stop.pinned
+                      ? Icons.push_pin
+                      : stop.suggested
+                      ? Icons.auto_awesome_outlined
+                      : Icons.person_outline,
+                  stop.pinned
+                      ? 'Giữ địa điểm'
+                      : stop.suggested
+                      ? 'Gợi ý thêm'
+                      : 'Bạn chọn',
+                ),
               if (state != 'PENDING')
                 _tag(Icons.check_circle_outline, switch (state) {
                   'ARRIVED' => 'Đang ghé',
@@ -848,19 +889,12 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
               if (stop.paired) _tag(Icons.people_outline, 'Hoạt động cùng lúc'),
             ],
           ),
-          if (stop.purpose.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Text(stop.purpose, style: WayFloTypography.caption),
-            ),
           if (editable)
             Wrap(
               spacing: 8,
               children: [
                 TextButton.icon(
-                  onPressed: stop.pinned
-                      ? null
-                      : () => _edit({'type': 'REPLACE', 'stopId': stop.id}),
+                  onPressed: stop.pinned ? null : () => _replace(stop),
                   icon: const Icon(Icons.swap_horiz, size: 18),
                   label: const Text('Đổi nơi'),
                 ),
@@ -870,11 +904,6 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
                   label: const Text('Thời lượng'),
                 ),
               ],
-            ),
-          if (stop.walkMinutes != null)
-            Text(
-              'Chặng tới đây ~${stop.walkMinutes} phút đi bộ',
-              style: WayFloTypography.caption,
             ),
           if (!stop.routeKnown)
             const Text(
@@ -887,6 +916,7 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
   }
 
   Widget _footer(VisitPlan plan, bool editable) => Container(
+    width: double.infinity,
     color: Colors.white,
     padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
     child: Column(
@@ -932,7 +962,7 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
 }
 
 Widget _panel({required Widget child}) => Container(
-  padding: const EdgeInsets.all(16),
+  padding: const EdgeInsets.all(12),
   decoration: BoxDecoration(
     color: WayFloTokens.bgPrimary,
     borderRadius: WayFloTokens.radiusCard,
@@ -940,6 +970,34 @@ Widget _panel({required Widget child}) => Container(
   ),
   child: child,
 );
+
+Widget _placeImage(VisitStop stop) {
+  final icon = switch (stop.json['activity']) {
+    'DRINK' => Icons.local_cafe_outlined,
+    'MEAL' || 'LIGHT_FOOD' => Icons.restaurant_outlined,
+    'SHOP' => Icons.shopping_bag_outlined,
+    _ => Icons.place_outlined,
+  };
+  final fallback = Container(
+    color: WayFloTokens.bgTint,
+    child: Icon(icon, color: WayFloTokens.actionBlue),
+  );
+  return ClipRRect(
+    borderRadius: BorderRadius.circular(10),
+    child: SizedBox(
+      width: 48,
+      height: 52,
+      child: stop.imageUrl == null
+          ? fallback
+          : Image.network(
+              stop.imageUrl!,
+              fit: BoxFit.cover,
+              errorBuilder: (_, error, stack) => fallback,
+            ),
+    ),
+  );
+}
+
 Widget _tag(IconData icon, String text) => Row(
   mainAxisSize: MainAxisSize.min,
   children: [
@@ -970,6 +1028,26 @@ class _Notice extends StatelessWidget {
 class VisitProposalSheet extends StatelessWidget {
   const VisitProposalSheet({super.key, required this.proposal});
   final VisitProposal proposal;
+  String get heading {
+    final changes = proposal.changes;
+    final duration = changes.where((c) => c['kind'] == 'DURATION').firstOrNull;
+    if (duration != null &&
+        duration['before'] is num &&
+        duration['after'] is num) {
+      final delta = (duration['after'] as num) - (duration['before'] as num);
+      return delta > 0
+          ? 'Ở thêm $delta phút?'
+          : 'Rút ngắn ${delta.abs()} phút?';
+    }
+    if (changes.any((c) => c['kind'] == 'REPLACED')) {
+      return 'Đổi địa điểm trong lộ trình?';
+    }
+    if (changes.any((c) => c['kind'] == 'REMOVED')) {
+      return 'Bỏ điểm và xếp lại giờ ghé?';
+    }
+    return 'Lộ trình sẽ thay đổi thế nào?';
+  }
+
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
     child: Padding(
@@ -980,12 +1058,7 @@ class VisitProposalSheet extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Expanded(
-                child: Text(
-                  'Thử trước khi đổi',
-                  style: WayFloTypography.title2,
-                ),
-              ),
+              Expanded(child: Text(heading, style: WayFloTypography.title2)),
               IconButton(
                 tooltip: 'Đóng xem trước',
                 onPressed: () => Navigator.pop(context, false),
@@ -994,7 +1067,7 @@ class VisitProposalSheet extends StatelessWidget {
             ],
           ),
           const Text(
-            'Xem tác động trước khi áp dụng. Kế hoạch hiện tại chưa đổi.',
+            'So sánh bên dưới. Chỉ lưu khi bạn chọn “Áp dụng thay đổi”.',
             style: WayFloTypography.subheadline,
           ),
           const SizedBox(height: 20),
@@ -1009,13 +1082,51 @@ class VisitProposalSheet extends StatelessWidget {
           Text(
             proposal.candidate.hasReturn
                 ? 'Về điểm xuất phát ~${proposal.candidate.returnAt}'
-                : 'Rời điểm cuối ~${proposal.candidate.end}',
+                : 'Kết thúc khoảng ${proposal.candidate.end}',
             style: WayFloTypography.headline,
           ),
-          Text(
-            '${proposal.candidate.walking} phút đi bộ · Dự phòng ${proposal.candidate.buffer} phút',
-            style: WayFloTypography.subheadline,
+          const SizedBox(height: 8),
+          _panel(
+            child: Column(
+              children: [
+                Row(
+                  children: [
+                    const Expanded(child: Text('')),
+                    const SizedBox(width: 75, child: Text('Hiện tại')),
+                    const SizedBox(width: 75, child: Text('Sau đổi')),
+                  ],
+                ),
+                const Divider(),
+                _comparison(
+                  'Kết thúc',
+                  visitClock(proposal.before['endAt'] as String?),
+                  proposal.candidate.end,
+                ),
+                _comparison(
+                  'Đi bộ',
+                  '${proposal.before['walkMinutes'] ?? '—'} phút',
+                  '${proposal.candidate.walking} phút',
+                ),
+              ],
+            ),
           ),
+          if (proposal.canApply &&
+              proposal.candidate.hasStart &&
+              proposal.candidate.feasible)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE3F5EC),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  '✓ Dự kiến kịp trước ${proposal.candidate.returnBy} · Giữ ${proposal.candidate.buffer} phút dự phòng',
+                  style: WayFloTypography.subheadline,
+                ),
+              ),
+            ),
           for (final warning in proposal.candidate.warnings)
             Padding(
               padding: const EdgeInsets.only(top: 10),
@@ -1044,14 +1155,37 @@ class VisitProposalSheet extends StatelessWidget {
     ),
   );
 
+  Widget _comparison(String label, String before, String after) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 5),
+    child: Row(
+      children: [
+        Expanded(child: Text(label, style: WayFloTypography.caption)),
+        SizedBox(
+          width: 75,
+          child: Text(before, style: WayFloTypography.subheadline),
+        ),
+        SizedBox(
+          width: 75,
+          child: Text(
+            after,
+            style: WayFloTypography.subheadline.copyWith(
+              color: WayFloTokens.actionBlue,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+
   Widget _change(Map<String, dynamic> change) {
     String value(Object? raw) => raw is String ? visitClock(raw) : '$raw';
     final description = switch (change['kind']) {
       'DURATION' => '${change['before']} → ${change['after']} phút',
       'PIN' =>
         change['after'] == true
-            ? 'Ghim địa điểm, không tự đổi hoặc bỏ'
-            : 'Bỏ ghim địa điểm',
+            ? 'Giữ địa điểm, không tự đổi hoặc bỏ'
+            : 'Cho phép đổi hoặc bỏ địa điểm',
       'TIME' =>
         'Giờ ghé ${value(change['before'])} → ${value(change['after'])}',
       'REMOVED' => 'Bỏ khỏi lịch trình',
@@ -1086,6 +1220,112 @@ class VisitProposalSheet extends StatelessWidget {
       ],
     );
   }
+}
+
+class _ReplacementSheet extends StatefulWidget {
+  const _ReplacementSheet({
+    required this.source,
+    required this.planId,
+    required this.stop,
+  });
+  final VisitPlanSource source;
+  final String planId;
+  final VisitStop stop;
+  @override
+  State<_ReplacementSheet> createState() => _ReplacementSheetState();
+}
+
+class _ReplacementSheetState extends State<_ReplacementSheet> {
+  late Future<List<VisitStop>> _future = widget.source.alternatives(
+    widget.planId,
+    widget.stop.id,
+  );
+  String _query = '';
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: MediaQuery.sizeOf(context).height * .78,
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('Đổi ${widget.stop.title}', style: WayFloTypography.title3),
+          const SizedBox(height: 8),
+          const Text(
+            'Chọn một nơi bên dưới. Giờ ghé mới sẽ được tính trước khi bạn xác nhận.',
+            style: WayFloTypography.subheadline,
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            decoration: const InputDecoration(
+              hintText: 'Tìm địa điểm',
+              prefixIcon: Icon(Icons.search),
+            ),
+            onChanged: (v) => setState(() => _query = v.trim().toLowerCase()),
+          ),
+          const SizedBox(height: 12),
+          Expanded(
+            child: FutureBuilder<List<VisitStop>>(
+              future: _future,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState != ConnectionState.done) {
+                  return const Center(
+                    child: CircularProgressIndicator.adaptive(),
+                  );
+                }
+                if (snapshot.hasError) {
+                  return Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Text('Chưa tải được địa điểm thay thế.'),
+                        TextButton(
+                          onPressed: () => setState(
+                            () => _future = widget.source.alternatives(
+                              widget.planId,
+                              widget.stop.id,
+                            ),
+                          ),
+                          child: const Text('Thử lại'),
+                        ),
+                      ],
+                    ),
+                  );
+                }
+                final places = (snapshot.data ?? [])
+                    .where((p) => p.title.toLowerCase().contains(_query))
+                    .toList();
+                if (places.isEmpty) {
+                  return const Center(
+                    child: Text(
+                      'Không có địa điểm phù hợp giờ mở cửa và thời gian còn lại.',
+                    ),
+                  );
+                }
+                return ListView.separated(
+                  itemCount: places.length,
+                  separatorBuilder: (_, index) => const Divider(),
+                  itemBuilder: (context, i) {
+                    final place = places[i];
+                    return ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: _placeImage(place),
+                      title: Text(place.title),
+                      subtitle: Text(
+                        '${place.floor} · ${place.minutes} phút · ghé ${place.arrive}',
+                      ),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => Navigator.pop(context, place),
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 class _AskSheet extends StatefulWidget {

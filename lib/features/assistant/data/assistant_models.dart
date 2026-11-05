@@ -196,6 +196,7 @@ sealed class AssistantCard {
           itineraryId: id,
           planId: _text(json['planId']),
           proposalId: _text(json['proposalId']),
+          planVersion: (json['planVersion'] as num?)?.toInt(),
           title: title,
           subtitle: subtitle,
           buildingId: buildingId,
@@ -475,6 +476,7 @@ class AssistantItineraryCard extends AssistantCard {
     required this.itineraryId,
     this.planId,
     this.proposalId,
+    this.planVersion,
     required super.title,
     super.subtitle,
     super.buildingId,
@@ -486,6 +488,7 @@ class AssistantItineraryCard extends AssistantCard {
 
   final String itineraryId;
   final String? planId, proposalId;
+  final int? planVersion;
   final int? totalMinutes, walkMinutes;
   final List<AssistantItineraryStop> stops;
 

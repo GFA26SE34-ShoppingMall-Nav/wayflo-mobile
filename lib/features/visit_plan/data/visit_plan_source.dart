@@ -6,6 +6,7 @@ import 'visit_plan_models.dart';
 abstract interface class VisitPlanSource {
   Future<List<VisitPlan>> list();
   Future<VisitPlan> get(String id);
+  Future<List<VisitStop>> alternatives(String id, String stopId);
   Future<VisitProposal> preview(
     String id,
     int version,
@@ -27,6 +28,12 @@ class ApiVisitPlanSource implements VisitPlanSource {
   const ApiVisitPlanSource(this._dio);
   final Dio _dio;
   static const path = '/api/v1/assistant/visit-plans';
+
+  @override
+  Future<List<VisitStop>> alternatives(String id, String stopId) async {
+    final rows = await _request('GET', '$path/$id/stops/$stopId/alternatives');
+    return [for (final row in rows as List) VisitStop(visitMap(row))];
+  }
 
   Future<Object?> _request(
     String method,

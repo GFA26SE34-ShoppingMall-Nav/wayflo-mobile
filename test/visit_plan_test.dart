@@ -6,6 +6,9 @@ import 'package:wayflo_mobile/features/visit_plan/data/visit_plan_models.dart';
 import 'package:wayflo_mobile/features/visit_plan/data/visit_plan_source.dart';
 import 'package:wayflo_mobile/features/visit_plan/presentation/visit_plan_page.dart';
 import 'package:wayflo_mobile/features/visit_plan/presentation/visit_plan_entry.dart';
+import 'package:wayflo_mobile/features/visitor/presentation/visitor_assistant_page.dart';
+import 'package:wayflo_mobile/features/assistant/data/assistant_models.dart';
+import 'package:wayflo_mobile/features/assistant/data/assistant_source.dart';
 
 Map<String, dynamic> fixture({int minutes = 30, String status = 'DRAFT'}) => {
   'planId': 'p1',
@@ -73,6 +76,19 @@ class FakeVisits implements VisitPlanSource {
   @override
   Future<List<VisitPlan>> list() async => [current];
   @override
+  Future<List<VisitStop>> alternatives(String id, String stopId) async => [
+    VisitStop({
+      ...current.stops.first.json,
+      'poiId': 'chosen-poi',
+      'title': 'Nhà sách',
+    }),
+    VisitStop({
+      ...current.stops.first.json,
+      'poiId': 'other-poi',
+      'title': 'Cửa hàng khác',
+    }),
+  ];
+  @override
   Future<VisitProposal> preview(
     String id,
     int version,
@@ -90,6 +106,7 @@ class FakeVisits implements VisitPlanSource {
         'proposalId': 'q1',
         'canApply': true,
         'plan': fixture(minutes: 45),
+        'before': fixture(),
         'changes': [
           {'kind': 'DURATION', 'title': 'Cà phê', 'before': 30, 'after': 45},
         ],
@@ -123,6 +140,34 @@ class FakeVisits implements VisitPlanSource {
   Future<void> delete(String id) async {}
 }
 
+class _PlanAssistant implements AssistantSource {
+  @override
+  Future<AssistantReply> chat(
+    String message, {
+    List<AssistantTurn> history = const [],
+    String? conversationId,
+    AssistantContext context = const AssistantContext(),
+    AssistantReplyTo? replyTo,
+    AssistantEvent? event,
+  }) async => AssistantReply.fromJson({
+    'reply': 'Đây là lộ trình',
+    'conversationId': 'c1',
+    'cards': [
+      {
+        ...fixture(),
+        'type': 'ITINERARY',
+        'title': 'Bản cũ',
+        'planVersion': 1,
+        'stops': [
+          {'poiId': 'old', 'title': 'Quán cũ trong snapshot'},
+        ],
+      },
+    ],
+  });
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 Future<void> open(
   WidgetTester tester,
   FakeVisits source, {
@@ -150,8 +195,8 @@ void main() {
   ) async {
     final source = FakeVisits();
     await open(tester, source);
-    expect(find.text('Buổi đi của bạn'), findsOneWidget);
-    expect(find.text('Rời điểm cuối ~15:20'), findsOneWidget);
+    expect(find.text('Lộ trình của bạn'), findsOneWidget);
+    expect(find.text('Kết thúc khoảng 15:20'), findsOneWidget);
     expect(find.textContaining('Chưa tính đường quay về'), findsOneWidget);
     expect(find.text('Cà phê'), findsOneWidget);
     expect(find.text('Bắt đầu buổi đi'), findsOneWidget);
@@ -172,7 +217,7 @@ void main() {
       'type': 'RESIZE',
       'minutes': 45,
     });
-    expect(find.text('Thử trước khi đổi'), findsOneWidget);
+    expect(find.text('Ở thêm 15 phút?'), findsOneWidget);
     await tester.ensureVisible(find.text('Giữ kế hoạch cũ'));
     await tester.tap(find.text('Giữ kế hoạch cũ'));
     await tester.pumpAndSettle();
@@ -287,10 +332,91 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Uống cà phê'));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Gợi ý buổi đi'));
-    await tester.tap(find.text('Gợi ý buổi đi'));
+    await tester.ensureVisible(find.text('Lên lộ trình'));
+    await tester.tap(find.text('Lên lộ trình'));
     await tester.pumpAndSettle();
     expect(brief?.message, contains('120 phút'));
     expect(brief?.message, contains('uống cà phê'));
   });
+
+  testWidgets(
+    'replace lists places and previews only the selected destination',
+    (tester) async {
+      final source = FakeVisits();
+      await open(tester, source);
+      await tester.tap(find.text('Đổi nơi').first);
+      await tester.pumpAndSettle();
+      expect(source.previews, 0);
+      expect(find.text('Nhà sách'), findsOneWidget);
+      expect(find.text('Cửa hàng khác'), findsOneWidget);
+      await tester.tap(find.text('Nhà sách'));
+      await tester.pumpAndSettle();
+      expect(source.lastOperation, {
+        'type': 'REPLACE',
+        'stopId': 's1',
+        'poiId': 'chosen-poi',
+      });
+      expect(source.commits, 0);
+      expect(find.text('Hiện tại'), findsOneWidget);
+      expect(find.text('Sau đổi'), findsOneWidget);
+    },
+  );
+
+  testWidgets('pin saves immediately without a comparison modal', (
+    tester,
+  ) async {
+    final source = FakeVisits();
+    await open(tester, source);
+    await tester.tap(find.byTooltip('Tùy chỉnh Cà phê'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Giữ địa điểm · không tự đổi hoặc bỏ'));
+    await tester.pumpAndSettle();
+    expect(source.lastOperation, {
+      'type': 'PIN',
+      'stopId': 's1',
+      'pinned': true,
+    });
+    expect(source.commits, 1);
+    expect(find.byType(VisitProposalSheet), findsNothing);
+  });
+
+  testWidgets(
+    'chat cards refresh canonical content on return and collapse older cards',
+    (tester) async {
+      final visits = FakeVisits();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: VisitorAssistantPage(
+              source: _PlanAssistant(),
+              visitPlans: visits,
+            ),
+          ),
+        ),
+      );
+      await tester.enterText(find.byType(TextField), 'Lên lộ trình');
+      await tester.tap(find.byTooltip('Gửi tin nhắn'));
+      await tester.pumpAndSettle();
+      expect(find.text('Quán cũ trong snapshot'), findsNothing);
+      expect(find.text('Cà phê'), findsOneWidget);
+      await tester.ensureVisible(find.text('Xem & chỉnh lộ trình'));
+      await tester.tap(find.text('Xem & chỉnh lộ trình'));
+      await tester.pumpAndSettle();
+      final changed = fixture()..['version'] = 2;
+      (changed['stops'] as List).first['title'] = 'Quán đã đổi';
+      visits.current = VisitPlan(changed);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.text('Quán đã đổi'), findsOneWidget);
+      expect(find.text('Cà phê'), findsNothing);
+      await tester.enterText(find.byType(TextField), 'Xem lại');
+      await tester.tap(find.byTooltip('Gửi tin nhắn'));
+      await tester.pumpAndSettle();
+      final summaries = tester.widgetList<VisitPlanSummary>(
+        find.byType(VisitPlanSummary),
+      );
+      expect(summaries.where((s) => s.compact).length, 1);
+      expect(summaries.last.card.stops.first.title, 'Quán đã đổi');
+    },
+  );
 }

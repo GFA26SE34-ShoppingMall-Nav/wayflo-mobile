@@ -61,8 +61,11 @@ class VisitPlan {
         VisitStop(visitMap(raw)),
   ];
   List<String> get warnings => [
-    if (!hasStart) 'Chưa biết điểm xuất phát: chưa tính chặng đầu.',
-    if (!hasReturn)
+    if (!hasStart && !hasReturn)
+      'Chưa tính đường quay về và chặng đầu. Chọn điểm bắt đầu khi mở chỉ đường.'
+    else if (!hasStart)
+      'Chọn điểm bắt đầu khi mở chỉ đường. Giờ dự kiến chưa tính chặng đầu.'
+    else if (!hasReturn)
       'Chưa tính đường quay về. Giờ kết thúc là giờ rời điểm cuối.',
     for (final raw in json['warnings'] as List? ?? const [])
       warningText(visitMap(raw)),
@@ -85,6 +88,7 @@ class VisitProposal {
   String get id => json['proposalId'] as String;
   bool get canApply => json['canApply'] == true;
   VisitPlan get candidate => VisitPlan(visitMap(json['plan']));
+  Map<String, dynamic> get before => visitMap(json['before']);
   List<Map<String, dynamic>> get changes => [
     for (final raw in json['changes'] as List? ?? const []) visitMap(raw),
   ];
@@ -100,8 +104,9 @@ String warningText(Map<String, dynamic> warning) {
     'OVER_TIME' =>
       'Vượt thời gian hoặc khoảng dự phòng ${warning['minutes'] ?? ''} phút.',
     'POI_UNAVAILABLE' => 'Chưa xác minh được $name.',
-    'HOURS_UNKNOWN' => 'Chưa đủ dữ liệu giờ mở cửa để xác minh mọi điểm.',
+    'HOURS_UNKNOWN' =>
+      'Một số nơi chưa cập nhật giờ mở cửa. Bạn nên kiểm tra trước khi ghé.',
     'MEAL_OUT_OF_HOURS' => '$name nằm ngoài khung bữa ăn thường lệ.',
-    _ => 'Có thông tin cần kiểm tra lại: ${warning['code'] ?? ''}.',
+    _ => 'Thời gian có thể thay đổi theo tình hình thực tế.',
   };
 }
