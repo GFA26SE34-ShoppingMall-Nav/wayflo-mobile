@@ -1,8 +1,8 @@
+import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_flow_ui.dart';
 import 'package:wayflo_mobile/features/reviews/presentation/review_report_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/core/widgets/dash_profile.dart';
-import 'package:wayflo_mobile/app/theme/map_experience_theme.dart';
 import 'package:wayflo_mobile/core/widgets/map_flow_ui.dart';
 import '../../data/models/building_review.dart';
 import 'building_photo_gallery.dart';
@@ -837,7 +837,7 @@ class _BuildingReviewsPageState extends State<_BuildingReviewsPage> {
   }
 
   @override
-  Widget build(BuildContext context) => MapExperienceTheme(
+  Widget build(BuildContext context) => DashVisitorTheme(
     child: VisitorFlowScaffold(
       appBar: MapFlowAppBar(
         title: 'Đánh giá khách hàng',

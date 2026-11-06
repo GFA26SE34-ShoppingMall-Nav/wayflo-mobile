@@ -155,7 +155,7 @@ void main() {
         )) {
           final shape =
               button.style!.shape!.resolve({})! as RoundedRectangleBorder;
-          expect(shape.borderRadius, EntryMockupTheme.radius);
+          expect(shape.borderRadius, WayFloTokens.radiusControl);
           expect(
             button.style!.minimumSize!.resolve({})!.height,
             greaterThanOrEqualTo(44),

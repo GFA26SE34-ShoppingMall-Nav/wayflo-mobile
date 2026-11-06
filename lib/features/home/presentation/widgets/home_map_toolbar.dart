@@ -10,14 +10,13 @@ class HomeMapToolbar extends StatefulWidget {
     super.key,
     required this.onSearch,
     required this.onVoice,
-    required this.onScan,
     required this.onNearby,
     required this.onEvents,
     required this.onOffers,
     this.initialAction = HomeMapQuickAction.nearby,
   });
 
-  final VoidCallback onSearch, onVoice, onScan;
+  final VoidCallback onSearch, onVoice;
   final VoidCallback onNearby, onEvents, onOffers;
   final HomeMapQuickAction initialAction;
 
@@ -96,27 +95,6 @@ class _HomeMapToolbarState extends State<HomeMapToolbar> {
                         Icons.mic_none_rounded,
                         color: colors.onSurfaceVariant,
                         size: 25,
-                      ),
-                    ),
-                    SizedBox(
-                      height: 30,
-                      child: VerticalDivider(
-                        width: 1,
-                        thickness: .5,
-                        color: colors.outlineVariant,
-                      ),
-                    ),
-                    IconButton(
-                      tooltip: 'Quét mã QR',
-                      onPressed: widget.onScan,
-                      constraints: const BoxConstraints.tightFor(
-                        width: 54,
-                        height: 64,
-                      ),
-                      icon: Icon(
-                        Icons.qr_code_scanner_rounded,
-                        color: colors.primary,
-                        size: 27,
                       ),
                     ),
                   ],

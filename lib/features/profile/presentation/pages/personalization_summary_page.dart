@@ -1,4 +1,3 @@
-import 'package:wayflo_mobile/features/building/presentation/widgets/building_sky_background.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/core/widgets/dash_profile.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
@@ -75,9 +74,7 @@ class _PersonalizationSummaryPageState
 
   @override
   Widget build(BuildContext context) => DashProfilePage(
-    backdrop: const BuildingSkyBackground(child: SizedBox.expand()),
     title: 'Dữ liệu cá nhân hóa',
-    background: 'glass-loop-portrait.png',
     child: _loading
         ? const Center(child: CircularProgressIndicator())
         : RefreshIndicator(

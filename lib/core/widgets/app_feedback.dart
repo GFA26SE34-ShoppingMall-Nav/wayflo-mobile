@@ -1,6 +1,5 @@
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
-import 'package:wayflo_mobile/app/theme/wayflo_design_tokens.dart';
 
 /// Shared feedback for Visitor and Staff, without inventing data or actions.
 class AppStatePanel extends StatelessWidget {
@@ -45,7 +44,7 @@ class AppStatePanel extends StatelessWidget {
               ? WfDashType.cardTitle
               : WfDashType.cardTitle,
         ),
-        const SizedBox(height: WfSpace.s8),
+        const SizedBox(height: WayFloTokens.space8),
         Text(
           message,
           style: DashVisitorScope.active(context)
@@ -53,7 +52,7 @@ class AppStatePanel extends StatelessWidget {
               : WfDashType.caption,
         ),
         if (action != null && onAction != null) ...[
-          const SizedBox(height: WfSpace.s20),
+          const SizedBox(height: WayFloTokens.space20),
           SizedBox(
             width: double.infinity,
             child: OutlinedButton(onPressed: onAction, child: Text(action!)),
@@ -72,7 +71,7 @@ class AppInlineNotice extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     width: double.infinity,
-    padding: const EdgeInsets.all(WfSpace.s16),
+    padding: const EdgeInsets.all(WayFloTokens.space16),
     decoration: BoxDecoration(
       color: error ? WfDashColors.dangerBackground : WfDashColors.tint100,
       borderRadius: BorderRadius.circular(WfDashRadius.base),

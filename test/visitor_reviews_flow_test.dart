@@ -354,7 +354,9 @@ void main() {
     );
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'Dịch vụ tốt');
-    await tester.tap(find.text('Đăng đánh giá'));
+    expect(find.text('Trải nghiệm của bạn thế nào?'), findsOneWidget);
+    expect(find.text('Đánh giá địa điểm'), findsOneWidget);
+    await tester.tap(find.text('Gửi đánh giá'));
     await tester.pumpAndSettle();
     expect(source.submitted?.rating, 4);
     expect(source.submitted?.content, 'Dịch vụ tốt');

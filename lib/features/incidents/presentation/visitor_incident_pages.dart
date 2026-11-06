@@ -7,6 +7,7 @@ import 'package:wayflo_mobile/core/errors/app_exception.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:wayflo_mobile/core/widgets/map_flow_ui.dart';
 import 'package:wayflo_mobile/features/incidents/data/incident_source.dart';
+import 'package:wayflo_mobile/features/reviews/data/review_source.dart';
 
 String _text(Map<String, dynamic> data, String key) =>
     data[key]?.toString() ?? '';
@@ -51,8 +52,9 @@ String _error(Object error, String fallback) =>
 
 /// Only uses the /accounts/me endpoints; never requests staff-only report data.
 class VisitorIncidentListPage extends StatefulWidget {
-  const VisitorIncidentListPage({super.key, this.source});
+  const VisitorIncidentListPage({super.key, this.source, this.reviewSource});
   final IncidentSource? source;
+  final ApiReviewSource? reviewSource;
 
   @override
   State<VisitorIncidentListPage> createState() =>
@@ -63,6 +65,8 @@ class _VisitorIncidentListPageState extends State<VisitorIncidentListPage> {
   static const _size = 20;
   IncidentSource get _source => widget.source ?? AppDependencies.incidents;
   final _reports = <Map<String, dynamic>>[];
+  bool _reviewReports = false;
+  int _selection = 0;
   bool _loading = false, _more = true;
   int _nextPage = 0;
   String? _statusFilter;
@@ -76,31 +80,48 @@ class _VisitorIncidentListPageState extends State<VisitorIncidentListPage> {
 
   Future<void> _load({bool reset = false}) async {
     if (_loading) return;
+    final selection = _selection;
     setState(() {
       _loading = true;
       _loadError = null;
     });
     final page = reset ? 0 : _nextPage;
     try {
-      final reports = await _source.mine(page: page, size: _size);
-      if (!mounted) return;
+      final reports = _reviewReports
+          ? await (widget.reviewSource ??
+                    ApiReviewSource(AppDependencies.dioClient.dio))
+                .myReports(page: page, size: _size)
+          : await _source.mine(page: page, size: _size);
+      if (!mounted || selection != _selection) return;
+      final idKey = _reviewReports ? 'reportId' : 'incidentReportId';
       setState(() {
         if (reset) _reports.clear();
         // Paging can overlap when a new report arrives while browsing.
-        final ids = _reports.map((r) => _text(r, 'incidentReportId')).toSet();
-        _reports.addAll(
-          reports.where((r) => ids.add(_text(r, 'incidentReportId'))),
-        );
+        final ids = _reports.map((r) => _text(r, idKey)).toSet();
+        _reports.addAll(reports.where((r) => ids.add(_text(r, idKey))));
         _nextPage = page + 1;
         _more = reports.length == _size;
       });
     } catch (error) {
-      if (mounted) {
+      if (mounted && selection == _selection) {
         setState(() => _loadError = _error(error, 'Chưa tải được báo cáo.'));
       }
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted && selection == _selection) setState(() => _loading = false);
     }
+  }
+
+  void _selectReports(bool reviewReports) {
+    if (_reviewReports == reviewReports) return;
+    setState(() {
+      _selection++;
+      _reviewReports = reviewReports;
+      _reports.clear();
+      _nextPage = 0;
+      _more = true;
+      _loading = false;
+    });
+    _load(reset: true);
   }
 
   Future<void> _open(Map<String, dynamic> report) async {
@@ -145,41 +166,66 @@ class _VisitorIncidentListPageState extends State<VisitorIncidentListPage> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(16),
         children: [
+          Wrap(
+            spacing: 8,
+            children: [
+              ChoiceChip(
+                label: const Text('Sự cố'),
+                selected: !_reviewReports,
+                onSelected: (_) => _selectReports(false),
+              ),
+              ChoiceChip(
+                label: const Text('Đánh giá'),
+                selected: _reviewReports,
+                onSelected: (_) => _selectReports(true),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
           if (_reports.isEmpty && !_loading && _loadError == null)
-            const VisitorFlowCard(
+            VisitorFlowCard(
               child: Text(
-                'Bạn chưa gửi báo cáo nào. Khi gặp sự cố, hãy chọn Báo cáo sự cố tại trang địa điểm.',
+                _reviewReports
+                    ? 'Bạn chưa gửi báo cáo đánh giá nào.'
+                    : 'Bạn chưa gửi báo cáo nào. Khi gặp sự cố, hãy chọn Báo cáo sự cố tại trang địa điểm.',
               ),
             ),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                for (final item in const [
-                  ('', 'Tất cả'),
-                  ('SUBMITTED', 'Chờ tiếp nhận'),
-                  ('IN_PROGRESS', 'Đang xử lý'),
-                  ('RESOLVED', 'Đã xử lý'),
-                  ('REJECTED', 'Không tiếp nhận'),
-                  ('CANCELLED', 'Đã hủy'),
-                ]) ...[
-                  if (item.$1.isNotEmpty) const SizedBox(width: 8),
-                  ChoiceChip(
-                    label: Text(item.$2),
-                    selected: (_statusFilter ?? '') == item.$1,
-                    onSelected: (_) => setState(
-                      () => _statusFilter = item.$1.isEmpty ? null : item.$1,
+          if (!_reviewReports)
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (final item in const [
+                    ('', 'Tất cả'),
+                    ('SUBMITTED', 'Chờ tiếp nhận'),
+                    ('IN_PROGRESS', 'Đang xử lý'),
+                    ('RESOLVED', 'Đã xử lý'),
+                    ('REJECTED', 'Không tiếp nhận'),
+                    ('CANCELLED', 'Đã hủy'),
+                  ]) ...[
+                    if (item.$1.isNotEmpty) const SizedBox(width: 8),
+                    ChoiceChip(
+                      label: Text(item.$2),
+                      selected: (_statusFilter ?? '') == item.$1,
+                      onSelected: (_) => setState(
+                        () => _statusFilter = item.$1.isEmpty ? null : item.$1,
+                      ),
                     ),
-                  ),
+                  ],
                 ],
-              ],
+              ),
             ),
-          ),
           const SizedBox(height: 16),
           for (final report in _reports.where(
-            (r) => _statusFilter == null || r['status'] == _statusFilter,
+            (r) =>
+                _reviewReports ||
+                _statusFilter == null ||
+                r['status'] == _statusFilter,
           )) ...[
-            _IncidentListCard(report: report, onTap: () => _open(report)),
+            if (_reviewReports)
+              _ReviewReportCard(report: report)
+            else
+              _IncidentListCard(report: report, onTap: () => _open(report)),
             const SizedBox(height: 12),
           ],
           if (_loadError != null) ...[
@@ -205,6 +251,42 @@ class _VisitorIncidentListPageState extends State<VisitorIncidentListPage> {
       ),
     ),
   );
+}
+
+class _ReviewReportCard extends StatelessWidget {
+  const _ReviewReportCard({required this.report});
+
+  final Map<String, dynamic> report;
+
+  @override
+  Widget build(BuildContext context) {
+    final status = switch (report['status']) {
+      'PENDING' => 'Chờ xử lý',
+      'ACCEPTED' => 'Đã gỡ đánh giá',
+      'DISMISSED' => 'Đã giữ lại đánh giá',
+      _ => 'Chưa xác định',
+    };
+    final reason = switch (report['reason']) {
+      'SPAM' => 'Spam',
+      'OFFENSIVE' => 'Nội dung không phù hợp',
+      'FALSE_INFO' => 'Thông tin sai sự thật',
+      'IRRELEVANT' => 'Không liên quan',
+      _ => 'Khác',
+    };
+    final note = _text(report, 'note').trim();
+    return VisitorFlowCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(reason, style: WayFloTypography.headline),
+          const SizedBox(height: 4),
+          Text(status, style: WayFloTypography.callout),
+          Text(_date(report['reportedAt']), style: WayFloTypography.caption),
+          if (note.isNotEmpty) ...[const SizedBox(height: 8), Text(note)],
+        ],
+      ),
+    );
+  }
 }
 
 class VisitorIncidentDetailPage extends StatefulWidget {

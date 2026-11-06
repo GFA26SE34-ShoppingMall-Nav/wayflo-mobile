@@ -157,13 +157,13 @@ class _OnboardingPageState extends State<OnboardingPage> {
                 Text(
                   _slides[index].title,
                   textAlign: TextAlign.center,
-                  style: EntryText.pageTitle,
+                  style: WayFloTypography.title1,
                 ),
                 const SizedBox(height: 12),
                 Text(
                   _slides[index].description,
                   textAlign: TextAlign.center,
-                  style: EntryText.body.copyWith(
+                  style: WayFloTypography.body.copyWith(
                     color: WfDashColors.textSecondary,
                   ),
                 ),
@@ -270,9 +270,9 @@ class _OnboardingPageState extends State<OnboardingPage> {
     return _slides
         .map(
           (slide) =>
-              measure(slide.title, EntryText.pageTitle) +
+              measure(slide.title, WayFloTypography.title1) +
               12 +
-              measure(slide.description, EntryText.body) +
+              measure(slide.description, WayFloTypography.body) +
               24,
         )
         .reduce((a, b) => a > b ? a : b);

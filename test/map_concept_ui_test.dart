@@ -1,10 +1,10 @@
+import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'dart:io';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:wayflo_mobile/app/theme/map_experience_theme.dart';
 import 'package:wayflo_mobile/core/widgets/map_load_state.dart';
 import 'package:wayflo_mobile/core/widgets/map_poi_identity.dart';
 import 'package:wayflo_mobile/features/building/presentation/widgets/map_building_preview.dart';
@@ -105,7 +105,7 @@ void main() {
               ),
               child: child!,
             ),
-            home: MapExperienceTheme(
+            home: DashVisitorTheme(
               child: Scaffold(
                 body: RepaintBoundary(
                   key: const ValueKey('map-concept-preview'),
@@ -147,7 +147,7 @@ void main() {
     var opens = 0, directions = 0, saves = 0;
     await tester.pumpWidget(
       MaterialApp(
-        home: MapExperienceTheme(
+        home: DashVisitorTheme(
           child: Scaffold(
             body: Center(
               child: MapBuildingPreview(

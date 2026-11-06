@@ -397,7 +397,7 @@ class WayFloButton extends StatelessWidget {
           borderRadius: WayFloTokens.radiusButton,
         ),
         elevation: 0,
-        textStyle: WayFloTypography.headline,
+        textStyle: WayFloTypography.button,
       ),
       child: child,
     );
@@ -657,6 +657,7 @@ class WayFloSearchField extends StatelessWidget {
     this.readOnly = false,
     this.trailing,
     this.floating = false,
+    this.focusNode,
   });
 
   final String hint;
@@ -667,9 +668,11 @@ class WayFloSearchField extends StatelessWidget {
   final bool readOnly;
   final Widget? trailing;
   final bool floating;
+  final FocusNode? focusNode;
 
   @override
   Widget build(BuildContext context) => TextField(
+    focusNode: focusNode,
     controller: controller,
     readOnly: readOnly,
     onTap: onTap,
@@ -718,11 +721,14 @@ class WayFloFilterDropdown<T> extends StatelessWidget {
     label: semanticLabel,
     button: true,
     child: DropdownButtonFormField<T>(
+      key: ValueKey(value),
+      menuMaxHeight: 300,
       initialValue: value,
       isExpanded: true,
       onChanged: onChanged,
       icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 20),
       decoration: InputDecoration(
+        isDense: true,
         prefixIcon: leading == null ? null : Icon(leading, size: 20),
         filled: true,
         fillColor: WayFloTokens.bgTint,
@@ -745,7 +751,12 @@ class WayFloFilterDropdown<T> extends StatelessWidget {
           .map(
             (entry) => DropdownMenuItem<T>(
               value: entry.key,
-              child: Text(entry.value, style: WayFloTypography.body),
+              child: Text(
+                entry.value,
+                style: WayFloTypography.body,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
           )
           .toList(growable: false),
@@ -1009,6 +1020,7 @@ class WayFloAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.leading,
     this.actions,
     this.showBack = true,
+    this.centerTitle = true,
     this.onBack,
     this.backgroundColor,
     this.bottom,
@@ -1020,6 +1032,7 @@ class WayFloAppBar extends StatelessWidget implements PreferredSizeWidget {
   final Widget? leading;
   final List<Widget>? actions;
   final bool showBack;
+  final bool centerTitle;
   final VoidCallback? onBack;
   final Color? backgroundColor;
   final PreferredSizeWidget? bottom;
@@ -1047,7 +1060,8 @@ class WayFloAppBar extends StatelessWidget implements PreferredSizeWidget {
     return AppBar(
       elevation: 0,
       scrolledUnderElevation: 0,
-      centerTitle: true,
+      centerTitle: centerTitle,
+      toolbarHeight: WayFloTokens.controlHeight,
       backgroundColor: backgroundColor ?? colors.surface,
       leading: effectiveLeading,
       title:
@@ -1098,7 +1112,7 @@ class WayFloSegmentedControl<T> extends StatelessWidget {
       ),
       padding: const EdgeInsets.all(2),
       decoration: BoxDecoration(
-        color: colors.surfaceContainerHigh,
+        color: WayFloTokens.bgTint,
         borderRadius: WayFloTokens.radiusControl,
       ),
       child: Row(
@@ -1111,8 +1125,8 @@ class WayFloSegmentedControl<T> extends StatelessWidget {
               child: AnimatedContainer(
                 duration: WayFloTokens.motionFast,
                 curve: WayFloTokens.motionCurve,
-                padding: const EdgeInsets.symmetric(
-                  vertical: WayFloTokens.space8,
+                constraints: const BoxConstraints(
+                  minHeight: WayFloTokens.controlHeight - 4,
                 ),
                 decoration: BoxDecoration(
                   color: isSelected ? colors.surface : WayFloTokens.transparent,
@@ -1124,7 +1138,9 @@ class WayFloSegmentedControl<T> extends StatelessWidget {
                 alignment: Alignment.center,
                 child: Text(
                   entry.value,
-                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: WayFloTypography.body.copyWith(
                     fontWeight: isSelected
                         ? WayFloTypography.semibold
                         : WayFloTypography.medium,

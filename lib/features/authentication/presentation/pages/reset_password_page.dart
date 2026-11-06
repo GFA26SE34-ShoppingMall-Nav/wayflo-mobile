@@ -362,7 +362,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
       padding: const EdgeInsets.symmetric(vertical: 8),
       decoration: BoxDecoration(
         color: WayFloTokens.transparent,
-        borderRadius: EntryMockupTheme.radius,
+        borderRadius: WayFloTokens.radiusControl,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

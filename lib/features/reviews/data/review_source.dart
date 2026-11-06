@@ -234,13 +234,55 @@ class ApiReviewSource implements ReviewSource {
     required String reason,
     String? note,
   }) async {
-    await _value(
-      () => _dio.post<Object?>(
-        '/api/v1/reviews/${Uri.encodeComponent(reviewId)}/reports',
-        data: {'reason': reason, 'note': ?note},
+    await _value(() async {
+      try {
+        return await _dio.post<Object?>(
+          '/api/v1/reviews/${Uri.encodeComponent(reviewId)}/reports',
+          data: {'reason': reason, 'note': ?note},
+        );
+      } on DioException catch (error) {
+        final body = ApiResponseDecoder.tryDecodeMap(error.response?.data);
+        final failure = body?['error'];
+        if (error.response?.statusCode == 409 &&
+            failure is Map &&
+            failure['code'] == 'BUSINESS_RULE_VIOLATION') {
+          final details = failure['details'];
+          final reason = details is Map ? details['code'] : null;
+          switch (reason ?? failure['message']) {
+            case 'REVIEW_REPORT_ALREADY_SENT':
+            case 'You already reported this review':
+              throw const ServerException('Bạn đã báo cáo đánh giá này rồi.');
+            case 'REVIEW_REPORT_OWN_REVIEW':
+            case 'You cannot report your own review':
+              throw const ServerException(
+                'Bạn không thể báo cáo đánh giá của chính mình.',
+              );
+          }
+        }
+        rethrow;
+      }
+    }, 'Không thể báo cáo đánh giá.');
+  }
+
+  Future<List<Map<String, dynamic>>> myReports({
+    required int page,
+    required int size,
+  }) async {
+    final data = await _value(
+      () => _dio.get<Object?>(
+        '/api/v1/accounts/me/review-reports',
+        queryParameters: {'page': page, 'size': size},
       ),
-      'Không thể báo cáo đánh giá.',
+      'Không thể tải báo cáo đánh giá.',
     );
+    final content = ApiResponseDecoder.tryDecodeMap(data)?['content'];
+    if (content is! List) {
+      throw const ServerException('Dữ liệu danh sách báo cáo không hợp lệ.');
+    }
+    return [
+      for (final item in content)
+        if (item is Map) Map<String, dynamic>.from(item),
+    ];
   }
 
   Future<BuildingReviewCollection> _reviews(

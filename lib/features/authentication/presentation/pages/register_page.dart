@@ -318,7 +318,7 @@ class _RegisterPageState extends State<RegisterPage> {
             child: Text(
               'Tạo tài khoản',
               textAlign: TextAlign.center,
-              style: EntryText.pageTitle,
+              style: WayFloTypography.title1,
             ),
           ),
           if (_requestError != null) ...[
@@ -331,7 +331,7 @@ class _RegisterPageState extends State<RegisterPage> {
             child: Text(
               'Bắt đầu cùng WayFlo.',
               textAlign: TextAlign.center,
-              style: EntryText.caption,
+              style: WayFloTypography.caption,
             ),
           ),
           const SizedBox(height: 12),
@@ -494,7 +494,7 @@ class _RegisterPageState extends State<RegisterPage> {
                 Expanded(child: Divider(color: WfDashColors.cardBorder)),
                 Padding(
                   padding: EdgeInsets.symmetric(horizontal: 12),
-                  child: Text('Hoặc', style: EntryText.caption),
+                  child: Text('Hoặc', style: WayFloTypography.caption),
                 ),
                 Expanded(child: Divider(color: WfDashColors.cardBorder)),
               ],
@@ -621,7 +621,9 @@ class _RegisterPageState extends State<RegisterPage> {
       errorMaxLines: 3,
       constraints: const BoxConstraints(minHeight: 52),
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      hintStyle: EntryText.input.copyWith(color: WfDashSemantic.placeholder),
+      hintStyle: WayFloTypography.body.copyWith(
+        color: WfDashSemantic.placeholder,
+      ),
     );
   }
 
@@ -662,7 +664,7 @@ class _RegisterPageState extends State<RegisterPage> {
             activeColor: WfDashColors.primary,
             side: const BorderSide(color: WfDashSemantic.placeholder),
             shape: RoundedRectangleBorder(
-              borderRadius: EntryMockupTheme.radius,
+              borderRadius: WayFloTokens.radiusControl,
             ),
             onChanged: (value) {
               setState(() {
@@ -723,7 +725,7 @@ class _RegisterPageState extends State<RegisterPage> {
     alignment: WrapAlignment.center,
     crossAxisAlignment: WrapCrossAlignment.center,
     children: [
-      const Text('Đã có tài khoản?', style: EntryText.caption),
+      const Text('Đã có tài khoản?', style: WayFloTypography.caption),
       TextButton(onPressed: _openLoginPage, child: const Text('Đăng nhập')),
     ],
   );

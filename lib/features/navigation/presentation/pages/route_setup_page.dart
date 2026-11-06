@@ -68,7 +68,7 @@ class RouteSetupPage extends StatelessWidget {
         final start = controller.start;
         final poiSource = sources.whereType<PoiStartSource>().firstOrNull;
         final qrSource = sources.whereType<QrStartSource>().firstOrNull;
-        return MapExperienceTheme(
+        return DashVisitorTheme(
           child: Scaffold(
             backgroundColor: WayFloTokens.bgPrimary,
             appBar: AppBar(

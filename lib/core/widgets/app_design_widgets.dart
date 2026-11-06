@@ -89,9 +89,7 @@ class AppImageThumbnail extends StatelessWidget {
       ),
     );
     return ClipRRect(
-      borderRadius: BorderRadius.circular(
-        RemainingUiTheme.active(context) ? radius : WfDashRadius.base,
-      ),
+      borderRadius: BorderRadius.circular(radius),
       child: SizedBox(
         width: width,
         height: height,

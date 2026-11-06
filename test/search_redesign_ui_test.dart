@@ -117,7 +117,16 @@ void main() {
       expect(find.byType(SearchCategoryShortcut), findsNWidgets(4));
       expect(find.text('Điện tử & Công nghệ'), findsNothing);
       await tester.ensureVisible(find.text('Tất cả'));
-      await tester.scrollUntilVisible(find.text('Tất cả'), 180, scrollable: find.descendant(of: find.byKey(const ValueKey('place-search-scroll')), matching: find.byType(Scrollable)).first);
+      await tester.scrollUntilVisible(
+        find.text('Tất cả'),
+        180,
+        scrollable: find
+            .descendant(
+              of: find.byKey(const ValueKey('place-search-scroll')),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
       await tester.tap(find.text('Tất cả'));
       await tester.pumpAndSettle();
       expect(find.byType(SearchCategorySheet), findsOneWidget);
@@ -251,10 +260,10 @@ void main() {
             .controller!
             .jumpTo(0);
         await tester.pumpAndSettle();
-        expect(find.text('Kết quả tìm kiếm'), findsOneWidget);
+        expect(find.byType(SearchBuildingResult), findsOneWidget);
         expect(find.byTooltip('Mở bộ lọc'), findsNothing);
         expect(find.text('Bộ lọc'), findsNothing);
-        expect(find.text('Cửa hàng'), findsOneWidget);
+        expect(find.text('Tìm theo'), findsOneWidget);
         expect(tester.takeException(), isNull);
         await tester.pumpWidget(const SizedBox());
       },

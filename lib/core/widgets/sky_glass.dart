@@ -2,7 +2,6 @@ import 'dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:wayflo_mobile/app/theme/sky_visuals.dart';
-export 'package:wayflo_mobile/app/theme/wayflo_design_tokens.dart';
 
 /// Scoped to entry/auth/setup. Existing visitor and staff themes stay unchanged.
 abstract final class SkyGlass {

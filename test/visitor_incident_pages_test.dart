@@ -1,11 +1,13 @@
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_flow_ui.dart';
 import 'dart:async';
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/core/errors/app_exception.dart';
 import 'package:wayflo_mobile/features/incidents/data/incident_source.dart';
 import 'package:wayflo_mobile/features/incidents/presentation/visitor_incident_pages.dart';
+import 'package:wayflo_mobile/features/reviews/data/review_source.dart';
 import 'package:wayflo_mobile/features/notifications/data/notification_source.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_preview_settings_page.dart';
 import 'support/fake_notification_source.dart';
@@ -94,6 +96,81 @@ Future<void> tapText(WidgetTester t, String label) async {
 }
 
 void main() {
+  test('duplicate review report uses the backend conflict reason', () async {
+    final dio = Dio();
+    dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (request, handler) => handler.reject(
+          DioException.badResponse(
+            statusCode: 409,
+            requestOptions: request,
+            response: Response(
+              requestOptions: request,
+              statusCode: 409,
+              data: {
+                'error': {
+                  'code': 'BUSINESS_RULE_VIOLATION',
+                  'details': {'code': 'REVIEW_REPORT_ALREADY_SENT'},
+                },
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+    await expectLater(
+      ApiReviewSource(dio).report('review-id', reason: 'SPAM'),
+      throwsA(
+        isA<ServerException>().having(
+          (error) => error.message,
+          'message',
+          'Bạn đã báo cáo đánh giá này rồi.',
+        ),
+      ),
+    );
+  });
+
+  testWidgets('review report history shows the status returned by the API', (
+    t,
+  ) async {
+    final dio = Dio();
+    final paths = <String>[];
+    dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (request, handler) {
+          paths.add(request.path);
+          handler.resolve(
+            Response(
+              requestOptions: request,
+              data: {
+                'success': true,
+                'data': {
+                  'content': [
+                    for (final status in ['PENDING', 'ACCEPTED', 'DISMISSED'])
+                      {'reportId': status, 'status': status, 'reason': 'SPAM'},
+                  ],
+                },
+              },
+            ),
+          );
+        },
+      ),
+    );
+    await showPage(
+      t,
+      VisitorIncidentListPage(
+        source: Reports(),
+        reviewSource: ApiReviewSource(dio),
+      ),
+    );
+    await tapText(t, 'Đánh giá');
+    expect(paths, ['/api/v1/accounts/me/review-reports']);
+    expect(find.text('Chờ xử lý'), findsOneWidget);
+    expect(find.text('Đã gỡ đánh giá'), findsOneWidget);
+    expect(find.text('Đã giữ lại đánh giá'), findsOneWidget);
+    expect(find.text('Demo Mall'), findsNothing);
+  });
+
   testWidgets('empty history gives guidance instead of a blank page', (
     t,
   ) async {
@@ -204,7 +281,11 @@ void main() {
         ..failList = false
         ..many = true;
       await tapText(t, 'Thử lại');
-      await t.scrollUntilVisible(find.text('Xem thêm báo cáo'), 500);
+      await t.scrollUntilVisible(
+        find.text('Xem thêm báo cáo'),
+        500,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tapText(t, 'Xem thêm báo cáo');
       expect(source.pages, [0, 0, 1]);
       expect(find.textContaining('Last Mall'), findsOneWidget);

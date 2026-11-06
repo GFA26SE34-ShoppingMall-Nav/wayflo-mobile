@@ -158,12 +158,12 @@ void main() {
                           children: [
                             const Text(
                               'Khám phá WayFlo',
-                              style: WfType.pageTitle,
+                              style: WayFloTypography.title1,
                             ),
                             const SizedBox(height: 8),
                             const Text(
                               'Không gian mới, trải nghiệm liền mạch.',
-                              style: WfType.bodySmall,
+                              style: WayFloTypography.caption,
                             ),
                             const SizedBox(height: 24),
                             const SkyCard(
@@ -172,7 +172,7 @@ void main() {
                                 children: [
                                   Text(
                                     'Một điểm đến, nhiều trải nghiệm',
-                                    style: WfType.sectionTitle,
+                                    style: WayFloTypography.headline,
                                   ),
                                   SizedBox(height: 12),
                                   TextField(

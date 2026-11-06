@@ -77,11 +77,6 @@ void main() {
       );
       await t.pumpAndSettle();
       expect(find.text('4 sao · Hài lòng'), findsOneWidget);
-      final addPhotos = find.byKey(const ValueKey('add-review-photos'));
-      expect(
-        t.getSize(addPhotos).width,
-        t.getSize(find.byType(TextField)).width,
-      );
       expect(find.text('Để sau').hitTestable(), findsOneWidget);
       if (const bool.fromEnvironment('REVIEW_COMPOSER_PREVIEW') && scale == 1) {
         final boundary = t.renderObject<RenderRepaintBoundary>(
@@ -102,6 +97,13 @@ void main() {
         find.byKey(const ValueKey('add-review-photos')),
         120,
         scrollable: find.byType(Scrollable).first,
+      );
+      final addPhotos = find.byKey(const ValueKey('add-review-photos'));
+      await t.ensureVisible(addPhotos);
+      await t.pumpAndSettle();
+      expect(
+        t.getSize(addPhotos).width,
+        t.getSize(find.byType(TextField)).width,
       );
       await t.tap(find.text('Thêm ảnh'));
       await t.pumpAndSettle();

@@ -113,7 +113,7 @@ void main() {
             entry.key == 'onboarding'
                 ? const StadiumBorder()
                 : const RoundedRectangleBorder(
-                    borderRadius: EntryMockupTheme.radius,
+                    borderRadius: WayFloTokens.radiusControl,
                   ),
           );
         }

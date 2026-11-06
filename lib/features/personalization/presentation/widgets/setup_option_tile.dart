@@ -1,7 +1,6 @@
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
-import 'package:wayflo_mobile/app/theme/entry_mockup_theme.dart';
 
 class SetupOptionTile extends StatelessWidget {
   const SetupOptionTile({
@@ -76,7 +75,7 @@ class SetupOptionTile extends StatelessWidget {
                     Text(
                       title,
                       textAlign: TextAlign.center,
-                      style: EntryText.button,
+                      style: WayFloTypography.button,
                     ),
                   ],
                 )
@@ -94,7 +93,9 @@ class SetupOptionTile extends StatelessWidget {
                     Expanded(
                       child: Text(
                         title,
-                        style: compact ? EntryText.body : EntryText.cardTitle,
+                        style: compact
+                            ? WayFloTypography.body
+                            : WayFloTypography.headline,
                       ),
                     ),
                     const SizedBox(width: 12),

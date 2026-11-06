@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_events_page.dart';
 import 'package:wayflo_mobile/app/theme/app_theme.dart';
+import 'package:wayflo_mobile/core/widgets/wayflo_components.dart';
 
 void main() {
   setUpAll(() async {
@@ -30,6 +31,11 @@ void main() {
         ),
       ),
     );
+    final status = tester.getSize(find.byType(WayFloSegmentedControl<int>));
+    final filters = find.byType(WayFloFilterDropdown<String>);
+    expect(filters, findsNWidgets(2));
+    expect(tester.getSize(filters.at(0)).height, status.height);
+    expect(tester.getSize(filters.at(1)).height, status.height);
     await tester.tap(find.text('Sắp diễn ra'));
     await tester.pumpAndSettle();
     expect(find.text('0 sự kiện'), findsOneWidget);
