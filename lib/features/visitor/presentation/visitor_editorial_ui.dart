@@ -14,7 +14,7 @@ class VisitorEditorialPage extends StatelessWidget {
   final Widget child;
   final Widget? action;
   @override
-  Widget build(BuildContext context) => ColoredBox(
+  Widget build(BuildContext context) => Material(
     color: Theme.of(context).colorScheme.surfaceContainerLowest,
     child: SafeArea(
       bottom: false,

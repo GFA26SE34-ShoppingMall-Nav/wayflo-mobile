@@ -122,14 +122,14 @@ class _SplashPageState extends State<SplashPage> {
         const SizedBox(height: 20),
         Text(
           'WayFlo',
-          style: EntryText.pageTitle.copyWith(
+          style: WayFloTypography.title1.copyWith(
             fontSize: WayFloTypography.largeTitleSize,
           ),
         ),
         const SizedBox(height: 8),
         Text(
           'Mọi điểm đến, trong tầm tay.',
-          style: EntryText.body.copyWith(
+          style: WayFloTypography.body.copyWith(
             fontSize: WayFloTypography.subheadlineSize,
             color: WfDashColors.textSecondary,
           ),
@@ -159,13 +159,13 @@ class _SplashPageState extends State<SplashPage> {
                       const SizedBox(height: 12),
                       const Text(
                         'Chưa thể mở WayFlo',
-                        style: EntryText.cardTitle,
+                        style: WayFloTypography.headline,
                         textAlign: TextAlign.center,
                       ),
                       const SizedBox(height: 8),
                       Text(
                         _restoreFailureMessage,
-                        style: EntryText.body,
+                        style: WayFloTypography.body,
                         textAlign: TextAlign.center,
                       ),
                       const SizedBox(height: 20),
@@ -194,7 +194,7 @@ class _SplashPageState extends State<SplashPage> {
                     const SizedBox(height: 12),
                     Text(
                       'Đang khởi động…',
-                      style: EntryText.caption.copyWith(
+                      style: WayFloTypography.caption.copyWith(
                         fontSize: WayFloTypography.footnoteSize,
                       ),
                     ),

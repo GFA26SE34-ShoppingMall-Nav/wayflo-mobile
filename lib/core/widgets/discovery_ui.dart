@@ -1,7 +1,6 @@
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
 import 'app_feedback.dart';
-export 'package:wayflo_mobile/app/theme/wayflo_design_tokens.dart';
 
 /// Shared, scoped styling for discovery screens; does not alter API or viewers.
 class DiscoveryTheme extends StatelessWidget {

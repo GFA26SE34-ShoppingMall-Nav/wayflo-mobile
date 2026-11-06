@@ -968,7 +968,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           setState(() => _selectedBuilding = null);
         }
       },
-      child: MapExperienceTheme(
+      child: DashVisitorTheme(
         child: Scaffold(
           backgroundColor: WfDashColors.background,
           appBar:
@@ -1249,7 +1249,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           HomeMapToolbar(
             onSearch: _openBuildingSearch,
             onVoice: () => _showComingSoon('Tìm kiếm bằng giọng nói'),
-            onScan: () => _showComingSoon('Quét mã'),
             onNearby: () => _moveToCurrentArea(showNearby: true),
             onEvents: () => Navigator.of(context).push<void>(
               MaterialPageRoute(

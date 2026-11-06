@@ -9,18 +9,13 @@ class DashProfilePage extends StatelessWidget {
     super.key,
     required this.title,
     required this.child,
-    required this.background,
     this.subtitle,
-    this.backdrop,
     this.bottom,
     this.largeHeader = false,
     this.calm = false,
-    this.backgroundAlignment = Alignment.topCenter,
   });
-  final String title, background;
-  final Alignment backgroundAlignment;
+  final String title;
   final String? subtitle;
-  final Widget? backdrop;
   final Widget child;
   final Widget? bottom;
   final bool largeHeader;
@@ -32,86 +27,60 @@ class DashProfilePage extends StatelessWidget {
     return Theme(
       data: theme,
       child: Scaffold(
-        backgroundColor: calm
-            ? Theme.of(context).colorScheme.surfaceContainerLowest
-            : WfDashColors.background,
-        body: Stack(
-          fit: StackFit.expand,
-          children: [
-            Positioned(
-              key: const ValueKey('profile-background'),
-              left: 0,
-              right: 0,
-              top: 0,
-              height: MediaQuery.sizeOf(context).height,
-              child:
-                  backdrop ??
-                  DashAssetBackdrop(
-                    background: background,
-                    child: const SizedBox.expand(),
-                  ),
-            ),
-            SafeArea(
-              bottom: bottom == null,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Padding(
-                    padding: EdgeInsets.fromLTRB(
-                      calm ? WayFloTokens.pageInset : 16,
-                      calm ? WayFloTokens.space12 : 16,
-                      calm ? WayFloTokens.space8 : 16,
-                      calm ? WayFloTokens.space12 : 16,
-                    ),
-                    child: Row(
-                      children: [
-                        if (!largeHeader) ...[
-                          IconButton(
-                            tooltip: 'Quay lại',
-                            onPressed: () => Navigator.maybePop(context),
-                            icon: const Icon(
-                              Icons.arrow_back,
-                              color: WfDashColors.text,
-                              size: 22,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                        ],
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                title,
-                                style: largeHeader
-                                    ? WayFloTypography.largeTitle
-                                    : WayFloTypography.headline,
-                              ),
-                              if (subtitle != null) ...[
-                                const SizedBox(height: 6),
-                                Text(
-                                  subtitle!,
-                                  style: WayFloTypography.subheadline,
-                                ),
-                              ],
-                            ],
-                          ),
+        backgroundColor: WfDashColors.background,
+        body: SafeArea(
+          bottom: bottom == null,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                  calm ? WayFloTokens.pageInset : 16,
+                  calm ? WayFloTokens.space12 : 16,
+                  calm ? WayFloTokens.space8 : 16,
+                  calm ? WayFloTokens.space12 : 16,
+                ),
+                child: Row(
+                  children: [
+                    if (!largeHeader) ...[
+                      IconButton(
+                        tooltip: 'Quay lại',
+                        onPressed: () => Navigator.maybePop(context),
+                        icon: const Icon(
+                          Icons.arrow_back,
+                          color: WfDashColors.text,
+                          size: 22,
                         ),
-                      ],
+                      ),
+                      const SizedBox(width: 8),
+                    ],
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            title,
+                            style: largeHeader
+                                ? WayFloTypography.largeTitle
+                                : WayFloTypography.headline,
+                          ),
+                          if (subtitle != null) ...[
+                            const SizedBox(height: 6),
+                            Text(
+                              subtitle!,
+                              style: WayFloTypography.subheadline,
+                            ),
+                          ],
+                        ],
+                      ),
                     ),
-                  ),
-                  Expanded(child: child),
-                  if (bottom != null)
-                    ColoredBox(
-                      color: backdrop == null
-                          ? WfDashColors.glassTint
-                          : WayFloTokens.transparent,
-                      child: bottom!,
-                    ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          ],
+              Expanded(child: child),
+              if (bottom != null) bottom!,
+            ],
+          ),
         ),
       ),
     );

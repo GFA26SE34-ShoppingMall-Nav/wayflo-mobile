@@ -1,8 +1,5 @@
 import 'package:flutter/material.dart';
 import 'continuous_page_background.dart';
-import 'package:wayflo_mobile/app/theme/remaining_ui_theme.dart';
-export 'package:wayflo_mobile/app/theme/remaining_ui_theme.dart';
-import 'package:wayflo_mobile/app/theme/entry_mockup_theme.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 export 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 
@@ -20,10 +17,7 @@ class DashVisitorScope extends InheritedWidget {
       context.dependOnInheritedWidgetOfExactType<DashVisitorScope>();
   static bool active(BuildContext context) => of(context) != null;
   static double radius(BuildContext context, double legacy) =>
-      Theme.of(context).extension<MobileMockupGeometry>() != null ||
-          RemainingUiTheme.active(context)
-      ? WayFloTokens.radiusCardValue
-      : WayFloTokens.radiusCardValue;
+      WayFloTokens.radiusCardValue;
   @override
   bool updateShouldNotify(DashVisitorScope oldWidget) =>
       background != oldWidget.background;
@@ -64,7 +58,7 @@ abstract final class DashVisitorVisuals {
     shape: const WidgetStatePropertyAll(
       RoundedRectangleBorder(borderRadius: WayFloTokens.radiusButton),
     ),
-    textStyle: WidgetStatePropertyAll(WayFloTypography.headline),
+    textStyle: const WidgetStatePropertyAll(WayFloTypography.button),
     elevation: const WidgetStatePropertyAll(0),
     surfaceTintColor: const WidgetStatePropertyAll(WayFloTokens.transparent),
     backgroundColor: const WidgetStatePropertyAll(WayFloTokens.transparent),
@@ -111,24 +105,16 @@ abstract final class DashVisitorVisuals {
 
 BoxDecoration dashScopedSurface(
   BuildContext context, {
-  double radius = 20,
+  double radius = WayFloTokens.radiusCardValue,
   Color? color,
   bool floating = false,
   bool featured = false,
-}) =>
-    Theme.of(context).extension<MobileMockupGeometry>() != null ||
-        RemainingUiTheme.active(context)
-    ? BoxDecoration(
-        color: color ?? WayFloTokens.bgElevated,
-        borderRadius: BorderRadius.circular(radius),
-        border: Border.all(color: WayFloTokens.borderSubtle),
-        boxShadow: floating ? WayFloTokens.shadowSoft : const [],
-      )
-    : DashVisitorVisuals.surface(
-        color: color,
-        floating: floating,
-        featured: featured,
-      );
+}) => DashVisitorVisuals.surface(
+  radius: radius,
+  color: color,
+  floating: floating,
+  featured: featured,
+);
 
 class DashVisitorTheme extends StatelessWidget {
   const DashVisitorTheme({
@@ -207,7 +193,7 @@ class DashVisitorTheme extends StatelessWidget {
           labelSmall: WayFloTypography.caption.copyWith(color: secondaryLabel),
         );
 
-    final themed = base.copyWith(
+    return base.copyWith(
       materialTapTargetSize: MaterialTapTargetSize.padded,
       visualDensity: VisualDensity.standard,
       textTheme: text,
@@ -423,9 +409,6 @@ class DashVisitorTheme extends StatelessWidget {
         errorMaxLines: 4,
       ),
     );
-    return modern || base.extension<RemainingUiGeometry>() != null
-        ? RemainingUiTheme.apply(themed)
-        : themed;
   }
 
   @override
@@ -451,9 +434,6 @@ class DashVisitorBackdrop extends StatelessWidget {
     }
     if (ContinuousPageBackground.active(context)) return child;
     const asset = 'app-soft-blue-portrait.png';
-    if (RemainingUiTheme.active(context)) {
-      return RemainingUiBackdrop(child: child);
-    }
     return Stack(
       fit: StackFit.expand,
       children: [

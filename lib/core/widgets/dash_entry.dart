@@ -1,8 +1,6 @@
 import 'dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
 export 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
-export 'package:wayflo_mobile/app/theme/entry_mockup_theme.dart';
-import 'package:wayflo_mobile/app/theme/entry_mockup_theme.dart';
 
 /// Scoped to the four pilot entry screens, never changes the global app theme.
 class DashEntryPage extends StatelessWidget {
@@ -36,9 +34,7 @@ class DashEntryPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = EntryMockupTheme.apply(
-      DashVisitorTheme.themeData(Theme.of(context)),
-    );
+    final theme = DashVisitorTheme.themeData(Theme.of(context));
     return Theme(
       data: theme,
       child: Scaffold(
@@ -201,11 +197,7 @@ class DashEntryButton extends StatelessWidget {
     return SizedBox(
       width: double.infinity,
       child: button(
-        style: RemainingUiTheme.active(context)
-            ? (outlined
-                  ? Theme.of(context).outlinedButtonTheme.style!
-                  : Theme.of(context).filledButtonTheme.style!)
-            : EntryMockupTheme.action(outlined: outlined),
+        style: DashVisitorVisuals.actionStyle(secondary: outlined),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
@@ -253,7 +245,7 @@ class DashEntryBrand extends StatelessWidget {
 }
 
 Widget dashEntryBack(BuildContext context) => IconButton(
-  tooltip: 'Quay lại',
+  tooltip: 'Quay láº¡i',
   onPressed: () => Navigator.maybePop(context),
   icon: const Icon(Icons.arrow_back, size: 22, color: WfDashColors.text),
 );

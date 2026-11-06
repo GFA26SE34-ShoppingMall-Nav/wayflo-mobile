@@ -37,7 +37,6 @@ import 'package:wayflo_mobile/features/recommendation/data/recommendation_models
 import 'package:wayflo_mobile/features/recommendation/data/recommendation_source.dart';
 import 'package:wayflo_mobile/features/recommendation/presentation/recommendation_block.dart';
 import 'package:wayflo_mobile/features/search/data/search_source.dart';
-import 'package:wayflo_mobile/features/visitor/presentation/poi_incident_report_page.dart';
 
 /// Builds the map surface; a test hands in a plain widget.
 typedef IndoorMapBuilder =
@@ -623,7 +622,7 @@ class _Building3DPageState extends State<Building3DPage> {
 
   void _showQrPreview() => showDialog<void>(
     context: context,
-    builder: (dialog) => MapExperienceTheme(
+    builder: (dialog) => DashVisitorTheme(
       child: AlertDialog(
         backgroundColor: WayFloTokens.bgPrimary,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
@@ -714,7 +713,7 @@ class _Building3DPageState extends State<Building3DPage> {
           if (didPop || !TickerMode.of(context)) return;
           _handleMapBack();
         },
-        child: MapExperienceTheme(
+        child: DashVisitorTheme(
           child: Scaffold(
             backgroundColor: _bgLight,
             extendBodyBehindAppBar: true,
@@ -1330,6 +1329,7 @@ class _Building3DPageState extends State<Building3DPage> {
     final space = _controller.detailSpace;
     final detail = _controller.poiDetail;
     final floor = space == null ? null : _controller.floorOf(space);
+    final poi = _selectedVisitorPoi();
     return Positioned.fill(
       top: headerInset + 8,
       child: PoiDetailSheet(
@@ -1347,51 +1347,56 @@ class _Building3DPageState extends State<Building3DPage> {
         onClose: _controller.closePoi,
         onDirections: _startDirections,
         onRetry: space == null ? null : () => _controller.openPoi(space),
-        onDetails: _openFullPoi,
         onOpenMaps: _openMapsLink,
-        onReport: () => Navigator.of(context).push<void>(
-          MaterialPageRoute(
-            builder: (_) => PoiIncidentReportPage(
-              poiId: _controller.detailPoiId!,
-              poiName: detail?.name ?? space?.title ?? '',
-              buildingId: building.id,
-              buildingName: building.name,
-              floorName: floor?.title,
-            ),
-          ),
+        contentBuilder: (_, scroll) => VisitorPoiDetailPage(
+          poi: poi,
+          building: building,
+          sheetScrollController: scroll,
+          sheetLoading: _controller.poiDetailStatus == PoiDetailStatus.loading,
+          sheetError: _controller.poiDetailError,
+          onSheetRetry: space == null ? null : () => _controller.openPoi(space),
+          onDirections: _startDirections,
+          clock: widget.clock,
+          mapsUrl: detail?.googleMapsUrl,
+          onOpenMaps: _openMapsLink,
         ),
       ),
     );
   }
 
-  Future<void> _openFullPoi() async {
-    final id = _controller.detailPoiId;
-    if (id == null) return;
+  VisitorPoi _selectedVisitorPoi() {
+    final id = _controller.detailPoiId!;
     final detail = _controller.poiDetail;
     final space = _controller.detailSpace;
+    return VisitorPoi(
+      id: id,
+      name: detail?.name ?? space?.title ?? '',
+      buildingId: building.id,
+      buildingName: building.name,
+      floorId: space?.floorId,
+      floorName:
+          detail?.floorTitle ??
+          (space == null ? null : _controller.floorOf(space)?.title),
+      spaceId: space?.spaceId,
+      placed: space != null,
+      categoryName: detail?.categoryName,
+      description: detail?.description ?? '',
+      metadata: PoiMetadata(
+        images: detail?.images ?? const [],
+        rating: detail?.googleRating,
+        reviewCount: detail?.googleReviewCount,
+      ),
+      openingHours: detail?.openingHours ?? const {},
+    );
+  }
+
+  Future<void> _openFullPoi() async {
+    if (_controller.detailPoiId == null) return;
+    final poi = _selectedVisitorPoi();
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
         builder: (_) => VisitorPoiDetailPage(
-          poi: VisitorPoi(
-            id: id,
-            name: detail?.name ?? space?.title ?? '',
-            buildingId: building.id,
-            buildingName: building.name,
-            floorId: space?.floorId,
-            floorName:
-                detail?.floorTitle ??
-                (space == null ? null : _controller.floorOf(space)?.title),
-            spaceId: space?.spaceId,
-            placed: space != null,
-            categoryName: detail?.categoryName,
-            description: detail?.description ?? '',
-            metadata: PoiMetadata(
-              images: detail?.images ?? const [],
-              rating: detail?.googleRating,
-              reviewCount: detail?.googleReviewCount,
-            ),
-            openingHours: detail?.openingHours ?? const {},
-          ),
+          poi: poi,
           building: building,
           onDirections: () async {
             Navigator.of(context).pop();

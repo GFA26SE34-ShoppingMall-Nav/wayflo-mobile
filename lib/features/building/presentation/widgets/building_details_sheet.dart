@@ -55,7 +55,7 @@ class BuildingDetailsPage extends StatelessWidget {
   final Future<Result<UserAccount>> Function()? profileLoader;
 
   @override
-  Widget build(BuildContext context) => MapExperienceTheme(
+  Widget build(BuildContext context) => DashVisitorTheme(
     child: Scaffold(
       backgroundColor: WayFloTokens.bgPrimary,
       body: BuildingDetailsSheet(
@@ -178,7 +178,6 @@ class BuildingDetailsSheet extends StatefulWidget {
 }
 
 class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
-  static const _blue = WfDashColors.primary;
   final _controller = DraggableScrollableController();
   bool _saved = false;
   bool _saving = false;
@@ -464,7 +463,7 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
                 await _setSheetExtent(scroll, resting);
                 return true;
               };
-              return MapExperienceTheme(
+              return DashVisitorTheme(
                 child: AnimatedBuilder(
                   animation: _controller,
                   builder: (context, child) => Material(
@@ -639,22 +638,18 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
     return [
       Row(
         children: [
-          IconButton(
-            tooltip: widget.backLabel,
+          WayFloIconButton(
+            label: widget.backLabel,
             onPressed: _handleClose,
-            icon: const Icon(
-              Icons.arrow_back_ios_new_rounded,
-              color: WayFloTokens.ink,
-            ),
+            icon: Icons.arrow_back_ios_new_rounded,
           ),
           const Spacer(),
-          IconButton(
-            tooltip: _saved ? 'Bỏ lưu tòa nhà' : 'Lưu tòa nhà',
+          WayFloIconButton(
+            label: _saved ? 'Bỏ lưu tòa nhà' : 'Lưu tòa nhà',
             onPressed: _savedReady && !_saving ? _toggleSaved : null,
-            icon: Icon(
-              _saved ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-              color: _saved ? _blue : WayFloTokens.ink,
-            ),
+            icon: _saved
+                ? Icons.favorite_rounded
+                : Icons.favorite_border_rounded,
           ),
         ],
       ),

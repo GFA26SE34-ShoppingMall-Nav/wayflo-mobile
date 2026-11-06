@@ -50,7 +50,7 @@ void main() {
         );
         expect(registerArt.background, 'app-soft-blue-portrait.png');
         final registerTitle = tester.widget<Text>(find.text('Tạo tài khoản'));
-        expect(registerTitle.style, EntryText.pageTitle);
+        expect(registerTitle.style, WayFloTypography.title1);
         final fields = find.byType(TextFormField);
         final labels = ['Họ và tên', 'Email', 'Mật khẩu', 'Nhập lại mật khẩu'];
         for (var i = 0; i < labels.length; i++) {

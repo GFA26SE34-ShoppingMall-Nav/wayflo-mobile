@@ -1,7 +1,6 @@
 import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
-import 'package:wayflo_mobile/app/theme/wayflo_design_tokens.dart';
 import 'package:wayflo_mobile/app/theme/sky_visuals.dart';
 
 /// Visual implementation of the four approved reference screens, independent
@@ -65,7 +64,7 @@ class ReferenceIconButton extends StatelessWidget {
   final bool loading;
   @override
   Widget build(BuildContext context) => SizedBox.square(
-    dimension: WfSize.touchTarget,
+    dimension: WayFloTokens.minimumTouchTarget,
     child: IconButton.outlined(
       tooltip: label,
       onPressed: loading ? null : onPressed,

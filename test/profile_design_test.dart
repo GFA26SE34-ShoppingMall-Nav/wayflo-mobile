@@ -111,15 +111,6 @@ void main() {
     'preferences': () => const EditPreferencesPage(),
     'summary': () => const PersonalizationSummaryPage(),
   };
-  const backgrounds = {
-    'profile': 'app-soft-blue-portrait.png',
-    'edit-profile': 'ice-glass-landscape.png',
-    'preferences': 'bag-ice-portrait.png',
-    'summary': 'glass-loop-portrait.png',
-  };
-  test('profile pages have distinct assigned backgrounds', () {
-    expect(backgrounds.values.toSet(), hasLength(4));
-  });
   for (final entry in pages.entries) {
     for (final scale in [1.0, 2.0]) {
       testWidgets('${entry.key} layout at text scale $scale', (t) async {
@@ -151,12 +142,8 @@ void main() {
         await t.pumpAndSettle();
         expect(t.takeException(), isNull);
         expect(
-          t.widget<DashProfilePage>(find.byType(DashProfilePage)).background,
-          backgrounds[entry.key],
-        );
-        expect(
-          find.byKey(const ValueKey('profile-background')),
-          findsOneWidget,
+          t.widget<Scaffold>(find.byType(Scaffold)).backgroundColor,
+          WfDashColors.background,
         );
         for (final card in t.widgetList<DashProfileCard>(
           find.byType(DashProfileCard),

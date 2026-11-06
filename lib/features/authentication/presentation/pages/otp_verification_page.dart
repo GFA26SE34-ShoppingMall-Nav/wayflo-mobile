@@ -298,7 +298,7 @@ class _OtpVerificationPageState extends State<OtpVerificationPage> {
             child: Text(
               'Xác thực email',
               textAlign: TextAlign.center,
-              style: EntryText.pageTitle,
+              style: WayFloTypography.title1,
             ),
           ),
           const SizedBox(height: 8),
@@ -306,7 +306,7 @@ class _OtpVerificationPageState extends State<OtpVerificationPage> {
             child: Text(
               'Nhập mã 6 số được gửi đến',
               textAlign: TextAlign.center,
-              style: EntryText.caption,
+              style: WayFloTypography.caption,
             ),
           ),
           const SizedBox(height: 4),
@@ -314,7 +314,7 @@ class _OtpVerificationPageState extends State<OtpVerificationPage> {
             child: Text(
               widget.email,
               textAlign: TextAlign.center,
-              style: EntryText.body.copyWith(
+              style: WayFloTypography.body.copyWith(
                 fontWeight: WayFloTypography.semibold,
               ),
             ),
@@ -353,7 +353,7 @@ class _OtpVerificationPageState extends State<OtpVerificationPage> {
                     child: Text(
                       '${_isResendLocked ? 'Tạm khóa gửi lại' : 'Gửi lại mã sau'} $_formattedTime',
                       textAlign: TextAlign.center,
-                      style: EntryText.caption,
+                      style: WayFloTypography.caption,
                     ),
                   )
                 : TextButton(
@@ -423,15 +423,15 @@ class _OtpVerificationPageState extends State<OtpVerificationPage> {
             fillColor: WayFloTokens.bgSecondary,
             contentPadding: EdgeInsets.zero,
             border: OutlineInputBorder(
-              borderRadius: EntryMockupTheme.radius,
+              borderRadius: WayFloTokens.radiusControl,
               borderSide: const BorderSide(color: WfDashInput.border),
             ),
             enabledBorder: OutlineInputBorder(
-              borderRadius: EntryMockupTheme.radius,
+              borderRadius: WayFloTokens.radiusControl,
               borderSide: const BorderSide(color: WfDashInput.border),
             ),
             focusedBorder: OutlineInputBorder(
-              borderRadius: EntryMockupTheme.radius,
+              borderRadius: WayFloTokens.radiusControl,
               borderSide: const BorderSide(
                 color: WfDashColors.primary,
                 width: 2,

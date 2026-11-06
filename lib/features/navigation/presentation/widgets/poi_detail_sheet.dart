@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_components.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:wayflo_mobile/app/theme/map_experience_theme.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
@@ -9,6 +10,7 @@ import 'package:wayflo_mobile/core/errors/route_notice.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_map_models.dart';
 import 'package:wayflo_mobile/features/navigation/presentation/widgets/nav_theme.dart';
 import 'package:wayflo_mobile/core/widgets/indoor_place_labels.dart';
+import 'package:wayflo_mobile/core/widgets/place_detail_primitives.dart';
 
 /// A POI's details with the way there. Rests low over the map and is dragged up for more;
 /// put it in a [Stack] that fills the map.
@@ -26,9 +28,9 @@ class PoiDetailSheet extends StatefulWidget {
     this.onRetry,
     this.onOpenMaps,
     this.onReport,
-    this.onDetails,
     this.poiId,
     this.favorites,
+    this.contentBuilder,
   });
 
   final String name;
@@ -42,9 +44,9 @@ class PoiDetailSheet extends StatefulWidget {
   final VoidCallback? onRetry;
   final ValueChanged<String>? onOpenMaps;
   final VoidCallback? onReport;
-  final VoidCallback? onDetails;
   final String? poiId;
   final FavoritesSource? favorites;
+  final ScrollableWidgetBuilder? contentBuilder;
 
   @override
   State<PoiDetailSheet> createState() => _PoiDetailSheetState();
@@ -53,6 +55,7 @@ class PoiDetailSheet extends StatefulWidget {
 class _PoiDetailSheetState extends State<PoiDetailSheet> {
   static const _restingHeight = 390.0;
   bool _closing = false;
+  bool _expandedDescription = false;
 
   bool _onExtentChanged(DraggableScrollableNotification notification) {
     if (notification.depth == 0 && notification.extent <= 0.02 && !_closing) {
@@ -80,27 +83,33 @@ class _PoiDetailSheetState extends State<PoiDetailSheet> {
             shouldCloseOnMinExtent: false,
             builder: (context, scroll) => Semantics(
               onDismiss: widget.onClose,
-              child: _Sheet(
-                scroll: scroll,
-                name: widget.name,
-                floorTitle: widget.floorTitle,
-                detail: widget.detail,
-                loading: widget.loading,
-                error: widget.error,
-                now: widget.now,
-                onDirections: widget.onDirections,
-                onRetry: widget.onRetry,
-                onOpenMaps: widget.onOpenMaps,
-                onReport: widget.onReport,
-                onDetails: widget.onDetails,
-                savedAction: widget.poiId != null && widget.favorites != null
-                    ? _PoiSavedButton(
-                        key: ValueKey(widget.poiId),
-                        poiId: widget.poiId!,
-                        source: widget.favorites!,
-                      )
-                    : null,
-              ),
+              child:
+                  widget.contentBuilder?.call(context, scroll) ??
+                  _Sheet(
+                    scroll: scroll,
+                    name: widget.name,
+                    floorTitle: widget.floorTitle,
+                    detail: widget.detail,
+                    loading: widget.loading,
+                    error: widget.error,
+                    now: widget.now,
+                    onDirections: widget.onDirections,
+                    onRetry: widget.onRetry,
+                    onOpenMaps: widget.onOpenMaps,
+                    onReport: widget.onReport,
+                    expandedDescription: _expandedDescription,
+                    onToggleDescription: () => setState(
+                      () => _expandedDescription = !_expandedDescription,
+                    ),
+                    savedAction:
+                        widget.poiId != null && widget.favorites != null
+                        ? _PoiSavedButton(
+                            key: ValueKey(widget.poiId),
+                            poiId: widget.poiId!,
+                            source: widget.favorites!,
+                          )
+                        : null,
+                  ),
             ),
           ),
         );
@@ -122,7 +131,8 @@ class _Sheet extends StatelessWidget {
     required this.onRetry,
     required this.onOpenMaps,
     required this.onReport,
-    required this.onDetails,
+    required this.expandedDescription,
+    required this.onToggleDescription,
     this.savedAction,
   });
 
@@ -137,7 +147,8 @@ class _Sheet extends StatelessWidget {
   final VoidCallback? onRetry;
   final ValueChanged<String>? onOpenMaps;
   final VoidCallback? onReport;
-  final VoidCallback? onDetails;
+  final bool expandedDescription;
+  final VoidCallback onToggleDescription;
   final Widget? savedAction;
 
   IconData _categoryIcon(String? category) {
@@ -250,17 +261,21 @@ class _Sheet extends StatelessWidget {
                       if (detail != null) _Hours(detail: detail, now: now),
                     ],
                   ),
-                  if (detail != null && detail.googleRating != null)
-                    _Rating(detail: detail),
                   if (description.isNotEmpty) ...[
                     const SizedBox(height: 12),
-                    Text(
-                      description,
-                      maxLines: 3,
-                      overflow: TextOverflow.ellipsis,
-                      style: const MapText.body(color: NavColors.ink),
+                    PlaceDetailExpandableIntro(
+                      description: description,
+                      expanded: expandedDescription,
+                      onToggle: onToggleDescription,
+                      actionBelow: true,
                     ),
                   ],
+                  if ((mapsUrl ?? '').isNotEmpty && onOpenMaps != null)
+                    TextButton.icon(
+                      onPressed: () => onOpenMaps!(mapsUrl!),
+                      icon: const Icon(Icons.open_in_new_rounded, size: 18),
+                      label: const Text('Mở trên Google Maps'),
+                    ),
                   if (loading)
                     const Padding(
                       padding: EdgeInsets.only(top: 8),
@@ -366,64 +381,11 @@ class _Sheet extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      LayoutBuilder(
-                        builder: (context, box) {
-                          final primary = FilledButton.icon(
-                            onPressed: onDirections,
-                            style: FilledButton.styleFrom(
-                              backgroundColor: NavColors.blue,
-                              minimumSize: const Size.fromHeight(48),
-                              shape: const RoundedRectangleBorder(
-                                borderRadius: MapGeometry.control,
-                              ),
-                            ),
-                            icon: const Icon(
-                              Icons.directions_rounded,
-                              size: 20,
-                            ),
-                            label: const Text(
-                              'Chỉ đường',
-                              style: MapText.button(),
-                            ),
-                          );
-                          if (onDetails == null) return primary;
-                          final secondary = TextButton(
-                            onPressed: onDetails,
-                            style: TextButton.styleFrom(
-                              minimumSize: const Size(0, 48),
-                              backgroundColor: WayFloTokens.bgSecondary,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                            ),
-                            child: const Text('Xem chi tiết'),
-                          );
-                          if (box.maxWidth < 280 ||
-                              MediaQuery.textScalerOf(context).scale(14) > 22) {
-                            return Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                secondary,
-                                const SizedBox(height: 8),
-                                primary,
-                              ],
-                            );
-                          }
-                          return Row(
-                            children: [
-                              Expanded(flex: 2, child: secondary),
-                              const SizedBox(width: 10),
-                              Expanded(flex: 3, child: primary),
-                            ],
-                          );
-                        },
+                      WayFloButton(
+                        onPressed: onDirections,
+                        icon: Icons.directions_rounded,
+                        label: 'Chỉ đường',
                       ),
-                      if ((mapsUrl ?? '').isNotEmpty && onOpenMaps != null)
-                        TextButton.icon(
-                          onPressed: () => onOpenMaps!(mapsUrl!),
-                          icon: const Icon(Icons.open_in_new_rounded, size: 18),
-                          label: const Text('Mở trên Google Maps'),
-                        ),
                     ],
                   ),
                 ),
@@ -579,40 +541,6 @@ class _Hours extends StatelessWidget {
             const Text('·', style: MapText.body(color: NavColors.muted)),
           if (text.isNotEmpty)
             Text(text, style: const MapText.body(color: NavColors.ink)),
-        ],
-      ),
-    );
-  }
-}
-
-class _Rating extends StatelessWidget {
-  const _Rating({required this.detail});
-
-  final PoiDetail detail;
-
-  @override
-  Widget build(BuildContext context) {
-    final count = detail.googleReviewCount;
-    return Padding(
-      padding: const EdgeInsets.only(top: 14),
-      child: Wrap(
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: 6,
-        children: [
-          const Icon(
-            Icons.star_rounded,
-            size: 18,
-            color: WayFloTokens.chartAmber,
-          ),
-          Text(
-            detail.googleRating!.toStringAsFixed(1),
-            style: const MapText.button(color: NavColors.ink),
-          ),
-          if (count != null)
-            Text(
-              '($count đánh giá trên Google)',
-              style: const MapText.caption(color: NavColors.muted),
-            ),
         ],
       ),
     );

@@ -32,7 +32,6 @@ void main() {
                   HomeMapToolbar(
                     onSearch: () => calls[0]++,
                     onVoice: () => calls[1]++,
-                    onScan: () => calls[2]++,
                     onNearby: () => calls[3]++,
                     onEvents: () => calls[4]++,
                     onOffers: () => calls[5]++,
@@ -114,10 +113,10 @@ void main() {
         }
         await tester.tap(find.text('Tìm tòa nhà, cửa hàng…'));
         await tester.tap(find.byTooltip('Tìm kiếm bằng giọng nói'));
-        await tester.tap(find.byTooltip('Quét mã QR'));
+        expect(find.byTooltip('Quét mã QR'), findsNothing);
         expect(calls[0], 1);
         expect(calls[1], 1);
-        expect(calls.skip(2), everyElement(1));
+        expect(calls.skip(3), everyElement(1));
         await tester.tap(find.text('Tôi'));
         expect(selected, 4);
         expect(find.text('Khám phá tòa nhà'), findsNothing);

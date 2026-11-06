@@ -129,6 +129,7 @@ abstract final class WayFloTokens {
   static const double pageInset = space16;
   static const double minimumTouchTarget = 44;
   static const double controlHeight = 44;
+  static const double sheetHandleWidth = 36;
   static const double searchHeight = 44;
   static const double mapControlSize = 48;
 
@@ -148,7 +149,7 @@ abstract final class WayFloTokens {
   ];
 }
 
-/// Apple-style type roles, adapted to WayFlo's bundled Geist typeface.
+/// WayFlo Step 0 typography using the platform font.
 abstract final class WayFloTypography {
   // Shared type scale for screens that need a custom role.
   static const double smallLabelSize = 11;
@@ -222,6 +223,12 @@ abstract final class WayFloTypography {
     height: 22 / 16,
     fontWeight: WayFloTypography.regular,
     color: WayFloTokens.textPrimary,
+  );
+  static const TextStyle button = TextStyle(
+    fontFamily: WayFloTokens.fontFamily,
+    fontSize: bodySize,
+    height: 22 / 16,
+    fontWeight: semibold,
   );
   static const TextStyle callout = TextStyle(
     fontFamily: WayFloTokens.fontFamily,
@@ -298,8 +305,8 @@ abstract final class WfDashColors {
 }
 
 abstract final class WfDashRadius {
-  /// Mức bo chung cho mọi khối.
-  static const double base = 8.0;
+  /// Shared radius for legacy controls.
+  static const double base = WayFloTokens.radiusControlValue;
   static const BorderRadius all = BorderRadius.all(Radius.circular(base));
 
   /// Mục bên trong nhóm segmented: bo khung trừ padding để đồng tâm.
@@ -356,7 +363,7 @@ abstract final class WfDashPagination {
   static const double radius = WfDashRadius.base;
 }
 
-/// Chữ dùng font của app (Geist); web dùng Inter. Màu mặc định theo token.
+/// Compatibility text roles using WayFlo colors and the platform font.
 abstract final class WfDashType {
   static const pageTitle = TextStyle(
     fontSize: WayFloTypography.sectionTitleSize, // web 28/36

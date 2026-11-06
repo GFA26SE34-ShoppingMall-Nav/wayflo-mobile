@@ -1,5 +1,5 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_components.dart';
 import 'package:wayflo_mobile/app/theme/map_experience_theme.dart';
-import 'package:wayflo_mobile/core/widgets/mockup_discovery_theme.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:wayflo_mobile/core/widgets/liquid_glass_surface.dart';
 import 'dart:async';
@@ -8,7 +8,6 @@ import 'package:wayflo_mobile/features/search/presentation/search_poi_result.dar
 import 'package:wayflo_mobile/features/search/presentation/search_promotion_results.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
-import 'package:wayflo_mobile/core/widgets/map_flow_ui.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/core/errors/app_exception.dart';
 import 'package:wayflo_mobile/core/network/discovery_read_interceptor.dart';
@@ -700,7 +699,7 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (_) => MockupDiscoveryTheme(
+      builder: (_) => DashVisitorTheme(
         child: Material(
           type: MaterialType.transparency,
           child: ConstrainedBox(
@@ -860,13 +859,12 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
       for (final p in pois)
         if (!hasOffer(p)) p,
     ];
-    return MockupDiscoveryTheme(
+    return DashVisitorTheme(
       child: Scaffold(
         backgroundColor: WayFloTokens.bgPrimary,
-        appBar: MapFlowAppBar(
+        appBar: WayFloAppBar(
           title: 'Tìm kiếm',
           backgroundColor: WayFloTokens.bgPrimary,
-          height: MapFlowAppBar.heightFor(context),
           onBack: () => Navigator.of(context).maybePop(),
         ),
         body: SearchDiscoveryBackground(
@@ -960,13 +958,13 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
                           const SizedBox(height: 22),
                           const Divider(height: 1),
                           const SizedBox(height: 22),
-                          Row(
+                          Wrap(
+                            alignment: WrapAlignment.spaceBetween,
+                            crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
-                              Expanded(
-                                child: Text(
-                                  'Dành cho bạn',
-                                  style: Theme.of(context).textTheme.titleLarge,
-                                ),
+                              Text(
+                                'Dành cho bạn',
+                                style: Theme.of(context).textTheme.titleLarge,
                               ),
                               TextButton(
                                 onPressed: () => setState(() {

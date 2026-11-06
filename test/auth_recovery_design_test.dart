@@ -98,7 +98,9 @@ void main() {
         )) {
           expect(
             button.style!.shape!.resolve({}),
-            const RoundedRectangleBorder(borderRadius: EntryMockupTheme.radius),
+            const RoundedRectangleBorder(
+              borderRadius: WayFloTokens.radiusControl,
+            ),
           );
         }
         if (const bool.fromEnvironment('DASH_ENTRY_PREVIEWS')) {
@@ -146,7 +148,7 @@ void main() {
       expect(find.text('Vui lòng nhập đầy đủ 6 số'), findsOneWidget);
       expect(
         t.widget<Dialog>(find.byType(Dialog)).shape,
-        const RoundedRectangleBorder(borderRadius: EntryMockupTheme.radius),
+        const RoundedRectangleBorder(borderRadius: WayFloTokens.radiusControl),
       );
       await t.tap(find.text('Nhập lại'));
       await t.pump(const Duration(milliseconds: 250));

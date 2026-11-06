@@ -1,7 +1,6 @@
-import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
+import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:wayflo_mobile/app/theme/map_experience_theme.dart';
 import '../../data/models/building_review.dart';
 
 /// Bounded decoding keeps large BE uploads and local artwork off the full-size
@@ -224,7 +223,7 @@ class _BuildingPhotoViewerState extends State<_BuildingPhotoViewer> {
   }
 
   @override
-  Widget build(BuildContext context) => MapExperienceTheme(
+  Widget build(BuildContext context) => DashVisitorTheme(
     child: Scaffold(
       backgroundColor: WayFloTokens.textPrimary,
       appBar: AppBar(

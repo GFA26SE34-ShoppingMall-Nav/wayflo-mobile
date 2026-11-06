@@ -62,12 +62,16 @@ class SkyAuthHeading extends StatelessWidget {
     width: double.infinity,
     child: Column(
       children: [
-        Text(title, textAlign: TextAlign.center, style: EntryText.pageTitle),
+        Text(
+          title,
+          textAlign: TextAlign.center,
+          style: WayFloTypography.title1,
+        ),
         const SizedBox(height: 8),
         Text(
           description,
           textAlign: TextAlign.center,
-          style: EntryText.caption,
+          style: WayFloTypography.caption,
         ),
       ],
     ),
@@ -116,9 +120,9 @@ class SkyAuthButton extends StatelessWidget {
       disabledBackgroundColor: loading ? WayFloTokens.brandBlue : null,
       disabledForegroundColor: loading ? WayFloTokens.bgPrimary : null,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      textStyle: EntryText.button,
+      textStyle: WayFloTypography.button,
       shape: const RoundedRectangleBorder(
-        borderRadius: EntryMockupTheme.radius,
+        borderRadius: WayFloTokens.radiusControl,
       ),
       side: outlined
           ? const BorderSide(color: WayFloTokens.selectedFill)

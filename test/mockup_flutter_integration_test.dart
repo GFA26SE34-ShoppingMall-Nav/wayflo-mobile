@@ -1,27 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:wayflo_mobile/app/theme/entry_mockup_theme.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:wayflo_mobile/features/navigation/presentation/widgets/poi_detail_sheet.dart';
 import 'support/fake_favorites_source.dart';
 
 void main() {
-  test(
-    'approved mobile geometry is opt-in, not a global Staff/web rewrite',
-    () {
-      final base = DashVisitorTheme.themeData(ThemeData());
-      final mobile = EntryMockupTheme.apply(base);
-      expect(base.extension<MobileMockupGeometry>(), isNull);
-      expect(mobile.extension<MobileMockupGeometry>(), isNotNull);
-      expect(WfDashRadius.base, 8);
-      expect(
-        (mobile.inputDecorationTheme.enabledBorder as OutlineInputBorder)
-            .borderRadius,
-        EntryMockupTheme.radius,
-      );
-      expect(EntryMockupTheme.action().minimumSize!.resolve({})!.height, 52);
-    },
-  );
+  test('entry uses the shared Step 0 geometry', () {
+    final base = DashVisitorTheme.themeData(ThemeData());
+    final mobile = DashVisitorTheme.themeData(base);
+    expect(mobile.colorScheme.primary, WayFloTokens.brandBlue);
+    expect(
+      (mobile.inputDecorationTheme.enabledBorder as OutlineInputBorder)
+          .borderRadius,
+      WayFloTokens.radiusControl,
+    );
+    expect(
+      DashVisitorVisuals.actionStyle().minimumSize!.resolve({})!.height,
+      WayFloTokens.controlHeight,
+    );
+  });
 
   Future<void> mount(WidgetTester tester, FakeFavoritesSource source) async {
     await tester.pumpWidget(

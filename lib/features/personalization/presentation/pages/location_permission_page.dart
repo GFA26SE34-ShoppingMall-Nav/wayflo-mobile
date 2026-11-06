@@ -123,13 +123,15 @@ class _LocationPermissionPageState extends State<LocationPermissionPage> {
         Text(
           'Trung tâm gần bạn',
           textAlign: TextAlign.center,
-          style: EntryText.pageTitle,
+          style: WayFloTypography.title1,
         ),
         const SizedBox(height: 12),
         Text(
           'Bật vị trí để tìm trung tâm thương mại gần bạn.',
           textAlign: TextAlign.center,
-          style: EntryText.body.copyWith(color: WfDashColors.textSecondary),
+          style: WayFloTypography.body.copyWith(
+            color: WfDashColors.textSecondary,
+          ),
         ),
         const SizedBox(height: 36),
         const _LocationBenefit(
@@ -158,7 +160,7 @@ class _LocationBenefit extends StatelessWidget {
         child: Icon(icon, size: 22, color: WfDashColors.primary),
       ),
       const SizedBox(width: 16),
-      Expanded(child: Text(label, style: EntryText.body)),
+      Expanded(child: Text(label, style: WayFloTypography.body)),
     ],
   );
 }

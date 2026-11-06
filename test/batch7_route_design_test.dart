@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'dart:io';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
@@ -5,7 +6,6 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wayflo_mobile/app/theme/app_theme.dart';
-import 'package:wayflo_mobile/app/theme/map_experience_theme.dart';
 import 'package:wayflo_mobile/features/navigation/presentation/widgets/route_panels.dart';
 import 'package:wayflo_mobile/features/navigation/presentation/controllers/route_controller.dart';
 import 'package:wayflo_mobile/features/navigation/data/models/route_models.dart';
@@ -76,7 +76,7 @@ void main() {
             ),
             home: RepaintBoundary(
               key: const ValueKey('preview'),
-              child: MapExperienceTheme(
+              child: DashVisitorTheme(
                 child: Scaffold(
                   body: Stack(
                     children: [

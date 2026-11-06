@@ -221,13 +221,15 @@ class _LoginPageState extends State<LoginPage> {
         const Text(
           'Đăng nhập',
           textAlign: TextAlign.center,
-          style: EntryText.pageTitle,
+          style: WayFloTypography.title1,
         ),
         const SizedBox(height: 8),
         Text(
           'Chào mừng bạn quay lại WayFlo.',
           textAlign: TextAlign.center,
-          style: EntryText.body.copyWith(color: WfDashColors.textSecondary),
+          style: WayFloTypography.body.copyWith(
+            color: WfDashColors.textSecondary,
+          ),
         ),
         const SizedBox(height: 24),
         Form(
@@ -236,7 +238,7 @@ class _LoginPageState extends State<LoginPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (widget.notice != null) ...[
-                Text(widget.notice!, style: EntryText.caption),
+                Text(widget.notice!, style: WayFloTypography.caption),
                 const SizedBox(height: 12),
               ],
               _buildLabel('Email'),
@@ -264,7 +266,7 @@ class _LoginPageState extends State<LoginPage> {
                     Expanded(child: Divider(color: WfDashColors.cardBorder)),
                     Padding(
                       padding: EdgeInsets.symmetric(horizontal: 12),
-                      child: Text('Hoặc', style: EntryText.caption),
+                      child: Text('Hoặc', style: WayFloTypography.caption),
                     ),
                     Expanded(child: Divider(color: WfDashColors.cardBorder)),
                   ],
@@ -372,7 +374,9 @@ class _LoginPageState extends State<LoginPage> {
       prefixIconColor: WfDashColors.textSecondary,
       constraints: const BoxConstraints(minHeight: 52),
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      hintStyle: EntryText.input.copyWith(color: WfDashSemantic.placeholder),
+      hintStyle: WayFloTypography.body.copyWith(
+        color: WfDashSemantic.placeholder,
+      ),
     );
   }
 
@@ -394,7 +398,7 @@ class _LoginPageState extends State<LoginPage> {
     alignment: WrapAlignment.center,
     crossAxisAlignment: WrapCrossAlignment.center,
     children: [
-      const Text('Chưa có tài khoản?', style: EntryText.caption),
+      const Text('Chưa có tài khoản?', style: WayFloTypography.caption),
       TextButton(
         onPressed: () => Navigator.of(
           context,

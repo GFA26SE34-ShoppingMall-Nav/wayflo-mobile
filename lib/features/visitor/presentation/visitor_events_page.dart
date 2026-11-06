@@ -1,5 +1,5 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_components.dart';
 import 'visitor_editorial_ui.dart';
-import 'package:wayflo_mobile/core/widgets/liquid_glass_surface.dart';
 import 'visitor_event_ui.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
@@ -255,108 +255,20 @@ class _VisitorEventsPageState extends State<VisitorEventsPage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          LiquidGlassSurface(
-                            borderRadius: WayFloTokens.radiusCard,
-                            tint: WayFloTokens.bgSecondary,
-                            shadow: false,
-                            child: TextField(
-                              onChanged: (value) =>
-                                  setState(() => _query = value),
-                              style: WayFloTypography.body,
-                              decoration: const InputDecoration(
-                                hintText: 'Tìm sự kiện...',
-                                prefixIcon: Icon(
-                                  Icons.search_rounded,
-                                  color: WayFloTokens.textSecondary,
-                                ),
-                                filled: false,
-                                border: OutlineInputBorder(
-                                  borderRadius: WayFloTokens.radiusControl,
-                                  borderSide: BorderSide.none,
-                                ),
-                                enabledBorder: OutlineInputBorder(
-                                  borderRadius: WayFloTokens.radiusControl,
-                                  borderSide: BorderSide.none,
-                                ),
-                                contentPadding: EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                  vertical: 12,
-                                ),
-                              ),
-                            ),
+                          WayFloSearchField(
+                            hint: 'Tìm sự kiện...',
+                            onChanged: (value) => setState(() => _query = value),
                           ),
                           const SizedBox(height: WayFloTokens.space16),
-                          DecoratedBox(
-                            decoration: const BoxDecoration(
-                              color: WayFloTokens.bgSecondary,
-                              borderRadius: WayFloTokens.radiusCard,
-                            ),
-                            child: Padding(
-                              padding: const EdgeInsets.all(
-                                WayFloTokens.space4,
-                              ),
-                              child: Row(
-                                children: [
-                                  for (final (index, label) in [
-                                    'Tất cả',
-                                    'Đang diễn ra',
-                                    'Sắp diễn ra',
-                                  ].indexed)
-                                    Expanded(
-                                      child: Semantics(
-                                        selected: _filter == index,
-                                        button: true,
-                                        child: Material(
-                                          color: _filter == index
-                                              ? WayFloTokens.bgElevated
-                                              : WayFloTokens.transparent,
-                                          borderRadius:
-                                              WayFloTokens.radiusButton,
-                                          child: InkWell(
-                                            borderRadius:
-                                                WayFloTokens.radiusButton,
-                                            onTap: () =>
-                                                setState(() => _filter = index),
-                                            child: ConstrainedBox(
-                                              constraints: const BoxConstraints(
-                                                minHeight: WayFloTokens
-                                                    .minimumTouchTarget,
-                                              ),
-                                              child: Center(
-                                                child: Padding(
-                                                  padding: const EdgeInsets.all(
-                                                    WayFloTokens.space4,
-                                                  ),
-                                                  child: Text(
-                                                    label,
-                                                    textAlign: TextAlign.center,
-                                                    style: WayFloTypography
-                                                        .subheadline
-                                                        .copyWith(
-                                                          color:
-                                                              _filter == index
-                                                              ? WayFloTokens
-                                                                    .actionBlue
-                                                              : WayFloTokens
-                                                                    .textSecondary,
-                                                          fontWeight:
-                                                              _filter == index
-                                                              ? WayFloTypography
-                                                                    .semibold
-                                                              : WayFloTypography
-                                                                    .regular,
-                                                        ),
-                                                  ),
-                                                ),
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                ],
-                              ),
-                            ),
+                          WayFloSegmentedControl<int>(
+                            segments: const {
+                              0: 'Tất cả',
+                              1: 'Đang diễn ra',
+                              2: 'Sắp diễn ra',
+                            },
+                            selected: _filter,
+                            onSelectionChanged: (value) =>
+                                setState(() => _filter = value),
                           ),
                           const SizedBox(height: WayFloTokens.space12),
                           Row(
@@ -453,51 +365,13 @@ class _EventFilterMenu extends StatelessWidget {
   final ValueChanged<String?> onSelected;
 
   @override
-  Widget build(BuildContext context) => Material(
-    color: WayFloTokens.bgSecondary,
-    borderRadius: WayFloTokens.radiusControl,
-    child: PopupMenuButton<String>(
-      enabled: options.isNotEmpty,
-      initialValue: selection ?? '',
-      tooltip: label,
-      constraints: const BoxConstraints(maxHeight: 288, maxWidth: 280),
-      onSelected: (value) => onSelected(value.isEmpty ? null : value),
-      itemBuilder: (_) => [
-        PopupMenuItem(value: '', child: Text('Tất cả ${label.toLowerCase()}')),
-        for (final option in options.entries)
-          PopupMenuItem(value: option.key, child: Text(option.value)),
-      ],
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(
-          minHeight: WayFloTokens.minimumTouchTarget,
-        ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: WayFloTokens.space12,
-            vertical: WayFloTokens.space8,
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  options[selection] ?? label,
-                  textAlign: TextAlign.center,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: WayFloTypography.subheadline.copyWith(
-                    color: selection == null
-                        ? WayFloTokens.textSecondary
-                        : WayFloTokens.actionBlue,
-                  ),
-                ),
-              ),
-              const SizedBox(width: WayFloTokens.space4),
-              const Icon(Icons.keyboard_arrow_down_rounded, size: 20),
-            ],
-          ),
-        ),
-      ),
-    ),
+  Widget build(BuildContext context) => WayFloFilterDropdown<String>(
+    semanticLabel: label,
+    value: options.containsKey(selection) ? selection! : '',
+    items: {'': label, ...options},
+    onChanged: options.isEmpty
+        ? null
+        : (value) => onSelected(value == '' ? null : value),
   );
 }
 

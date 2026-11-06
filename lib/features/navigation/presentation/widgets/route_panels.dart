@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_components.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:flutter/services.dart';
 import 'package:wayflo_mobile/app/theme/map_experience_theme.dart';
@@ -449,19 +450,6 @@ class RouteGuidancePanel extends StatelessWidget {
                 '${result.durationLabel} · ${result.distanceLabel}',
                 style: const MapText.caption(color: NavColors.muted),
               ),
-            if (showInstruction && onRelocalize != null)
-              TextButton.icon(
-                onPressed: () {
-                  Navigator.pop(context);
-                  onRelocalize!();
-                },
-                icon: const Icon(Icons.qr_code_scanner_rounded),
-                label: Text(
-                  controller.currentStep?.kind == RouteStepKind.vertical
-                      ? 'Quét QR xác nhận'
-                      : 'Xác định lại vị trí',
-                ),
-              ),
             const SizedBox(height: 16),
             for (var i = 0; i < (controller.result?.steps.length ?? 0); i++)
               Padding(
@@ -549,6 +537,11 @@ class RouteGuidancePanel extends StatelessWidget {
                       ),
                     ),
                   ),
+                  IconButton(
+                    tooltip: 'Dừng chỉ đường',
+                    onPressed: onClose,
+                    icon: const Icon(Icons.close_rounded),
+                  ),
                 ],
               ),
               if (showInstruction)
@@ -602,59 +595,42 @@ class RouteGuidancePanel extends StatelessWidget {
               LayoutBuilder(
                 builder: (context, box) {
                   final buttons = [
-                    OutlinedButton(
-                      onPressed: onClose,
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: showInstruction
-                            ? WayFloTokens.destructive
-                            : NavColors.red,
-                        minimumSize: showInstruction
-                            ? const Size(0, WayFloTokens.controlHeight)
-                            : null,
-                        shape: showInstruction
-                            ? const RoundedRectangleBorder(
-                                borderRadius: WayFloTokens.radiusButton,
-                              )
-                            : null,
-                      ),
-                      child: const Text('Dừng'),
-                    ),
                     if (controller.stepIndex > 0)
                       OutlinedButton(
                         onPressed: controller.previous,
+                        style: OutlinedButton.styleFrom(
+                          backgroundColor: WayFloTokens.bgPrimary,
+                          foregroundColor: WayFloTokens.actionBlue,
+                          minimumSize: const Size(
+                            WayFloTokens.minimumTouchTarget,
+                            WayFloTokens.controlHeight,
+                          ),
+                          side: const BorderSide(
+                            color: WayFloTokens.borderSubtle,
+                          ),
+                          shape: const RoundedRectangleBorder(
+                            borderRadius: WayFloTokens.radiusButton,
+                          ),
+                          textStyle: WayFloTypography.button,
+                        ),
                         child: const Text('Trước'),
                       ),
-                    FilledButton(
+                    WayFloButton(
                       key: const ValueKey('route-next-step'),
-                      style: showInstruction
-                          ? FilledButton.styleFrom(
-                              backgroundColor: WayFloTokens.brandBlue,
-                              minimumSize: const Size(
-                                0,
-                                WayFloTokens.controlHeight,
-                              ),
-                              shape: const RoundedRectangleBorder(
-                                borderRadius: WayFloTokens.radiusButton,
-                              ),
-                            )
-                          : null,
+                      expand: false,
+                      compact: true,
                       onPressed: () {
                         HapticFeedback.lightImpact();
                         controller.next();
                       },
-                      child: Text(
-                        controller.onLastStep
-                            ? 'Đã đến nơi'
-                            : vertical
-                            ? 'Đã lên tầng'
-                            : 'Tiếp theo',
-                      ),
+                      label: controller.onLastStep
+                          ? 'Đã đến nơi'
+                          : vertical
+                          ? 'Đã lên tầng'
+                          : 'Tiếp theo',
                     ),
                   ];
-                  if (box.maxWidth <
-                          (showInstruction && buttons.length == 2
-                              ? 250
-                              : 330) ||
+                  if (box.maxWidth < 250 ||
                       MediaQuery.textScalerOf(context).scale(14) > 20) {
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,

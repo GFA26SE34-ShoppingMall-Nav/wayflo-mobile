@@ -11,7 +11,6 @@ import 'package:wayflo_mobile/features/personalization/domain/models/user_prefer
 import 'package:wayflo_mobile/features/profile/domain/models/user_account.dart';
 import 'package:wayflo_mobile/features/profile/presentation/pages/edit_preferences_page.dart';
 import 'package:wayflo_mobile/features/profile/presentation/pages/edit_profile_page.dart';
-import 'package:wayflo_mobile/features/profile/presentation/pages/personalization_summary_page.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_preview_settings_page.dart';
 import 'package:wayflo_mobile/features/reviews/presentation/visitor_review_pages.dart';
 import 'package:wayflo_mobile/features/incidents/presentation/visitor_incident_pages.dart';
@@ -96,25 +95,16 @@ class _ProfilePageState extends State<ProfilePage> {
     _loadProfileData();
   }
 
-  void _openPersonalizationSummary() {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => const PersonalizationSummaryPage(),
-      ),
-    );
-  }
-
   void _openMyReviews() {
     Navigator.of(context).push<void>(
       MaterialPageRoute(builder: (_) => const VisitorMyReviewsPage()),
     );
   }
 
-  void _openPreviewSettings({bool notifications = false}) {
+  void _openNotificationSettings() {
     Navigator.of(context).push<void>(
       MaterialPageRoute(
-        builder: (_) =>
-            VisitorPreviewSettingsPage(notifications: notifications),
+        builder: (_) => const VisitorPreviewSettingsPage(notifications: true),
       ),
     );
   }
@@ -176,10 +166,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
   @override
   Widget build(BuildContext context) => DashProfilePage(
-    backdrop: const ColoredBox(color: WayFloTokens.bgSecondary),
     title: 'Tôi',
-    background: 'app-soft-blue-portrait.png',
-
     largeHeader: true,
     calm: true,
     child: RefreshIndicator(
@@ -273,14 +260,6 @@ class _ProfilePageState extends State<ProfilePage> {
                   subtitle: _preferencesSubtitle,
                   onTap: _openEditPreferences,
                 ),
-                const Divider(height: 1, indent: 52),
-                DashProfileMenu(
-                  icon: Icons.auto_awesome_outlined,
-                  compact: true,
-                  title: 'AI hiểu gì về bạn',
-                  subtitle: 'Xem dữ liệu cá nhân hóa',
-                  onTap: _openPersonalizationSummary,
-                ),
               ],
             ),
           ),
@@ -334,22 +313,11 @@ class _ProfilePageState extends State<ProfilePage> {
           const DashProfileSection('Cài đặt'),
           DashProfileCard(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Column(
-              children: [
-                DashProfileMenu(
-                  icon: Icons.notifications_outlined,
-                  title: 'Thông báo',
-                  subtitle: '',
-                  onTap: () => _openPreviewSettings(notifications: true),
-                ),
-                const Divider(height: 1, indent: 52),
-                DashProfileMenu(
-                  icon: Icons.map_outlined,
-                  title: 'Bản đồ & 3D',
-                  subtitle: '',
-                  onTap: () => _openPreviewSettings(),
-                ),
-              ],
+            child: DashProfileMenu(
+              icon: Icons.notifications_outlined,
+              title: 'Thông báo',
+              subtitle: '',
+              onTap: _openNotificationSettings,
             ),
           ),
           const SizedBox(height: 24),

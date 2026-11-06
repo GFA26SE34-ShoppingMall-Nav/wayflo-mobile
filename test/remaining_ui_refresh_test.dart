@@ -6,15 +6,16 @@ import 'package:wayflo_mobile/features/building/presentation/pages/building_poi_
 import 'building_poi_ui_test.dart' as pois;
 
 void main() {
-  testWidgets('modern geometry is opt-in and preserves default map scopes', (
-    t,
-  ) async {
+  testWidgets('visitor layouts use the same Step 0 colors', (t) async {
     await t.pumpWidget(
       MaterialApp(
         home: DashVisitorScaffold(
           body: Builder(
             builder: (context) {
-              expect(RemainingUiTheme.active(context), isFalse);
+              expect(
+                Theme.of(context).colorScheme.primary,
+                WayFloTokens.brandBlue,
+              );
               return const SizedBox();
             },
           ),
@@ -28,14 +29,16 @@ void main() {
           background: 'app-soft-blue-portrait.png',
           body: Builder(
             builder: (context) {
-              expect(RemainingUiTheme.active(context), isTrue);
+              expect(
+                Theme.of(context).colorScheme.primary,
+                WayFloTokens.brandBlue,
+              );
               return const SizedBox();
             },
           ),
         ),
       ),
     );
-    expect(find.byType(RemainingUiBackdrop), findsOneWidget);
     // Modern screens intentionally reuse the same full-screen Splash artwork.
     expect(find.byType(Image), findsOneWidget);
   });

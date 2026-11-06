@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_components.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:wayflo_mobile/core/widgets/liquid_glass_surface.dart';
@@ -523,84 +524,101 @@ class _DiscoverySearchFieldState extends State<DiscoverySearchField> {
     return Row(
       children: [
         Expanded(
-          child: LiquidGlassSurface(
-            borderRadius: BorderRadius.circular(26),
-            blurSigma: 22,
-            shadow: !widget.compact,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                minHeight: widget.compact ? WayFloTokens.controlHeight : 62,
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: widget.controller,
-                      focusNode: _focus,
-                      textInputAction: TextInputAction.search,
-                      onChanged: widget.onChanged,
-                      onSubmitted: widget.onSubmitted,
-                      style: Theme.of(context).textTheme.bodyLarge,
-                      decoration: InputDecoration(
-                        hintText: widget.hint,
-                        hintStyle: Theme.of(context).textTheme.bodyLarge
-                            ?.copyWith(color: colors.onSurfaceVariant),
-                        filled: false,
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 4,
-                          vertical: 12,
+          child: widget.minimal
+              ? WayFloSearchField(
+                  controller: widget.controller,
+                  focusNode: _focus,
+                  hint: widget.hint,
+                  onChanged: widget.onChanged,
+                  onSubmitted: widget.onSubmitted,
+                  trailing: widget.onClear == null
+                      ? null
+                      : WayFloIconButton(
+                          label: 'Xóa tìm kiếm',
+                          icon: Icons.cancel_rounded,
+                          onPressed: widget.onClear,
                         ),
-                        border: InputBorder.none,
-                        enabledBorder: InputBorder.none,
-                        focusedBorder: InputBorder.none,
-                        prefixIcon: Icon(
-                          Icons.search_rounded,
-                          size: 27,
-                          color: _focus.hasFocus
-                              ? colors.primary
-                              : colors.onSurfaceVariant,
-                        ),
-                        suffixIcon: widget.onClear == null
-                            ? null
-                            : IconButton(
-                                tooltip: 'Xóa tìm kiếm',
-                                onPressed: widget.onClear,
-                                icon: Icon(
-                                  Icons.cancel_rounded,
-                                  size: 20,
-                                  color: colors.onSurfaceVariant,
-                                ),
+                )
+              : LiquidGlassSurface(
+                  borderRadius: BorderRadius.circular(26),
+                  blurSigma: 22,
+                  shadow: !widget.compact,
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minHeight: widget.compact
+                          ? WayFloTokens.controlHeight
+                          : 62,
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: widget.controller,
+                            focusNode: _focus,
+                            textInputAction: TextInputAction.search,
+                            onChanged: widget.onChanged,
+                            onSubmitted: widget.onSubmitted,
+                            style: Theme.of(context).textTheme.bodyLarge,
+                            decoration: InputDecoration(
+                              hintText: widget.hint,
+                              hintStyle: Theme.of(context).textTheme.bodyLarge
+                                  ?.copyWith(color: colors.onSurfaceVariant),
+                              filled: false,
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 4,
+                                vertical: 12,
                               ),
-                      ),
+                              border: InputBorder.none,
+                              enabledBorder: InputBorder.none,
+                              focusedBorder: InputBorder.none,
+                              prefixIcon: Icon(
+                                Icons.search_rounded,
+                                size: 27,
+                                color: _focus.hasFocus
+                                    ? colors.primary
+                                    : colors.onSurfaceVariant,
+                              ),
+                              suffixIcon: widget.onClear == null
+                                  ? null
+                                  : IconButton(
+                                      tooltip: 'Xóa tìm kiếm',
+                                      onPressed: widget.onClear,
+                                      icon: Icon(
+                                        Icons.cancel_rounded,
+                                        size: 20,
+                                        color: colors.onSurfaceVariant,
+                                      ),
+                                    ),
+                            ),
+                          ),
+                        ),
+                        if (widget.onFilter != null && !widget.minimal) ...[
+                          SizedBox(
+                            height: 30,
+                            child: VerticalDivider(
+                              width: 1,
+                              thickness: .5,
+                              color: colors.outlineVariant,
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: 'Lọc danh mục',
+                            onPressed: widget.onFilter,
+                            constraints: const BoxConstraints(
+                              minWidth: 52,
+                              minHeight: 62,
+                            ),
+                            icon: Icon(
+                              Icons.tune_rounded,
+                              color: colors.primary,
+                              size: 25,
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                   ),
-                  if (widget.onFilter != null && !widget.minimal) ...[
-                    SizedBox(
-                      height: 30,
-                      child: VerticalDivider(
-                        width: 1,
-                        thickness: .5,
-                        color: colors.outlineVariant,
-                      ),
-                    ),
-                    IconButton(
-                      tooltip: 'Lọc danh mục',
-                      onPressed: widget.onFilter,
-                      constraints: const BoxConstraints(
-                        minWidth: 52,
-                        minHeight: 62,
-                      ),
-                      icon: Icon(
-                        Icons.tune_rounded,
-                        color: colors.primary,
-                        size: 25,
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ),
+                ),
         ),
         if (_focus.hasFocus) ...[
           const SizedBox(width: 4),

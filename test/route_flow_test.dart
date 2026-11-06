@@ -27,16 +27,18 @@ Widget _app(
   FakeMapSource map,
   FakeRouteSource routes, {
   ValueChanged<Building3DController>? observe,
+  String? initialPoiId,
 }) => MaterialApp(
   home: Building3DPage(
     building: _building,
+    initialPoiId: initialPoiId,
     dataSource: map,
     routeDataSource: routes,
     defaultRouteMode: RouteMode.fastest,
     clock: () => _monday10,
     mapBuilder: (context, controller, onTap) {
       observe?.call(controller);
-      return const ColoredBox(color: Colors.white, child: Text('map-surface'));
+      return _mapSurface(context, controller, onTap);
     },
   ),
 );
@@ -55,10 +57,7 @@ Widget _appPushed(FakeMapSource map, FakeRouteSource routes) => MaterialApp(
                 routeDataSource: routes,
                 defaultRouteMode: RouteMode.fastest,
                 clock: () => _monday10,
-                mapBuilder: (context, controller, onTap) => const ColoredBox(
-                  color: Colors.white,
-                  child: Text('map-surface'),
-                ),
+                mapBuilder: _mapSurface,
               ),
             ),
           ),
@@ -69,26 +68,45 @@ Widget _appPushed(FakeMapSource map, FakeRouteSource routes) => MaterialApp(
   ),
 );
 
+Widget _mapSurface(
+  BuildContext context,
+  Building3DController controller,
+  ValueChanged<String?> onTap,
+) => ColoredBox(
+  color: Colors.white,
+  child: Stack(
+    children: [
+      const Text('map-surface'),
+      Center(
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            for (final poi in controller.allPois)
+              IconButton(
+                key: ValueKey('map-poi-${poi.poiName}'),
+                onPressed: () => onTap(poi.spaceId),
+                icon: const Icon(Icons.place),
+              ),
+          ],
+        ),
+      ),
+    ],
+  ),
+);
+
 Future<void> _open(WidgetTester tester, Widget app) async {
   tester.view.physicalSize = const Size(400, 900);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
   await tester.pumpWidget(app);
-  await tester.pumpAndSettle();
+  await pumpIndoorTransition(tester);
 }
 
-/// Opens the details of a POI from the list under the map.
+/// Selects a POI through the same callback as an indoor map marker.
 Future<void> _openPoi(WidgetTester tester, String name) async {
-  await openIndoorDirectory(tester);
-  await tester.scrollUntilVisible(
-    find.text(name),
-    80,
-    scrollable: find.byType(Scrollable).last,
-  );
-  await tester.pumpAndSettle();
-  await tester.tap(find.text(name));
-  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(ValueKey('map-poi-$name')));
+  await pumpIndoorTransition(tester);
 }
 
 /// Chooses [name] as the place the route starts at.
@@ -98,11 +116,11 @@ Future<void> _chooseStart(WidgetTester tester, String name) async {
     80,
     scrollable: find.byType(Scrollable).last,
   );
-  await tester.pumpAndSettle();
+  await pumpIndoorTransition(tester);
   await tester.tap(find.text('Chọn địa điểm trong tòa nhà'));
-  await tester.pumpAndSettle();
+  await pumpIndoorTransition(tester);
   await tester.tap(find.text(name));
-  await tester.pumpAndSettle();
+  await pumpIndoorTransition(tester);
 }
 
 void main() {
@@ -116,11 +134,11 @@ void main() {
       await _open(tester, _app(FakeMapSource(), FakeRouteSource()));
       for (final mode in ['2D', '3D']) {
         await tester.tap(find.byKey(const ValueKey('map-display-control')));
-        await tester.pumpAndSettle();
+        await pumpIndoorTransition(tester);
         await tester.tap(
           find.byKey(ValueKey('display-sheet-${mode.toLowerCase()}')),
         );
-        await tester.pumpAndSettle();
+        await pumpIndoorTransition(tester);
         final scaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
         expect(scaffold.extendBodyBehindAppBar, true);
         expect(find.byType(LiquidGlassSurface), findsWidgets);
@@ -129,7 +147,7 @@ void main() {
           tester.getTopLeft(find.byType(Scaffold).first).dy,
         );
         await tester.tap(find.byTooltip('Đóng'));
-        await tester.pumpAndSettle();
+        await pumpIndoorTransition(tester);
         expect(
           tester
               .getTopLeft(find.byKey(const ValueKey('map-display-control')))
@@ -168,25 +186,25 @@ void main() {
       expect(completed, false);
       await _chooseStart(tester, 'Zara');
       await tester.tap(find.text('Xem lộ trình'));
-      await tester.pumpAndSettle();
+      await pumpIndoorTransition(tester);
       expect((routes.asked.single.to as PoiEndpoint).poiId, 'Haidilao');
       expect((routes.asked.single.from as PoiEndpoint).poiId, 'Zara');
       await tester.tap(find.text('Bắt đầu'));
-      await tester.pumpAndSettle();
+      await pumpIndoorTransition(tester);
       expect(find.textContaining('Triển lãm · Bước'), findsOneWidget);
       for (var i = 0; i < 3; i++) {
         await tester.ensureVisible(
           find.byKey(const ValueKey('route-next-step')),
         );
         await tester.tap(find.byKey(const ValueKey('route-next-step')));
-        await tester.pumpAndSettle();
+        await pumpIndoorTransition(tester);
       }
       expect(completed, false);
       await tester.tap(find.text('Đã đến nơi'));
-      await tester.pumpAndSettle();
+      await pumpIndoorTransition(tester);
       expect(find.text('Bạn đã đến địa điểm tổ chức'), findsOneWidget);
       await tester.tap(find.text('Hoàn thành hành trình'));
-      await tester.pumpAndSettle();
+      await pumpIndoorTransition(tester);
       expect(completed, true);
     },
   );
@@ -198,41 +216,45 @@ void main() {
     await _open(tester, _app(FakeMapSource(), routes, observe: (c) => map = c));
     await _openPoi(tester, 'Haidilao');
     await tester.tap(find.text('Chỉ đường'));
-    await tester.pumpAndSettle();
+    await pumpIndoorTransition(tester);
     await _chooseStart(tester, 'Zara');
     await tester.tap(find.text('Xem lộ trình'));
-    await tester.pumpAndSettle();
+    await pumpIndoorTransition(tester);
     final original = map!.route;
     expect(map!.selectedFloorId, isNull);
     expect(map!.view2D, isFalse);
-    await tester.tap(find.byKey(const ValueKey('route-view-2d')));
-    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('map-display-control')));
+    await pumpIndoorTransition(tester);
+    await tester.tap(find.text('2D'));
+    await pumpIndoorTransition(tester);
     expect(map!.view2D, isTrue);
     expect(map!.selectedFloorId, original!.floorIds.first);
     expect(map!.route, same(original));
-    await tester.tap(find.byKey(const ValueKey('route-view-3d')));
-    await tester.pumpAndSettle();
+    await tester.tap(find.text('3D'));
+    await pumpIndoorTransition(tester);
+    await tester.tap(find.byTooltip('Đóng'));
+    await pumpIndoorTransition(tester);
     expect(map!.view2D, isFalse);
     expect(map!.selectedFloorId, isNull);
     expect(map!.route, same(original));
     expect(routes.asked, hasLength(1));
     await tester.tap(find.text('Bắt đầu'));
-    await tester.pumpAndSettle();
+    await pumpIndoorTransition(tester);
     expect(map!.view2D, isFalse);
     await tester.ensureVisible(find.byKey(const ValueKey('route-next-step')));
     await tester.tap(find.byKey(const ValueKey('route-next-step')));
-    await tester.pumpAndSettle();
+    await pumpIndoorTransition(tester);
     expect(map!.selectedFloorId, original.floorIds.first);
     await tester.tap(find.byKey(const ValueKey('map-display-control')));
-    await tester.pumpAndSettle();
+    await pumpIndoorTransition(tester);
     await tester.tap(find.text('2D'));
-    await tester.pumpAndSettle();
+    await pumpIndoorTransition(tester);
     expect(map!.view2D, isTrue);
     await tester.tap(find.byTooltip('Đóng'));
-    await tester.pumpAndSettle();
+    await pumpIndoorTransition(tester);
     await tester.ensureVisible(find.byKey(const ValueKey('route-next-step')));
     await tester.tap(find.byKey(const ValueKey('route-next-step')));
-    await tester.pumpAndSettle();
+    await pumpIndoorTransition(tester);
     expect(map!.selectedFloorId, original.floorIds.last);
     expect(routes.asked, hasLength(1));
     expect(tester.takeException(), isNull);
@@ -244,10 +266,9 @@ void main() {
 
     await _openPoi(tester, 'Zara');
 
-    expect(find.text('Ẩm thực'), findsOneWidget);
-    expect(find.text('Tầng 1'), findsOneWidget);
-    expect(find.text('Đang mở cửa'), findsOneWidget);
-    expect(find.text('09:00 – 22:00'), findsOneWidget);
+    expect(find.text('Zara'), findsOneWidget);
+    expect(find.textContaining('Tầng 1'), findsWidgets);
+    expect(find.text('Đang mở · 09:00 – 22:00'), findsOneWidget);
     expect(find.text('Chỉ đường'), findsOneWidget);
     expect(find.text('Tìm phòng, cửa hàng, tiện ích'), findsNothing);
   });
@@ -271,20 +292,22 @@ void main() {
       find.byKey(const ValueKey('poi-details-scroll')),
       const Offset(0, -500),
     );
-    await tester.pumpAndSettle();
+    await pumpIndoorTransition(tester);
 
     expect(height(), greaterThan(resting + 200));
     expect(sheetTop(), lessThan(before - 200));
     expect(find.text('Mô tả của Zara'), findsOneWidget);
-    expect(find.text('Giờ mở cửa'), findsOneWidget);
-    expect(find.textContaining('4.5'), findsOneWidget);
+    expect(find.text('Ưu đãi tại địa điểm'), findsOneWidget);
+    expect(find.text('Sự kiện tại địa điểm'), findsOneWidget);
+    expect(find.text('Đánh giá khách hàng'), findsOneWidget);
+    expect(find.text('4,5'), findsNothing);
     expect(find.text('Chỉ đường'), findsOneWidget);
 
     await tester.drag(
       find.byKey(const ValueKey('poi-details-scroll')),
       const Offset(0, 1200),
     );
-    await tester.pumpAndSettle();
+    await pumpIndoorTransition(tester);
     expect(find.byKey(const ValueKey('poi-details-scroll')), findsNothing);
   });
 
@@ -301,6 +324,11 @@ void main() {
 
     await _openPoi(tester, 'Zara');
 
+    await tester.drag(
+      find.byKey(const ValueKey('poi-details-scroll')),
+      const Offset(0, -400),
+    );
+    await pumpIndoorTransition(tester);
     expect(find.text(const NetworkException().message), findsOneWidget);
     expect(find.text('Zara'), findsOneWidget);
     expect(find.text('Chỉ đường'), findsOneWidget);
@@ -309,11 +337,17 @@ void main() {
 
   testWidgets('from a POI to the arrival, step by step', (tester) async {
     final routes = FakeRouteSource();
-    await _open(tester, _app(FakeMapSource(), routes));
-    await _openPoi(tester, 'Haidilao');
+    await _open(
+      tester,
+      _app(FakeMapSource(), routes, initialPoiId: 'Haidilao'),
+    );
+    expect(find.text('Haidilao'), findsOneWidget);
+    expect(find.textContaining('Tầng 2'), findsWidgets);
+    expect(find.text('Điểm đến'), findsNothing);
+    expect(find.text('Xem chi tiết'), findsNothing);
 
     await tester.tap(find.text('Chỉ đường'));
-    await tester.pumpAndSettle();
+    await pumpIndoorTransition(tester);
     expect(find.text('Điểm đến'), findsOneWidget);
     expect(find.text('Quét mã QR tại tòa nhà'), findsOneWidget);
     expect(
@@ -322,15 +356,15 @@ void main() {
     );
 
     await tester.tap(find.text('Chọn địa điểm trong tòa nhà'));
-    await tester.pumpAndSettle();
+    await pumpIndoorTransition(tester);
     expect(find.text('Haidilao'), findsNothing);
     expect(find.text('Highlands Coffee'), findsOneWidget);
     await tester.tap(find.text('Zara'));
-    await tester.pumpAndSettle();
+    await pumpIndoorTransition(tester);
     expect(find.text('Điểm xuất phát'), findsOneWidget);
 
     await tester.tap(find.text('Xem lộ trình'));
-    await tester.pumpAndSettle();
+    await pumpIndoorTransition(tester);
 
     final asked = routes.asked.single;
     expect((asked.from as PoiEndpoint).poiId, 'Zara');
@@ -341,7 +375,7 @@ void main() {
       find.byKey(const ValueKey('route-sheet-gesture')),
       const Offset(0, -100),
     );
-    await tester.pumpAndSettle();
+    await pumpIndoorTransition(tester);
 
     expect(find.textContaining('4 phút'), findsOneWidget);
     expect(find.textContaining('120 m'), findsOneWidget);
@@ -350,7 +384,7 @@ void main() {
     expect(find.textContaining('Dùng thang máy lên Tầng 2'), findsOneWidget);
 
     await tester.tap(find.text('Bắt đầu'));
-    await tester.pumpAndSettle();
+    await pumpIndoorTransition(tester);
     expect(find.text('Bước 1/4 · Tầng 1'), findsOneWidget);
     expect(find.text('80 m'), findsOneWidget);
     expect(find.text('Đi 80 m tại Tầng 1'), findsOneWidget);
@@ -358,32 +392,32 @@ void main() {
 
     await tester.ensureVisible(find.byKey(const ValueKey('route-next-step')));
     await tester.tap(find.byKey(const ValueKey('route-next-step')));
-    await tester.pumpAndSettle();
+    await pumpIndoorTransition(tester);
     expect(find.text('Bước 2/4 · Tầng 1'), findsOneWidget);
     expect(find.textContaining('Dùng thang máy lên Tầng 2'), findsOneWidget);
 
     await tester.ensureVisible(find.byKey(const ValueKey('route-next-step')));
     await tester.tap(find.byKey(const ValueKey('route-next-step')));
-    await tester.pumpAndSettle();
+    await pumpIndoorTransition(tester);
     expect(find.text('Bước 3/4 · Tầng 2'), findsOneWidget);
 
     await tester.tap(find.text('Trước'));
-    await tester.pumpAndSettle();
+    await pumpIndoorTransition(tester);
     expect(find.text('Bước 2/4 · Tầng 1'), findsOneWidget);
 
     await tester.ensureVisible(find.byKey(const ValueKey('route-next-step')));
     await tester.tap(find.byKey(const ValueKey('route-next-step')));
-    await tester.pumpAndSettle();
+    await pumpIndoorTransition(tester);
     await tester.ensureVisible(find.byKey(const ValueKey('route-next-step')));
     await tester.tap(find.byKey(const ValueKey('route-next-step')));
-    await tester.pumpAndSettle();
+    await pumpIndoorTransition(tester);
     expect(find.text('Đã đến nơi'), findsOneWidget);
     await tester.tap(find.text('Đã đến nơi'));
-    await tester.pumpAndSettle();
+    await pumpIndoorTransition(tester);
 
     expect(find.text('Bạn đã đến Haidilao'), findsOneWidget);
     await tester.tap(find.text('Hoàn thành'));
-    await tester.pumpAndSettle();
+    await pumpIndoorTransition(tester);
 
     expect(find.text('Chỉ đường'), findsOneWidget);
     expect(find.text('Bạn đã đến Haidilao'), findsNothing);
@@ -394,13 +428,13 @@ void main() {
     await _open(tester, _app(FakeMapSource(), routes));
     await _openPoi(tester, 'Haidilao');
     await tester.tap(find.text('Chỉ đường'));
-    await tester.pumpAndSettle();
+    await pumpIndoorTransition(tester);
     await _chooseStart(tester, 'Zara');
     await tester.tap(find.text('Xem lộ trình'));
-    await tester.pumpAndSettle();
+    await pumpIndoorTransition(tester);
 
     await tester.tap(find.byKey(const ValueKey('route-sheet-expand')));
-    await tester.pumpAndSettle();
+    await pumpIndoorTransition(tester);
     expect(find.textContaining('Bản vẽ không có lối vào'), findsOneWidget);
   });
 
@@ -409,13 +443,13 @@ void main() {
     await _open(tester, _app(FakeMapSource(), routes));
     await _openPoi(tester, 'Haidilao');
     await tester.tap(find.text('Chỉ đường'));
-    await tester.pumpAndSettle();
+    await pumpIndoorTransition(tester);
     await _chooseStart(tester, 'Zara');
 
     await tester.tap(find.text('Không bậc thang'));
-    await tester.pumpAndSettle();
+    await pumpIndoorTransition(tester);
     await tester.tap(find.text('Xem lộ trình'));
-    await tester.pumpAndSettle();
+    await pumpIndoorTransition(tester);
 
     expect(routes.asked.single.mode, RouteMode.accessible);
   });
@@ -432,11 +466,11 @@ void main() {
     await _open(tester, _app(FakeMapSource(), routes));
     await _openPoi(tester, 'Haidilao');
     await tester.tap(find.text('Chỉ đường'));
-    await tester.pumpAndSettle();
+    await pumpIndoorTransition(tester);
     await _chooseStart(tester, 'Zara');
 
     await tester.tap(find.text('Xem lộ trình'));
-    await tester.pumpAndSettle();
+    await pumpIndoorTransition(tester);
 
     expect(
       find.text('Không tìm thấy đường đi giữa hai địa điểm này.'),
@@ -447,7 +481,7 @@ void main() {
 
     routes.failWith = null;
     await tester.tap(find.text('Thử lại'));
-    await tester.pumpAndSettle();
+    await pumpIndoorTransition(tester);
     expect(find.text('Bắt đầu'), findsOneWidget);
   });
 
@@ -457,7 +491,7 @@ void main() {
     await _open(tester, _app(FakeMapSource(), FakeRouteSource()));
     await _openPoi(tester, 'Haidilao');
     await tester.tap(find.text('Chỉ đường'));
-    await tester.pumpAndSettle();
+    await pumpIndoorTransition(tester);
 
     expect(find.text('Sắp có'), findsNothing);
     expect(find.text('Quét mã QR tại tòa nhà'), findsOneWidget);
@@ -469,27 +503,27 @@ void main() {
     final routes = FakeRouteSource();
     await _open(tester, _appPushed(FakeMapSource(), routes));
     await tester.tap(find.text('mở bản đồ'));
-    await tester.pumpAndSettle();
+    await pumpIndoorTransition(tester);
     await _openPoi(tester, 'Haidilao');
     await tester.tap(find.text('Chỉ đường'));
-    await tester.pumpAndSettle();
+    await pumpIndoorTransition(tester);
     await _chooseStart(tester, 'Zara');
     await tester.tap(find.text('Xem lộ trình'));
-    await tester.pumpAndSettle();
+    await pumpIndoorTransition(tester);
     expect(find.text('Bắt đầu'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Đóng lộ trình'));
-    await tester.pumpAndSettle();
+    await pumpIndoorTransition(tester);
     expect(find.text('Bắt đầu'), findsNothing);
     expect(find.text('Chỉ đường'), findsOneWidget); // the POI is still open
 
     await tester.tap(find.byTooltip('Đóng thông tin địa điểm'));
-    await tester.pumpAndSettle();
+    await pumpIndoorTransition(tester);
     expect(find.text('Chỉ đường'), findsNothing);
-    expect(find.text('Tìm cửa hàng, tiện ích'), findsOneWidget);
+    expect(find.byKey(const ValueKey('indoor-directory-open')), findsOneWidget);
 
     await tester.tap(find.byTooltip('Quay lại tòa nhà'));
-    await tester.pumpAndSettle();
+    await pumpIndoorTransition(tester);
     expect(find.byType(Building3DPage), findsNothing);
   });
 
@@ -499,10 +533,10 @@ void main() {
     await _open(tester, _app(FakeMapSource(), FakeRouteSource()));
     await _openPoi(tester, 'Haidilao');
     await tester.tap(find.text('Chỉ đường'));
-    await tester.pumpAndSettle();
+    await pumpIndoorTransition(tester);
 
     await tester.tap(find.byTooltip('Quay lại'));
-    await tester.pumpAndSettle();
+    await pumpIndoorTransition(tester);
 
     expect(find.text('Điểm đến'), findsNothing);
     expect(find.text('Chỉ đường'), findsOneWidget);
@@ -514,26 +548,26 @@ void main() {
     await _open(tester, _app(FakeMapSource(), FakeRouteSource()));
     await _openPoi(tester, 'Haidilao');
     await tester.tap(find.text('Chỉ đường'));
-    await tester.pumpAndSettle();
+    await pumpIndoorTransition(tester);
     expect(find.text('Thiết lập lộ trình'), findsOneWidget);
     await _chooseStart(tester, 'Zara');
     await tester.tap(find.text('Xem lộ trình'));
-    await tester.pumpAndSettle();
+    await pumpIndoorTransition(tester);
     expect(find.text('Lộ trình trong nhà'), findsNothing);
     expect(find.byTooltip('Đóng lộ trình'), findsOneWidget);
     await tester.tap(find.text('Bắt đầu'));
-    await tester.pumpAndSettle();
+    await pumpIndoorTransition(tester);
     expect(find.text('Chỉ đường trong nhà'), findsNothing);
     await tester.tap(find.byTooltip('Quay lại'));
-    await tester.pumpAndSettle();
+    await pumpIndoorTransition(tester);
     expect(find.text('Dừng chỉ đường?'), findsOneWidget);
     await tester.tap(find.text('Tiếp tục đi'));
-    await tester.pumpAndSettle();
+    await pumpIndoorTransition(tester);
     expect(find.text('Tiếp theo'), findsOneWidget);
-    await tester.tap(find.text('Dừng'));
-    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Dừng chỉ đường'));
+    await pumpIndoorTransition(tester);
     await tester.tap(find.widgetWithText(TextButton, 'Dừng chỉ đường'));
-    await tester.pumpAndSettle();
+    await pumpIndoorTransition(tester);
     expect(find.text('Tiếp theo'), findsNothing);
     expect(find.text('Chỉ đường'), findsOneWidget);
     expect(find.byType(Building3DPage), findsOneWidget);
@@ -545,25 +579,25 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(_app(FakeMapSource(), FakeRouteSource()));
-    await tester.pumpAndSettle();
+    await pumpIndoorTransition(tester);
 
     await _openPoi(tester, 'Haidilao');
     expect(tester.takeException(), isNull);
     await tester.tap(find.text('Chỉ đường'));
-    await tester.pumpAndSettle();
+    await pumpIndoorTransition(tester);
     expect(tester.takeException(), isNull);
     await _chooseStart(tester, 'Zara');
     expect(tester.takeException(), isNull);
     await tester.tap(find.text('Xem lộ trình'));
-    await tester.pumpAndSettle();
+    await pumpIndoorTransition(tester);
     expect(tester.takeException(), isNull);
     await tester.tap(find.text('Bắt đầu'));
-    await tester.pumpAndSettle();
+    await pumpIndoorTransition(tester);
     expect(tester.takeException(), isNull);
     for (var i = 0; i < 4; i++) {
       await tester.ensureVisible(find.byKey(const ValueKey('route-next-step')));
       await tester.tap(find.byKey(const ValueKey('route-next-step')));
-      await tester.pumpAndSettle();
+      await pumpIndoorTransition(tester);
       expect(tester.takeException(), isNull);
     }
     expect(find.text('Bạn đã đến Haidilao'), findsOneWidget);

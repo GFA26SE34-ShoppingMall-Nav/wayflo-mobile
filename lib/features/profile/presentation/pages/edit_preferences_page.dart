@@ -1,4 +1,3 @@
-import 'package:wayflo_mobile/features/building/presentation/widgets/building_sky_background.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/features/navigation/data/models/route_models.dart';
 import 'package:wayflo_mobile/core/widgets/dash_profile.dart';
@@ -182,9 +181,7 @@ class _EditPreferencesPageState extends State<EditPreferencesPage> {
 
   @override
   Widget build(BuildContext context) => DashProfilePage(
-    backdrop: const BuildingSkyBackground(child: SizedBox.expand()),
     title: 'Sở thích & phong cách',
-    background: 'bag-ice-portrait.png',
     bottom: _isLoading || _errorMessage != null
         ? null
         : SafeArea(

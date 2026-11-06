@@ -99,7 +99,7 @@ class _ExperienceSetupIntroPageState extends State<ExperienceSetupIntroPage> {
         ),
         Text(
           _greeting,
-          style: EntryText.body.copyWith(
+          style: WayFloTypography.body.copyWith(
             color: WfDashColors.primary,
             fontSize: WayFloTypography.title3Size,
             fontWeight: WayFloTypography.semibold,
@@ -108,7 +108,7 @@ class _ExperienceSetupIntroPageState extends State<ExperienceSetupIntroPage> {
         const SizedBox(height: 12),
         Text(
           'Điểm đến nào\ndành cho bạn?',
-          style: EntryText.pageTitle.copyWith(
+          style: WayFloTypography.title1.copyWith(
             fontSize: WayFloTypography.displaySmallSize,
             height: 1.2,
           ),
@@ -116,7 +116,9 @@ class _ExperienceSetupIntroPageState extends State<ExperienceSetupIntroPage> {
         const SizedBox(height: 16),
         Text(
           'Vài lựa chọn. Thêm bất ngờ.',
-          style: EntryText.body.copyWith(color: WfDashColors.textSecondary),
+          style: WayFloTypography.body.copyWith(
+            color: WfDashColors.textSecondary,
+          ),
         ),
         const SizedBox(height: 20),
         _MallDiscoveryHero(

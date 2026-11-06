@@ -1,4 +1,4 @@
-import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
+import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/theme/map_experience_theme.dart';
 import 'map_loading_animation.dart';
@@ -17,7 +17,7 @@ class MapLoadState extends StatelessWidget {
   final VoidCallback? onRetry;
 
   @override
-  Widget build(BuildContext context) => MapExperienceTheme(
+  Widget build(BuildContext context) => DashVisitorTheme(
     child: icon == null
         ? MapLoadingAnimation(title: title, message: message)
         : ColoredBox(

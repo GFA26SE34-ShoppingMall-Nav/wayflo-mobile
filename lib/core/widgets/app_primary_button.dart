@@ -22,16 +22,13 @@ class AppPrimaryButton extends StatelessWidget {
     child: ElevatedButton(
       onPressed: onPressed,
       style:
-          (RemainingUiTheme.active(context)
-                  ? Theme.of(context).filledButtonTheme.style!
-                  : DashVisitorVisuals.actionStyle(
-                      danger: backgroundColor == WayFloTokens.destructive,
-                    ))
-              .merge(
-                ElevatedButton.styleFrom(
-                  minimumSize: Size(44, height < 48 ? 48 : height),
-                ),
-              ),
+          DashVisitorVisuals.actionStyle(
+            danger: backgroundColor == WayFloTokens.destructive,
+          ).merge(
+            ElevatedButton.styleFrom(
+              minimumSize: Size(44, height < 48 ? 48 : height),
+            ),
+          ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         mainAxisAlignment: MainAxisAlignment.center,

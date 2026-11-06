@@ -13,8 +13,8 @@ import 'package:wayflo_mobile/features/building/data/models/building_model.dart'
 import 'package:wayflo_mobile/features/building/presentation/pages/building_search_page.dart';
 import 'package:wayflo_mobile/features/building/presentation/widgets/building_details_sheet.dart';
 import 'package:wayflo_mobile/features/home/presentation/pages/home_page.dart';
-import 'package:wayflo_mobile/features/home/presentation/widgets/home_map_toolbar.dart';
 import 'package:wayflo_mobile/features/visitor/data/visitor_event_source.dart';
+import 'package:wayflo_mobile/features/visitor/presentation/visitor_poi_detail_page.dart';
 import 'support/fake_search_source.dart';
 import 'support/fake_recommendation_source.dart';
 
@@ -145,7 +145,7 @@ void main() {
         await tester.enterText(find.byType(TextField), 'wa');
         await tester.pump(const Duration(milliseconds: 400));
         await tester.pumpAndSettle();
-        await tester.tap(find.widgetWithText(ChoiceChip, 'Tòa nhà'));
+        await tester.tap(find.text('Xem tất cả tòa nhà'));
         await tester.pumpAndSettle();
         final list = tester.widget<ListView>(
           find.byKey(const ValueKey('place-search-scroll')),
@@ -165,7 +165,7 @@ void main() {
         final searchState = tester.state(find.byType(BuildingSearchPage));
         await tester.tap(find.text('Mall 4'));
         await tester.pumpAndSettle();
-        expect(find.text('Chi tiết tòa nhà'), findsOneWidget);
+        expect(find.byType(BuildingDetailsPage), findsOneWidget);
         expect(find.byType(HomePage), findsNothing);
         expect(find.byType(DraggableScrollableSheet), findsNothing);
         expect(find.text('Địa chỉ tòa nhà 4'), findsOneWidget);
@@ -175,7 +175,7 @@ void main() {
         final detailState = tester.state(find.byType(BuildingDetailsSheet));
         await tester.tap(find.text('Chỉ đường'));
         await tester.pumpAndSettle();
-        expect(find.text('Chỉ đường ngoài trời'), findsOneWidget);
+        expect(find.byType(HomePage), findsOneWidget);
         expect(
           find.text('Chưa thể tạo lộ trình'),
           findsOneWidget,
@@ -186,7 +186,7 @@ void main() {
           tester.state(find.byType(BuildingDetailsSheet)),
           same(detailState),
         );
-        expect(find.text('Chi tiết tòa nhà'), findsOneWidget);
+        expect(find.byType(BuildingDetailsPage), findsOneWidget);
         if (scale == 1) {
           await tester.binding.handlePopRoute();
         } else {
@@ -211,10 +211,67 @@ void main() {
     );
   }
 
+  testWidgets('POI detail Back restores the search query and scroll', (
+    tester,
+  ) async {
+    final source = FakeSearchSource(
+      respond: (call) async => searchResult(
+        call.query,
+        pois: [
+          for (var i = 0; i < 20; i++)
+            poiItem('p$i', 'Store $i', buildingId: 'b1', spaceId: 's$i'),
+        ],
+      ),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: BuildingSearchPage(
+          initialBuildings: const [],
+          isLoading: false,
+          hasLoadError: false,
+          distanceForBuilding: (_) => null,
+          searchSource: source,
+          categoryLoader: () async => [],
+          eventSource: _NoEvents(),
+          recommendationSource: FakeRecommendationSource(),
+        ),
+      ),
+    );
+    await tester.enterText(find.byType(TextField), 'store');
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Xem tất cả cửa hàng'));
+    await tester.pumpAndSettle();
+    final results = find.byKey(const ValueKey('place-search-scroll'));
+    final controller = tester.widget<ListView>(results).controller!;
+    final store = find.text('Store 10');
+    await tester.scrollUntilVisible(
+      store,
+      150,
+      scrollable: find
+          .descendant(of: results, matching: find.byType(Scrollable))
+          .first,
+    );
+    await tester.pumpAndSettle();
+    final offset = controller.offset;
+    expect(offset, greaterThan(0));
+    await tester.tap(store);
+    await tester.pumpAndSettle();
+    expect(find.byType(VisitorPoiDetailPage), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).controller!.text,
+      'store',
+    );
+    expect(tester.widget<ListView>(results).controller, same(controller));
+    expect(controller.offset, closeTo(offset, .01));
+  });
+
   for (final scale in [1.0, 2.0]) {
     for (final androidBack in [false, true]) {
       testWidgets(
-        'preview details then back preserves search and scroll, Android=$androidBack, text=$scale',
+        'building detail back preserves search and scroll, Android=$androidBack, text=$scale',
         (tester) async {
           tester.view.physicalSize = const Size(393, 820);
           tester.view.devicePixelRatio = 1;
@@ -260,11 +317,10 @@ void main() {
                   onOpenBuilding: (building, query) =>
                       Navigator.of(context).push<void>(
                         MaterialPageRoute(
-                          builder: (_) => HomePage.searchPreview(
+                          builder: (_) => BuildingDetailsPage(
                             building: building,
-                            query: query,
-                            mapBuilder: (_) =>
-                                const ColoredBox(color: Color(0xFFD0F4DE)),
+                            backLabel: 'Về kết quả tìm kiếm',
+                            recommendationSource: FakeRecommendationSource(),
                           ),
                         ),
                       ),
@@ -276,7 +332,7 @@ void main() {
           await tester.enterText(find.byType(TextField), 'wa');
           await tester.pump(const Duration(milliseconds: 400));
           await tester.pumpAndSettle();
-          await tester.tap(find.widgetWithText(ChoiceChip, 'Tòa nhà'));
+          await tester.tap(find.text('Xem tất cả tòa nhà'));
           await tester.pumpAndSettle();
           final list = tester.widget<ListView>(find.byType(ListView).first);
           list.controller!.jumpTo(260);
@@ -296,32 +352,8 @@ void main() {
           final searchState = tester.state(find.byType(BuildingSearchPage));
           await tester.tap(find.text('Mall 4'));
           await tester.pumpAndSettle();
-          expect(find.text('Tòa nhà'), findsWidgets);
-          expect(find.text('Mall 4'), findsWidgets);
-          expect(find.text('Kết quả tìm kiếm'), findsNothing);
-          expect(find.byType(HomeMapToolbar), findsNothing);
-          expect(find.text('Trợ lý'), findsNothing);
-          expect(find.byTooltip('Đóng tòa nhà'), findsNothing);
-          final sheet = tester.widget<DraggableScrollableSheet>(
-            find.byType(DraggableScrollableSheet),
-          );
-          final resting = sheet.controller!.size;
-          await tester.ensureVisible(find.byTooltip('Xem chi tiết tòa nhà'));
-          await tester.pumpAndSettle();
-          await tester.tap(find.byTooltip('Xem chi tiết tòa nhà'));
-          await tester.pumpAndSettle();
-          expect(sheet.controller!.size, greaterThan(resting));
-          await tester.scrollUntilVisible(
-            find.text('Giới thiệu'),
-            160,
-            scrollable: find
-                .descendant(
-                  of: find.byKey(const ValueKey('building-details-scroll')),
-                  matching: find.byType(Scrollable),
-                )
-                .first,
-          );
-          expect(find.text('Giới thiệu'), findsOneWidget);
+          expect(find.byType(BuildingDetailsPage), findsOneWidget);
+          expect(find.byType(DraggableScrollableSheet), findsNothing);
 
           Future<void> back() async {
             if (androidBack) {
@@ -333,11 +365,6 @@ void main() {
           }
 
           await back();
-          expect(find.byType(HomePage), findsOneWidget);
-          expect(sheet.controller!.size, closeTo(resting, .01));
-          expect(find.text('Giới thiệu'), findsNothing);
-          await back();
-          expect(find.byType(HomePage), findsNothing);
           expect(
             tester.state(find.byType(BuildingSearchPage)),
             same(searchState),

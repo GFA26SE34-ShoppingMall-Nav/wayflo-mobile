@@ -26,7 +26,7 @@ class NavPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MapExperienceTheme(
+    return DashVisitorTheme(
       child: Container(
         width: double.infinity,
         constraints: BoxConstraints(
