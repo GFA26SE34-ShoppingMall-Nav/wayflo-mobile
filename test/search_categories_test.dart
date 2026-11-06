@@ -71,7 +71,7 @@ void main() {
       tester.widget<VisitorPlaceTile>(eventTile).onTap();
       await tester.pumpAndSettle();
       expect(find.text('Khu vực chung của tòa nhà'), findsOneWidget);
-      await tester.pageBack();
+      await tester.tap(find.byTooltip('Quay lại'));
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Xóa tìm kiếm'));
       await tester.pumpAndSettle();
@@ -234,9 +234,25 @@ void main() {
       expect(find.text('Mua sắm'), findsOneWidget);
       expect(find.byType(TextField), findsOneWidget);
       expect(find.text('Bạn muốn đi đâu?'), findsOneWidget);
-      await tester.tap(find.byTooltip('Lọc danh mục'));
+      final openCategories = find.byTooltip('Mở danh mục');
+      await tester.scrollUntilVisible(
+        openCategories.hitTestable(),
+        100,
+        scrollable: find
+            .descendant(
+              of: find.byKey(const ValueKey('place-search-scroll')),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await tester.tap(openCategories);
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(SearchCategoryRow, 'Ẩm thực'));
+      await tester.tap(
+        find.descendant(
+          of: find.byType(SearchCategorySheet),
+          matching: find.text('Ẩm thực'),
+        ),
+      );
       await tester.pumpAndSettle();
       if (find.text('Quán ngon').evaluate().isEmpty) {
         await tester.scrollUntilVisible(

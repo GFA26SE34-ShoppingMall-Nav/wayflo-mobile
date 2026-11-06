@@ -114,7 +114,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 500));
       expect(
         tester.widget<AppBar>(find.byType(AppBar)).backgroundColor,
-        Colors.white,
+        Colors.transparent,
       );
       expect(find.text('Dành cho bạn'), findsOneWidget);
       expect(find.text('CGV Cinemas'), findsOneWidget);

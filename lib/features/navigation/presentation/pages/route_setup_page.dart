@@ -70,9 +70,9 @@ class RouteSetupPage extends StatelessWidget {
         final qrSource = sources.whereType<QrStartSource>().firstOrNull;
         return DashVisitorTheme(
           child: Scaffold(
-            backgroundColor: WayFloTokens.bgPrimary,
+            backgroundColor: WayFloTokens.transparent,
             appBar: AppBar(
-              backgroundColor: WayFloTokens.bgPrimary,
+              backgroundColor: WayFloTokens.transparent,
               surfaceTintColor: WayFloTokens.transparent,
               elevation: 0,
               toolbarHeight: 72,
@@ -90,11 +90,9 @@ class RouteSetupPage extends StatelessWidget {
                 children: [
                   const Text(
                     'Thiết lập lộ trình',
-                    style: TextStyle(
-                      fontSize: WayFloTypography.sectionTitleSize,
-                      fontWeight: WayFloTypography.extraBold,
-                      color: WayFloTokens.ink,
-                    ),
+                    style: WayFloTypography.title1,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                   Text(
                     journeyTitle == null

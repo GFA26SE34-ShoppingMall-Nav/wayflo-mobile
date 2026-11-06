@@ -1,5 +1,6 @@
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_flow_ui.dart';
 import 'package:flutter/material.dart';
+import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import '../data/recommendation_models.dart';
 import '../data/recommendation_source.dart';
 import 'recommendation_block.dart';
@@ -9,7 +10,14 @@ class HomeRecommendationsPage extends StatelessWidget {
   final RecommendationSource? source;
   @override
   Widget build(BuildContext context) => VisitorFlowScaffold(
-    appBar: AppBar(title: const Text('Gợi ý cho bạn')),
+    appBar: AppBar(
+      title: const Text(
+        'Gợi ý cho bạn',
+        style: WayFloTypography.title1,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+    ),
     body: SingleChildScrollView(
       padding: const EdgeInsets.all(16),
       child: RecommendationBlock(

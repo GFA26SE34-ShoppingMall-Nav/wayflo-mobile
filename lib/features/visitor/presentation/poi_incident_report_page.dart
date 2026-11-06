@@ -323,7 +323,7 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
         toolbarHeight: MediaQuery.textScalerOf(context).scale(14) > 20
             ? 90
             : 56,
-        title: const Text('Báo cáo sự cố', style: WfDashTextStyle.pageTitle()),
+        title: const Text('Báo cáo sự cố'),
         leading: IconButton(
           tooltip: 'Quay lại',
           onPressed: _leave,

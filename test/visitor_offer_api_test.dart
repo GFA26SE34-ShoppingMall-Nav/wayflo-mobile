@@ -253,9 +253,60 @@ void main() {
       );
       expect(find.text('Nội dung công bố'), findsOneWidget);
       expect(find.text('Điều kiện áp dụng'), findsNothing);
-      expect(find.text('Xem cửa hàng'), findsOneWidget);
+      expect(find.text('Xem cửa hàng'), findsNothing);
+      expect(find.widgetWithText(ListTile, offer.merchantName), findsOneWidget);
       expect(find.text('Chỉ đường đến cửa hàng'), findsOneWidget);
       expect(find.text('Đổi ưu đãi'), findsNothing);
+      expect(t.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'offer gallery shows dots only for multiple photos and tracks swipes',
+    (t) async {
+      Future<void> show(List<String> images, {String? banner}) async {
+        await t.pumpWidget(
+          MaterialApp(
+            home: OfferDetailPage(
+              offer: VisitorOffer(
+                id: 'offer-gallery',
+                title: 'Ưu đãi thử nghiệm',
+                description: '',
+                merchantName: 'Cửa hàng',
+                buildingName: 'Tòa nhà',
+                terms: '',
+                bannerUrl: banner,
+                imageUrls: images,
+              ),
+            ),
+          ),
+        );
+        await t.pumpAndSettle();
+      }
+
+      const first = 'https://example.com/one.jpg';
+      const second = 'https://example.com/two.jpg';
+      const third = 'https://example.com/three.jpg';
+      final dots = find.byKey(const ValueKey('offer-photo-dots'));
+      final carousel = find.byKey(const ValueKey('offer-photo-carousel'));
+      await show([]);
+      expect(dots, findsNothing);
+      await show([first, ' '], banner: first);
+      expect(dots, findsNothing);
+      await show([second, third], banner: first);
+      expect(dots, findsOneWidget);
+      double dotWidth(int index) =>
+          t.getSize(find.byKey(ValueKey('offer-photo-dot-$index'))).width;
+      expect(dotWidth(0), greaterThan(dotWidth(1)));
+      final dragDistance = t.getSize(carousel).width * .65;
+      for (final page in [2, 3]) {
+        await t.drag(carousel, Offset(-dragDistance, 0));
+        await t.pumpAndSettle();
+        expect(dotWidth(page - 1), greaterThan(dotWidth(page - 2)));
+      }
+      await t.drag(carousel, Offset(dragDistance, 0));
+      await t.pumpAndSettle();
+      expect(dotWidth(1), greaterThan(dotWidth(2)));
       expect(t.takeException(), isNull);
     },
   );

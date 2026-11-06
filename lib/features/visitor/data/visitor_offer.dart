@@ -14,6 +14,7 @@ class VisitorOffer {
     this.poiId,
     this.floorName,
     this.bannerUrl,
+    this.imageUrls = const [],
     this.startTime,
     this.endTime,
     this.isOngoing = false,
@@ -22,6 +23,7 @@ class VisitorOffer {
   final String? validityLabel, benefitLabel;
   final bool isDemo;
   final String? buildingId, poiId, floorName, bannerUrl;
+  final List<String> imageUrls;
   final DateTime? startTime, endTime;
   final bool isOngoing;
 }

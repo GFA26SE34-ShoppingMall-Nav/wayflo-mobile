@@ -1,3 +1,4 @@
+import 'approved_entry_background.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -46,19 +47,7 @@ class ContinuousPageBackground extends StatelessWidget {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              const Positioned.fill(
-                child: ColoredBox(color: WayFloTokens.bgSecondary),
-              ),
-              Positioned.fill(
-                child: ExcludeSemantics(
-                  child: Image.asset(
-                    'assets/backgrounds/entry/app-soft-blue-portrait.png',
-                    fit: BoxFit.cover,
-                    alignment: Alignment.topCenter,
-                    filterQuality: FilterQuality.medium,
-                  ),
-                ),
-              ),
+              const Positioned.fill(child: ApprovedEntryBackground()),
               child,
             ],
           ),

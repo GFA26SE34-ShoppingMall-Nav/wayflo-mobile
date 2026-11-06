@@ -1,8 +1,8 @@
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_components.dart';
-import 'package:wayflo_mobile/core/widgets/liquid_glass_surface.dart';
 import 'package:wayflo_mobile/features/search/data/search_models.dart';
+import 'search_discovery_ui.dart';
 
 /// "Tìm kiếm gần đây" under an empty search box: tap one to search it again,
 /// × removes it, the last row clears them all.
@@ -129,46 +129,79 @@ class _CompactRecentSearches extends StatelessWidget {
     children: [
       Row(
         children: [
-          Expanded(
-            child: Text(
-              'Gần đây',
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                fontWeight: WayFloTypography.bold,
-              ),
-            ),
-          ),
+          Expanded(child: Text('Gần đây', style: WayFloTypography.headline)),
           TextButton(onPressed: onClear, child: const Text('Xóa tất cả')),
         ],
       ),
       const SizedBox(height: 6),
       SingleChildScrollView(
         scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.only(bottom: 8),
         child: Row(
           children: [
             for (final item in items)
               Padding(
                 padding: const EdgeInsets.only(right: 8),
-                child: LiquidGlassSurface(
-                  borderRadius: BorderRadius.circular(24),
-                  blurSigma: 16,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      IconButton(
-                        onPressed: () => onPick(item),
-                        icon: const Icon(Icons.history_rounded, size: 19),
-                        tooltip: 'Tìm lại ${item.queryText}',
-                      ),
-                      InkWell(
-                        onTap: () => onPick(item),
-                        child: Text(item.queryText),
-                      ),
-                      IconButton(
-                        onPressed: () => onRemove(item),
-                        icon: const Icon(Icons.close_rounded, size: 18),
-                        tooltip: 'Xóa ${item.queryText}',
-                      ),
-                    ],
+                child: DecoratedBox(
+                  decoration: searchControlSurface(),
+                  child: Material(
+                    color: WayFloTokens.transparent,
+                    borderRadius: searchPillRadius,
+                    clipBehavior: Clip.antiAlias,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        InkWell(
+                          onTap: () => onPick(item),
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(
+                              minHeight: WayFloTokens.minimumTouchTarget,
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.only(
+                                left: 10,
+                                right: 4,
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(
+                                    Icons.history_rounded,
+                                    size: 18,
+                                    color: WayFloTokens.brandBlue,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  ConstrainedBox(
+                                    constraints: const BoxConstraints(
+                                      maxWidth: 160,
+                                    ),
+                                    child: Text(
+                                      item.queryText,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: WayFloTypography.body,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          constraints: const BoxConstraints(
+                            minWidth: WayFloTokens.minimumTouchTarget,
+                            minHeight: WayFloTokens.minimumTouchTarget,
+                          ),
+                          onPressed: () => onRemove(item),
+                          icon: const Icon(
+                            Icons.close_rounded,
+                            size: 18,
+                            color: WayFloTokens.brandBlue,
+                          ),
+                          tooltip: 'Xóa ${item.queryText}',
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),

@@ -97,12 +97,12 @@ class _VisitorTabBar extends StatelessWidget {
                     WayFloTokens.bgPrimary.withValues(
                       alpha: translucent ? .88 : .96,
                     ),
-                    WayFloTokens.bgTint.withValues(
-                      alpha: translucent ? .78 : .92,
-                    ),
-                    WayFloTokens.selectedFill.withValues(
-                      alpha: translucent ? .72 : .88,
-                    ),
+                    (translucent ? WayFloTokens.bgPrimary : WayFloTokens.bgTint)
+                        .withValues(alpha: translucent ? .78 : .92),
+                    (translucent
+                            ? WayFloTokens.bgPrimary
+                            : WayFloTokens.selectedFill)
+                        .withValues(alpha: translucent ? .72 : .88),
                   ],
                 ),
                 borderRadius: BorderRadius.circular(32),

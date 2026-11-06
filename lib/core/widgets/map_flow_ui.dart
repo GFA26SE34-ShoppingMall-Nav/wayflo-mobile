@@ -14,6 +14,10 @@ class MapFlowAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.actions = const [],
     this.height = 64,
     this.backgroundColor,
+    this.titleStyle = const TextStyle(
+      fontSize: WayFloTypography.title3Size,
+      fontWeight: WayFloTypography.bold,
+    ),
   });
   final String title, backLabel;
   final String? subtitle;
@@ -21,6 +25,7 @@ class MapFlowAppBar extends StatelessWidget implements PreferredSizeWidget {
   final List<Widget> actions;
   final double height;
   final Color? backgroundColor;
+  final TextStyle titleStyle;
 
   static double heightFor(BuildContext context) =>
       64 + (MediaQuery.textScalerOf(context).scale(20) - 20).clamp(0, 80);
@@ -60,10 +65,7 @@ class MapFlowAppBar extends StatelessWidget implements PreferredSizeWidget {
           title,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
-            fontSize: WayFloTypography.title3Size,
-            fontWeight: WayFloTypography.bold,
-          ),
+          style: titleStyle,
         ),
         if (subtitle?.isNotEmpty == true) ...[
           const SizedBox(height: 2),

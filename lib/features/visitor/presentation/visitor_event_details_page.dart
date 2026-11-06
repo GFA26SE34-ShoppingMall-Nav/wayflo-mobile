@@ -123,7 +123,7 @@ class _VisitorEventDetailsPageState extends State<VisitorEventDetailsPage> {
       statusBarColor: WayFloTokens.transparent,
     ),
     child: Scaffold(
-      backgroundColor: WayFloTokens.bgPrimary,
+      backgroundColor: WayFloTokens.transparent,
       body: ListView(
         padding: EdgeInsets.zero,
         children: [
@@ -141,7 +141,7 @@ class _VisitorEventDetailsPageState extends State<VisitorEventDetailsPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(event.title, style: WayFloTypography.largeTitle),
+                Text(event.title, style: WayFloTypography.title1),
                 const SizedBox(height: 26),
                 PlaceDetailExpandableIntro(
                   description: event.description.trim().isEmpty

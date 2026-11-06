@@ -9,7 +9,7 @@ class VisitorFlowScaffold extends StatelessWidget {
   final Widget? body, bottom;
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: Theme.of(context).colorScheme.surfaceContainerLowest,
+    backgroundColor: Colors.transparent,
     appBar: appBar,
     body: body,
     bottomNavigationBar: bottom,
@@ -53,9 +53,7 @@ class VisitorFlowPage extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
               child: Row(
                 children: [
-                  Expanded(
-                    child: Text(title, style: WayFloTypography.largeTitle),
-                  ),
+                  Expanded(child: Text(title, style: WayFloTypography.title1)),
                   ?action,
                 ],
               ),

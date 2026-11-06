@@ -49,146 +49,124 @@ class SearchPoiResult extends StatelessWidget {
       InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 4),
-          child: LayoutBuilder(
-            builder: (context, box) {
-              final compact =
-                  box.maxWidth < 300 ||
-                  MediaQuery.textScalerOf(context).scale(16) > 24;
-              final photoSize = compact ? 64.0 : 82.0;
-              return Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  AppImageThumbnail(
-                    url:
-                        poi.metadata.images
-                            .where((s) => s.trim().isNotEmpty)
-                            .firstOrNull ??
-                        image,
-                    width: photoSize,
-                    height: photoSize,
-                    radius: 12,
-                    decodeWidth: 288,
-                    fallbackLabel: 'Chưa có ảnh',
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          poi.name,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: WayFloTypography.cardTitleSize,
-                            fontWeight: WayFloTypography.extraBold,
-                            color: WayFloTokens.ink,
-                          ),
-                        ),
-                        const SizedBox(height: 5),
-                        if (poi.buildingName?.trim().isNotEmpty == true)
-                          _location(
-                            Icons.apartment_outlined,
-                            poi.buildingName!,
-                          ),
-                        if (poi.floorName?.trim().isNotEmpty == true) ...[
-                          const SizedBox(height: 4),
-                          _location(Icons.location_on_outlined, poi.floorName!),
-                        ],
-                        if (poi.buildingName?.trim().isNotEmpty != true &&
-                            poi.floorName?.trim().isNotEmpty != true)
-                          _location(
-                            Icons.location_on_outlined,
-                            'Chưa cập nhật vị trí',
-                          ),
-                        if (promotion != null) ...[
-                          const SizedBox(height: 7),
-                          Material(
-                            color: WayFloTokens.bgTint,
-                            borderRadius: BorderRadius.circular(22),
-                            child: InkWell(
-                              borderRadius: BorderRadius.circular(22),
-                              onTap: () => Navigator.of(context).push(
-                                MaterialPageRoute<void>(
-                                  builder: (_) => PromotionDetailsPage(
-                                    promotion: promotion,
-                                    poiName: poi.name,
-                                  ),
-                                ),
-                              ),
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 9,
-                                  vertical: 6,
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    const Icon(
-                                      Icons.local_offer_outlined,
-                                      color: WayFloTokens.actionBlue,
-                                      size: 17,
-                                    ),
-                                    const SizedBox(width: 5),
-                                    Flexible(
-                                      child: Text(
-                                        promotion.title,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
-                                          color: WayFloTokens.actionBlue,
-                                          fontWeight: WayFloTypography.semibold,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
+          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              AppImageThumbnail(
+                url:
+                    poi.metadata.images
+                        .where((s) => s.trim().isNotEmpty)
+                        .firstOrNull ??
+                    image,
+                width: 72,
+                height: 72,
+                radius: WayFloTokens.radiusControlValue,
+                decodeWidth: 288,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      poi.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: WayFloTypography.headline,
+                    ),
+                    const SizedBox(height: 4),
+                    if (poi.buildingName?.trim().isNotEmpty == true)
+                      _location(Icons.apartment_outlined, poi.buildingName!),
+                    if (poi.floorName?.trim().isNotEmpty == true) ...[
+                      const SizedBox(height: 4),
+                      _location(Icons.location_on_outlined, poi.floorName!),
+                    ],
+                    if (poi.buildingName?.trim().isNotEmpty != true &&
+                        poi.floorName?.trim().isNotEmpty != true)
+                      _location(
+                        Icons.location_on_outlined,
+                        'Chưa cập nhật vị trí',
+                      ),
+                    if (promotion != null) ...[
+                      const SizedBox(height: 8),
+                      Material(
+                        color: WayFloTokens.selectedFill,
+                        borderRadius: WayFloTokens.radiusControl,
+                        child: InkWell(
+                          borderRadius: WayFloTokens.radiusControl,
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => PromotionDetailsPage(
+                                promotion: promotion,
+                                poiName: poi.name,
                               ),
                             ),
                           ),
-                        ],
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  const Icon(
-                    Icons.chevron_right_rounded,
-                    color: WayFloTokens.textMuted,
-                  ),
-                ],
-              );
-            },
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 6,
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.local_offer_outlined,
+                                  color: WayFloTokens.actionBlue,
+                                  size: 17,
+                                ),
+                                const SizedBox(width: 8),
+                                Flexible(
+                                  child: Text(
+                                    promotion.title,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: WayFloTypography.caption.copyWith(
+                                      color: WayFloTokens.actionBlue,
+                                      fontWeight: WayFloTypography.semibold,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(width: 4),
+              const Icon(
+                Icons.chevron_right_rounded,
+                color: WayFloTokens.textMuted,
+              ),
+            ],
           ),
         ),
       ),
-      const Divider(height: 1, color: WayFloTokens.selectedFill),
+      const Divider(height: 1, color: WayFloTokens.separatorOpaque),
     ],
   );
-  Widget _location(IconData icon, String label) => Builder(
-    builder: (context) => Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(top: 1),
-          child: Icon(
-            icon,
-            size: 16,
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
+  Widget _location(IconData icon, String label) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Padding(
+        padding: const EdgeInsets.only(top: 1),
+        child: Icon(icon, size: 16, color: WayFloTokens.textSecondary),
+      ),
+      const SizedBox(width: 6),
+      Expanded(
+        child: Text(
+          label,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: WayFloTypography.caption.copyWith(
+            color: WayFloTokens.textSecondary,
           ),
         ),
-        const SizedBox(width: 6),
-        Expanded(
-          child: Text(
-            label,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ),
-      ],
-    ),
+      ),
+    ],
   );
 }

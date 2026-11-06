@@ -252,13 +252,13 @@ class _VisitorReviewComposerPageState extends State<VisitorReviewComposerPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: WayFloTokens.bgPrimary,
+    backgroundColor: WayFloTokens.transparent,
     appBar: AppBar(
-      backgroundColor: WayFloTokens.bgPrimary,
+      backgroundColor: WayFloTokens.transparent,
       foregroundColor: WayFloTokens.brandBlue,
       scrolledUnderElevation: 0,
       centerTitle: false,
-      title: const Text('Viết đánh giá', style: WayFloTypography.headline),
+      title: const Text('Viết đánh giá'),
     ),
     bottomNavigationBar: SafeArea(
       top: false,
@@ -936,9 +936,9 @@ class _MyReviewPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: WayFloTokens.bgPrimary,
+    backgroundColor: WayFloTokens.transparent,
     appBar: WayFloAppBar(
-      backgroundColor: WayFloTokens.bgPrimary,
+      backgroundColor: WayFloTokens.transparent,
       actions: [?action],
     ),
     body: SafeArea(
@@ -948,7 +948,7 @@ class _MyReviewPage extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-            child: Text(title, style: WayFloTypography.largeTitle),
+            child: Text(title, style: WayFloTypography.title1),
           ),
           Expanded(child: child),
         ],

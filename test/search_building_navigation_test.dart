@@ -145,6 +145,16 @@ void main() {
         await tester.enterText(find.byType(TextField), 'wa');
         await tester.pump(const Duration(milliseconds: 400));
         await tester.pumpAndSettle();
+        await tester.scrollUntilVisible(
+          find.text('Xem tất cả tòa nhà').hitTestable(),
+          120,
+          scrollable: find
+              .descendant(
+                of: find.byKey(const ValueKey('place-search-scroll')),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        );
         await tester.tap(find.text('Xem tất cả tòa nhà'));
         await tester.pumpAndSettle();
         final list = tester.widget<ListView>(
@@ -332,6 +342,16 @@ void main() {
           await tester.enterText(find.byType(TextField), 'wa');
           await tester.pump(const Duration(milliseconds: 400));
           await tester.pumpAndSettle();
+          await tester.scrollUntilVisible(
+            find.text('Xem tất cả tòa nhà').hitTestable(),
+            120,
+            scrollable: find
+                .descendant(
+                  of: find.byKey(const ValueKey('place-search-scroll')),
+                  matching: find.byType(Scrollable),
+                )
+                .first,
+          );
           await tester.tap(find.text('Xem tất cả tòa nhà'));
           await tester.pumpAndSettle();
           final list = tester.widget<ListView>(find.byType(ListView).first);

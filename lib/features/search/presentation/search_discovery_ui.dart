@@ -1,16 +1,40 @@
+import 'package:wayflo_mobile/core/widgets/continuous_page_background.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_components.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:wayflo_mobile/core/widgets/liquid_glass_surface.dart';
 import 'package:wayflo_mobile/features/personalization/data/models/poi_category_model.dart';
 
-/// Search is a utility surface, so it uses a calm grouped background.
+/// Raised controls on the Visitor search page.
+const searchPillRadius = BorderRadius.all(Radius.circular(999));
+
+BoxDecoration searchControlSurface({
+  bool selected = false,
+  bool circular = false,
+}) => BoxDecoration(
+  color: selected ? WayFloTokens.selectedFill : WayFloTokens.glassTint,
+  shape: circular ? BoxShape.circle : BoxShape.rectangle,
+  borderRadius: circular ? null : searchPillRadius,
+  boxShadow: const [
+    BoxShadow(
+      color: WayFloTokens.shadowAccent,
+      blurRadius: 14,
+      spreadRadius: 1,
+    ),
+    BoxShadow(
+      color: WayFloTokens.shadowFloating,
+      blurRadius: 8,
+      offset: Offset(0, 4),
+    ),
+  ],
+);
+
+/// Shares the app artwork when Search is rendered in isolation.
 class SearchDiscoveryBackground extends StatelessWidget {
   const SearchDiscoveryBackground({super.key, required this.child});
   final Widget child;
   @override
-  Widget build(BuildContext context) =>
-      ColoredBox(color: WayFloTokens.bgPrimary, child: child);
+  Widget build(BuildContext context) => ContinuousPageBackground(child: child);
 }
 
 IconData searchCategoryIcon(String name) {
@@ -52,11 +76,13 @@ class SearchCategoryShortcut extends StatelessWidget {
     required this.icon,
     required this.onTap,
     this.selected = false,
+    this.inSheet = false,
   });
   final String label;
   final IconData icon;
   final VoidCallback onTap;
   final bool selected;
+  final bool inSheet;
   @override
   Widget build(BuildContext context) => Semantics(
     button: true,
@@ -71,25 +97,44 @@ class SearchCategoryShortcut extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              LiquidGlassSurface(
-                borderRadius: BorderRadius.circular(32),
-                blurSigma: 16,
-                tint: selected ? WayFloTokens.selectedFill : null,
-                child: SizedBox(
-                  width: 56,
-                  height: 56,
-                  child: Icon(
-                    icon,
-                    size: 22,
-                    color: Theme.of(context).colorScheme.primary,
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  DecoratedBox(
+                    decoration: searchControlSurface(
+                      selected: selected,
+                      circular: true,
+                    ),
+                    child: SizedBox.square(
+                      dimension: inSheet ? 48 : 56,
+                      child: Icon(
+                        icon,
+                        size: 22,
+                        color: WayFloTokens.brandBlue,
+                      ),
+                    ),
                   ),
-                ),
+                  if (inSheet && selected)
+                    const PositionedDirectional(
+                      top: 0,
+                      end: -4,
+                      child: CircleAvatar(
+                        radius: 8,
+                        backgroundColor: WayFloTokens.brandBlue,
+                        child: Icon(
+                          Icons.check,
+                          size: 12,
+                          color: WayFloTokens.textInverse,
+                        ),
+                      ),
+                    ),
+                ],
               ),
               const SizedBox(height: 8),
               Text(
                 label,
                 textAlign: TextAlign.center,
-                maxLines: 2,
+                maxLines: inSheet ? null : 2,
                 overflow: TextOverflow.ellipsis,
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   fontWeight: WayFloTypography.medium,
@@ -108,75 +153,6 @@ class SearchCategoryShortcut extends StatelessWidget {
 class SearchCategorySelection {
   const SearchCategorySelection(this.category);
   final PoiCategoryModel? category;
-}
-
-class SearchCategoryRow extends StatelessWidget {
-  const SearchCategoryRow({
-    super.key,
-    required this.category,
-    required this.onTap,
-    this.selected = false,
-  });
-  final PoiCategoryModel category;
-  final VoidCallback onTap;
-  final bool selected;
-  @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
-    selected: selected,
-    child: Material(
-      color: selected
-          ? Theme.of(context).colorScheme.primaryContainer
-          : WayFloTokens.transparent,
-      borderRadius: WayFloTokens.radiusControl,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: WayFloTokens.radiusControl,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 56),
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-          decoration: BoxDecoration(
-            border: Border(
-              bottom: BorderSide(
-                color: Theme.of(context).colorScheme.outlineVariant,
-              ),
-            ),
-          ),
-          child: Row(
-            children: [
-              Icon(
-                searchCategoryIcon(category.name),
-                size: 22,
-                color: Theme.of(context).colorScheme.primary,
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  category.name,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    fontWeight: selected
-                        ? WayFloTypography.semibold
-                        : WayFloTypography.regular,
-                    color: selected
-                        ? Theme.of(context).colorScheme.primary
-                        : Theme.of(context).colorScheme.onSurface,
-                  ),
-                ),
-              ),
-              if (selected) ...[
-                const SizedBox(width: 4),
-                Icon(
-                  Icons.check_rounded,
-                  size: 16,
-                  color: Theme.of(context).colorScheme.primary,
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
-    ),
-  );
 }
 
 /// Search result identity, using only the real API image and address.
@@ -379,6 +355,13 @@ class _SearchCategorySheetState extends State<SearchCategorySheet> {
               ),
               IconButton(
                 tooltip: 'Đóng danh mục',
+                style: IconButton.styleFrom(
+                  backgroundColor: WayFloTokens.bgTint,
+                  foregroundColor: WayFloTokens.brandBlue,
+                  minimumSize: const Size.square(
+                    WayFloTokens.minimumTouchTarget,
+                  ),
+                ),
                 onPressed: () => Navigator.pop(context),
                 icon: const Icon(Icons.close_rounded),
               ),
@@ -412,47 +395,48 @@ class _SearchCategorySheetState extends State<SearchCategorySheet> {
                     child: Center(child: Text('Chưa có danh mục.')),
                   )
                 : SingleChildScrollView(
-                    child: Material(
-                      color: WayFloTokens.bgPrimary,
-                      borderRadius: BorderRadius.circular(16),
-                      child: Column(
-                        children: [
-                          ListTile(
-                            leading: const Icon(
-                              Icons.grid_view_outlined,
-                              color: WfDashColors.primary,
-                              size: 22,
-                            ),
-                            title: const Text('Tất cả'),
-                            trailing: Icon(
-                              widget.selectedId == null
-                                  ? Icons.radio_button_checked
-                                  : Icons.radio_button_off,
-                              color: widget.selectedId == null
-                                  ? WfDashColors.primary
-                                  : WfDashColors.textSecondary,
-                              size: 22,
-                            ),
-                            onTap: () => Navigator.pop(
-                              context,
-                              const SearchCategorySelection(null),
-                            ),
-                          ),
-                          for (final category in _items)
-                            SearchCategoryRow(
-                              category: category,
-                              selected:
-                                  category.categoryId == widget.selectedId,
-                              onTap: () => Navigator.pop(
-                                context,
-                                SearchCategorySelection(category),
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        final itemWidth = constraints.maxWidth / 3;
+                        return Wrap(
+                          runSpacing: 4,
+                          children: [
+                            SizedBox(
+                              width: itemWidth,
+                              child: SearchCategoryShortcut(
+                                inSheet: true,
+                                label: 'Tất cả',
+                                icon: Icons.grid_view_rounded,
+                                selected: widget.selectedId == null,
+                                onTap: () => Navigator.pop(
+                                  context,
+                                  const SearchCategorySelection(null),
+                                ),
                               ),
                             ),
-                        ],
-                      ),
+                            for (final category in _items)
+                              SizedBox(
+                                width: itemWidth,
+                                child: SearchCategoryShortcut(
+                                  inSheet: true,
+                                  label: category.name,
+                                  icon: searchCategoryIcon(category.name),
+                                  selected:
+                                      category.categoryId == widget.selectedId,
+                                  onTap: () => Navigator.pop(
+                                    context,
+                                    SearchCategorySelection(category),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        );
+                      },
                     ),
                   ),
           ),
+          const Divider(height: 1, color: WayFloTokens.separatorOpaque),
           TextButton(
             onPressed: () =>
                 Navigator.pop(context, const SearchCategorySelection(null)),
@@ -475,6 +459,7 @@ class DiscoverySearchField extends StatefulWidget {
     this.onClear,
     this.onFilter,
     this.minimal = false,
+    this.raisedPill = false,
     this.compact = false,
     this.focusNode,
   });
@@ -483,6 +468,7 @@ class DiscoverySearchField extends StatefulWidget {
   final ValueChanged<String> onChanged, onSubmitted;
   final VoidCallback? onClear, onFilter;
   final bool minimal;
+  final bool raisedPill;
   final bool compact;
   final FocusNode? focusNode;
   @override
@@ -521,24 +507,32 @@ class _DiscoverySearchFieldState extends State<DiscoverySearchField> {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final minimalField = WayFloSearchField(
+      controller: widget.controller,
+      focusNode: _focus,
+      hint: widget.hint,
+      onChanged: widget.onChanged,
+      onSubmitted: widget.onSubmitted,
+      pill: widget.raisedPill,
+      floating: widget.raisedPill,
+      trailing: widget.onClear == null
+          ? null
+          : WayFloIconButton(
+              label: 'Xóa tìm kiếm',
+              icon: Icons.cancel_rounded,
+              onPressed: widget.onClear,
+            ),
+    );
     return Row(
       children: [
         Expanded(
           child: widget.minimal
-              ? WayFloSearchField(
-                  controller: widget.controller,
-                  focusNode: _focus,
-                  hint: widget.hint,
-                  onChanged: widget.onChanged,
-                  onSubmitted: widget.onSubmitted,
-                  trailing: widget.onClear == null
-                      ? null
-                      : WayFloIconButton(
-                          label: 'Xóa tìm kiếm',
-                          icon: Icons.cancel_rounded,
-                          onPressed: widget.onClear,
-                        ),
-                )
+              ? (widget.raisedPill
+                    ? DecoratedBox(
+                        decoration: searchControlSurface(),
+                        child: minimalField,
+                      )
+                    : minimalField)
               : LiquidGlassSurface(
                   borderRadius: BorderRadius.circular(26),
                   blurSigma: 22,

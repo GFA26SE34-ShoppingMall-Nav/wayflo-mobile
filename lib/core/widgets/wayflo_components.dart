@@ -256,12 +256,14 @@ class WayFloMapControl extends StatelessWidget {
     required this.onPressed,
     this.selected = false,
     this.loading = false,
+    this.circular = false,
   });
 
   final IconData icon;
   final String label;
   final VoidCallback? onPressed;
   final bool selected;
+  final bool circular;
   final bool loading;
 
   @override
@@ -285,9 +287,11 @@ class WayFloMapControl extends StatelessWidget {
             side: BorderSide(
               color: selected ? colors.primary : colors.outlineVariant,
             ),
-            shape: const RoundedRectangleBorder(
-              borderRadius: WayFloTokens.radiusControl,
-            ),
+            shape: circular
+                ? const CircleBorder()
+                : const RoundedRectangleBorder(
+                    borderRadius: WayFloTokens.radiusControl,
+                  ),
           ),
           icon: loading
               ? SizedBox.square(
@@ -314,6 +318,7 @@ class WayFloButton extends StatelessWidget {
     this.loading = false,
     this.expand = true,
     this.compact = false,
+    this.shape,
   });
 
   final String label;
@@ -323,6 +328,7 @@ class WayFloButton extends StatelessWidget {
   final bool loading;
   final bool expand;
   final bool compact;
+  final OutlinedBorder? shape;
 
   @override
   Widget build(BuildContext context) {
@@ -393,9 +399,11 @@ class WayFloButton extends StatelessWidget {
         side: secondary || destructive
             ? BorderSide(color: colors.outlineVariant)
             : BorderSide.none,
-        shape: const RoundedRectangleBorder(
-          borderRadius: WayFloTokens.radiusButton,
-        ),
+        shape:
+            shape ??
+            const RoundedRectangleBorder(
+              borderRadius: WayFloTokens.radiusButton,
+            ),
         elevation: 0,
         textStyle: WayFloTypography.button,
       ),
@@ -464,7 +472,7 @@ class WayFloLargeTitle extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(title, style: Theme.of(context).textTheme.displayMedium),
+              Text(title, style: WayFloTypography.title1),
               if (subtitle != null) ...[
                 const SizedBox(height: WayFloTokens.space4),
                 Text(subtitle!, style: Theme.of(context).textTheme.titleSmall),
@@ -657,6 +665,7 @@ class WayFloSearchField extends StatelessWidget {
     this.readOnly = false,
     this.trailing,
     this.floating = false,
+    this.pill = false,
     this.focusNode,
   });
 
@@ -668,6 +677,7 @@ class WayFloSearchField extends StatelessWidget {
   final bool readOnly;
   final Widget? trailing;
   final bool floating;
+  final bool pill;
   final FocusNode? focusNode;
 
   @override
@@ -682,17 +692,33 @@ class WayFloSearchField extends StatelessWidget {
     style: Theme.of(context).textTheme.bodyLarge,
     decoration: InputDecoration(
       hintText: hint,
-      prefixIcon: const Icon(Icons.search_rounded),
+      hintStyle: pill
+          ? WayFloTypography.body.copyWith(color: WayFloTokens.textSecondary)
+          : null,
+      prefixIcon: Icon(
+        Icons.search_rounded,
+        color: pill ? WayFloTokens.brandBlue : null,
+      ),
       suffixIcon: trailing,
       constraints: const BoxConstraints(minHeight: WayFloTokens.searchHeight),
       filled: true,
       fillColor: floating ? WayFloTokens.glassSurface : WayFloTokens.bgTint,
-      border: const OutlineInputBorder(
-        borderRadius: WayFloTokens.radiusControl,
+      border: OutlineInputBorder(
+        borderRadius: pill
+            ? const BorderRadius.all(Radius.circular(999))
+            : WayFloTokens.radiusControl,
         borderSide: BorderSide.none,
       ),
-      enabledBorder: const OutlineInputBorder(
-        borderRadius: WayFloTokens.radiusControl,
+      focusedBorder: pill
+          ? const OutlineInputBorder(
+              borderRadius: BorderRadius.all(Radius.circular(999)),
+              borderSide: BorderSide(color: WayFloTokens.brandBlue),
+            )
+          : null,
+      enabledBorder: OutlineInputBorder(
+        borderRadius: pill
+            ? const BorderRadius.all(Radius.circular(999))
+            : WayFloTokens.radiusControl,
         borderSide: BorderSide.none,
       ),
     ),
@@ -1062,17 +1088,12 @@ class WayFloAppBar extends StatelessWidget implements PreferredSizeWidget {
       scrolledUnderElevation: 0,
       centerTitle: centerTitle,
       toolbarHeight: WayFloTokens.controlHeight,
-      backgroundColor: backgroundColor ?? colors.surface,
+      backgroundColor: backgroundColor,
       leading: effectiveLeading,
       title:
           titleWidget ??
           (title != null
-              ? Text(
-                  title!,
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: WayFloTypography.semibold,
-                  ),
-                )
+              ? Text(title!, maxLines: 1, overflow: TextOverflow.ellipsis)
               : null),
       actions: actions,
       bottom:

@@ -268,7 +268,7 @@ class DashVisitorTheme extends StatelessWidget {
       progressIndicatorTheme: const ProgressIndicatorThemeData(
         color: WayFloTokens.brandBlue,
       ),
-      scaffoldBackgroundColor: background,
+      scaffoldBackgroundColor: WayFloTokens.transparent,
       colorScheme: base.colorScheme.copyWith(
         primary: WayFloTokens.actionBlue,
         secondary: WayFloTokens.actionBlue,
@@ -294,13 +294,13 @@ class DashVisitorTheme extends StatelessWidget {
         error: WayFloTokens.destructive,
       ),
       appBarTheme: AppBarTheme(
-        backgroundColor: surface,
+        backgroundColor: WayFloTokens.transparent,
         surfaceTintColor: WayFloTokens.transparent,
         foregroundColor: label,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
-        titleTextStyle: WayFloTypography.headline.copyWith(color: label),
+        titleTextStyle: WayFloTypography.title1.copyWith(color: label),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: DashVisitorVisuals.actionStyle(),

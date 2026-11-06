@@ -57,7 +57,7 @@ class BuildingDetailsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DashVisitorTheme(
     child: Scaffold(
-      backgroundColor: WayFloTokens.bgPrimary,
+      backgroundColor: WayFloTokens.transparent,
       body: BuildingDetailsSheet(
         building: building,
         distanceMeters: distanceMeters,
@@ -468,7 +468,9 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
                   animation: _controller,
                   builder: (context, child) => Material(
                     key: const ValueKey('building-map-sheet-surface'),
-                    color: WayFloTokens.bgPrimary,
+                    color: widget.fullPage
+                        ? WayFloTokens.transparent
+                        : WayFloTokens.bgPrimary,
                     elevation: 0,
                     borderRadius: BorderRadius.vertical(
                       top: Radius.circular(
@@ -512,7 +514,9 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
                         onPhotos: building.images.isEmpty ? null : _showPhotos,
                       );
                       return ColoredBox(
-                        color: WayFloTokens.bgPrimary,
+                        color: widget.fullPage
+                            ? WayFloTokens.transparent
+                            : WayFloTokens.bgPrimary,
                         child: Column(
                           children: [
                             _SheetHandle(
@@ -656,10 +660,12 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
       const SizedBox(height: 4),
       Text(
         building.name,
-        style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-          fontWeight: WayFloTypography.extraBold,
-          color: WayFloTokens.ink,
-        ),
+        style: widget.fullPage
+            ? WayFloTypography.title1
+            : Theme.of(context).textTheme.headlineLarge?.copyWith(
+                fontWeight: WayFloTypography.extraBold,
+                color: WayFloTokens.ink,
+              ),
       ),
       const SizedBox(height: 8),
       BuildingRatingSummary(

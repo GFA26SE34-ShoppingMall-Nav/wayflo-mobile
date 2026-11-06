@@ -138,11 +138,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         tester
-            .widget<SearchCategoryRow>(
+            .widget<SearchCategoryShortcut>(
               find.descendant(
                 of: find.byType(SearchCategorySheet),
                 matching: find.widgetWithText(
-                  SearchCategoryRow,
+                  SearchCategoryShortcut,
                   'Điện tử & Công nghệ',
                 ),
               ),
@@ -175,6 +175,16 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Tất cả').hitTestable(),
+      120,
+      scrollable: find
+          .descendant(
+            of: find.byKey(const ValueKey('place-search-scroll')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
     await tester.tap(find.text('Tất cả'));
     await tester.pumpAndSettle();
     expect(find.text('Chưa tải được danh mục.'), findsOneWidget);
@@ -195,10 +205,15 @@ void main() {
       await tester.pumpWidget(page(scale: scale));
       await tester.pumpAndSettle();
       expect(find.byType(SearchDiscoveryBackground), findsOneWidget);
-      expect(find.byType(BackdropFilter), findsWidgets);
+      final field = tester.widget<TextField>(find.byType(TextField));
+      final border = field.decoration!.enabledBorder! as OutlineInputBorder;
+      expect(border.borderRadius.topLeft.x, greaterThanOrEqualTo(48));
+      expect(border.borderSide, BorderSide.none);
       expect(tester.takeException(), isNull);
       if (scale == 1) await capture(tester, 'search');
       if (scale == 2) return;
+      await tester.ensureVisible(find.text('Tất cả'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Tất cả'));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);

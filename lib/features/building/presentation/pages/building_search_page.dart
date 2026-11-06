@@ -31,8 +31,9 @@ import 'package:wayflo_mobile/features/building/data/datasources/building_poi_so
 
 Widget searchPoiDetailsDestination(
   VisitorPoi poi,
-  List<BuildingModel> buildings,
-) {
+  List<BuildingModel> buildings, {
+  Future<String?>? previewPhoto,
+}) {
   BuildingModel? building;
   for (final candidate in buildings) {
     if (candidate.id == poi.buildingId) {
@@ -40,7 +41,11 @@ Widget searchPoiDetailsDestination(
       break;
     }
   }
-  return VisitorPoiDetailPage(poi: poi, building: building);
+  return VisitorPoiDetailPage(
+    poi: poi,
+    building: building,
+    previewPhoto: previewPhoto,
+  );
 }
 
 /// The home screen search. A keyword searches buildings, POIs and categories in
@@ -695,9 +700,9 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
     final result = await showModalBottomSheet<SearchCategorySelection>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: WayFloTokens.bgTint,
+      backgroundColor: WayFloTokens.mapCanvas,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: WayFloTokens.radiusSheet,
       ),
       builder: (_) => DashVisitorTheme(
         child: Material(
@@ -766,7 +771,11 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
     FocusScope.of(context).unfocus();
     Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
-        builder: (_) => searchPoiDetailsDestination(poi, _buildings),
+        builder: (_) => searchPoiDetailsDestination(
+          poi,
+          _buildings,
+          previewPhoto: _poiPhotos['${poi.buildingId}/${poi.id}'],
+        ),
       ),
     );
   }
@@ -799,7 +808,15 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => PopScope<BuildingModel>(
+    canPop: _kind != 1,
+    onPopInvokedWithResult: (didPop, _) {
+      if (!didPop && _kind == 1) _selectKind(0);
+    },
+    child: _buildSearch(context),
+  );
+
+  Widget _buildSearch(BuildContext context) {
     final buildings = _showRecent && _kind == 1
         ? _buildings.take(6).toList()
         : _inCategory || (_kind != 0 && _kind != 1)
@@ -860,18 +877,24 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
         if (!hasOffer(p)) p,
     ];
     return DashVisitorTheme(
-      child: Scaffold(
-        backgroundColor: WayFloTokens.bgPrimary,
-        appBar: WayFloAppBar(
-          title: 'Tìm kiếm',
-          backgroundColor: WayFloTokens.bgPrimary,
-          onBack: () => Navigator.of(context).maybePop(),
-        ),
-        body: SearchDiscoveryBackground(
-          child: SafeArea(
+      child: SearchDiscoveryBackground(
+        child: Scaffold(
+          backgroundColor: WayFloTokens.transparent,
+          appBar: WayFloAppBar(
+            backgroundColor: WayFloTokens.transparent,
+            onBack: () => Navigator.of(context).maybePop(),
+          ),
+          body: SafeArea(
             top: false,
             child: Column(
               children: [
+                const Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 16),
+                    child: Text('Tìm kiếm', style: WayFloTypography.title1),
+                  ),
+                ),
                 const SizedBox(height: 8),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -879,6 +902,7 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
                     controller: _text,
                     hint: 'Bạn muốn đi đâu?',
                     minimal: true,
+                    raisedPill: true,
                     onChanged: (_) => _changed(),
                     onSubmitted: (_) => _search(trigger: SearchTrigger.submit),
                     onClear: _text.text.isEmpty
@@ -943,28 +967,31 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
                               onClear: _clearRecent,
                               compact: true,
                             ),
-                            const SizedBox(height: 22),
-                            const Divider(height: 1),
-                            const SizedBox(height: 22),
                           ],
                           if (_kind == 3 || _kind == 4) ...[
                             const SizedBox(height: 16),
                             _quickDestinationPanel(),
                           ],
-                          const SizedBox(height: 22),
-                          const Divider(height: 1),
-                          const SizedBox(height: 22),
+                          const SizedBox(height: 16),
+                          const Divider(
+                            height: 1,
+                            color: WayFloTokens.separatorOpaque,
+                          ),
+                          const SizedBox(height: 16),
                           _categoryShortcuts(),
-                          const SizedBox(height: 22),
-                          const Divider(height: 1),
-                          const SizedBox(height: 22),
+                          const SizedBox(height: 16),
+                          const Divider(
+                            height: 1,
+                            color: WayFloTokens.separatorOpaque,
+                          ),
+                          const SizedBox(height: 16),
                           Wrap(
                             alignment: WrapAlignment.spaceBetween,
                             crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
-                              Text(
+                              const Text(
                                 'Dành cho bạn',
-                                style: Theme.of(context).textTheme.titleLarge,
+                                style: WayFloTypography.headline,
                               ),
                               TextButton(
                                 onPressed: () => setState(() {
@@ -1200,7 +1227,7 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
   Widget _quickDestinations() => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text('Tìm theo', style: Theme.of(context).textTheme.titleMedium),
+      const Text('Tìm theo', style: WayFloTypography.headline),
       const SizedBox(height: 12),
       Row(
         children: [
@@ -1216,22 +1243,19 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
 
   Widget _quickDestinationButton(int index, String label, IconData icon) {
     final selected = _kind == index;
-    final color = Theme.of(context).colorScheme.primary;
+    const color = WayFloTokens.brandBlue;
     return Expanded(
       child: Semantics(
         button: true,
         selected: selected,
         label: label,
-        child: LiquidGlassSurface(
-          borderRadius: BorderRadius.circular(25),
-          blurSigma: 16,
-          shadow: false,
-          tint: selected ? WayFloTokens.selectedFill : null,
+        child: DecoratedBox(
+          decoration: searchControlSurface(selected: selected),
           child: Material(
             color: selected
                 ? color.withValues(alpha: .07)
                 : WayFloTokens.transparent,
-            borderRadius: BorderRadius.circular(25),
+            borderRadius: searchPillRadius,
             clipBehavior: Clip.antiAlias,
             child: InkWell(
               onTap: () => _selectKind(selected ? 0 : index),
@@ -1250,13 +1274,12 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
                       Flexible(
                         child: Text(
                           label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
                           style: Theme.of(context).textTheme.labelMedium
                               ?.copyWith(
                                 color: selected
                                     ? color
-                                    : Theme.of(context).colorScheme.onSurface,
+                                    : WayFloTokens.textPrimary,
                                 fontWeight: WayFloTypography.semibold,
                               ),
                         ),
@@ -1319,7 +1342,7 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
   Widget _categoryShortcuts() => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      const Text('Khám phá nhanh', style: MapLabelStyle.sectionLabel()),
+      const Text('Khám phá nhanh', style: WayFloTypography.headline),
       const SizedBox(height: 12),
       LayoutBuilder(
         builder: (context, constraints) {

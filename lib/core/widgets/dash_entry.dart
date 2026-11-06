@@ -1,3 +1,4 @@
+import 'continuous_page_background.dart';
 import 'dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
 export 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
@@ -34,16 +35,19 @@ class DashEntryPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final hasAppBackground = ContinuousPageBackground.active(context);
     final theme = DashVisitorTheme.themeData(Theme.of(context));
     return Theme(
       data: theme,
       child: Scaffold(
-        backgroundColor: WfDashColors.background,
+        backgroundColor: hasAppBackground
+            ? WayFloTokens.transparent
+            : WfDashColors.background,
         body: Stack(
           fit: StackFit.expand,
           children: [
             // Full viewport size stays stable when the keyboard opens.
-            if (!plainBackground)
+            if (!hasAppBackground && !plainBackground)
               Positioned(
                 left: 0,
                 top: 0,

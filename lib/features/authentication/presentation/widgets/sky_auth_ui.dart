@@ -1,7 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/core/widgets/dash_entry.dart';
-import 'package:wayflo_mobile/features/onboarding/presentation/widgets/approved_entry_background.dart';
+import 'package:wayflo_mobile/core/widgets/approved_entry_background.dart';
 
 /// Scoped auth presentation. Callbacks, requests and navigation remain in pages.
 class SkyAuthBackground extends StatelessWidget {
