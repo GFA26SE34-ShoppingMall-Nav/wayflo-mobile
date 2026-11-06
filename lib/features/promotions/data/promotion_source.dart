@@ -10,6 +10,7 @@ class StorePromotion {
     required this.buildingId,
     required this.phase,
     this.bannerUrl,
+    this.imageUrls = const [],
     this.startTime,
     this.endTime,
     this.poiName = '',
@@ -17,6 +18,7 @@ class StorePromotion {
   });
   final String id, title, description, poiId, buildingId, phase;
   final String? bannerUrl;
+  final List<String> imageUrls;
   final String poiName;
   final String buildingName;
   final DateTime? startTime, endTime;
@@ -33,6 +35,10 @@ class StorePromotion {
       buildingId: poi['buildingId']?.toString() ?? '',
       phase: j['phase']?.toString() ?? '',
       bannerUrl: j['bannerUrl']?.toString(),
+      imageUrls: switch (j['imageUrls']) {
+        final List images => images.whereType<String>().toList(),
+        _ => const [],
+      },
       startTime: DateTime.tryParse(j['startTime']?.toString() ?? ''),
       endTime: DateTime.tryParse(j['endTime']?.toString() ?? ''),
     );

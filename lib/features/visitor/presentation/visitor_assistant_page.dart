@@ -691,7 +691,7 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
 
   @override
   Widget build(BuildContext context) => ColoredBox(
-    color: Theme.of(context).colorScheme.surfaceContainerLowest,
+    color: Colors.transparent,
     child: Material(
       color: WayFloTokens.transparent,
       child: SafeArea(
@@ -722,7 +722,7 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
                       children: [
                         const Text(
                           'Trợ lý WayFlo',
-                          style: WayFloTypography.headline,
+                          style: WayFloTypography.title1,
                         ),
                         const SizedBox(height: 3),
                         Text(

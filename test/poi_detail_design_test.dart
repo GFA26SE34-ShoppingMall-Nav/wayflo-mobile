@@ -1,7 +1,10 @@
+import 'dart:async';
 import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/app/theme/app_theme.dart';
+import 'package:wayflo_mobile/core/widgets/approved_entry_background.dart';
+import 'package:wayflo_mobile/core/widgets/wayflo_components.dart';
 import 'package:wayflo_mobile/features/building/presentation/widgets/building_reviews_section.dart';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
@@ -16,6 +19,56 @@ import 'package:wayflo_mobile/features/building/data/models/poi_metadata.dart';
 import 'support/fake_favorites_source.dart';
 
 void main() {
+  testWidgets('POI route shows its own backdrop and summary while loading', (
+    tester,
+  ) async {
+    final detail = Completer<VisitorPoi>();
+    const summary = VisitorPoi(
+      id: 'p',
+      name: 'Pizza',
+      buildingName: 'Demo Mall',
+      floorName: 'Third Floor',
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () => Navigator.of(context).push<void>(
+                MaterialPageRoute<void>(
+                  builder: (_) => VisitorPoiDetailPage(
+                    poi: summary,
+                    detailLoader: (_) => detail.future,
+                    favorites: FakeFavoritesSource(),
+                  ),
+                ),
+              ),
+              child: const Text('Mở POI'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Mở POI'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byType(ApprovedEntryBackground), findsOneWidget);
+    expect(find.byTooltip('Quay lại').hitTestable(), findsOneWidget);
+    expect(find.text('Pizza'), findsOneWidget);
+    expect(find.textContaining('Demo Mall'), findsOneWidget);
+    expect(find.byType(WayFloSkeleton), findsWidgets);
+    expect(find.text('Chưa có ảnh'), findsNothing);
+    expect(find.text('Chưa có mô tả địa điểm.'), findsNothing);
+
+    detail.complete(summary);
+    await tester.pumpAndSettle();
+    expect(find.byType(WayFloSkeleton), findsNothing);
+    expect(find.text('Chưa có ảnh'), findsOneWidget);
+    await tester.tap(find.byTooltip('Quay lại'));
+    await tester.pumpAndSettle();
+    expect(find.text('Mở POI'), findsOneWidget);
+  });
+
   testWidgets('POI mockup keeps actions and collapsed header while scrolling', (
     t,
   ) async {
@@ -103,7 +156,7 @@ void main() {
     await capture('poi-detail-reviews-mockup');
     expect(t.takeException(), isNull);
   });
-  testWidgets('hero dots appear only when there are multiple images', (
+  testWidgets('POI photo strip scrolls horizontally when it has more photos', (
     tester,
   ) async {
     Future<void> showImages(List<String> images) async {
@@ -123,14 +176,25 @@ void main() {
     }
 
     await showImages(const []);
-    expect(find.byKey(const ValueKey('poi-hero-dots')), findsNothing);
+    expect(find.text('Chưa có ảnh'), findsOneWidget);
     await showImages(const ['https://example.com/one.jpg']);
-    expect(find.byKey(const ValueKey('poi-hero-dots')), findsNothing);
+    final strip = find.byKey(const ValueKey('poi-photo-strip'));
+    final scrollable = find.descendant(
+      of: strip,
+      matching: find.byType(Scrollable),
+    );
+    expect(
+      tester.state<ScrollableState>(scrollable).position.maxScrollExtent,
+      0,
+    );
     await showImages(const [
       'https://example.com/one.jpg',
       'https://example.com/two.jpg',
     ]);
-    expect(find.byKey(const ValueKey('poi-hero-dots')), findsOneWidget);
+    expect(
+      tester.state<ScrollableState>(scrollable).position.maxScrollExtent,
+      greaterThan(0),
+    );
   });
   setUpAll(() async {
     final font = FontLoader('Geist');

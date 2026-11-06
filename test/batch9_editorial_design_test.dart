@@ -1,10 +1,12 @@
 import 'dart:io';
 import 'dart:ui' as ui;
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wayflo_mobile/app/theme/app_theme.dart';
+import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/features/visitor/data/visitor_offer.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/offer_detail_page.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_discovery_pages.dart';
@@ -62,6 +64,22 @@ void main() {
       'event-detail',
     ]) {
       testWidgets('Batch9 $name fits ${config.$1} at ${config.$2}', (t) async {
+        if (name == 'offer-detail') {
+          final dio = AppDependencies.dioClient.dio;
+          final analytics = InterceptorsWrapper(
+            onRequest: (request, handler) {
+              if (request.path.endsWith('/views')) {
+                handler.resolve(
+                  Response<void>(requestOptions: request, statusCode: 204),
+                );
+              } else {
+                handler.next(request);
+              }
+            },
+          );
+          dio.interceptors.insert(0, analytics);
+          addTearDown(() => dio.interceptors.remove(analytics));
+        }
         t.view.physicalSize = config.$1;
         t.view.devicePixelRatio = 1;
         addTearDown(t.view.resetPhysicalSize);

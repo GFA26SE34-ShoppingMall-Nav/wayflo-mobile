@@ -1,5 +1,33 @@
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
+import 'package:wayflo_mobile/core/widgets/wayflo_components.dart';
+
+/// Matches the media cards in the POI promotion and event sections.
+class PoiMediaShelfSkeleton extends StatelessWidget {
+  const PoiMediaShelfSkeleton({super.key});
+
+  static const cardWidth = 172.0;
+  static const cardHeight = 168.0;
+  static const gap = 12.0;
+  static const radius = BorderRadius.all(Radius.circular(18));
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: cardHeight,
+    child: ListView.separated(
+      primary: false,
+      physics: const NeverScrollableScrollPhysics(),
+      scrollDirection: Axis.horizontal,
+      itemCount: 2,
+      separatorBuilder: (_, _) => const SizedBox(width: gap),
+      itemBuilder: (_, _) => const WayFloSkeleton(
+        width: cardWidth,
+        height: cardHeight,
+        borderRadius: radius,
+      ),
+    ),
+  );
+}
 
 class PlaceDetailEmptySection extends StatelessWidget {
   const PlaceDetailEmptySection({

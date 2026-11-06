@@ -1,4 +1,4 @@
-import '../widgets/approved_entry_background.dart';
+import 'package:wayflo_mobile/core/widgets/approved_entry_background.dart';
 import 'package:wayflo_mobile/core/widgets/dash_entry.dart';
 import 'package:wayflo_mobile/features/authentication/presentation/widgets/sky_auth_ui.dart';
 import 'dart:async';

@@ -149,6 +149,7 @@ class _VisitorIncidentListPageState extends State<VisitorIncidentListPage> {
   @override
   Widget build(BuildContext context) => VisitorFlowScaffold(
     appBar: MapFlowAppBar(
+      titleStyle: WayFloTypography.title1,
       title: 'Báo cáo của tôi',
       height: MapFlowAppBar.heightFor(context),
       onBack: () => Navigator.of(context).pop(),
@@ -548,6 +549,7 @@ class _VisitorIncidentDetailPageState extends State<VisitorIncidentDetailPage> {
       canPop: !_cancelling,
       child: VisitorFlowScaffold(
         appBar: MapFlowAppBar(
+          titleStyle: WayFloTypography.title1,
           title: 'Chi tiết báo cáo',
           height: MapFlowAppBar.heightFor(context),
           onBack: () {

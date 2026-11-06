@@ -15,7 +15,7 @@ class VisitorEditorialPage extends StatelessWidget {
   final Widget? action;
   @override
   Widget build(BuildContext context) => Material(
-    color: Theme.of(context).colorScheme.surfaceContainerLowest,
+    color: Colors.transparent,
     child: SafeArea(
       bottom: false,
       child: Column(
@@ -24,9 +24,7 @@ class VisitorEditorialPage extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
             child: Row(
               children: [
-                Expanded(
-                  child: Text(title, style: WayFloTypography.largeTitle),
-                ),
+                Expanded(child: Text(title, style: WayFloTypography.title1)),
                 ?action,
               ],
             ),

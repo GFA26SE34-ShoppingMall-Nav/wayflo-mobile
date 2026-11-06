@@ -593,7 +593,7 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
                                     _tab == 1
                                         ? 'Dành riêng cho bạn'
                                         : 'Nhiều người ghé',
-                                    style: WayFloTypography.title3,
+                                    style: WayFloTypography.title1,
                                   ),
                                   const SizedBox(height: 3),
                                   Text(
@@ -734,12 +734,12 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
     return DashVisitorScaffold(
       modern: true,
       background: null,
-      backgroundColor: WayFloTokens.bgPrimary,
+      backgroundColor: WayFloTokens.transparent,
       appBar: AppBar(
         toolbarHeight: MediaQuery.textScalerOf(context).scale(14) > 20
             ? 132
             : 64,
-        backgroundColor: WayFloTokens.bgPrimary,
+        backgroundColor: WayFloTokens.transparent,
         foregroundColor: WayFloTokens.brandBlue,
         scrolledUnderElevation: 0,
         centerTitle: false,

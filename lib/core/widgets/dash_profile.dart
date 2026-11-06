@@ -27,7 +27,7 @@ class DashProfilePage extends StatelessWidget {
     return Theme(
       data: theme,
       child: Scaffold(
-        backgroundColor: WfDashColors.background,
+        backgroundColor: WayFloTokens.transparent,
         body: SafeArea(
           bottom: bottom == null,
           child: Column(
@@ -58,12 +58,7 @@ class DashProfilePage extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            title,
-                            style: largeHeader
-                                ? WayFloTypography.largeTitle
-                                : WayFloTypography.headline,
-                          ),
+                          Text(title, style: WayFloTypography.title1),
                           if (subtitle != null) ...[
                             const SizedBox(height: 6),
                             Text(

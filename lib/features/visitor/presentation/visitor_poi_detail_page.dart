@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/approved_entry_background.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_components.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
@@ -33,6 +34,7 @@ class VisitorPoiDetailPage extends StatefulWidget {
     this.hours,
     this.categoryName,
     this.imageUrl,
+    this.previewPhoto,
     this.detailLoader,
     this.initialReviews,
     this.journeyTitle,
@@ -49,6 +51,7 @@ class VisitorPoiDetailPage extends StatefulWidget {
   final VisitorPoi poi;
   final BuildingModel? building;
   final String? hours, categoryName, imageUrl;
+  final Future<String?>? previewPhoto;
   final Future<VisitorPoi> Function(VisitorPoi)? detailLoader;
   final BuildingReviewCollection? initialReviews;
   final String? journeyTitle, directionsLabel;
@@ -435,7 +438,9 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
       if (poi.floorName != null) catalogFloorLabel(poi.floorName!),
     ].whereType<String>().where((s) => s.trim().isNotEmpty).join(' · ');
     final images = <String>{
-      ...poi.metadata.images,
+      ...poi.metadata.images
+          .map((url) => url.trim())
+          .where((url) => url.isNotEmpty),
       if (poi.metadata.images.isEmpty &&
           widget.imageUrl?.trim().isNotEmpty == true)
         widget.imageUrl!.trim(),
@@ -447,6 +452,34 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
         poi.spaceId?.isNotEmpty == true &&
         poi.placed;
     final embedded = widget.sheetScrollController != null;
+    final pendingDetail = !embedded && _detailLoading;
+    final textScaler = MediaQuery.textScalerOf(context);
+    final gallery = FutureBuilder<String?>(
+      future: widget.previewPhoto,
+      builder: (context, preview) {
+        final heroImages = images.isNotEmpty
+            ? images
+            : [
+                if (preview.data?.trim().isNotEmpty == true)
+                  preview.data!.trim(),
+              ];
+        if (!embedded) {
+          return _PoiGallery(
+            images: heroImages,
+            loading:
+                pendingDetail ||
+                preview.connectionState == ConnectionState.waiting,
+          );
+        }
+        return _PoiHero(
+          images: heroImages,
+          loading:
+              pendingDetail ||
+              preview.connectionState == ConnectionState.waiting,
+          menu: _placeMenu(hero: true),
+        );
+      },
+    );
     final content = ListView(
       controller: widget.sheetScrollController ?? _scroll,
       physics: embedded ? const AlwaysScrollableScrollPhysics() : null,
@@ -458,20 +491,18 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
             padding: EdgeInsets.symmetric(vertical: 10),
             child: Center(child: AppSheetHandle()),
           ),
-        _PoiHero(
-          images: images,
-          onBack: () => Navigator.of(context).maybePop(),
-          menu: _collapsed ? null : _placeMenu(hero: true),
-          showBack: !embedded && !_collapsed,
-          compact: embedded,
-        ),
+        if (embedded) gallery,
         Transform.translate(
-          offset: const Offset(0, -24),
+          offset: Offset(0, embedded ? -24 : 0),
           child: Container(
-            padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
-            decoration: const BoxDecoration(
-              color: WayFloTokens.bgPrimary,
-              borderRadius: BorderRadius.vertical(
+            padding: embedded
+                ? const EdgeInsets.fromLTRB(20, 24, 20, 32)
+                : const EdgeInsets.fromLTRB(16, 16, 16, 24),
+            decoration: BoxDecoration(
+              color: embedded
+                  ? WayFloTokens.bgPrimary
+                  : WayFloTokens.transparent,
+              borderRadius: const BorderRadius.vertical(
                 top: Radius.circular(WayFloTokens.radiusSheetValue),
               ),
             ),
@@ -498,30 +529,48 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
                     ],
                   )
                 else
-                  Text(poi.name, style: WayFloTypography.largeTitle),
+                  Text(poi.name, style: WayFloTypography.title1),
                 const SizedBox(height: 10),
+                _PoiMetaItem(
+                  icon: Icons.location_on_outlined,
+                  text: location.isEmpty ? 'Chưa cập nhật vị trí' : location,
+                ),
+                const SizedBox(height: WayFloTokens.space12),
+                if (pendingDetail && poi.openingHours.isEmpty)
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: WayFloSkeleton(
+                      width: 144,
+                      height: textScaler.scale(18),
+                    ),
+                  )
+                else
+                  _PoiMetaItem(
+                    icon: Icons.schedule_outlined,
+                    text: _todayHoursLabel(),
+                  ),
+                const SizedBox(height: 8),
                 if (_reviews.count > 0)
                   PoiDetailRating(
                     rating: _reviews.average,
                     count: _reviews.count,
+                  )
+                else if (!embedded && _reviewsLoading)
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: WayFloSkeleton(
+                      width: 128,
+                      height: textScaler.scale(18),
+                    ),
                   )
                 else
                   const _PoiMetaItem(
                     icon: Icons.star_border_rounded,
                     text: 'Chưa có đánh giá',
                   ),
-                const SizedBox(height: WayFloTokens.space20),
-                _PoiMetaItem(
-                  icon: Icons.location_on_outlined,
-                  text: location.isEmpty ? 'Chưa cập nhật vị trí' : location,
-                ),
-                const SizedBox(height: WayFloTokens.space12),
-                _PoiMetaItem(
-                  icon: Icons.schedule_outlined,
-                  text: _todayHoursLabel(),
-                ),
+                if (!embedded) ...[const SizedBox(height: 20), gallery],
                 const Divider(height: 32, color: WayFloTokens.borderSubtle),
-                if (_detailLoading || widget.sheetLoading)
+                if (embedded && widget.sheetLoading)
                   const LinearProgressIndicator(),
                 if (embedded && widget.sheetError != null) ...[
                   Text(widget.sheetError!),
@@ -534,16 +583,27 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
                     onPressed: _loadDetail,
                     child: Text(_detailError!),
                   ),
-                PlaceDetailExpandableIntro(
-                  description: poi.description.trim().isNotEmpty
-                      ? poi.description
-                      : 'Chưa có mô tả địa điểm.',
-                  expanded: _expandedDescription,
-                  actionBelow: true,
-                  onToggle: () => setState(
-                    () => _expandedDescription = !_expandedDescription,
+                if (pendingDetail && poi.description.trim().isEmpty) ...[
+                  const PlaceDetailSectionHeader(title: 'Giới thiệu'),
+                  const SizedBox(height: 4),
+                  WayFloSkeleton(height: textScaler.scale(18)),
+                  const SizedBox(height: 4),
+                  FractionallySizedBox(
+                    alignment: AlignmentDirectional.centerStart,
+                    widthFactor: .72,
+                    child: WayFloSkeleton(height: textScaler.scale(18)),
                   ),
-                ),
+                ] else
+                  PlaceDetailExpandableIntro(
+                    description: poi.description.trim().isNotEmpty
+                        ? poi.description
+                        : 'Chưa có mô tả địa điểm.',
+                    expanded: _expandedDescription,
+                    actionBelow: true,
+                    onToggle: () => setState(
+                      () => _expandedDescription = !_expandedDescription,
+                    ),
+                  ),
                 if (widget.mapsUrl?.isNotEmpty == true &&
                     widget.onOpenMaps != null)
                   TextButton.icon(
@@ -588,6 +648,7 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
                         poi.buildingId?.isNotEmpty == true && !_reviewsLoading
                         ? _writeReview
                         : null,
+                    poiStyle: !embedded,
                     reviewPromptTitle: 'Đánh giá địa điểm này',
                     hasOwnReview: _myReviewId != null,
                     previewLimit: 5,
@@ -648,81 +709,88 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
     }
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark,
-      child: Scaffold(
-        backgroundColor: WayFloTokens.bgPrimary,
-        bottomNavigationBar: SafeArea(
-          top: false,
-          child: Container(
-            decoration: const BoxDecoration(
-              border: Border(top: BorderSide(color: WayFloTokens.borderSubtle)),
-            ),
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-            child: _PoiActions(
-              loading: _opening,
-              directionsLabel: widget.directionsLabel ?? 'Chỉ đường',
-              onDirections: _opening || !canOpen
-                  ? null
-                  : () {
-                      if (widget.onDirections != null) {
-                        widget.onDirections!();
-                      } else {
-                        _openMap();
-                      }
-                    },
-              saved: _saved,
-              saving: _saving,
-              onSave: _ready && !_saving ? _save : null,
-              onShare: _sharePlace,
-            ),
-          ),
-        ),
-        body: Stack(
-          children: [
-            content,
-            if (_collapsed)
-              Positioned(
-                key: const ValueKey('poi-collapsed-header'),
-                top: 0,
-                left: 0,
-                right: 0,
-                child: Material(
-                  color: WayFloTokens.bgPrimary,
-                  child: SafeArea(
-                    bottom: false,
-                    child: Container(
-                      decoration: const BoxDecoration(
-                        border: Border(
-                          bottom: BorderSide(color: WayFloTokens.borderSubtle),
-                        ),
-                      ),
-                      child: Row(
-                        children: [
-                          IconButton(
-                            tooltip: 'Quay lại',
-                            onPressed: () => Navigator.of(context).maybePop(),
-                            icon: const Icon(
-                              Icons.chevron_left_rounded,
-                              color: WayFloTokens.brandBlue,
-                            ),
-                          ),
-                          Expanded(
-                            child: Text(
-                              poi.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              textAlign: TextAlign.center,
-                              style: WayFloTypography.headline,
-                            ),
-                          ),
-                          _placeMenu(),
-                        ],
-                      ),
+      // This route needs its own opaque artwork during the push/pop transition.
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          const ApprovedEntryBackground(),
+          Scaffold(
+            backgroundColor: WayFloTokens.transparent,
+            bottomNavigationBar: SafeArea(
+              top: false,
+              child: Container(
+                margin: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+                decoration: const BoxDecoration(
+                  color: WayFloTokens.glassSurface,
+                  borderRadius: BorderRadius.all(Radius.circular(32)),
+                  boxShadow: [
+                    BoxShadow(
+                      color: WayFloTokens.shadowFloating,
+                      blurRadius: 18,
+                      offset: Offset(0, 4),
                     ),
-                  ),
+                  ],
+                ),
+                padding: const EdgeInsets.all(8),
+                child: _PoiActions(
+                  loading: _opening,
+                  directionsLabel: widget.directionsLabel ?? 'Chỉ đường',
+                  onDirections: _opening || !canOpen
+                      ? null
+                      : () {
+                          if (widget.onDirections != null) {
+                            widget.onDirections!();
+                          } else {
+                            _openMap();
+                          }
+                        },
+                  saved: _saved,
+                  saving: _saving,
+                  onSave: _ready && !_saving ? _save : null,
+                  onShare: _sharePlace,
                 ),
               ),
-          ],
-        ),
+            ),
+            body: SafeArea(
+              bottom: false,
+              child: Column(
+                children: [
+                  Padding(
+                    key: _collapsed
+                        ? const ValueKey('poi-collapsed-header')
+                        : null,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 4,
+                    ),
+                    child: Row(
+                      children: [
+                        _HeroAction(
+                          icon: Icons.arrow_back_rounded,
+                          tooltip: 'Quay lại',
+                          onTap: () => Navigator.of(context).maybePop(),
+                        ),
+                        Expanded(
+                          child: _collapsed
+                              ? Text(
+                                  poi.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  textAlign: TextAlign.center,
+                                  style: WayFloTypography.headline,
+                                )
+                              : const SizedBox.shrink(),
+                        ),
+                        _placeMenu(hero: true),
+                      ],
+                    ),
+                  ),
+                  Expanded(child: content),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -750,19 +818,78 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
 
 enum _PoiPlaceAction { report, share }
 
+class _PoiGallery extends StatelessWidget {
+  const _PoiGallery({required this.images, required this.loading});
+
+  final List<String> images;
+  final bool loading;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, bounds) {
+      final imageWidth = images.length > 1
+          ? bounds.maxWidth * .78
+          : bounds.maxWidth;
+      const height = 144.0;
+      const skeleton = ColoredBox(
+        color: WayFloTokens.bgTint,
+        child: WayFloSkeleton(height: height, borderRadius: BorderRadius.zero),
+      );
+      const fallback = ColoredBox(
+        color: WayFloTokens.selectedFill,
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.storefront_outlined,
+                size: 32,
+                color: WayFloTokens.brandBlue,
+              ),
+              SizedBox(height: 4),
+              Text('Chưa có ảnh', style: WayFloTypography.caption),
+            ],
+          ),
+        ),
+      );
+      return SizedBox(
+        height: height,
+        child: ListView.separated(
+          key: const ValueKey('poi-photo-strip'),
+          primary: false,
+          scrollDirection: Axis.horizontal,
+          itemCount: images.isEmpty ? 1 : images.length,
+          separatorBuilder: (_, _) => const SizedBox(width: 8),
+          itemBuilder: (context, index) => SizedBox(
+            width: imageWidth,
+            child: ClipRRect(
+              borderRadius: WayFloTokens.radiusCard,
+              child: images.isEmpty
+                  ? (loading ? skeleton : fallback)
+                  : Image.network(
+                      images[index],
+                      fit: BoxFit.cover,
+                      frameBuilder: (_, child, frame, synchronous) =>
+                          synchronous || frame != null ? child : skeleton,
+                      errorBuilder: (_, _, _) => fallback,
+                    ),
+            ),
+          ),
+        ),
+      );
+    },
+  );
+}
+
 class _PoiHero extends StatefulWidget {
   const _PoiHero({
     required this.images,
-    required this.onBack,
     required this.menu,
-    required this.showBack,
-    this.compact = false,
+    required this.loading,
   });
   final List<String> images;
-  final VoidCallback onBack;
+  final bool loading;
   final Widget? menu;
-  final bool showBack;
-  final bool compact;
   @override
   State<_PoiHero> createState() => _PoiHeroState();
 }
@@ -771,13 +898,20 @@ class _PoiHeroState extends State<_PoiHero> {
   int _index = 0;
   @override
   Widget build(BuildContext context) {
-    final top = widget.compact ? 0.0 : MediaQuery.paddingOf(context).top;
     return SizedBox(
-      height: top + (widget.compact ? 128 : 254),
+      height: 128,
       child: Stack(
         fit: StackFit.expand,
         children: [
-          if (widget.images.isEmpty)
+          if (widget.images.isEmpty && widget.loading)
+            const ColoredBox(
+              color: WayFloTokens.bgTint,
+              child: WayFloSkeleton(
+                height: 254,
+                borderRadius: BorderRadius.zero,
+              ),
+            )
+          else if (widget.images.isEmpty)
             const ColoredBox(
               color: WayFloTokens.bgSecondary,
               child: Column(
@@ -800,6 +934,16 @@ class _PoiHeroState extends State<_PoiHero> {
               itemBuilder: (context, index) => Image.network(
                 widget.images[index],
                 fit: BoxFit.cover,
+                frameBuilder: (context, child, frame, synchronous) =>
+                    synchronous || frame != null
+                    ? child
+                    : const ColoredBox(
+                        color: WayFloTokens.bgTint,
+                        child: WayFloSkeleton(
+                          height: 254,
+                          borderRadius: BorderRadius.zero,
+                        ),
+                      ),
                 errorBuilder: (_, _, _) => const ColoredBox(
                   color: WayFloTokens.selectedFill,
                   child: Center(
@@ -822,18 +966,8 @@ class _PoiHeroState extends State<_PoiHero> {
                 ),
               ),
             ),
-          if (widget.showBack)
-            Positioned(
-              top: top + 12,
-              left: 18,
-              child: _HeroAction(
-                icon: Icons.arrow_back_ios_new_rounded,
-                onTap: widget.onBack,
-                tooltip: 'Quay lại',
-              ),
-            ),
           if (widget.menu != null)
-            Positioned(top: top + 12, right: 18, child: widget.menu!),
+            Positioned(top: 12, right: 18, child: widget.menu!),
           if (widget.images.length > 1)
             Positioned(
               bottom: WayFloTokens.space32,
@@ -943,6 +1077,7 @@ class _PoiActions extends StatelessWidget {
         icon: Icons.near_me_outlined,
         label: directionsLabel,
         loading: loading,
+        shape: const StadiumBorder(),
       );
       final save = IconButton(
         tooltip: saved ? 'Bỏ lưu địa điểm' : 'Lưu địa điểm',
@@ -956,16 +1091,24 @@ class _PoiActions extends StatelessWidget {
                 saved ? Icons.favorite_rounded : Icons.favorite_border_rounded,
               ),
         color: WayFloTokens.brandBlue,
-        style: IconButton.styleFrom(minimumSize: const Size(44, 44)),
+        style: IconButton.styleFrom(
+          minimumSize: const Size(44, 44),
+          backgroundColor: WayFloTokens.bgPrimary,
+          shape: const CircleBorder(),
+        ),
       );
       final share = IconButton(
         tooltip: 'Chia sẻ địa điểm',
         onPressed: onShare,
         icon: const Icon(Icons.ios_share_outlined),
         color: WayFloTokens.brandBlue,
-        style: IconButton.styleFrom(minimumSize: const Size(44, 44)),
+        style: IconButton.styleFrom(
+          minimumSize: const Size(44, 44),
+          backgroundColor: WayFloTokens.bgPrimary,
+          shape: const CircleBorder(),
+        ),
       );
-      if (bounds.maxWidth < 330 || largeText) {
+      if (bounds.maxWidth < 250 || largeText) {
         return Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,

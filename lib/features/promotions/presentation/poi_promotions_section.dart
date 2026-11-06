@@ -1,3 +1,5 @@
+import 'package:wayflo_mobile/core/widgets/app_design_widgets.dart';
+import 'package:wayflo_mobile/core/widgets/wayflo_components.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/core/widgets/place_detail_primitives.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
@@ -60,11 +62,7 @@ class _PoiPromotionsSectionState extends State<PoiPromotionsSection> {
               children: [
                 const Text(
                   'Ưu đãi tại địa điểm',
-                  style: TextStyle(
-                    fontSize: WayFloTypography.title3Size,
-                    fontWeight: WayFloTypography.extraBold,
-                    color: WayFloTokens.ink,
-                  ),
+                  style: WayFloTypography.headline,
                 ),
                 if (items.length > 2)
                   TextButton(
@@ -97,21 +95,14 @@ class _PoiPromotionsSectionState extends State<PoiPromotionsSection> {
               ),
             ] else if (snapshot.hasData) ...[
               const SizedBox(height: 10),
-              SizedBox(
-                height: 168,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: items.length,
-                  separatorBuilder: (_, _) => const SizedBox(width: 12),
-                  itemBuilder: (_, index) => SizedBox(
-                    width: 172,
-                    child: _PromotionTile(
-                      promotion: items[index],
-                      poiName: widget.poiName,
-                    ),
+              for (final item in items.take(2))
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: _PromotionTile(
+                    promotion: item,
+                    poiName: widget.poiName,
                   ),
                 ),
-              ),
             ] else if (snapshot.hasError) ...[
               const Text(
                 'Chưa tải được ưu đãi.',
@@ -128,8 +119,11 @@ class _PoiPromotionsSectionState extends State<PoiPromotionsSection> {
               ),
             ] else
               const Padding(
-                padding: EdgeInsets.symmetric(vertical: 12),
-                child: LinearProgressIndicator(),
+                padding: EdgeInsets.only(top: 10),
+                child: WayFloSkeleton(
+                  height: 100,
+                  borderRadius: WayFloTokens.radiusCard,
+                ),
               ),
           ],
         ),
@@ -143,106 +137,141 @@ class _PromotionTile extends StatelessWidget {
   final StorePromotion promotion;
   final String poiName;
   @override
-  Widget build(BuildContext context) => Material(
-    color: WayFloTokens.surfaceBorder,
-    borderRadius: BorderRadius.circular(18),
-    clipBehavior: Clip.antiAlias,
-    child: InkWell(
-      onTap: () => Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) =>
-              PromotionDetailsPage(promotion: promotion, poiName: poiName),
-        ),
-      ),
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          if (promotion.bannerUrl?.isNotEmpty == true)
-            Image.network(
-              promotion.bannerUrl!,
-              fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => const Center(
-                child: Icon(Icons.local_offer_outlined, size: 42),
-              ),
-            )
-          else
-            const Center(child: Icon(Icons.local_offer_outlined, size: 42)),
-          const DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [WayFloTokens.transparent, WayFloTokens.mediaScrim],
-                stops: [.35, 1],
-              ),
-            ),
-          ),
-          Positioned(
-            top: 9,
-            left: 9,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: BoxDecoration(
-                color: WayFloTokens.bgPrimary,
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: const Text(
-                '♙ Ưu đãi',
-                style: TextStyle(
-                  color: WayFloTokens.actionBlue,
-                  fontSize: WayFloTypography.smallLabelSize,
-                  fontWeight: WayFloTypography.bold,
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, bounds) {
+      final mediaWidth = (bounds.maxWidth * .33).clamp(56.0, 124.0);
+      final seam = mediaWidth + 16;
+      return PhysicalShape(
+        clipper: _TicketOutline(seam),
+        elevation: 3,
+        shadowColor: WayFloTokens.shadowFloating,
+        color: WayFloTokens.bgPrimary,
+        clipBehavior: Clip.antiAlias,
+        child: Material(
+          color: WayFloTokens.transparent,
+          child: InkWell(
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => PromotionDetailsPage(
+                  promotion: promotion,
+                  poiName: poiName,
                 ),
               ),
             ),
-          ),
-          Positioned(
-            left: 12,
-            right: 10,
-            bottom: 10,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
+            child: Stack(
               children: [
-                Text(
-                  promotion.title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: WayFloTokens.bgPrimary,
-                    fontSize: WayFloTypography.subheadlineSize,
-                    fontWeight: WayFloTypography.extraBold,
+                Positioned(
+                  top: 10,
+                  bottom: 10,
+                  left: seam,
+                  child: const CustomPaint(
+                    size: Size(1, 0),
+                    painter: _TicketSeam(),
                   ),
                 ),
-                const SizedBox(height: 4),
-                Row(
-                  children: [
-                    Icon(
-                      Icons.schedule_outlined,
-                      color: WayFloTokens.bgPrimary,
-                      size: 14,
-                    ),
-                    SizedBox(width: 4),
-                    const Flexible(
-                      child: Text(
-                        'Xem chi tiết',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: WayFloTokens.bgPrimary,
-                          fontSize: WayFloTypography.captionSize,
+                Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: Row(
+                    children: [
+                      AppImageThumbnail(
+                        url: promotion.bannerUrl,
+                        width: mediaWidth,
+                        height: 80,
+                        icon: Icons.local_offer_outlined,
+                      ),
+                      const SizedBox(width: 20),
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 4),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Row(
+                                children: [
+                                  Icon(
+                                    Icons.local_offer_outlined,
+                                    size: 16,
+                                    color: WayFloTokens.brandBlue,
+                                  ),
+                                  SizedBox(width: 4),
+                                  Flexible(
+                                    child: Text(
+                                      'Ưu đãi',
+                                      style: WayFloTypography.caption,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                promotion.title,
+                                style: WayFloTypography.headline,
+                              ),
+                              const SizedBox(height: 4),
+                              Row(
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      'Xem chi tiết',
+                                      style: WayFloTypography.caption.copyWith(
+                                        color: WayFloTokens.brandBlue,
+                                      ),
+                                    ),
+                                  ),
+                                  const Icon(
+                                    Icons.chevron_right_rounded,
+                                    size: 18,
+                                    color: WayFloTokens.brandBlue,
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ],
             ),
           ),
-        ],
-      ),
-    ),
+        ),
+      );
+    },
   );
+}
+
+class _TicketOutline extends CustomClipper<Path> {
+  const _TicketOutline(this.seam);
+  final double seam;
+
+  @override
+  Path getClip(Size size) {
+    final outline = Path()
+      ..addRRect(WayFloTokens.radiusCard.toRRect(Offset.zero & size));
+    final notches = Path()
+      ..addOval(Rect.fromCircle(center: Offset(seam, 0), radius: 5))
+      ..addOval(Rect.fromCircle(center: Offset(seam, size.height), radius: 5));
+    return Path.combine(PathOperation.difference, outline, notches);
+  }
+
+  @override
+  bool shouldReclip(_TicketOutline oldClipper) => oldClipper.seam != seam;
+}
+
+class _TicketSeam extends CustomPainter {
+  const _TicketSeam();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = WayFloTokens.borderSubtle;
+    for (var y = 0.0; y + 4 <= size.height; y += 8) {
+      canvas.drawLine(Offset(0, y), Offset(0, y + 4), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_TicketSeam oldDelegate) => false;
 }
 
 class PromotionListPage extends StatelessWidget {
@@ -320,6 +349,7 @@ class PromotionDetailsPage extends StatelessWidget {
       terms: '',
       validityLabel: promotion.dates,
       bannerUrl: promotion.bannerUrl,
+      imageUrls: promotion.imageUrls,
       buildingId: promotion.buildingId,
       poiId: promotion.poiId,
       startTime: promotion.startTime,

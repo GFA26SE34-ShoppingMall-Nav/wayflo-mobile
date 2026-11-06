@@ -124,7 +124,12 @@ class _PoiSearchPageState extends State<PoiSearchPage> {
               title: const Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Tìm địa điểm', style: MapText.pageTitle()),
+                  Text(
+                    'Tìm địa điểm',
+                    style: WayFloTypography.title1,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                   SizedBox(height: 4),
                   Text(
                     'Cửa hàng và tiện ích',

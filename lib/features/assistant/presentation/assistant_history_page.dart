@@ -46,7 +46,7 @@ class _AssistantHistoryPageState extends State<AssistantHistoryPage> {
     return VisitorFlowScaffold(
       appBar: AppBar(title: const Text('Lịch sử trò chuyện')),
       body: ColoredBox(
-        color: Theme.of(context).colorScheme.surfaceContainerLowest,
+        color: Colors.transparent,
         child: FutureBuilder<List<AssistantConversationSummary>>(
           future: _list,
           builder: (context, snapshot) {

@@ -149,6 +149,10 @@ class ApiVisitorOfferSource implements VisitorOfferSource {
       poiId: poi['poiId'] as String,
       floorName: poi['floorName']?.toString(),
       bannerUrl: raw['bannerUrl']?.toString(),
+      imageUrls: switch (raw['imageUrls']) {
+        final List images => images.whereType<String>().toList(),
+        _ => const [],
+      },
       startTime: start,
       endTime: end,
       isOngoing: phase == 'ONGOING',

@@ -83,7 +83,11 @@ class _PoiPickerPageState extends State<PoiPickerPage> {
             surfaceTintColor: WayFloTokens.transparent,
             foregroundColor: NavColors.ink,
             elevation: 0,
-            title: Text(widget.title, style: const WfDashTextStyle.pageTitle()),
+            title: Text(
+              widget.title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
           ),
           body: Column(
             children: [

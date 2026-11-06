@@ -56,7 +56,7 @@ void main() {
       expect(find.text('Mua 1 tặng 1'), findsOneWidget);
       expect(find.text('Mall'), findsOneWidget);
       expect(find.text('Tầng 1'), findsOneWidget);
-      expect(find.text('Chưa có ảnh'), findsOneWidget);
+      expect(find.byIcon(Icons.storefront_outlined), findsOneWidget);
       await t.tap(find.text('Store'));
       expect(tapped, isTrue);
       await t.tap(find.text('Mua 1 tặng 1'));

@@ -970,7 +970,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       },
       child: DashVisitorTheme(
         child: Scaffold(
-          backgroundColor: WfDashColors.background,
+          backgroundColor: _selectedNavigationIndex == 0
+              ? WfDashColors.background
+              : WayFloTokens.transparent,
           appBar:
               !_navigationStarted &&
                   (_activeRouteInfo != null ||
@@ -1316,6 +1318,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                     WayFloMapControl(
                       icon: Icons.my_location_rounded,
                       label: 'Cập nhật vị trí của tôi',
+                      circular: _activeRouteInfo == null,
                       selected: _followLocation,
                       onPressed: _moveToCurrentArea,
                     ),

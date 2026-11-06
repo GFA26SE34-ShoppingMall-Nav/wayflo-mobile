@@ -131,6 +131,7 @@ class BuildingReviewsSection extends StatelessWidget {
     this.reviewPromptImageUrl,
     this.reviewPromptInitials = 'WF',
     this.reviewPromptTitle = 'Đánh giá tòa nhà này',
+    this.poiStyle = false,
     this.externalRating,
     this.externalReviewCount,
   });
@@ -149,6 +150,7 @@ class BuildingReviewsSection extends StatelessWidget {
   final String? reviewPromptImageUrl;
   final String reviewPromptInitials;
   final String reviewPromptTitle;
+  final bool poiStyle;
   final double? externalRating;
   final int? externalReviewCount;
 
@@ -168,13 +170,21 @@ class BuildingReviewsSection extends StatelessWidget {
     children: [
       LayoutBuilder(
         builder: (context, box) {
+          if (poiStyle && reviews.items.isEmpty) {
+            return const Text(
+              'Đánh giá khách hàng',
+              style: WayFloTypography.headline,
+            );
+          }
           final heading = Text(
             'Đánh giá khách hàng',
-            style: const TextStyle(
-              fontSize: WayFloTypography.bodySize,
-              fontWeight: WayFloTypography.bold,
-              color: _ink,
-            ),
+            style: poiStyle
+                ? WayFloTypography.headline
+                : const TextStyle(
+                    fontSize: WayFloTypography.bodySize,
+                    fontWeight: WayFloTypography.bold,
+                    color: _ink,
+                  ),
           );
           final action = TextButton(
             key: const ValueKey('all-building-reviews'),
@@ -243,8 +253,12 @@ class BuildingReviewsSection extends StatelessWidget {
           decoration: BoxDecoration(
             color: centeredPrompt
                 ? WayFloTokens.transparent
+                : poiStyle
+                ? WayFloTokens.mapCanvas
                 : WayFloTokens.selectedFill,
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: poiStyle
+                ? WayFloTokens.radiusCard
+                : BorderRadius.circular(18),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -291,19 +305,50 @@ class BuildingReviewsSection extends StatelessWidget {
                   ],
                 ),
               ] else ...[
-                Text(
-                  reviewPromptTitle,
-                  style: TextStyle(
-                    fontSize: WayFloTypography.cardTitleSize,
-                    fontWeight: WayFloTypography.extraBold,
-                    color: WayFloTokens.ink,
+                if (poiStyle)
+                  Row(
+                    children: [
+                      DashProfileAvatar(
+                        url: reviewPromptImageUrl,
+                        initials: reviewPromptInitials,
+                        size: 36,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              reviewPromptTitle,
+                              style: WayFloTypography.headline,
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'Chọn số sao để viết đánh giá',
+                              style: WayFloTypography.subheadline.copyWith(
+                                color: WayFloTokens.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  )
+                else ...[
+                  Text(
+                    reviewPromptTitle,
+                    style: const TextStyle(
+                      fontSize: WayFloTypography.cardTitleSize,
+                      fontWeight: WayFloTypography.extraBold,
+                      color: WayFloTokens.ink,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 4),
-                const Text(
-                  'Chọn số sao để viết đánh giá',
-                  style: TextStyle(color: WayFloTokens.ink),
-                ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Chọn số sao để viết đánh giá',
+                    style: TextStyle(color: WayFloTokens.ink),
+                  ),
+                ],
                 if (hasOwnReview && onWriteReview != null)
                   TextButton(
                     onPressed: onWriteReview,
@@ -312,12 +357,14 @@ class BuildingReviewsSection extends StatelessWidget {
                 const SizedBox(height: 12),
                 Row(
                   children: [
-                    DashProfileAvatar(
-                      url: reviewPromptImageUrl,
-                      initials: reviewPromptInitials,
-                      size: 36,
-                    ),
-                    const SizedBox(width: 8),
+                    if (!poiStyle) ...[
+                      DashProfileAvatar(
+                        url: reviewPromptImageUrl,
+                        initials: reviewPromptInitials,
+                        size: 36,
+                      ),
+                      const SizedBox(width: 8),
+                    ],
                     for (var rating = 1; rating <= 5; rating++)
                       Expanded(
                         child: IconButton(
@@ -325,10 +372,12 @@ class BuildingReviewsSection extends StatelessWidget {
                           onPressed: () => onRate!(rating),
                           padding: EdgeInsets.zero,
                           constraints: const BoxConstraints(minHeight: 44),
-                          icon: const Icon(
+                          icon: Icon(
                             Icons.star_border_rounded,
                             size: 28,
-                            color: WayFloTokens.textMuted,
+                            color: poiStyle
+                                ? WayFloTokens.brandBlue
+                                : WayFloTokens.textMuted,
                           ),
                         ),
                       ),
@@ -840,6 +889,7 @@ class _BuildingReviewsPageState extends State<_BuildingReviewsPage> {
   Widget build(BuildContext context) => DashVisitorTheme(
     child: VisitorFlowScaffold(
       appBar: MapFlowAppBar(
+        titleStyle: WayFloTypography.title1,
         title: 'Đánh giá khách hàng',
         subtitle: buildingName,
         height: MapFlowAppBar.heightFor(context),

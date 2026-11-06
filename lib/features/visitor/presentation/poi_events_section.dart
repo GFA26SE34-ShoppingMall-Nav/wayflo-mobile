@@ -95,13 +95,14 @@ class _PoiEventsSectionState extends State<PoiEventsSection> {
             )
           else if (snapshot.hasData)
             SizedBox(
-              height: 168,
+              height: PoiMediaShelfSkeleton.cardHeight,
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 itemCount: events.length,
-                separatorBuilder: (_, _) => const SizedBox(width: 12),
+                separatorBuilder: (_, _) =>
+                    const SizedBox(width: PoiMediaShelfSkeleton.gap),
                 itemBuilder: (context, index) => SizedBox(
-                  width: 172,
+                  width: PoiMediaShelfSkeleton.cardWidth,
                   child: _EventCard(event: events[index]),
                 ),
               ),
@@ -113,7 +114,7 @@ class _PoiEventsSectionState extends State<PoiEventsSection> {
               label: const Text('Chưa tải được sự kiện. Thử lại'),
             )
           else
-            const LinearProgressIndicator(),
+            const PoiMediaShelfSkeleton(),
         ],
       );
     },
@@ -127,7 +128,7 @@ class _EventCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
     color: WayFloTokens.surfaceBorder,
-    borderRadius: BorderRadius.circular(18),
+    borderRadius: PoiMediaShelfSkeleton.radius,
     clipBehavior: Clip.antiAlias,
     child: InkWell(
       onTap: () => showVisitorEventDetails(context, event),

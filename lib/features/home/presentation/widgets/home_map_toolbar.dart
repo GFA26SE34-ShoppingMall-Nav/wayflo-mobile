@@ -2,6 +2,8 @@ import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/core/widgets/liquid_glass_surface.dart';
 
+const _mapPillRadius = BorderRadius.all(Radius.circular(999));
+
 /// Calm, progressive map chrome. Business callbacks remain owned by HomePage.
 enum HomeMapQuickAction { nearby, events, offers }
 
@@ -49,34 +51,33 @@ class _HomeMapToolbarState extends State<HomeMapToolbar> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(18, 12, 18, 6),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
               child: _MapToolbarSurface(
                 child: Row(
                   children: [
                     Expanded(
                       child: InkWell(
-                        borderRadius: BorderRadius.circular(34),
+                        borderRadius: _mapPillRadius,
                         onTap: widget.onSearch,
-                        child: Padding(
-                          padding: const EdgeInsets.only(left: 18),
+                        child: Container(
+                          constraints: const BoxConstraints(minHeight: 56),
+                          padding: const EdgeInsets.only(left: 16),
                           child: Row(
                             children: [
                               Icon(
                                 Icons.search_rounded,
                                 color: colors.primary,
-                                size: 29,
+                                size: 24,
                               ),
-                              const SizedBox(width: 14),
+                              const SizedBox(width: 12),
                               Expanded(
                                 child: Text(
                                   'Tìm tòa nhà, cửa hàng…',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: Theme.of(context).textTheme.bodyLarge
-                                      ?.copyWith(
-                                        color: colors.onSurfaceVariant
-                                            .withValues(alpha: .82),
-                                      ),
+                                  style: WayFloTypography.body.copyWith(
+                                    color: colors.onSurfaceVariant,
+                                  ),
                                 ),
                               ),
                             ],
@@ -89,12 +90,12 @@ class _HomeMapToolbarState extends State<HomeMapToolbar> {
                       onPressed: widget.onVoice,
                       constraints: const BoxConstraints.tightFor(
                         width: 48,
-                        height: 64,
+                        height: 56,
                       ),
                       icon: Icon(
                         Icons.mic_none_rounded,
                         color: colors.onSurfaceVariant,
-                        size: 25,
+                        size: 22,
                       ),
                     ),
                   ],
@@ -104,7 +105,7 @@ class _HomeMapToolbarState extends State<HomeMapToolbar> {
             SingleChildScrollView(
               key: const ValueKey('home-map-quick-actions'),
               scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.fromLTRB(18, 7, 18, 10),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
               child: Row(
                 children: [
                   _MapQuickAction(
@@ -114,7 +115,7 @@ class _HomeMapToolbarState extends State<HomeMapToolbar> {
                     onTap: () =>
                         _select(HomeMapQuickAction.nearby, widget.onNearby),
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 8),
                   _MapQuickAction(
                     icon: Icons.event_outlined,
                     label: 'Sự kiện',
@@ -122,7 +123,7 @@ class _HomeMapToolbarState extends State<HomeMapToolbar> {
                     onTap: () =>
                         _select(HomeMapQuickAction.events, widget.onEvents),
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 8),
                   _MapQuickAction(
                     icon: Icons.sell_outlined,
                     label: 'Ưu đãi',
@@ -161,7 +162,7 @@ class _MapQuickAction extends StatelessWidget {
       selected: selected,
       label: label,
       child: LiquidGlassSurface(
-        borderRadius: BorderRadius.circular(25),
+        borderRadius: _mapPillRadius,
         blurSigma: 16,
         shadow: false,
         tint: selected ? WayFloTokens.selectedFill : null,
@@ -170,29 +171,29 @@ class _MapQuickAction extends StatelessWidget {
           color: selected
               ? colors.primary.withValues(alpha: .07)
               : WayFloTokens.transparent,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(25),
-          ),
+          shape: const StadiumBorder(),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: onTap,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 48),
+              constraints: const BoxConstraints(
+                minHeight: WayFloTokens.minimumTouchTarget,
+              ),
               child: Padding(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 10,
+                  horizontal: 12,
+                  vertical: 8,
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(icon, size: 20, color: colors.primary),
-                    const SizedBox(width: 7),
+                    Icon(icon, size: 18, color: colors.primary),
+                    const SizedBox(width: 8),
                     Text(
                       label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                      style: WayFloTypography.caption.copyWith(
                         color: selected ? colors.primary : colors.onSurface,
                         fontWeight: WayFloTypography.semibold,
                       ),
@@ -216,10 +217,10 @@ class _MapToolbarSurface extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return LiquidGlassSurface(
-      borderRadius: BorderRadius.circular(32),
+      borderRadius: _mapPillRadius,
       blurSigma: 22,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 64),
+        constraints: const BoxConstraints(minHeight: 56),
         child: child,
       ),
     );

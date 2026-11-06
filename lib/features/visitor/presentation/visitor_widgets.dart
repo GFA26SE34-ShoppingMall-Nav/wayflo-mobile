@@ -34,7 +34,7 @@ class VisitorPage extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(title, style: WayFloTypography.largeTitle),
+                          Text(title, style: WayFloTypography.title1),
                           const SizedBox(height: 4),
                           Text(subtitle, style: WayFloTypography.subheadline),
                         ],

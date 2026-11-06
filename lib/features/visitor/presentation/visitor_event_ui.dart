@@ -16,11 +16,11 @@ class VisitorEventScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: WayFloTokens.bgPrimary,
+    backgroundColor: WayFloTokens.transparent,
     appBar: WayFloAppBar(
       title: largeTitle ? null : title,
       centerTitle: false,
-      backgroundColor: WayFloTokens.bgPrimary,
+      backgroundColor: WayFloTokens.transparent,
     ),
     body: SafeArea(
       top: false,
