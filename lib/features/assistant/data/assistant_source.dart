@@ -22,6 +22,13 @@ abstract class AssistantSource {
   /// One earlier conversation with its messages.
   Future<AssistantConversation> conversation(String conversationId);
 
+  /// The visitor's thumbs up / down on one answer; null [feedback] takes it back.
+  Future<void> sendFeedback(
+    String conversationId,
+    String messageId,
+    AssistantFeedback? feedback,
+  ) => throw UnsupportedError('Rating answers is not supported.');
+
   Future<List<Map<String, dynamic>>> visitedPlaces({
     String? buildingId,
     int limit = 5,
@@ -163,6 +170,35 @@ class ApiAssistantSource implements AssistantSource {
   );
 
   static const _conversations = '/api/v1/assistant/conversations';
+
+  @override
+  Future<void> sendFeedback(
+    String conversationId,
+    String messageId,
+    AssistantFeedback? feedback,
+  ) async {
+    final comment = feedback?.comment?.trim();
+    try {
+      final response = await _dio.put<Object?>(
+        '$_conversations/${Uri.encodeComponent(conversationId)}'
+        '/messages/${Uri.encodeComponent(messageId)}/feedback',
+        data: {
+          'rating': feedback?.rating.code ?? 'NONE',
+          if (comment != null && comment.isNotEmpty) 'comment': comment,
+        },
+      );
+      final body = ApiResponseDecoder.tryDecodeMap(response.data);
+      if (body?['success'] == false) {
+        throw const ServerException('Chưa gửi được đánh giá.');
+      }
+    } on DioException catch (error) {
+      throw ApiErrorResponseMapper.toException(
+        error.response?.data,
+        statusCode: error.response?.statusCode,
+        fallbackMessage: 'Chưa gửi được đánh giá.',
+      );
+    }
+  }
 
   Future<Object?> _get(
     String path, {

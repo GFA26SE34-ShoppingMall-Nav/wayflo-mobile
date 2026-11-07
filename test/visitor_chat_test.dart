@@ -65,6 +65,13 @@ class _FakeAssistant implements AssistantSource {
     String buildingId,
     Map<String, dynamic> request,
   ) async => const {};
+
+  @override
+  Future<void> sendFeedback(
+    String conversationId,
+    String messageId,
+    AssistantFeedback? feedback,
+  ) async {}
 }
 
 void main() {

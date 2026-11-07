@@ -14,6 +14,7 @@ import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
 import 'package:wayflo_mobile/features/assistant/data/assistant_models.dart';
 import 'package:wayflo_mobile/features/assistant/data/assistant_source.dart';
 import 'package:wayflo_mobile/features/assistant/presentation/assistant_cards.dart';
+import 'package:wayflo_mobile/features/assistant/presentation/assistant_feedback.dart';
 import 'package:wayflo_mobile/features/assistant/presentation/assistant_history_page.dart';
 import 'package:wayflo_mobile/features/assistant/presentation/markdown_text.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
@@ -123,6 +124,10 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
   String? _pickedFor;
   String? _error, _conversationId;
   int _generation = 0;
+
+  /// The visitor's rating of each answer (by its messageId) and the ones being sent.
+  final Map<String, AssistantFeedback> _ratings = {};
+  final Set<String> _rating = {};
 
   AssistantSource get _source => widget.source ?? AppDependencies.assistant;
 
@@ -512,8 +517,52 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
       _typingCode = false;
       _locationBusy = false;
       _locationNotice = null;
+      _ratings.clear();
+      _rating.clear();
       _text.clear();
     });
+  }
+
+  /// Tap on a thumb: the same one again takes the rating back; thumbs down asks why first.
+  Future<void> _rate(String messageId, AssistantRating tapped) async {
+    final conversationId = _conversationId;
+    if (conversationId == null || _rating.contains(messageId)) return;
+    final before = _ratings[messageId];
+    AssistantFeedback? next;
+    if (before?.rating == tapped) {
+      next = null;
+    } else if (tapped == AssistantRating.like) {
+      next = const AssistantFeedback(AssistantRating.like);
+    } else {
+      next = await askWhatWentWrong(context);
+      if (!mounted || conversationId != _conversationId) return;
+    }
+    // Lit at once, then sent; put back as it was when sending fails.
+    setState(() {
+      if (next == null) {
+        _ratings.remove(messageId);
+      } else {
+        _ratings[messageId] = next;
+      }
+      _rating.add(messageId);
+    });
+    try {
+      await _source.sendFeedback(conversationId, messageId, next);
+      if (!mounted) return;
+      setState(() => _rating.remove(messageId));
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _rating.remove(messageId);
+        if (conversationId != _conversationId) return;
+        if (before == null) {
+          _ratings.remove(messageId);
+        } else {
+          _ratings[messageId] = before;
+        }
+      });
+      AppTopNotification.showError(context, 'Chưa gửi được đánh giá');
+    }
   }
 
   /// Lists the earlier conversations; the one picked comes back into the chat, to carry on with it.
@@ -543,6 +592,14 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
               VisitorChatMessage(m.text, isUser: m.fromVisitor, reply: m.reply),
           ]);
         _conversationId = conversation.conversationId;
+        _ratings
+          ..clear()
+          ..addAll({
+            for (final m in conversation.messages)
+              if (m.reply?.messageId case final id? when m.feedback != null)
+                id: m.feedback!,
+          });
+        _rating.clear();
         _sending = false;
         _text.clear();
       });
@@ -1224,6 +1281,13 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
                         cards: places,
                         onTap: (card) => unawaited(_openCard(card)),
                       ),
+                    ),
+                  if (reply.messageId case final id?
+                      when _conversationId != null)
+                    AssistantFeedbackBar(
+                      value: _ratings[id],
+                      busy: _rating.contains(id),
+                      onTap: (rating) => unawaited(_rate(id, rating)),
                     ),
                   if (clarify != null && clarify.multi && options.isNotEmpty)
                     Padding(

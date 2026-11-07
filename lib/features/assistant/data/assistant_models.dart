@@ -622,11 +622,48 @@ class AssistantStoredMessage {
     required this.fromVisitor,
     required this.text,
     this.reply,
+    this.feedback,
   });
 
   final bool fromVisitor;
   final String text;
   final AssistantReply? reply;
+
+  /// The visitor's own thumbs up / down on this answer, when they gave one.
+  final AssistantFeedback? feedback;
+}
+
+enum AssistantRating {
+  like('LIKE'),
+  dislike('DISLIKE');
+
+  const AssistantRating(this.code);
+  final String code;
+}
+
+/// The visitor's rating of one answer, with what they wrote (one text: the sheet's suggestions only fill it in).
+class AssistantFeedback {
+  const AssistantFeedback(this.rating, {this.comment});
+
+  static const maxComment = 300;
+
+  final AssistantRating rating;
+  final String? comment;
+
+  static AssistantFeedback? fromJson(Object? json) {
+    if (json is! Map) return null;
+    final rating = switch (json['rating']) {
+      'LIKE' => AssistantRating.like,
+      'DISLIKE' => AssistantRating.dislike,
+      _ => null,
+    };
+    if (rating == null) return null;
+    final comment = json['comment']?.toString().trim();
+    return AssistantFeedback(
+      rating,
+      comment: comment == null || comment.isEmpty ? null : comment,
+    );
+  }
 }
 
 /// An earlier conversation with its messages, to carry on with it.
@@ -660,6 +697,7 @@ class AssistantConversation {
                         m['answer'] as Map<String, dynamic>,
                       )
                     : null,
+                feedback: AssistantFeedback.fromJson(m['feedback']),
               ),
       ],
     );
@@ -706,6 +744,7 @@ class AssistantReply {
   const AssistantReply({
     required this.reply,
     this.conversationId,
+    this.messageId,
     this.intent = 'CHAT',
     this.cards = const [],
     this.actions = const [],
@@ -716,6 +755,9 @@ class AssistantReply {
 
   final String reply, intent;
   final String? conversationId;
+
+  /// The answer's own id: the visitor rates the answer by it.
+  final String? messageId;
   final List<AssistantCard> cards;
   final List<AssistantAction> actions;
   final List<String> suggestions;
@@ -738,6 +780,10 @@ class AssistantReply {
     return AssistantReply(
       reply: json['reply']?.toString() ?? '',
       conversationId: json['conversationId']?.toString(),
+      messageId: switch (json['messageId']?.toString()) {
+        final id? when id.isNotEmpty => id,
+        _ => null,
+      },
       intent: json['intent']?.toString() ?? 'CHAT',
       cards: list(json['cards'], AssistantCard.fromJson),
       actions: list(json['actions'], AssistantAction.fromJson),
