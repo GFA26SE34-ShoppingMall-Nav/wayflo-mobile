@@ -42,14 +42,16 @@ void main() {
     await pumpSheet(tester, onClose: () => closes++);
     expect(find.byIcon(Icons.close_rounded), findsNothing);
     final scroll = find.byKey(scrollKey);
-    final before = tester.getSize(scroll).height;
+    final sheet = find.byType(DraggableScrollableSheet);
+    expect(tester.getSize(sheet).height, 800);
+    expect(tester.getTopLeft(scroll).dy, closeTo(400, 1));
     await tester.timedDragFrom(
       tester.getTopLeft(scroll) + const Offset(160, 20),
       const Offset(0, -280),
       const Duration(seconds: 1),
     );
     await tester.pumpAndSettle();
-    expect(tester.getSize(scroll).height, greaterThan(before + 100));
+    expect(tester.getTopLeft(scroll).dy, closeTo(0, 1));
     expect(closes, 0);
   });
 
@@ -69,7 +71,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('downward swipe from expanded sheet dismisses it', (
+  testWidgets('downward swipe from full sheet returns to half height', (
     tester,
   ) async {
     var closes = 0;
@@ -83,11 +85,12 @@ void main() {
     await tester.pumpAndSettle();
     await tester.timedDragFrom(
       tester.getTopLeft(scroll) + const Offset(160, 20),
-      const Offset(0, 400),
+      const Offset(0, 350),
       const Duration(seconds: 1),
     );
     await tester.pumpAndSettle();
-    expect(closes, 1);
+    expect(tester.getTopLeft(scroll).dy, closeTo(400, 1));
+    expect(closes, 0);
   });
 
   testWidgets('directions button still works without dismissing POI', (

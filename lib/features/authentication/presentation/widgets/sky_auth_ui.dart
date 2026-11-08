@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/core/widgets/dash_entry.dart';
@@ -43,11 +44,9 @@ class SkyAuthHeader extends StatelessWidget {
       ),
       Align(
         alignment: Alignment.centerLeft,
-        child: IconButton(
+        child: AppBackButton(
           tooltip: 'Quay lại',
           onPressed: () => Navigator.of(context).maybePop(),
-          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
         ),
       ),
     ],

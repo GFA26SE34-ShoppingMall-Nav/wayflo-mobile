@@ -23,7 +23,7 @@ class HomeMapAttribution extends StatelessWidget {
       minimumSize: const Size(48, 44),
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
       shape: RoundedRectangleBorder(borderRadius: WfDashRadius.all),
-      textStyle: WfDashTypography.navigationLabel,
+      textStyle: WayFloTypography.caption,
     ),
     child: const Text('© Goong Maps'),
   );

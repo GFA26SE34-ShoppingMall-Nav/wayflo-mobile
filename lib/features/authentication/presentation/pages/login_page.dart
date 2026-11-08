@@ -1,5 +1,4 @@
 import '../widgets/sky_auth_ui.dart';
-import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
 import 'package:wayflo_mobile/core/widgets/dash_entry.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
@@ -285,7 +284,7 @@ class _LoginPageState extends State<LoginPage> {
 
   Widget _buildLabel(String text) => Padding(
     padding: const EdgeInsets.only(bottom: 6),
-    child: Text(text, style: WfDashTypography.label),
+    child: Text(text, style: WayFloTypography.body),
   );
 
   Widget _buildEmailField() {
@@ -294,7 +293,7 @@ class _LoginPageState extends State<LoginPage> {
       keyboardType: TextInputType.emailAddress,
       textInputAction: TextInputAction.next,
       onChanged: (_) => _clearCredentialError(),
-      style: const WfDashTextStyle.input(color: WfDashColors.text),
+      style: WayFloTypography.body.copyWith(color: WfDashColors.text),
       decoration: _inputDecoration(
         hintText: 'Nhập email của bạn',
         prefixIcon: Icons.mail_outline_rounded,
@@ -322,7 +321,7 @@ class _LoginPageState extends State<LoginPage> {
       textInputAction: TextInputAction.done,
       onChanged: (_) => _clearCredentialError(),
       onFieldSubmitted: (_) => _handleLogin(),
-      style: const WfDashTextStyle.input(color: WfDashColors.text),
+      style: WayFloTypography.body.copyWith(color: WfDashColors.text),
       decoration: _inputDecoration(
         hintText: 'Nhập mật khẩu',
         prefixIcon: Icons.lock_outline_rounded,

@@ -364,58 +364,16 @@ abstract final class WfDashPagination {
 }
 
 /// Compatibility text roles using WayFlo colors and the platform font.
+/// Compatibility names delegate to the canonical mobile typography.
 abstract final class WfDashType {
-  static const pageTitle = TextStyle(
-    fontSize: WayFloTypography.sectionTitleSize, // web 28/36
-    height: 32 / 24,
-    fontWeight: WayFloTypography.semibold,
-    color: WfDashColors.text,
-  );
-  static const cardTitle = TextStyle(
-    fontSize: WayFloTypography.calloutSize,
-    height: 24 / 16,
-    fontWeight: WayFloTypography.semibold,
-    color: WfDashColors.text,
-  );
-  static const metric = TextStyle(
-    fontSize: WayFloTypography.displayLargeSize, // web 44/52
-    height: 44 / 36,
-    fontWeight: WayFloTypography.semibold,
-    color: WfDashColors.text,
-    fontFeatures: [FontFeature.tabularFigures()],
-  );
-  static const metricSmall = TextStyle(
-    fontSize: WayFloTypography.title1Size, // web 32/40
-    height: 36 / 28,
-    fontWeight: WayFloTypography.semibold,
-    color: WfDashColors.text,
-    fontFeatures: [FontFeature.tabularFigures()],
-  );
-  static const body = TextStyle(
-    fontSize: WayFloTypography.compactBodySize,
-    height: 22 / 14,
-    fontWeight: WayFloTypography.regular,
-    color: WfDashColors.text,
-  );
-  static const button = TextStyle(
-    fontSize: WayFloTypography.compactBodySize,
-    height: 22 / 14,
-    fontWeight: WayFloTypography.medium,
-  );
-  static const caption = TextStyle(
-    fontSize: WayFloTypography.captionSize,
-    height: 18 / 12,
-    fontWeight: WayFloTypography.regular,
-    color: WfDashColors.textSecondary,
-  );
-
-  /// Ô nhập: 16 để iOS không tự phóng to khi focus.
-  static const input = TextStyle(
-    fontSize: WayFloTypography.calloutSize,
-    height: 24 / 16,
-    fontWeight: WayFloTypography.regular,
-    color: WfDashColors.text,
-  );
+  static const pageTitle = WayFloTypography.title1;
+  static const cardTitle = WayFloTypography.headline;
+  static const metric = WayFloTypography.largeTitle;
+  static const metricSmall = WayFloTypography.title1;
+  static const body = WayFloTypography.body;
+  static const button = WayFloTypography.button;
+  static const caption = WayFloTypography.caption;
+  static const input = WayFloTypography.body;
 }
 
 /// Bóng của card; giống web nhưng nhẹ hơn.
@@ -471,48 +429,20 @@ abstract final class WfDashSemantic {
 
 abstract final class WfDashTypography {
   static const fontFamily = WayFloTokens.fontFamily;
-  static const sectionTitle = TextStyle(
-    fontFamily: fontFamily,
-    fontSize: WayFloTypography.title3Size,
-    height: 28 / 20,
-    fontWeight: WayFloTypography.semibold,
-    color: WfDashColors.text,
-  );
-  static const label = TextStyle(
-    fontFamily: fontFamily,
-    fontSize: WayFloTypography.compactBodySize,
-    height: 22 / 14,
-    fontWeight: WayFloTypography.medium,
-    color: WfDashColors.text,
-  );
-  static const listTitle = TextStyle(
-    fontFamily: fontFamily,
-    fontSize: WayFloTypography.calloutSize,
-    height: 24 / 16,
-    fontWeight: WayFloTypography.semibold,
-    color: WfDashColors.text,
-  );
-  static const navigationLabel = TextStyle(
-    fontFamily: fontFamily,
-    fontSize: WayFloTypography.captionSize,
-    height: 18 / 12,
-    fontWeight: WayFloTypography.medium,
-  );
-  static const statusLabel = TextStyle(
-    fontFamily: fontFamily,
-    fontSize: WayFloTypography.captionSize,
-    height: 18 / 12,
-    fontWeight: WayFloTypography.semibold,
-  );
-  static const helper = WfDashType.caption;
+  static const sectionTitle = WayFloTypography.headline;
+  static const label = WayFloTypography.body;
+  static const listTitle = WayFloTypography.headline;
+  static const navigationLabel = WayFloTypography.caption;
+  static const statusLabel = WayFloTypography.caption;
+  static const helper = WayFloTypography.caption;
   static const error = TextStyle(
     fontFamily: fontFamily,
-    fontSize: WayFloTypography.captionSize,
-    height: 18 / 12,
+    fontSize: WayFloTypography.footnoteSize,
+    height: 18 / 13,
+    fontWeight: WayFloTypography.medium,
     color: WfDashSemantic.dangerText,
   );
   static const double letterSpacing = 0;
-  // No text-scale cap; dimensions are minima, not fixed clipping constraints.
 }
 
 enum WfDashButtonVariant { primary, secondary, soft, danger, text }

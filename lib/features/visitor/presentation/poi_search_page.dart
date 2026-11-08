@@ -1,4 +1,4 @@
-import 'package:wayflo_mobile/app/theme/map_experience_theme.dart';
+import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
 import 'package:wayflo_mobile/features/building/presentation/widgets/building_sky_background.dart';
 import 'package:wayflo_mobile/features/search/presentation/search_discovery_ui.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
@@ -120,8 +120,9 @@ class _PoiSearchPageState extends State<PoiSearchPage> {
             background: null,
             backgroundColor: WayFloTokens.transparent,
             appBar: AppBar(
+              leading: Navigator.canPop(context) ? const AppBackButton() : null,
               toolbarHeight: 76,
-              title: const Column(
+              title: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
@@ -133,7 +134,9 @@ class _PoiSearchPageState extends State<PoiSearchPage> {
                   SizedBox(height: 4),
                   Text(
                     'Cửa hàng và tiện ích',
-                    style: MapText.body(color: WfDashColors.textSecondary),
+                    style: WayFloTypography.body.copyWith(
+                      color: WfDashColors.textSecondary,
+                    ),
                   ),
                 ],
               ),
@@ -200,7 +203,7 @@ class _PoiSearchPageState extends State<PoiSearchPage> {
                     'Nhập ít nhất 2 ký tự để tìm địa điểm trên nhiều tòa nhà. Tìm tên tòa nhà tại ô tìm kiếm trên bản đồ.',
               ),
               const SizedBox(height: 20),
-              const Text('Gợi ý từ khóa', style: MapText.button()),
+              const Text('Gợi ý từ khóa', style: WayFloTypography.button),
               const SizedBox(height: 10),
               Wrap(
                 spacing: 8,
@@ -224,7 +227,9 @@ class _PoiSearchPageState extends State<PoiSearchPage> {
                   padding: const EdgeInsets.only(bottom: 14),
                   child: Text(
                     '${_items.length} địa điểm${_more ? ' · Còn kết quả' : ''}',
-                    style: const MapText.pageTitle(color: WfDashColors.text),
+                    style: WayFloTypography.title1.copyWith(
+                      color: WfDashColors.text,
+                    ),
                   ),
                 ),
               for (final poi in _items)

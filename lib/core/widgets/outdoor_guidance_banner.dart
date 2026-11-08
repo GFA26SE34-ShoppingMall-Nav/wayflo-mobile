@@ -139,19 +139,15 @@ class OutdoorGuidanceBanner extends StatelessWidget {
                           children: [
                             Text(
                               title,
-                              style: const TextStyle(
+                              style: WayFloTypography.title1.copyWith(
                                 color: WayFloTokens.bgPrimary,
-                                fontSize: WayFloTypography.title1Size,
-                                fontWeight: WayFloTypography.extraBold,
                               ),
                             ),
                             const SizedBox(height: 4),
                             Text(
                               subtitle,
-                              style: const TextStyle(
+                              style: WayFloTypography.body.copyWith(
                                 color: WayFloTokens.separatorOpaque,
-                                fontSize: WayFloTypography.bodySize,
-                                height: 1.3,
                               ),
                             ),
                           ],
@@ -177,10 +173,8 @@ class OutdoorGuidanceBanner extends StatelessWidget {
                             'Sau đó $nextInstruction',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: WayFloTypography.headline.copyWith(
                               color: WayFloTokens.selectedFill,
-                              fontSize: WayFloTypography.bodySize,
-                              fontWeight: WayFloTypography.semibold,
                             ),
                           ),
                         ),

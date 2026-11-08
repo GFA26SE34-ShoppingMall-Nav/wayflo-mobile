@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
@@ -36,6 +37,7 @@ class VisitorFlowPage extends StatelessWidget {
     appBar: largeHeader
         ? null
         : AppBar(
+            leading: Navigator.canPop(context) ? const AppBackButton() : null,
             title: Text(title),
             actions: [?action],
             backgroundColor: WayFloTokens.transparent,
@@ -222,11 +224,7 @@ class VisitorStatusBadge extends StatelessWidget {
         ),
         child: Text(
           label,
-          style: TextStyle(
-            color: color,
-            fontSize: WayFloTypography.footnoteSize,
-            fontWeight: WayFloTypography.semibold,
-          ),
+          style: WayFloTypography.caption.copyWith(color: color),
         ),
       ),
     );

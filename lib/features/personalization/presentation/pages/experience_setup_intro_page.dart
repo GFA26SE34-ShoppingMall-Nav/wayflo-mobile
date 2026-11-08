@@ -99,20 +99,10 @@ class _ExperienceSetupIntroPageState extends State<ExperienceSetupIntroPage> {
         ),
         Text(
           _greeting,
-          style: WayFloTypography.body.copyWith(
-            color: WfDashColors.primary,
-            fontSize: WayFloTypography.title3Size,
-            fontWeight: WayFloTypography.semibold,
-          ),
+          style: WayFloTypography.title3.copyWith(color: WfDashColors.primary),
         ),
         const SizedBox(height: 12),
-        Text(
-          'Điểm đến nào\ndành cho bạn?',
-          style: WayFloTypography.title1.copyWith(
-            fontSize: WayFloTypography.displaySmallSize,
-            height: 1.2,
-          ),
-        ),
+        Text('Điểm đến nào\ndành cho bạn?', style: WayFloTypography.title1),
         const SizedBox(height: 16),
         Text(
           'Vài lựa chọn. Thêm bất ngờ.',

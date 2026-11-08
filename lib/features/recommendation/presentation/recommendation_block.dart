@@ -1,5 +1,4 @@
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_editorial_ui.dart';
-import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'dart:async';
 
@@ -124,20 +123,22 @@ class _RecommendationBlockState extends State<RecommendationBlock> {
             children: [
               Text(
                 event.name,
-                style: const WfDashTextStyle.cardTitle(
+                style: WayFloTypography.headline.copyWith(
                   color: WfDashColors.text,
                 ),
               ),
               const SizedBox(height: 6),
               Text(
                 event.subtitle,
-                style: const WfDashTextStyle.body(color: WfDashColors.primary),
+                style: WayFloTypography.body.copyWith(
+                  color: WfDashColors.primary,
+                ),
               ),
               if (event.description.trim().isNotEmpty) ...[
                 const SizedBox(height: 12),
                 Text(
                   event.description,
-                  style: const WfDashTextStyle.body(
+                  style: WayFloTypography.body.copyWith(
                     color: WfDashColors.textSecondary,
                   ),
                 ),
@@ -201,7 +202,7 @@ class _RecommendationBlockState extends State<RecommendationBlock> {
                     padding: const EdgeInsets.only(bottom: 8),
                     child: Text(
                       section.title,
-                      style: const WfDashTextStyle.cardTitle(),
+                      style: WayFloTypography.headline,
                     ),
                   ),
                 _content(context, section),
@@ -322,7 +323,7 @@ class _OpenBadge extends StatelessWidget {
       ),
       child: Text(
         open ? 'Đang mở' : 'Đã đóng',
-        style: WfDashTextStyle.caption(color: color),
+        style: WayFloTypography.caption.copyWith(color: color),
       ),
     );
   }
@@ -352,7 +353,9 @@ class _Reason extends StatelessWidget {
             text,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: const WfDashTextStyle.caption(color: WfDashColors.primary),
+            style: WayFloTypography.caption.copyWith(
+              color: WfDashColors.primary,
+            ),
           ),
         ),
       ],
@@ -419,10 +422,8 @@ class _PhotoPoiCard extends StatelessWidget {
                     poi.name,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: WayFloTypography.headline.copyWith(
                       color: WayFloTokens.bgPrimary,
-                      fontSize: WayFloTypography.subheadlineSize,
-                      fontWeight: WayFloTypography.bold,
                     ),
                   ),
                   if (poi.reason != null)
@@ -430,9 +431,8 @@ class _PhotoPoiCard extends StatelessWidget {
                       '✦ ${poi.reason}',
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: WayFloTypography.caption.copyWith(
                         color: WayFloTokens.bgPrimary,
-                        fontSize: WayFloTypography.captionSize,
                       ),
                     ),
                 ],
@@ -483,7 +483,7 @@ class _PoiCard extends StatelessWidget {
                         poi.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const WfDashTextStyle.button(
+                        style: WayFloTypography.button.copyWith(
                           color: WfDashColors.text,
                         ),
                       ),
@@ -499,7 +499,7 @@ class _PoiCard extends StatelessWidget {
                   poi.subtitle,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const WfDashTextStyle.caption(
+                  style: WayFloTypography.caption.copyWith(
                     color: WfDashColors.textSecondary,
                   ),
                 ),
@@ -568,14 +568,16 @@ class _EventCard extends StatelessWidget {
                   event.name,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const WfDashTextStyle.button(color: WfDashColors.text),
+                  style: WayFloTypography.button.copyWith(
+                    color: WfDashColors.text,
+                  ),
                 ),
                 const Spacer(),
                 Text(
                   event.subtitle,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const WfDashTextStyle.caption(
+                  style: WayFloTypography.caption.copyWith(
                     color: WfDashColors.primary,
                   ),
                 ),

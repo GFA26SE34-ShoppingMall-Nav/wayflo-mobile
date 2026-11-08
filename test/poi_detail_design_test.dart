@@ -19,55 +19,119 @@ import 'package:wayflo_mobile/features/building/data/models/poi_metadata.dart';
 import 'support/fake_favorites_source.dart';
 
 void main() {
-  testWidgets('POI route shows its own backdrop and summary while loading', (
+  testWidgets('POI waits for feeds and preview before revealing directions', (
     tester,
   ) async {
-    final detail = Completer<VisitorPoi>();
-    const summary = VisitorPoi(
+    final feeds = Completer<void>();
+    final preview = Completer<String?>();
+    final dio = AppDependencies.dioClient.dio;
+    final interceptor = InterceptorsWrapper(
+      onRequest: (request, handler) {
+        if (request.path.endsWith('/live')) {
+          unawaited(
+            feeds.future.then(
+              (_) => handler.resolve(
+                Response(
+                  requestOptions: request,
+                  data: {'success': true, 'data': <Object>[]},
+                ),
+              ),
+            ),
+          );
+        } else {
+          handler.reject(DioException(requestOptions: request));
+        }
+      },
+    );
+    dio.interceptors.insert(0, interceptor);
+    addTearDown(() => dio.interceptors.remove(interceptor));
+    const poi = VisitorPoi(
       id: 'p',
+      buildingId: 'b',
       name: 'Pizza',
-      buildingName: 'Demo Mall',
-      floorName: 'Third Floor',
+      placed: true,
+      spaceId: 's',
     );
     await tester.pumpWidget(
       MaterialApp(
-        home: Builder(
-          builder: (context) => Scaffold(
-            body: TextButton(
-              onPressed: () => Navigator.of(context).push<void>(
-                MaterialPageRoute<void>(
-                  builder: (_) => VisitorPoiDetailPage(
-                    poi: summary,
-                    detailLoader: (_) => detail.future,
-                    favorites: FakeFavoritesSource(),
-                  ),
-                ),
-              ),
-              child: const Text('Mở POI'),
-            ),
+        home: VisitorPoiDetailPage(
+          poi: poi,
+          detailLoader: (_) async => poi,
+          initialReviews: const BuildingReviewCollection(
+            items: [],
+            isMock: false,
           ),
+          previewPhoto: preview.future,
+          favorites: FakeFavoritesSource(),
         ),
       ),
     );
-    await tester.tap(find.text('Mở POI'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-    expect(find.byType(ApprovedEntryBackground), findsOneWidget);
-    expect(find.byTooltip('Quay lại').hitTestable(), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('poi-detail-loading')), findsOneWidget);
+    expect(find.text('Chỉ đường'), findsNothing);
+    feeds.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('Pizza'), findsNothing);
+    preview.complete(null);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('poi-detail-loading')), findsNothing);
     expect(find.text('Pizza'), findsOneWidget);
-    expect(find.textContaining('Demo Mall'), findsOneWidget);
-    expect(find.byType(WayFloSkeleton), findsWidgets);
-    expect(find.text('Chưa có ảnh'), findsNothing);
-    expect(find.text('Chưa có mô tả địa điểm.'), findsNothing);
-
-    detail.complete(summary);
-    await tester.pumpAndSettle();
-    expect(find.byType(WayFloSkeleton), findsNothing);
-    expect(find.text('Chưa có ảnh'), findsOneWidget);
-    await tester.tap(find.byTooltip('Quay lại'));
-    await tester.pumpAndSettle();
-    expect(find.text('Mở POI'), findsOneWidget);
+    expect(find.text('Chỉ đường'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
+  testWidgets(
+    'POI route keeps skeleton and hides content/actions until ready',
+    (tester) async {
+      final detail = Completer<VisitorPoi>();
+      const summary = VisitorPoi(
+        id: 'p',
+        name: 'Pizza',
+        buildingName: 'Demo Mall',
+        floorName: 'Third Floor',
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () => Navigator.of(context).push<void>(
+                  MaterialPageRoute<void>(
+                    builder: (_) => VisitorPoiDetailPage(
+                      poi: summary,
+                      detailLoader: (_) => detail.future,
+                      favorites: FakeFavoritesSource(),
+                    ),
+                  ),
+                ),
+                child: const Text('Mở POI'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Mở POI'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.byType(ApprovedEntryBackground), findsOneWidget);
+      expect(find.byTooltip('Quay lại').hitTestable(), findsOneWidget);
+      expect(find.text('Pizza'), findsNothing);
+      expect(find.textContaining('Demo Mall'), findsNothing);
+      expect(find.text('Chỉ đường'), findsNothing);
+      expect(find.byType(WayFloSkeleton), findsWidgets);
+      expect(find.text('Chưa có ảnh'), findsNothing);
+      expect(find.text('Chưa có mô tả địa điểm.'), findsNothing);
+
+      detail.complete(summary);
+      await tester.pumpAndSettle();
+      expect(find.byType(WayFloSkeleton), findsNothing);
+      expect(find.text('Pizza'), findsOneWidget);
+      expect(find.text('Chỉ đường'), findsOneWidget);
+      expect(find.text('Chưa có ảnh'), findsOneWidget);
+      await tester.tap(find.byTooltip('Quay lại'));
+      await tester.pumpAndSettle();
+      expect(find.text('Mở POI'), findsOneWidget);
+    },
+  );
 
   testWidgets('POI mockup keeps actions and collapsed header while scrolling', (
     t,

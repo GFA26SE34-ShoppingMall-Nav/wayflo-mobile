@@ -120,17 +120,11 @@ class _SplashPageState extends State<SplashPage> {
           ),
         ),
         const SizedBox(height: 20),
-        Text(
-          'WayFlo',
-          style: WayFloTypography.title1.copyWith(
-            fontSize: WayFloTypography.largeTitleSize,
-          ),
-        ),
+        Text('WayFlo', style: WayFloTypography.largeTitle),
         const SizedBox(height: 8),
         Text(
           'Mọi điểm đến, trong tầm tay.',
-          style: WayFloTypography.body.copyWith(
-            fontSize: WayFloTypography.subheadlineSize,
+          style: WayFloTypography.subheadline.copyWith(
             color: WfDashColors.textSecondary,
           ),
           textAlign: TextAlign.center,
@@ -192,12 +186,7 @@ class _SplashPageState extends State<SplashPage> {
                       animating: !MediaQuery.disableAnimationsOf(context),
                     ),
                     const SizedBox(height: 12),
-                    Text(
-                      'Đang khởi động…',
-                      style: WayFloTypography.caption.copyWith(
-                        fontSize: WayFloTypography.footnoteSize,
-                      ),
-                    ),
+                    Text('Đang khởi động…', style: WayFloTypography.caption),
                   ],
                 ),
         ),

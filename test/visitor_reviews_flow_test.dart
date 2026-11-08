@@ -48,6 +48,12 @@ class FakeReviews implements ReviewSource {
   List<Map<String, dynamic>> ownReviews = [review];
 
   @override
+  Future<List<Map<String, dynamic>>> myReports({
+    int page = 0,
+    int size = 20,
+  }) async => [];
+
+  @override
   Future<Map<String, dynamic>> buildingSummary(String buildingId) async {
     if (failSummary) throw Exception('offline');
     return {'ratingAvg': 4.5, 'ratingCount': 2, 'myReview': ownBuildingReview};

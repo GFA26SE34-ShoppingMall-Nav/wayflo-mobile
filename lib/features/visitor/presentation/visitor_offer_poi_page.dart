@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
 import 'package:wayflo_mobile/features/building/presentation/widgets/building_sky_background.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
@@ -50,7 +51,10 @@ class _VisitorOfferPoiPageState extends State<VisitorOfferPoiPage> {
           modern: true,
           background: null,
           backgroundColor: WayFloTokens.transparent,
-          appBar: AppBar(title: const Text('Nơi áp dụng ưu đãi')),
+          appBar: AppBar(
+            leading: Navigator.canPop(context) ? const AppBackButton() : null,
+            title: const Text('Nơi áp dụng ưu đãi'),
+          ),
           body: Center(
             child: snapshot.hasError
                 ? VisitorStateCard(

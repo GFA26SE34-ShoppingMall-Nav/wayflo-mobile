@@ -1,5 +1,4 @@
 import '../widgets/sky_auth_ui.dart';
-import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
 import 'package:wayflo_mobile/core/widgets/dash_entry.dart';
 import 'package:wayflo_mobile/core/widgets/dash_auth.dart';
 import 'dart:async';
@@ -435,7 +434,7 @@ class _RegisterOtpPageState extends State<RegisterOtpPage> {
               _verifyOtp();
             }
           },
-          style: const WfDashTextStyle.pageTitle(color: WfDashColors.text),
+          style: WayFloTypography.title1.copyWith(color: WfDashColors.text),
           decoration: InputDecoration(
             semanticCounterText: 'Số thứ ${index + 1} trong mã 6 số',
             counterText: '',

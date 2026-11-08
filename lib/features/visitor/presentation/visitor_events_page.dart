@@ -257,7 +257,8 @@ class _VisitorEventsPageState extends State<VisitorEventsPage> {
                         children: [
                           WayFloSearchField(
                             hint: 'Tìm sự kiện...',
-                            onChanged: (value) => setState(() => _query = value),
+                            onChanged: (value) =>
+                                setState(() => _query = value),
                           ),
                           const SizedBox(height: WayFloTokens.space16),
                           WayFloSegmentedControl<int>(

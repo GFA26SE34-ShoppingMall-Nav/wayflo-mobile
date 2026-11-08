@@ -54,7 +54,7 @@ String _error(Object error, String fallback) =>
 class VisitorIncidentListPage extends StatefulWidget {
   const VisitorIncidentListPage({super.key, this.source, this.reviewSource});
   final IncidentSource? source;
-  final ApiReviewSource? reviewSource;
+  final ReviewSource? reviewSource;
 
   @override
   State<VisitorIncidentListPage> createState() =>
@@ -88,9 +88,10 @@ class _VisitorIncidentListPageState extends State<VisitorIncidentListPage> {
     final page = reset ? 0 : _nextPage;
     try {
       final reports = _reviewReports
-          ? await (widget.reviewSource ??
-                    ApiReviewSource(AppDependencies.dioClient.dio))
-                .myReports(page: page, size: _size)
+          ? await (widget.reviewSource ?? AppDependencies.reviews).myReports(
+              page: page,
+              size: _size,
+            )
           : await _source.mine(page: page, size: _size);
       if (!mounted || selection != _selection) return;
       final idKey = _reviewReports ? 'reportId' : 'incidentReportId';
@@ -353,24 +354,40 @@ class _IncidentListCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            child: Text(
-                              _category(_text(report, 'category')),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: WfDashType.cardTitle,
+                      if (MediaQuery.textScalerOf(
+                            context,
+                          ).scale(WayFloTypography.bodySize) >
+                          WayFloTypography.headlineSize * 1.5) ...[
+                        Text(
+                          _category(_text(report, 'category')),
+                          style: WayFloTypography.headline,
+                        ),
+                        const SizedBox(height: WayFloTokens.space8),
+                        VisitorStatusBadge(
+                          label: incidentStatusLabel(_text(report, 'status')),
+                          status: _text(report, 'status'),
+                        ),
+                      ] else
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: Text(
+                                _category(_text(report, 'category')),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: WayFloTypography.headline,
+                              ),
                             ),
-                          ),
-                          const SizedBox(width: 8),
-                          VisitorStatusBadge(
-                            label: incidentStatusLabel(_text(report, 'status')),
-                            status: _text(report, 'status'),
-                          ),
-                        ],
-                      ),
+                            const SizedBox(width: 8),
+                            VisitorStatusBadge(
+                              label: incidentStatusLabel(
+                                _text(report, 'status'),
+                              ),
+                              status: _text(report, 'status'),
+                            ),
+                          ],
+                        ),
                       if (locationText.isNotEmpty) ...[
                         const SizedBox(height: 8),
                         Row(
@@ -386,7 +403,7 @@ class _IncidentListCard extends StatelessWidget {
                                 locationText,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: WfDashType.caption,
+                                style: WayFloTypography.caption,
                               ),
                             ),
                           ],
@@ -401,9 +418,11 @@ class _IncidentListCard extends StatelessWidget {
                             color: WfDashColors.textSecondary,
                           ),
                           const SizedBox(width: 5),
-                          Text(
-                            _date(report['createdAt']),
-                            style: WfDashType.caption,
+                          Expanded(
+                            child: Text(
+                              _date(report['createdAt']),
+                              style: WayFloTypography.caption,
+                            ),
                           ),
                         ],
                       ),
@@ -413,7 +432,7 @@ class _IncidentListCard extends StatelessWidget {
                           _text(report, 'description'),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: WfDashType.caption,
+                          style: WayFloTypography.caption,
                         ),
                       ],
                     ],
@@ -528,9 +547,9 @@ class _VisitorIncidentDetailPageState extends State<VisitorIncidentDetailPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(label, style: WfDashType.caption),
+                    Text(label, style: WayFloTypography.caption),
                     const SizedBox(height: 2),
-                    Text(value, style: WfDashType.body),
+                    Text(value, style: WayFloTypography.body),
                   ],
                 ),
               ),
@@ -601,13 +620,15 @@ class _VisitorIncidentDetailPageState extends State<VisitorIncidentDetailPage> {
                             padding: const EdgeInsets.only(top: 2),
                             child: Text(
                               _category(_text(report, 'category')),
-                              style: WfDashType.cardTitle,
+                              style: WayFloTypography.headline,
                             ),
                           ),
                         ),
-                        VisitorStatusBadge(
-                          label: incidentStatusLabel(_text(report, 'status')),
-                          status: _text(report, 'status'),
+                        Flexible(
+                          child: VisitorStatusBadge(
+                            label: incidentStatusLabel(_text(report, 'status')),
+                            status: _text(report, 'status'),
+                          ),
                         ),
                       ],
                     ),

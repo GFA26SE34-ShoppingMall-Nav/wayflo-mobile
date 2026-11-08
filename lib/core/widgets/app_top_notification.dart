@@ -1,5 +1,4 @@
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
-import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -198,7 +197,7 @@ class _TopNotificationCardState extends State<_TopNotificationCard>
                           Flexible(
                             child: Text(
                               widget.message,
-                              style: WfDashTextStyle.button(
+                              style: WayFloTypography.button.copyWith(
                                 color: WfDashColors.text,
                               ),
                             ),

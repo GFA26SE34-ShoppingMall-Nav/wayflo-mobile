@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
 import 'package:flutter/material.dart';
 import 'continuous_page_background.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
@@ -184,9 +185,9 @@ class DashVisitorTheme extends StatelessWidget {
             color: secondaryLabel,
           ),
           bodyLarge: WayFloTypography.body.copyWith(color: label),
-          bodyMedium: WayFloTypography.callout.copyWith(color: label),
+          bodyMedium: WayFloTypography.body.copyWith(color: label),
           bodySmall: WayFloTypography.footnote.copyWith(color: secondaryLabel),
-          labelLarge: WayFloTypography.headline.copyWith(color: label),
+          labelLarge: WayFloTypography.button.copyWith(color: label),
           labelMedium: WayFloTypography.footnote.copyWith(
             color: secondaryLabel,
           ),
@@ -204,7 +205,7 @@ class DashVisitorTheme extends StatelessWidget {
         margin: EdgeInsets.zero,
       ),
       tooltipTheme: TooltipThemeData(
-        textStyle: WfDashType.caption.copyWith(
+        textStyle: WayFloTypography.caption.copyWith(
           fontFamily: WayFloTokens.fontFamily,
           color: WayFloTokens.bgPrimary,
         ),
@@ -224,7 +225,7 @@ class DashVisitorTheme extends StatelessWidget {
         style: MenuStyle(shape: WidgetStatePropertyAll(shape)),
       ),
       dropdownMenuTheme: DropdownMenuThemeData(
-        textStyle: WfDashType.input.copyWith(
+        textStyle: WayFloTypography.body.copyWith(
           fontFamily: WayFloTokens.fontFamily,
         ),
         menuStyle: const MenuStyle(shape: WidgetStatePropertyAll(shape)),
@@ -259,7 +260,7 @@ class DashVisitorTheme extends StatelessWidget {
         behavior: SnackBarBehavior.floating,
         backgroundColor: dark ? WayFloTokens.darkBgElevated : label,
         shape: shape,
-        contentTextStyle: WfDashType.body.copyWith(
+        contentTextStyle: WayFloTypography.body.copyWith(
           fontFamily: WayFloTokens.fontFamily,
           color: WayFloTokens.bgPrimary,
         ),
@@ -315,7 +316,7 @@ class DashVisitorTheme extends StatelessWidget {
         style: TextButton.styleFrom(
           shape: controlShape,
           minimumSize: const Size(44, 44),
-          textStyle: WfDashType.button.copyWith(
+          textStyle: WayFloTypography.button.copyWith(
             fontFamily: WayFloTokens.fontFamily,
           ),
           foregroundColor: WayFloTokens.brandBlue,
@@ -333,7 +334,9 @@ class DashVisitorTheme extends StatelessWidget {
           minimumSize: const WidgetStatePropertyAll(Size(44, 44)),
           shape: const WidgetStatePropertyAll(shape),
           textStyle: WidgetStatePropertyAll(
-            WfDashType.button.copyWith(fontFamily: WayFloTokens.fontFamily),
+            WayFloTypography.button.copyWith(
+              fontFamily: WayFloTokens.fontFamily,
+            ),
           ),
           side: WidgetStatePropertyAll(BorderSide(color: subtleBorder)),
           backgroundColor: WidgetStateProperty.resolveWith(
@@ -387,7 +390,7 @@ class DashVisitorTheme extends StatelessWidget {
           horizontal: WfDashInput.horizontalPadding,
           vertical: WfDashInput.verticalPadding,
         ),
-        hintStyle: WfDashType.input.copyWith(
+        hintStyle: WayFloTypography.body.copyWith(
           fontFamily: WayFloTokens.fontFamily,
           color: tertiaryLabel,
         ),
@@ -567,7 +570,8 @@ class DashVisitorPage extends StatelessWidget {
     appBar: largeHeader
         ? null
         : AppBar(
-            title: Text(title, style: WfDashType.cardTitle),
+            leading: Navigator.canPop(context) ? const AppBackButton() : null,
+            title: Text(title, style: WayFloTypography.headline),
             actions: [?action],
           ),
     bottomNavigationBar: bottom,
@@ -585,12 +589,12 @@ class DashVisitorPage extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(title, style: WfDashType.pageTitle),
+                        Text(title, style: WayFloTypography.title1),
                         if (subtitle != null) ...[
                           const SizedBox(height: 6),
                           Text(
                             subtitle!,
-                            style: WfDashType.body.copyWith(
+                            style: WayFloTypography.body.copyWith(
                               color: WfDashColors.textSecondary,
                             ),
                           ),

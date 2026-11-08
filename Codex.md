@@ -50,6 +50,10 @@ Dùng `WayFloTypography.title1` cho tiêu đề chính của trang. Dùng `WayFl
 - Thanh tab nổi dùng nền kính trắng nhẹ và giữ thứ tự **Bản đồ · Trợ lý · Dành cho bạn · Đã lưu · Tôi**. Tab đang chọn có nền xanh nhạt, icon và chữ xanh WayFlo.
 - Code chính nằm ở `lib/features/home/presentation/widgets/home_map_toolbar.dart`, `lib/features/home/presentation/pages/home_page.dart` và `lib/core/widgets/app_bottom_navigation.dart`.
 
+### Loading chi tiết POI
+
+- Khi mở POI (trang hoặc sheet trên bản đồ), dùng `WayFloSkeleton` cho toàn bộ nội dung và vùng hành động. Chỉ hiện nội dung cùng nút Chỉ đường sau khi chi tiết, đánh giá/tổng hợp điểm, ảnh POI, ưu đãi và sự kiện đã hoàn tất tải. Không hiện lần lượt từng phần. Nếu tải lỗi, kết thúc skeleton và giữ trạng thái lỗi/thử lại hoặc placeholder tương ứng; không chờ vô hạn chỉ vì một request đã thất bại.
+
 ### Nền chung
 
 Nền trang dùng artwork Splash do `ApprovedEntryBackground` cung cấp. `MaterialApp.builder` trong `lib/main.dart` đặt nền qua `ContinuousPageBackground`, phía sau Navigator. Khi sửa một màn toàn trang, kiểm tra cả `Scaffold` và các lớp `Material`, `Container` hoặc `ColoredBox` phủ toàn vùng nội dung để nền chung hiện xuyên suốt.

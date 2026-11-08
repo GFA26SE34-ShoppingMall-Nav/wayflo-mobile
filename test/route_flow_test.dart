@@ -278,10 +278,8 @@ void main() {
   ) async {
     await _open(tester, _app(FakeMapSource(), FakeRouteSource()));
     await _openPoi(tester, 'Zara');
-    final sheet = find.byType(DraggableScrollableSheet);
-    double height() => tester
-        .getSize(find.descendant(of: sheet, matching: find.byType(ListView)))
-        .height;
+    double height() =>
+        tester.getSize(find.byKey(const ValueKey('poi-details-scroll'))).height;
     final resting = height();
 
     double sheetTop() =>

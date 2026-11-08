@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/features/personalization/presentation/widgets/preference_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/features/navigation/data/models/route_models.dart';
 import 'package:wayflo_mobile/core/widgets/dash_profile.dart';
@@ -184,20 +185,28 @@ class _EditPreferencesPageState extends State<EditPreferencesPage> {
     title: 'Sở thích & phong cách',
     bottom: _isLoading || _errorMessage != null
         ? null
-        : SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: DashEntryButton(
-                'Lưu thay đổi',
-                loading: _isSaving,
-                onPressed:
-                    _isSaving ||
-                        !_visitorTypes.any(
-                          (item) => item.code == _occupationCode,
-                        )
-                    ? null
-                    : _handleSave,
+        : DecoratedBox(
+            decoration: BoxDecoration(
+              color: WayFloTokens.bgPrimary.withValues(alpha: .94),
+              border: const Border(
+                top: BorderSide(color: WayFloTokens.separatorOpaque),
+              ),
+            ),
+            child: SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: DashEntryButton(
+                  'Lưu thay đổi',
+                  loading: _isSaving,
+                  onPressed:
+                      _isSaving ||
+                          !_visitorTypes.any(
+                            (item) => item.code == _occupationCode,
+                          )
+                      ? null
+                      : _handleSave,
+                ),
               ),
             ),
           ),
@@ -222,31 +231,43 @@ class _EditPreferencesPageState extends State<EditPreferencesPage> {
               children: [
                 if (widget.preferences?.isConfigured == false ||
                     _occupationCode == null) ...[
-                  const Text('Thiết lập lần đầu', style: WfDashType.cardTitle),
+                  const Text(
+                    'Thiết lập lần đầu',
+                    style: WayFloTypography.headline,
+                  ),
                   const SizedBox(height: 8),
                   const Text(
                     'Chọn những điều phù hợp với bạn, rồi lưu để bắt đầu.',
-                    style: WfDashType.body,
+                    style: WayFloTypography.body,
                   ),
                   const SizedBox(height: 16),
                 ],
-                DashProfileCard(
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    vertical: WayFloTokens.space12,
+                  ),
                   child: Row(
                     children: [
+                      const Icon(
+                        Icons.tune_rounded,
+                        color: WayFloTokens.brandBlue,
+                        size: 24,
+                      ),
+                      const SizedBox(width: WayFloTokens.space12),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             const Text(
                               'Cá nhân hóa trải nghiệm',
-                              style: WfDashType.cardTitle,
+                              style: WayFloTypography.headline,
                             ),
                             const SizedBox(height: 6),
                             Text(
                               _personalizationEnabled
                                   ? 'Dùng sở thích để gợi ý địa điểm phù hợp.'
                                   : 'Đã tắt gợi ý cá nhân hóa. Sở thích vẫn được lưu.',
-                              style: WfDashType.caption,
+                              style: WayFloTypography.caption,
                             ),
                           ],
                         ),
@@ -254,7 +275,8 @@ class _EditPreferencesPageState extends State<EditPreferencesPage> {
                       const SizedBox(width: 12),
                       Switch.adaptive(
                         value: _personalizationEnabled,
-                        activeThumbColor: WfDashColors.primary,
+                        activeTrackColor: WayFloTokens.brandBlue,
+                        activeThumbColor: WayFloTokens.bgPrimary,
                         onChanged: _isSaving
                             ? null
                             : (value) => setState(
@@ -264,7 +286,10 @@ class _EditPreferencesPageState extends State<EditPreferencesPage> {
                     ],
                   ),
                 ),
-                const SizedBox(height: 12),
+                const Divider(
+                  height: WayFloTokens.space24,
+                  color: WayFloTokens.separatorOpaque,
+                ),
                 _PreferenceSection(
                   title: 'Bạn là ai?',
                   subtitle: 'Chọn một nhóm phù hợp nhất',
@@ -273,6 +298,7 @@ class _EditPreferencesPageState extends State<EditPreferencesPage> {
                     for (final item in _visitorTypes)
                       _PreferenceChoice(
                         label: item.title,
+                        icon: visitorTypeIcon(item),
                         selected: _occupationCode == item.code,
                         single: true,
                         onTap: _isSaving
@@ -281,7 +307,10 @@ class _EditPreferencesPageState extends State<EditPreferencesPage> {
                       ),
                   ],
                 ),
-                const SizedBox(height: 12),
+                const Divider(
+                  height: WayFloTokens.space24,
+                  color: WayFloTokens.separatorOpaque,
+                ),
                 _PreferenceSection(
                   title: 'Mục đích ghé thăm',
                   subtitle: 'Có thể chọn nhiều mục đích',
@@ -290,6 +319,7 @@ class _EditPreferencesPageState extends State<EditPreferencesPage> {
                     for (final item in _visitPurposes)
                       _PreferenceChoice(
                         label: item.title,
+                        icon: visitPurposeIcon(item),
                         selected: _visitPurposeCodes.contains(item.code),
                         onTap: _isSaving
                             ? null
@@ -297,22 +327,27 @@ class _EditPreferencesPageState extends State<EditPreferencesPage> {
                       ),
                   ],
                 ),
-                const SizedBox(height: 12),
+                const Divider(
+                  height: WayFloTokens.space24,
+                  color: WayFloTokens.separatorOpaque,
+                ),
                 _PreferenceSection(
-                  title: 'Danh mục quan tâm',
+                  title: 'Sở thích',
+                  grid: true,
                   subtitle: 'Những địa điểm bạn muốn khám phá',
                   badge: '${_preferredCategoryIds.length} đã chọn',
                   children: _poiCategories.isEmpty
                       ? [
                           const Text(
                             'Chưa có danh mục từ máy chủ.',
-                            style: WfDashType.caption,
+                            style: WayFloTypography.caption,
                           ),
                         ]
                       : [
                           for (final category in _poiCategories)
                             _PreferenceChoice(
                               label: category.name,
+                              icon: preferenceCategoryIcon(category),
                               selected: _preferredCategoryIds.contains(
                                 category.categoryId,
                               ),
@@ -322,7 +357,10 @@ class _EditPreferencesPageState extends State<EditPreferencesPage> {
                             ),
                         ],
                 ),
-                const SizedBox(height: 12),
+                const Divider(
+                  height: WayFloTokens.space24,
+                  color: WayFloTokens.separatorOpaque,
+                ),
                 _PreferenceSection(
                   title: 'Phong cách di chuyển',
                   subtitle: 'Cách bạn muốn tìm đường trong tòa nhà',
@@ -332,7 +370,13 @@ class _EditPreferencesPageState extends State<EditPreferencesPage> {
                       SizedBox(
                         width: double.infinity,
                         child: _PreferenceChoice(
-                          label: '${mode.label} · ${mode.hint}',
+                          label: mode.label,
+                          subtitle: mode.hint,
+                          icon: switch (mode) {
+                            RouteMode.fastest => Icons.schedule_outlined,
+                            RouteMode.accessible => Icons.elevator_outlined,
+                            RouteMode.fewestTransfers => Icons.layers_outlined,
+                          },
                           single: true,
                           selected: _routeModeCode == mode.code,
                           onTap: _isSaving
@@ -355,93 +399,141 @@ class _PreferenceSection extends StatelessWidget {
     required this.subtitle,
     required this.badge,
     required this.children,
+    this.grid = false,
   });
   final String title, subtitle, badge;
   final List<Widget> children;
+  final bool grid;
   @override
-  Widget build(BuildContext context) => DashProfileCard(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            Text(title, style: WfDashType.cardTitle),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: BoxDecoration(
-                color: WfDashColors.tint100,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Text(
-                badge,
-                style: WfDashType.caption.copyWith(color: WfDashColors.primary),
-              ),
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Row(
+        children: [
+          Expanded(child: Text(title, style: WayFloTypography.headline)),
+          const SizedBox(width: WayFloTokens.space8),
+          Text(
+            badge,
+            style: WayFloTypography.caption.copyWith(
+              color: WayFloTokens.textSecondary,
             ),
-          ],
+          ),
+        ],
+      ),
+      const SizedBox(height: WayFloTokens.space4),
+      Text(
+        subtitle,
+        style: WayFloTypography.caption.copyWith(
+          color: WayFloTokens.textSecondary,
         ),
-        const SizedBox(height: 6),
-        Text(subtitle, style: WfDashType.caption),
-        const SizedBox(height: 16),
-        Wrap(spacing: 8, runSpacing: 8, children: children),
-      ],
-    ),
+      ),
+      const SizedBox(height: WayFloTokens.space12),
+      LayoutBuilder(
+        builder: (context, constraints) {
+          final columns =
+              grid &&
+                  constraints.maxWidth >= 340 &&
+                  MediaQuery.textScalerOf(context).scale(16) <= 20
+              ? 2
+              : 1;
+          if (columns == 1) return Column(children: children);
+          return Wrap(
+            spacing: WayFloTokens.space12,
+            runSpacing: WayFloTokens.space4,
+            children: [
+              for (final child in children)
+                SizedBox(
+                  width: (constraints.maxWidth - WayFloTokens.space12) / 2,
+                  child: child,
+                ),
+            ],
+          );
+        },
+      ),
+    ],
   );
 }
 
 class _PreferenceChoice extends StatelessWidget {
   const _PreferenceChoice({
     required this.label,
+    required this.icon,
     required this.selected,
     required this.onTap,
+    this.subtitle,
     this.single = false,
   });
   final String label;
+  final String? subtitle;
+  final IconData icon;
   final bool selected, single;
   final VoidCallback? onTap;
   @override
   Widget build(BuildContext context) => Semantics(
-    selected: selected,
-    button: true,
+    checked: selected,
+    inMutuallyExclusiveGroup: single,
+    enabled: onTap != null,
     child: Material(
-      color: selected
-          ? WfDashColors.selectedBackground
-          : WayFloTokens.bgPrimary,
-      shape: RoundedRectangleBorder(
-        borderRadius: WfDashRadius.all,
-        side: BorderSide(
-          color: selected ? WfDashColors.primary : WfDashColors.cardBorder,
-        ),
-      ),
+      color: selected ? WayFloTokens.selectedFill : WayFloTokens.transparent,
+      borderRadius: WayFloTokens.radiusControl,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
-        child: ConstrainedBox(
+        child: Container(
           constraints: const BoxConstraints(minHeight: 48),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
+          decoration: selected
+              ? null
+              : const BoxDecoration(
+                  border: Border(
+                    bottom: BorderSide(color: WayFloTokens.separatorOpaque),
+                  ),
+                ),
+          padding: const EdgeInsets.symmetric(
+            horizontal: WayFloTokens.space8,
+            vertical: WayFloTokens.space12,
+          ),
+          child: Row(
+            children: [
+              ExcludeSemantics(
+                child: Icon(
+                  icon,
+                  size: WayFloTokens.space24,
+                  color: WayFloTokens.brandBlue,
+                ),
+              ),
+              const SizedBox(width: WayFloTokens.space12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(label, style: WayFloTypography.body),
+                    if (subtitle != null)
+                      Text(
+                        subtitle!,
+                        style: WayFloTypography.caption.copyWith(
+                          color: WayFloTokens.textSecondary,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: WayFloTokens.space8),
+              ExcludeSemantics(
+                child: Icon(
                   single
                       ? (selected
                             ? Icons.radio_button_checked
                             : Icons.radio_button_unchecked)
                       : (selected
-                            ? Icons.check_box_outlined
+                            ? Icons.check_box
                             : Icons.check_box_outline_blank),
-                  size: 18,
+                  size: WayFloTokens.space20,
                   color: selected
-                      ? WfDashColors.primary
-                      : WfDashColors.textSecondary,
+                      ? WayFloTokens.brandBlue
+                      : WayFloTokens.textSecondary,
                 ),
-                const SizedBox(width: 8),
-                Flexible(child: Text(label, style: WfDashType.body)),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),

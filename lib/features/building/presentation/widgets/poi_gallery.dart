@@ -1,4 +1,3 @@
-import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/core/widgets/app_design_widgets.dart';
@@ -59,7 +58,7 @@ class _PoiGalleryState extends State<PoiGallery> {
                 ),
                 child: Text(
                   '${_index + 1}/${widget.images.length}',
-                  style: const WfDashTextStyle.body(
+                  style: WayFloTypography.body.copyWith(
                     color: WayFloTokens.bgPrimary,
                   ),
                 ),

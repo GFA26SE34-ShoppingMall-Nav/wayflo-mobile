@@ -1,6 +1,5 @@
 import 'package:geolocator/geolocator.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_flow_ui.dart';
-import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
@@ -294,13 +293,13 @@ class _VisitorPreviewSettingsPageState
                               dense: false,
                               title: Text(
                                 items[i].$2,
-                                style: const WfDashTextStyle.button(),
+                                style: WayFloTypography.button,
                               ),
                               subtitle: Padding(
                                 padding: const EdgeInsets.only(top: 6),
                                 child: Text(
                                   items[i].$3,
-                                  style: const WfDashTextStyle.body(),
+                                  style: WayFloTypography.body,
                                 ),
                               ),
                               trailing: widget.notifications
@@ -325,7 +324,10 @@ class _VisitorPreviewSettingsPageState
                         padding: const EdgeInsets.only(bottom: 14),
                         child: const Align(
                           alignment: Alignment.centerLeft,
-                          child: Text('Chưa hỗ trợ', style: WfDashType.caption),
+                          child: Text(
+                            'Chưa hỗ trợ',
+                            style: WayFloTypography.caption,
+                          ),
                         ),
                       ),
                   ],
@@ -403,7 +405,7 @@ class _VisitorPreviewSettingsPageState
                         ),
                         title: Text(
                           _inbox[i].title,
-                          style: const WfDashTextStyle.button(),
+                          style: WayFloTypography.button,
                         ),
                         subtitle: Text(_inbox[i].body),
                         trailing: Row(

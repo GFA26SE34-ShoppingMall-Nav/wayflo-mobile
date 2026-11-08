@@ -30,14 +30,16 @@ class AssistantCardShelf extends StatelessWidget {
         ],
       );
     }
-    return SizedBox(
-      height: assistantCardRowHeight,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        itemCount: cards.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 10),
-        itemBuilder: (_, i) =>
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (var i = 0; i < cards.length; i++) ...[
+            if (i > 0) const SizedBox(width: WayFloTokens.space12),
             AssistantCardTile(card: cards[i], onTap: () => onTap(cards[i])),
+          ],
+        ],
       ),
     );
   }
@@ -224,8 +226,7 @@ class AssistantCardTile extends StatelessWidget {
               hours,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: WayFloTypography.captionSize,
+              style: WayFloTypography.caption.copyWith(
                 color: AppColors.textSecondary,
               ),
             ),
@@ -440,9 +441,7 @@ class AssistantItineraryTile extends StatelessWidget {
                   card.title,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontWeight: WayFloTypography.bold,
-                    fontSize: WayFloTypography.compactBodySize,
+                  style: WayFloTypography.headline.copyWith(
                     color: AppColors.textPrimary,
                   ),
                 ),
@@ -480,9 +479,7 @@ class AssistantItineraryTile extends StatelessWidget {
                       ),
                       child: Text(
                         '${stop.stage ?? i + 1}',
-                        style: const TextStyle(
-                          fontSize: WayFloTypography.smallLabelSize,
-                          fontWeight: WayFloTypography.bold,
+                        style: WayFloTypography.caption.copyWith(
                           color: WayFloTokens.bgPrimary,
                         ),
                       ),
@@ -500,9 +497,7 @@ class AssistantItineraryTile extends StatelessWidget {
                                     stop.title,
                                     if (stop.floorName != null) stop.floorName!,
                                   ].join(' · '),
-                                  style: const TextStyle(
-                                    fontSize: WayFloTypography.footnoteSize,
-                                    fontWeight: WayFloTypography.semibold,
+                                  style: WayFloTypography.caption.copyWith(
                                     color: AppColors.textPrimary,
                                   ),
                                 ),
@@ -524,8 +519,7 @@ class AssistantItineraryTile extends StatelessWidget {
                                 '${stop.arriveAt}–${stop.leaveAt}',
                               if (stop.purpose != null) stop.purpose!,
                             ].join(' · '),
-                            style: const TextStyle(
-                              fontSize: WayFloTypography.captionSize,
+                            style: WayFloTypography.caption.copyWith(
                               color: AppColors.textSecondary,
                             ),
                           ),
@@ -534,9 +528,7 @@ class AssistantItineraryTile extends StatelessWidget {
                               padding: const EdgeInsets.only(top: 3),
                               child: Text(
                                 'Cùng lúc với điểm ${stop.overlapsStage}',
-                                style: const TextStyle(
-                                  fontSize: WayFloTypography.smallLabelSize,
-                                  fontWeight: WayFloTypography.semibold,
+                                style: WayFloTypography.caption.copyWith(
                                   color: AppColors.primary,
                                 ),
                               ),
@@ -643,9 +635,7 @@ class AssistantRouteTile extends StatelessWidget {
                       'Đường tới ${card.title}',
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontWeight: WayFloTypography.bold,
-                        fontSize: WayFloTypography.compactBodySize,
+                      style: WayFloTypography.headline.copyWith(
                         color: AppColors.textPrimary,
                       ),
                     ),
@@ -654,8 +644,7 @@ class AssistantRouteTile extends StatelessWidget {
                         'Từ ${card.fromLabel}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: WayFloTypography.captionSize,
+                        style: WayFloTypography.caption.copyWith(
                           color: AppColors.textSecondary,
                         ),
                       ),
@@ -685,9 +674,7 @@ class AssistantRouteTile extends StatelessWidget {
                       width: 20,
                       child: Text(
                         '${i + 1}.',
-                        style: const TextStyle(
-                          fontSize: WayFloTypography.captionSize,
-                          fontWeight: WayFloTypography.bold,
+                        style: WayFloTypography.caption.copyWith(
                           color: AppColors.primary,
                         ),
                       ),
@@ -695,9 +682,7 @@ class AssistantRouteTile extends StatelessWidget {
                     Expanded(
                       child: Text(
                         step,
-                        style: const TextStyle(
-                          fontSize: WayFloTypography.captionSize,
-                          height: 1.35,
+                        style: WayFloTypography.caption.copyWith(
                           color: AppColors.textPrimary,
                         ),
                       ),
@@ -710,8 +695,7 @@ class AssistantRouteTile extends StatelessWidget {
                 padding: const EdgeInsets.only(top: 4, left: 20),
                 child: Text(
                   'và $more bước nữa trên bản đồ',
-                  style: const TextStyle(
-                    fontSize: WayFloTypography.captionSize,
+                  style: WayFloTypography.caption.copyWith(
                     color: AppColors.textSecondary,
                   ),
                 ),
@@ -731,8 +715,7 @@ class AssistantRouteTile extends StatelessWidget {
                   Expanded(
                     child: Text(
                       'Đi vòng qua chỗ đang chặn: $warning',
-                      style: const TextStyle(
-                        fontSize: WayFloTypography.captionSize,
+                      style: WayFloTypography.caption.copyWith(
                         color: WayFloTokens.warningText,
                       ),
                     ),
@@ -741,12 +724,11 @@ class AssistantRouteTile extends StatelessWidget {
               ),
             ),
           if (card.endsBeside)
-            const Padding(
+            Padding(
               padding: EdgeInsets.only(top: 8),
               child: Text(
                 'Bản vẽ chưa có lối vào nơi này: đường đi dẫn tới ngay cạnh.',
-                style: TextStyle(
-                  fontSize: WayFloTypography.captionSize,
+                style: WayFloTypography.caption.copyWith(
                   color: AppColors.textSecondary,
                 ),
               ),
@@ -783,11 +765,7 @@ class _Pill extends StatelessWidget {
       label,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: TextStyle(
-        fontSize: WayFloTypography.smallLabelSize,
-        fontWeight: WayFloTypography.bold,
-        color: foreground,
-      ),
+      style: WayFloTypography.caption.copyWith(color: foreground),
     ),
   );
 }

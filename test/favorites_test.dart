@@ -234,6 +234,62 @@ void main() {
       expect(find.text('Wayflo Demo Mall · Tầng 1'), findsOneWidget);
     });
 
+    testWidgets('filters cached places immediately and bookmark removes them', (
+      tester,
+    ) async {
+      final favorites = FakeFavoritesSource(pois: [_pho]);
+      await open(tester, favorites);
+      favorites.failure = StateError('offline after initial load');
+      await tester.tap(find.text('Tòa nhà'));
+      await tester.pump();
+      expect(find.text('Phở 24'), findsNothing);
+      await tester.tap(find.text('Địa điểm'));
+      await tester.pump();
+      expect(find.text('Phở 24'), findsOneWidget);
+      expect(find.text('Chưa tải được danh sách'), findsNothing);
+      await tester.tap(find.text('Tất cả'));
+      await tester.pump();
+      expect(find.text('Phở 24'), findsOneWidget);
+      favorites.failure = null;
+      await tester.tap(find.byTooltip('Bỏ lưu Phở 24'));
+      await tester.pumpAndSettle();
+      expect(find.text('Phở 24'), findsNothing);
+      expect(favorites.pois, isEmpty);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('saved rows and tabs fit narrow screens with large text', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: TextScaler.linear(2)),
+            child: child!,
+          ),
+          home: Scaffold(
+            body: SavedPlacesPage(
+              onBuilding: (_) {},
+              onExplore: () {},
+              favorites: FakeFavoritesSource(pois: [_pho]),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Địa điểm'));
+      await tester.pumpAndSettle();
+      expect(find.text('Phở 24'), findsOneWidget);
+      expect(find.byTooltip('Bỏ lưu Phở 24').hitTestable(), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('says how many saved places cannot be shown now', (
       tester,
     ) async {

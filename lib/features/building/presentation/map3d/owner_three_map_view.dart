@@ -17,9 +17,11 @@ class OwnerThreeMapView extends StatefulWidget {
     super.key,
     required this.controller,
     required this.onSpaceTap,
+    this.onPresentationChanged,
   });
   final Building3DController controller;
   final ValueChanged<String?> onSpaceTap;
+  final ValueChanged<bool>? onPresentationChanged;
   @override
   State<OwnerThreeMapView> createState() => _OwnerThreeMapViewState();
 }
@@ -38,6 +40,9 @@ class _OwnerThreeMapViewState extends State<OwnerThreeMapView> {
   void initState() {
     super.initState();
     _c.addListener(_sync);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _web == null) widget.onPresentationChanged?.call(true);
+    });
     // Keep desktop/web previews working; native mobile uses the Owner renderer.
     if (!kIsWeb &&
         (defaultTargetPlatform == TargetPlatform.android ||
@@ -83,6 +88,11 @@ class _OwnerThreeMapViewState extends State<OwnerThreeMapView> {
     try {
       final data = jsonDecode(message.message) as Map<String, dynamic>;
       switch (data['type']) {
+        case 'presented':
+          if (data['key'] == _key && _sentKey == _key) {
+            widget.onPresentationChanged?.call(true);
+          }
+          break;
         case 'boot':
           _log('html-boot');
         case 'ready':
@@ -147,6 +157,9 @@ class _OwnerThreeMapViewState extends State<OwnerThreeMapView> {
         _failed = true;
         _failureCode = code;
       });
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) widget.onPresentationChanged?.call(true);
+      });
     }
   }
 
@@ -181,6 +194,7 @@ class _OwnerThreeMapViewState extends State<OwnerThreeMapView> {
     if (!_ready || _failed || _sending || !mounted || _web == null) return;
     if (_sentKey == _key) return;
     _sending = true;
+    widget.onPresentationChanged?.call(false);
     final key = _key;
     try {
       final routes = <Map<String, dynamic>>[];
@@ -264,7 +278,9 @@ class _OwnerThreeMapViewState extends State<OwnerThreeMapView> {
         'north': _c.cameraNorth,
       };
       await _web!.runJavaScript(
-        'window.WayFloMap.setState(${jsonEncode(payload)});',
+        'window.WayFloMap.setState(${jsonEncode(payload)});'
+        'requestAnimationFrame(()=>requestAnimationFrame(()=>'
+        'window.WayFloNative.postMessage(JSON.stringify({type:"presented",key:${jsonEncode(key)}}))));',
       );
       _sentKey = key;
     } on Object catch (error) {
@@ -307,7 +323,7 @@ class _OwnerThreeMapViewState extends State<OwnerThreeMapView> {
                     padding: EdgeInsets.all(WfDashSpace.cardPadding),
                     child: Text(
                       'Chưa tải được bản đồ 3D mới ($_failureCode). Đang dùng bản đồ dự phòng.',
-                      style: WfDashType.caption,
+                      style: WayFloTypography.caption,
                     ),
                   ),
                 ),

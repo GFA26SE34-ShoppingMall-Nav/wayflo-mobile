@@ -79,12 +79,9 @@ class BuildingRatingSummary extends StatelessWidget {
     child: Padding(
       padding: padding,
       child: reviews.items.isEmpty
-          ? const Text(
+          ? Text(
               'Chưa có đánh giá',
-              style: TextStyle(
-                fontSize: WayFloTypography.compactBodySize,
-                color: _muted,
-              ),
+              style: WayFloTypography.body.copyWith(color: _muted),
             )
           : Wrap(
               spacing: 8,
@@ -93,19 +90,12 @@ class BuildingRatingSummary extends StatelessWidget {
               children: [
                 Text(
                   reviews.average.toStringAsFixed(1).replaceAll('.', ','),
-                  style: const TextStyle(
-                    fontSize: WayFloTypography.bodySize,
-                    fontWeight: WayFloTypography.bold,
-                    color: _ink,
-                  ),
+                  style: WayFloTypography.headline.copyWith(color: _ink),
                 ),
                 BuildingRatingStars(rating: reviews.average),
                 Text(
                   '(${reviews.count} đánh giá${reviews.isMock ? ' minh họa' : ''})',
-                  style: const TextStyle(
-                    fontSize: WayFloTypography.footnoteSize,
-                    color: _muted,
-                  ),
+                  style: WayFloTypography.caption.copyWith(color: _muted),
                 ),
               ],
             ),
@@ -180,11 +170,7 @@ class BuildingReviewsSection extends StatelessWidget {
             'Đánh giá khách hàng',
             style: poiStyle
                 ? WayFloTypography.headline
-                : const TextStyle(
-                    fontSize: WayFloTypography.bodySize,
-                    fontWeight: WayFloTypography.bold,
-                    color: _ink,
-                  ),
+                : WayFloTypography.headline.copyWith(color: _ink),
           );
           final action = TextButton(
             key: const ValueKey('all-building-reviews'),
@@ -229,11 +215,7 @@ class BuildingReviewsSection extends StatelessWidget {
             children: [
               Text(
                 externalRating!.toStringAsFixed(1).replaceAll('.', ','),
-                style: const TextStyle(
-                  fontSize: WayFloTypography.title1Size,
-                  fontWeight: WayFloTypography.extraBold,
-                  color: _ink,
-                ),
+                style: WayFloTypography.title1.copyWith(color: _ink),
               ),
               BuildingRatingStars(rating: externalRating!, size: 20),
               if (externalReviewCount != null)
@@ -337,9 +319,7 @@ class BuildingReviewsSection extends StatelessWidget {
                 else ...[
                   Text(
                     reviewPromptTitle,
-                    style: const TextStyle(
-                      fontSize: WayFloTypography.cardTitleSize,
-                      fontWeight: WayFloTypography.extraBold,
+                    style: WayFloTypography.headline.copyWith(
                       color: WayFloTokens.ink,
                     ),
                   ),
@@ -412,14 +392,11 @@ class BuildingReviewsSection extends StatelessWidget {
         ),
       ],
       if (reviews.isMock)
-        const Padding(
+        Padding(
           padding: EdgeInsets.only(bottom: 14),
           child: Text(
             'Nội dung minh họa · Chưa phải đánh giá thật',
-            style: TextStyle(
-              fontSize: WayFloTypography.captionSize,
-              color: _muted,
-            ),
+            style: WayFloTypography.caption.copyWith(color: _muted),
           ),
         ),
       if (reviews.items.isEmpty && externalRating == null)
@@ -498,22 +475,14 @@ class _BuildingRatingOverview extends StatelessWidget {
               children: [
                 Text(
                   reviews.average.toStringAsFixed(1).replaceAll('.', ','),
-                  style: const TextStyle(
-                    color: _ink,
-                    fontSize: WayFloTypography.displayLargeSize,
-                    height: 1,
-                    fontWeight: WayFloTypography.extraBold,
-                  ),
+                  style: WayFloTypography.largeTitle.copyWith(color: _ink),
                 ),
                 const SizedBox(height: 8),
                 BuildingRatingStars(rating: reviews.average, size: 17),
                 const SizedBox(height: 6),
                 Text(
                   '${reviews.count} đánh giá',
-                  style: const TextStyle(
-                    color: _muted,
-                    fontSize: WayFloTypography.captionSize,
-                  ),
+                  style: WayFloTypography.caption.copyWith(color: _muted),
                 ),
               ],
             ),
@@ -531,9 +500,8 @@ class _BuildingRatingOverview extends StatelessWidget {
                           width: 38,
                           child: Text(
                             '$star sao',
-                            style: const TextStyle(
+                            style: WayFloTypography.caption.copyWith(
                               color: _muted,
-                              fontSize: WayFloTypography.captionSize,
                             ),
                           ),
                         ),
@@ -557,9 +525,8 @@ class _BuildingRatingOverview extends StatelessWidget {
                             child: Text(
                               '${counts[star]}',
                               textAlign: TextAlign.end,
-                              style: const TextStyle(
+                              style: WayFloTypography.caption.copyWith(
                                 color: _muted,
-                                fontSize: WayFloTypography.captionSize,
                               ),
                             ),
                           ),
@@ -616,11 +583,7 @@ class BuildingReviewTile extends StatelessWidget {
                   children: [
                     Text(
                       review.name,
-                      style: const TextStyle(
-                        fontSize: WayFloTypography.subheadlineSize,
-                        fontWeight: WayFloTypography.semibold,
-                        color: _ink,
-                      ),
+                      style: WayFloTypography.headline.copyWith(color: _ink),
                     ),
                     if (isMine)
                       Container(
@@ -632,12 +595,10 @@ class BuildingReviewTile extends StatelessWidget {
                           color: WayFloTokens.selectedFill,
                           borderRadius: BorderRadius.circular(999),
                         ),
-                        child: const Text(
+                        child: Text(
                           'Đánh giá của bạn',
-                          style: TextStyle(
+                          style: WayFloTypography.caption.copyWith(
                             color: _blue,
-                            fontSize: WayFloTypography.smallLabelSize,
-                            fontWeight: WayFloTypography.semibold,
                           ),
                         ),
                       ),
@@ -647,20 +608,13 @@ class BuildingReviewTile extends StatelessWidget {
                 if (review.poiId != null) ...[
                   Text(
                     'Trải nghiệm tại ${review.poiName?.trim().isNotEmpty == true ? review.poiName : 'Địa điểm không còn khả dụng'}',
-                    style: const TextStyle(
-                      fontSize: WayFloTypography.footnoteSize,
-                      color: _blue,
-                      fontWeight: WayFloTypography.medium,
-                    ),
+                    style: WayFloTypography.caption.copyWith(color: _blue),
                   ),
                   const SizedBox(height: 4),
                 ],
                 Text(
                   review.dateLabel,
-                  style: const TextStyle(
-                    fontSize: WayFloTypography.captionSize,
-                    color: _muted,
-                  ),
+                  style: WayFloTypography.caption.copyWith(color: _muted),
                 ),
                 const SizedBox(height: 4),
                 BuildingRatingStars(rating: review.stars.toDouble()),
@@ -724,11 +678,7 @@ class BuildingReviewTile extends StatelessWidget {
         review.comment,
         maxLines: maxCommentLines,
         overflow: maxCommentLines == null ? null : TextOverflow.ellipsis,
-        style: const TextStyle(
-          fontSize: WayFloTypography.compactBodySize,
-          height: 1.5,
-          color: _ink,
-        ),
+        style: WayFloTypography.body.copyWith(color: _ink),
       ),
       if (review.photos.isNotEmpty) ...[
         const SizedBox(height: 12),
@@ -780,36 +730,22 @@ class BuildingReviewTile extends StatelessWidget {
                 review.replyBy == 'STORE'
                     ? 'Phản hồi từ cửa hàng'
                     : 'Phản hồi từ ban quản lý',
-                style: const TextStyle(
-                  fontSize: WayFloTypography.footnoteSize,
-                  fontWeight: WayFloTypography.semibold,
-                  color: _ink,
-                ),
+                style: WayFloTypography.caption.copyWith(color: _ink),
               ),
               const SizedBox(height: 6),
               Text(
                 review.replyContent!,
-                style: const TextStyle(
-                  fontSize: WayFloTypography.compactBodySize,
-                  height: 1.5,
-                  color: _ink,
-                ),
+                style: WayFloTypography.body.copyWith(color: _ink),
               ),
               if (review.replyDateLabel?.isNotEmpty == true)
                 Text(
                   review.replyDateLabel!,
-                  style: const TextStyle(
-                    fontSize: WayFloTypography.captionSize,
-                    color: _muted,
-                  ),
+                  style: WayFloTypography.caption.copyWith(color: _muted),
                 ),
               if (review.replyToEarlierVersion)
-                const Text(
+                Text(
                   'Phản hồi cho phiên bản đánh giá trước khi chỉnh sửa.',
-                  style: TextStyle(
-                    fontSize: WayFloTypography.captionSize,
-                    color: _muted,
-                  ),
+                  style: WayFloTypography.caption.copyWith(color: _muted),
                 ),
             ],
           ),
@@ -924,14 +860,11 @@ class _BuildingReviewsPageState extends State<_BuildingReviewsPage> {
               ),
               const SizedBox(height: 16),
               if (reviews.isMock)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.only(bottom: 20),
                   child: Text(
                     'Nội dung minh họa · Chưa phải đánh giá thật',
-                    style: TextStyle(
-                      fontSize: WayFloTypography.footnoteSize,
-                      color: _muted,
-                    ),
+                    style: WayFloTypography.caption.copyWith(color: _muted),
                   ),
                 ),
               if (reviews.items.isEmpty)

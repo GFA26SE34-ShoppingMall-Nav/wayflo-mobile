@@ -68,12 +68,44 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    final compactScroll = find.byKey(const ValueKey('poi-details-scroll'));
+    final compactTop = tester.getTopLeft(compactScroll).dy;
+    expect(compactTop, greaterThan(200));
+    expect(compactTop, lessThanOrEqualTo(420));
+    expect(find.text('Chỉ đường').hitTestable(), findsOneWidget);
+    expect(find.text('Lưu'), findsNothing);
+    expect(find.text('Chia sẻ'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('map-display-control')));
+    await tester.pumpAndSettle();
+    expect(find.text('Chế độ'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('2')).dy,
+      greaterThan(tester.getTopLeft(find.text('1')).dy),
+    );
+    await tester.ensureVisible(find.text('2'));
+    await tester.pumpAndSettle();
+    expect(find.text('2').hitTestable(), findsOneWidget);
+    await tester.ensureVisible(find.byTooltip('Đóng'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Đóng'));
+    await tester.pumpAndSettle();
     await tester.drag(
       find.byKey(const ValueKey('poi-details-scroll')),
       const Offset(0, -260),
     );
     await tester.pumpAndSettle();
     expect(find.text('Mô tả của Haidilao'), findsOneWidget);
+    final poiScroll = find.byKey(const ValueKey('poi-details-scroll'));
+    expect(tester.getTopLeft(poiScroll).dy, closeTo(0, 1));
+    expect(find.text('Tìm gian hàng, tiện ích…').hitTestable(), findsNothing);
+    await tester.timedDragFrom(
+      tester.getTopLeft(poiScroll) + const Offset(160, 20),
+      const Offset(0, 240),
+      const Duration(seconds: 1),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(poiScroll).dy, closeTo(compactTop, 1));
+    expect(find.text('Tìm gian hàng, tiện ích…').hitTestable(), findsOneWidget);
     expect(find.byTooltip('Chế độ Khách tham quan'), findsNothing);
     expect(tester.takeException(), isNull);
   });

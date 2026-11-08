@@ -45,17 +45,14 @@ class BuildingShelfHeader extends StatelessWidget {
           children: [
             Text(
               title,
-              style: const TextStyle(
-                fontSize: WayFloTypography.title3Size,
-                fontWeight: WayFloTypography.extraBold,
+              style: WayFloTypography.headline.copyWith(
                 color: WayFloTokens.ink,
               ),
             ),
             if (subtitle?.isNotEmpty == true)
               Text(
                 subtitle!,
-                style: const TextStyle(
-                  fontSize: WayFloTypography.footnoteSize,
+                style: WayFloTypography.caption.copyWith(
                   color: WayFloTokens.textMuted,
                 ),
               ),
@@ -72,9 +69,7 @@ class BuildingShelfHeader extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    style: const TextStyle(
-                      fontSize: WayFloTypography.title3Size,
-                      fontWeight: WayFloTypography.extraBold,
+                    style: WayFloTypography.headline.copyWith(
                       color: WayFloTokens.ink,
                     ),
                   ),
@@ -82,8 +77,7 @@ class BuildingShelfHeader extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       subtitle!,
-                      style: const TextStyle(
-                        fontSize: WayFloTypography.footnoteSize,
+                      style: WayFloTypography.caption.copyWith(
                         color: WayFloTokens.textMuted,
                       ),
                     ),

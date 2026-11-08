@@ -1,4 +1,3 @@
-import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
 
@@ -15,25 +14,29 @@ class AppBrandHeader extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       const SizedBox(height: 24),
-      const Row(
+      Row(
         children: [
           Icon(Icons.layers_outlined, color: WfDashColors.primary, size: 28),
           SizedBox(width: 8),
           Text(
             'WayFlo',
-            style: WfDashTextStyle.pageTitle(color: WfDashColors.primary),
+            style: WayFloTypography.title1.copyWith(
+              color: WfDashColors.primary,
+            ),
           ),
         ],
       ),
       const SizedBox(height: 24),
       Text(
         title,
-        style: const WfDashTextStyle.metricSmall(color: WfDashColors.text),
+        style: WayFloTypography.title1.copyWith(color: WfDashColors.text),
       ),
       const SizedBox(height: 8),
       Text(
         subtitle,
-        style: const WfDashTextStyle.body(color: WfDashColors.textSecondary),
+        style: WayFloTypography.body.copyWith(
+          color: WfDashColors.textSecondary,
+        ),
       ),
       const SizedBox(height: 12),
     ],
@@ -80,8 +83,7 @@ class AppImageThumbnail extends StatelessWidget {
                 child: Text(
                   fallbackLabel!,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: WayFloTypography.captionSize,
+                  style: WayFloTypography.caption.copyWith(
                     color: WfDashColors.textSecondary,
                   ),
                 ),
@@ -140,14 +142,14 @@ class AppContextCard extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    style: const WfDashTextStyle.cardTitle(
+                    style: WayFloTypography.headline.copyWith(
                       color: WfDashColors.text,
                     ),
                   ),
                   const SizedBox(height: 6),
                   Text(
                     subtitle,
-                    style: const WfDashTextStyle.caption(
+                    style: WayFloTypography.caption.copyWith(
                       color: WfDashColors.textSecondary,
                     ),
                   ),
@@ -203,7 +205,7 @@ class AppToolTile extends StatelessWidget {
                 Expanded(
                   child: Text(
                     title,
-                    style: const WfDashTextStyle.caption(
+                    style: WayFloTypography.caption.copyWith(
                       color: WfDashColors.text,
                     ),
                   ),

@@ -1,5 +1,4 @@
 import 'package:wayflo_mobile/core/widgets/wayflo_components.dart';
-import 'package:wayflo_mobile/app/theme/map_experience_theme.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:wayflo_mobile/core/widgets/liquid_glass_surface.dart';
 import 'dart:async';
@@ -888,6 +887,7 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
             top: false,
             child: Column(
               children: [
+                const SizedBox(height: WayFloTokens.space8),
                 const Align(
                   alignment: AlignmentDirectional.centerStart,
                   child: Padding(
@@ -895,7 +895,7 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
                     child: Text('Tìm kiếm', style: WayFloTypography.title1),
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: WayFloTokens.space12),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: DiscoverySearchField(
@@ -1030,10 +1030,7 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
                                 _openPoi(item.toVisitorPoi()),
                           ),
                         if (_kind == 1) ...[
-                          Text(
-                            'Tòa nhà',
-                            style: Theme.of(context).textTheme.titleLarge,
-                          ),
+                          Text('Tòa nhà', style: WayFloTypography.headline),
                           const SizedBox(height: 10),
                         ],
                         if (buildings.isNotEmpty) ...[
@@ -1203,11 +1200,11 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
                             message: 'Thử từ khóa khác hoặc đổi danh mục.',
                           ),
                         if (_text.text.trim().length == 1 && !_inCategory)
-                          const Padding(
+                          Padding(
                             padding: EdgeInsets.only(top: 12),
                             child: Text(
                               'Nhập thêm ký tự để tìm cửa hàng và tiện ích.',
-                              style: MapText.caption(
+                              style: WayFloTypography.caption.copyWith(
                                 color: WfDashColors.textSecondary,
                               ),
                             ),
@@ -1307,10 +1304,7 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'Sự kiện sắp tới',
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
+            Text('Sự kiện sắp tới', style: WayFloTypography.headline),
             const SizedBox(height: 10),
             if (_eventsLoading && _events.isEmpty)
               const Center(child: CircularProgressIndicator())
@@ -1394,12 +1388,12 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
     padding: const EdgeInsets.only(bottom: 10),
     child: Row(
       children: [
-        Expanded(
-          child: Text(title, style: const MapLabelStyle.resultSection()),
-        ),
+        Expanded(child: Text(title, style: WayFloTypography.headline)),
         Text(
           '$count',
-          style: const MapText.caption(color: WfDashColors.textSecondary),
+          style: WayFloTypography.caption.copyWith(
+            color: WfDashColors.textSecondary,
+          ),
         ),
       ],
     ),

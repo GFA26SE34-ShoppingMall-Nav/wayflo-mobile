@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/directions_loading_view.dart';
 import 'visitor_event_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
@@ -20,6 +21,7 @@ class VisitorEventBuildingPage extends StatefulWidget {
     this.poiId,
     this.poiSource,
     this.openDirections = false,
+    this.previewBeforeDirections = false,
     this.journeyTitle,
     this.onJourneyCompleted,
   });
@@ -28,6 +30,7 @@ class VisitorEventBuildingPage extends StatefulWidget {
   final String? poiId;
   final BuildingPoiSource? poiSource;
   final bool openDirections;
+  final bool previewBeforeDirections;
   final String? journeyTitle;
   final VoidCallback? onJourneyCompleted;
   @override
@@ -81,10 +84,15 @@ class _VisitorEventBuildingPageState extends State<VisitorEventBuildingPage> {
           building: snapshot.data!,
           initialPoiId: _poi?.id,
           initialSpaceId: _poi?.spaceId,
-          openDirectionsToInitialPoi: widget.openDirections,
+          openDirectionsToInitialPoi:
+              widget.openDirections && !widget.previewBeforeDirections,
+          prepareInitialPoi: widget.openDirections,
           journeyTitle: widget.journeyTitle,
           onJourneyCompleted: widget.onJourneyCompleted,
         );
+      }
+      if (widget.openDirections && !snapshot.hasError) {
+        return const Scaffold(body: DirectionsLoadingView());
       }
       return VisitorEventScaffold(
         title: widget.openDirections

@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -34,7 +35,7 @@ class BuildingPhotoImage extends StatelessWidget {
               );
     Widget error(BuildContext _, Object error, StackTrace? stack) =>
         fallback ??
-        const ColoredBox(
+        ColoredBox(
           color: WayFloTokens.bgSecondary,
           child: Center(
             child: Column(
@@ -48,8 +49,7 @@ class BuildingPhotoImage extends StatelessWidget {
                 Text(
                   'Không tải được ảnh',
                   textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: WayFloTypography.captionSize,
+                  style: WayFloTypography.caption.copyWith(
                     color: WayFloTokens.textMuted,
                   ),
                 ),
@@ -172,9 +172,8 @@ class _BuildingPhotoGalleryState extends State<BuildingPhotoGallery> {
                       ),
                       child: Text(
                         '${index + 1}/${widget.photos.length}',
-                        style: const TextStyle(
+                        style: WayFloTypography.caption.copyWith(
                           color: WayFloTokens.bgPrimary,
-                          fontSize: WayFloTypography.captionSize,
                         ),
                       ),
                     ),
@@ -185,12 +184,11 @@ class _BuildingPhotoGalleryState extends State<BuildingPhotoGallery> {
           ),
         ),
         if (widget.photos.any((p) => p.isMock))
-          const Padding(
+          Padding(
             padding: EdgeInsets.only(top: 6),
             child: Text(
               'Ảnh minh họa',
-              style: TextStyle(
-                fontSize: WayFloTypography.captionSize,
+              style: WayFloTypography.caption.copyWith(
                 color: WayFloTokens.textMuted,
               ),
             ),
@@ -233,9 +231,8 @@ class _BuildingPhotoViewerState extends State<_BuildingPhotoViewer> {
         toolbarHeight: MediaQuery.textScalerOf(context).scale(14) > 20
             ? 112
             : 76,
-        leading: IconButton(
+        leading: AppBackButton(
           tooltip: 'Đóng ảnh',
-          icon: const Icon(Icons.chevron_left_rounded),
           onPressed: () => Navigator.pop(context),
         ),
         centerTitle: true,
@@ -245,16 +242,12 @@ class _BuildingPhotoViewerState extends State<_BuildingPhotoViewer> {
               widget.title,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: WayFloTypography.bodySize,
-                fontWeight: WayFloTypography.semibold,
-              ),
+              style: WayFloTypography.headline,
             ),
             const SizedBox(height: 4),
             Text(
               '${_index + 1} / ${widget.photos.length}',
-              style: const TextStyle(
-                fontSize: WayFloTypography.compactBodySize,
+              style: WayFloTypography.body.copyWith(
                 color: WayFloTokens.mediaLabelMuted,
               ),
             ),
@@ -285,14 +278,13 @@ class _BuildingPhotoViewerState extends State<_BuildingPhotoViewer> {
                 ),
               ),
             ),
-            const Padding(
+            Padding(
               padding: EdgeInsets.fromLTRB(16, 12, 16, 16),
               child: Text(
                 'Chụm hai ngón để thu phóng',
                 textAlign: TextAlign.center,
-                style: TextStyle(
+                style: WayFloTypography.caption.copyWith(
                   color: WayFloTokens.mediaLabelSecondary,
-                  fontSize: WayFloTypography.footnoteSize,
                 ),
               ),
             ),

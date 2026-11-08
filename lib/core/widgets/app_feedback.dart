@@ -41,15 +41,15 @@ class AppStatePanel extends StatelessWidget {
         Text(
           title,
           style: DashVisitorScope.active(context)
-              ? WfDashType.cardTitle
-              : WfDashType.cardTitle,
+              ? WayFloTypography.headline
+              : WayFloTypography.headline,
         ),
         const SizedBox(height: WayFloTokens.space8),
         Text(
           message,
           style: DashVisitorScope.active(context)
-              ? WfDashType.body
-              : WfDashType.caption,
+              ? WayFloTypography.body
+              : WayFloTypography.caption,
         ),
         if (action != null && onAction != null) ...[
           const SizedBox(height: WayFloTokens.space20),
@@ -83,7 +83,7 @@ class AppInlineNotice extends StatelessWidget {
       liveRegion: error,
       child: Text(
         message,
-        style: WfDashType.caption.copyWith(
+        style: WayFloTypography.caption.copyWith(
           color: error ? WfDashColors.danger : WfDashColors.textSecondary,
         ),
       ),
@@ -126,7 +126,7 @@ class AppStatusBadge extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: WfDashTypography.statusLabel.copyWith(color: palette.text),
+        style: WayFloTypography.caption.copyWith(color: palette.text),
       ),
     );
   }

@@ -6,7 +6,14 @@ import 'package:flutter/services.dart';
 /// One artwork behind the entire non-map page, including its app bar and dock.
 /// Do not place this around map canvases or photo viewers.
 class ContinuousPageBackground extends StatelessWidget {
-  const ContinuousPageBackground({super.key, required this.child});
+  const ContinuousPageBackground({
+    super.key,
+    required this.child,
+    this.force = false,
+  });
+
+  /// Paint a separate opaque canvas for a full-page route transition.
+  final bool force;
   final Widget child;
   static bool active(BuildContext context) =>
       context
@@ -15,7 +22,7 @@ class ContinuousPageBackground extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (active(context)) return child;
+    if (!force && active(context)) return child;
     final theme = Theme.of(context);
     return _ContinuousBackgroundScope(
       child: AnnotatedRegion<SystemUiOverlayStyle>(

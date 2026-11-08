@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_flow_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
@@ -11,6 +12,7 @@ class HomeRecommendationsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => VisitorFlowScaffold(
     appBar: AppBar(
+      leading: Navigator.canPop(context) ? const AppBackButton() : null,
       title: const Text(
         'Gợi ý cho bạn',
         style: WayFloTypography.title1,

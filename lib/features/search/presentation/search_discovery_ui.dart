@@ -343,12 +343,10 @@ class _SearchCategorySheetState extends State<SearchCategorySheet> {
           ),
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
                   'Danh mục',
-                  style: TextStyle(
-                    fontSize: WayFloTypography.cardTitleSize,
-                    fontWeight: WayFloTypography.semibold,
+                  style: WayFloTypography.headline.copyWith(
                     color: WfDashColors.text,
                   ),
                 ),

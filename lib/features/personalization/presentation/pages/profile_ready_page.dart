@@ -146,10 +146,7 @@ class _ProfileReadyPageState extends State<ProfileReadyPage> {
         Text(
           'Sẵn sàng khám phá!',
           textAlign: TextAlign.center,
-          style: WayFloTypography.title1.copyWith(
-            fontSize: WayFloTypography.displaySmallSize,
-            height: 1.16,
-          ),
+          style: WayFloTypography.title1,
         ),
         const SizedBox(height: 10),
         Text(
@@ -157,8 +154,6 @@ class _ProfileReadyPageState extends State<ProfileReadyPage> {
           textAlign: TextAlign.center,
           style: WayFloTypography.body.copyWith(
             color: WfDashColors.textSecondary,
-            fontSize: WayFloTypography.bodySize,
-            height: 1.4,
           ),
         ),
         const SizedBox(height: 30),
@@ -229,12 +224,7 @@ class _ProfileReadyPageState extends State<ProfileReadyPage> {
               const SizedBox(height: 2),
               Text(
                 value,
-                style: WayFloTypography.body.copyWith(
-                  color: WfDashColors.text,
-                  fontSize: WayFloTypography.bodySize,
-                  height: 1.3,
-                  fontWeight: WayFloTypography.semibold,
-                ),
+                style: WayFloTypography.body.copyWith(color: WfDashColors.text),
               ),
             ],
           ),

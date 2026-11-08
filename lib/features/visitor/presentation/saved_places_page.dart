@@ -129,12 +129,13 @@ class _SavedPlacesPageState extends State<SavedPlacesPage> {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: VisitorTextTabs(
+            underlined: true,
             labels: const ['Tất cả', 'Tòa nhà', 'Địa điểm'],
             selected: _tab,
             onSelected: (index) => setState(() => _tab = index),
           ),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: WayFloTokens.space8),
         Expanded(
           child: RefreshIndicator(
             onRefresh: _load,
@@ -155,6 +156,7 @@ class _SavedPlacesPageState extends State<SavedPlacesPage> {
                       if (!_loading && (_tab == 0 || _tab == 1)) ...[
                         for (final building in _buildings)
                           _SavedPlaceCard(
+                            key: ValueKey('saved-building:${building.id}'),
                             title: building.name,
                             subtitle: building.address,
                             icon: Icons.apartment_rounded,
@@ -178,6 +180,7 @@ class _SavedPlacesPageState extends State<SavedPlacesPage> {
                       if (!_loading && (_tab == 0 || _tab == 2))
                         for (final poi in _pois)
                           _SavedPlaceCard(
+                            key: ValueKey('saved-poi:${poi.id}'),
                             title: poi.name,
                             subtitle: poi.locationLabel,
                             imageUrl: poi.metadata.images.firstOrNull,
@@ -217,7 +220,7 @@ class _SavedPlacesPageState extends State<SavedPlacesPage> {
                                 ? 'Chưa lưu tòa nhà nào'
                                 : 'Chưa lưu địa điểm nào',
                             message:
-                                'Chạm biểu tượng trái tim để giữ lại nơi bạn yêu thích.',
+                                'Lưu những nơi bạn yêu thích để tìm lại tại đây.',
                             action: 'Khám phá bản đồ',
                             onAction: widget.onExplore,
                           ),
@@ -257,6 +260,7 @@ class _SavedPlacesPageState extends State<SavedPlacesPage> {
 
 class _SavedPlaceCard extends StatelessWidget {
   const _SavedPlaceCard({
+    super.key,
     required this.title,
     required this.subtitle,
     required this.onTap,
@@ -270,75 +274,60 @@ class _SavedPlaceCard extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback? onRemove;
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 14),
-    child: Material(
-      color: Theme.of(context).colorScheme.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: WayFloTokens.radiusCard,
-        side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (imageUrl?.isNotEmpty == true)
-              AspectRatio(
-                aspectRatio: 16 / 9,
-                child: AppImageThumbnail(
+  Widget build(BuildContext context) => Material(
+    color: WayFloTokens.transparent,
+    child: Column(
+      children: [
+        InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: WayFloTokens.space12),
+            child: Row(
+              children: [
+                AppImageThumbnail(
                   url: imageUrl,
-                  width: double.infinity,
-                  height: double.infinity,
+                  width: 72,
+                  height: 72,
+                  radius: WayFloTokens.radiusCardValue,
+                  decodeWidth: 216,
                   icon: icon,
                 ),
-              ),
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Row(
-                children: [
-                  if (imageUrl?.isNotEmpty != true) ...[
-                    Container(
-                      width: 40,
-                      height: 40,
-                      decoration: const BoxDecoration(
-                        color: WayFloTokens.bgTint,
-                        borderRadius: WayFloTokens.radiusControl,
-                      ),
-                      child: Icon(
-                        icon,
-                        size: 22,
-                        color: WayFloTokens.brandBlue,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                  ],
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(title, style: WayFloTypography.headline),
-                        const SizedBox(height: 6),
-                        Text(subtitle, style: WayFloTypography.footnote),
+                const SizedBox(width: WayFloTokens.space12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title, style: WayFloTypography.headline),
+                      if (subtitle.isNotEmpty) ...[
+                        const SizedBox(height: WayFloTokens.space4),
+                        Text(
+                          subtitle,
+                          style: WayFloTypography.body.copyWith(
+                            color: WayFloTokens.textSecondary,
+                          ),
+                        ),
                       ],
-                    ),
+                    ],
                   ),
-                  IconButton(
-                    tooltip: 'Bỏ lưu $title',
-                    onPressed: onRemove,
-                    icon: const Icon(
-                      Icons.favorite_rounded,
-                      size: 22,
-                      color: WayFloTokens.brandBlue,
-                    ),
+                ),
+                IconButton(
+                  tooltip: 'Bỏ lưu $title',
+                  onPressed: onRemove,
+                  icon: const Icon(
+                    Icons.bookmark_border_rounded,
+                    color: WayFloTokens.brandBlue,
+                    size: WayFloTokens.space24,
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
-      ),
+        const Padding(
+          padding: EdgeInsets.only(left: 84),
+          child: Divider(height: 1, color: WayFloTokens.separatorOpaque),
+        ),
+      ],
     ),
   );
 }

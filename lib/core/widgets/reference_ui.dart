@@ -1,4 +1,3 @@
-import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/theme/sky_visuals.dart';
@@ -127,10 +126,10 @@ class ReferenceSearchField extends StatelessWidget {
               onChanged: onChanged,
               onSubmitted: onSubmitted,
               textInputAction: TextInputAction.search,
-              style: const WfDashTextStyle.input(color: ReferenceStyle.ink),
+              style: WayFloTypography.body.copyWith(color: ReferenceStyle.ink),
               decoration: InputDecoration(
                 hintText: hint,
-                hintStyle: const WfDashTextStyle.body(
+                hintStyle: WayFloTypography.body.copyWith(
                   color: ReferenceStyle.muted,
                 ),
                 contentPadding: const EdgeInsets.symmetric(vertical: 14),
@@ -226,7 +225,7 @@ class ReferenceChip extends StatelessWidget {
               ],
               Text(
                 label,
-                style: WfDashTypography.statusLabel.copyWith(
+                style: WayFloTypography.caption.copyWith(
                   color: selected && solid
                       ? WayFloTokens.bgPrimary
                       : selected
@@ -268,11 +267,13 @@ class ReferenceMedia extends StatelessWidget {
             applyTextScaling: false,
           ),
           const SizedBox(height: 6),
-          const Text(
+          Text(
             'Chưa có ảnh',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: WfDashTextStyle.caption(color: ReferenceStyle.muted),
+            style: WayFloTypography.caption.copyWith(
+              color: ReferenceStyle.muted,
+            ),
           ),
         ],
       ),
@@ -346,7 +347,7 @@ class ReferenceDestinationCard extends StatelessWidget {
                       title,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const WfDashTextStyle.button(
+                      style: WayFloTypography.button.copyWith(
                         color: ReferenceStyle.ink,
                       ),
                     ),
@@ -355,7 +356,7 @@ class ReferenceDestinationCard extends StatelessWidget {
                       subtitle,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const WfDashTextStyle.caption(
+                      style: WayFloTypography.caption.copyWith(
                         color: ReferenceStyle.muted,
                       ),
                     ),
@@ -376,7 +377,7 @@ class ReferenceDestinationCard extends StatelessWidget {
                         ),
                         child: Text(
                           open! ? '●  Đang mở' : 'Đang đóng',
-                          style: WfDashTextStyle.caption(
+                          style: WayFloTypography.caption.copyWith(
                             color: open!
                                 ? WfDashColors.success
                                 : ReferenceStyle.muted,
@@ -401,7 +402,7 @@ class ReferenceDestinationCard extends StatelessWidget {
                           reason!,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: const WfDashTextStyle.caption(
+                          style: WayFloTypography.caption.copyWith(
                             color: ReferenceStyle.blue,
                           ),
                         ),
@@ -426,7 +427,7 @@ class ReferenceDestinationCard extends StatelessWidget {
                 child: OutlinedButton.icon(
                   onPressed: onTap,
                   icon: const Icon(Icons.near_me_outlined, size: 16),
-                  label: Text(action!, style: const WfDashTextStyle.button()),
+                  label: Text(action!, style: WayFloTypography.button),
                   style: OutlinedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(horizontal: 10),
                     minimumSize: const Size(44, 44),
@@ -469,14 +470,14 @@ class ReferencePage extends StatelessWidget {
                     children: [
                       Text(
                         title,
-                        style: const WfDashTextStyle.pageTitle(
+                        style: WayFloTypography.title1.copyWith(
                           color: ReferenceStyle.ink,
                         ),
                       ),
                       const SizedBox(height: 7),
                       Text(
                         subtitle,
-                        style: const WfDashTextStyle.body(
+                        style: WayFloTypography.body.copyWith(
                           color: ReferenceStyle.muted,
                         ),
                       ),
@@ -506,7 +507,9 @@ class ReferenceSection extends StatelessWidget {
         Expanded(
           child: Text(
             title,
-            style: const WfDashTextStyle.pageTitle(color: ReferenceStyle.ink),
+            style: WayFloTypography.headline.copyWith(
+              color: ReferenceStyle.ink,
+            ),
           ),
         ),
         ?action,
@@ -555,7 +558,7 @@ class ReferenceBuildingCard extends StatelessWidget {
                   name,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const WfDashTextStyle.cardTitle(
+                  style: WayFloTypography.headline.copyWith(
                     color: ReferenceStyle.ink,
                   ),
                 ),
@@ -573,7 +576,7 @@ class ReferenceBuildingCard extends StatelessWidget {
                         address,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const WfDashTextStyle.caption(
+                        style: WayFloTypography.caption.copyWith(
                           color: ReferenceStyle.muted,
                         ),
                       ),
@@ -598,7 +601,7 @@ class ReferenceBuildingCard extends StatelessWidget {
                               child: Text(
                                 'Xem bản đồ 3D',
                                 textAlign: TextAlign.center,
-                                style: WfDashTextStyle.button(),
+                                style: WayFloTypography.button,
                               ),
                             ),
                             if (!small) ...[

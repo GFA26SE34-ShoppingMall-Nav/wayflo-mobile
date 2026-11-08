@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'dart:async';
 import 'package:wayflo_mobile/features/building/data/datasources/building_poi_source.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
-import 'package:wayflo_mobile/app/theme/map_experience_theme.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
 import 'package:wayflo_mobile/features/recommendation/data/recommendation_models.dart';
@@ -292,7 +291,9 @@ class _BuildingFeaturedPoisState extends State<BuildingFeaturedPois> {
         padding: const EdgeInsets.only(top: 8, bottom: 16),
         child: Text(
           emptyMessage,
-          style: const MapText.caption(color: WfDashColors.textSecondary),
+          style: WayFloTypography.caption.copyWith(
+            color: WfDashColors.textSecondary,
+          ),
         ),
       );
     }
@@ -350,10 +351,8 @@ class _BuildingFeaturedPoisState extends State<BuildingFeaturedPois> {
                                 poi.name,
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
+                                style: WayFloTypography.headline.copyWith(
                                   color: WayFloTokens.bgPrimary,
-                                  fontSize: WayFloTypography.subheadlineSize,
-                                  fontWeight: WayFloTypography.bold,
                                 ),
                               ),
                               if (poi.floorName?.isNotEmpty == true)
@@ -361,9 +360,8 @@ class _BuildingFeaturedPoisState extends State<BuildingFeaturedPois> {
                                   poi.floorName!,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
+                                  style: WayFloTypography.caption.copyWith(
                                     color: WayFloTokens.bgPrimary,
-                                    fontSize: WayFloTypography.captionSize,
                                   ),
                                 ),
                               if (poi.reason?.isNotEmpty == true)
@@ -371,9 +369,8 @@ class _BuildingFeaturedPoisState extends State<BuildingFeaturedPois> {
                                   poi.reason!,
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
+                                  style: WayFloTypography.caption.copyWith(
                                     color: WayFloTokens.bgPrimary,
-                                    fontSize: WayFloTypography.captionSize,
                                   ),
                                 ),
                             ],
@@ -450,29 +447,24 @@ class _BuildingFeaturedPoisState extends State<BuildingFeaturedPois> {
                                     poi.name,
                                     maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
+                                    style: WayFloTypography.headline.copyWith(
                                       color: WayFloTokens.bgPrimary,
-                                      fontSize:
-                                          WayFloTypography.subheadlineSize,
-                                      fontWeight: WayFloTypography.bold,
                                     ),
                                   ),
                                   const SizedBox(height: 5),
                                   if (poi.floorName?.isNotEmpty == true)
                                     Text(
                                       _floorLabel(poi.floorName!),
-                                      style: const TextStyle(
+                                      style: WayFloTypography.caption.copyWith(
                                         color: WayFloTokens.bgPrimary,
-                                        fontSize: WayFloTypography.footnoteSize,
                                       ),
                                     ),
                                   Text(
                                     _reason(poi, kind),
                                     maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
+                                    style: WayFloTypography.caption.copyWith(
                                       color: WayFloTokens.bgPrimary,
-                                      fontSize: WayFloTypography.captionSize,
                                     ),
                                   ),
                                 ],
@@ -552,7 +544,7 @@ class _BuildingFeaturedPoisState extends State<BuildingFeaturedPois> {
           poi.name,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: const MapText.cardTitle(),
+          style: WayFloTypography.headline,
         ),
         const SizedBox(height: 5),
         Text(
@@ -564,7 +556,9 @@ class _BuildingFeaturedPoisState extends State<BuildingFeaturedPois> {
           ].where((s) => s.isNotEmpty).join(' · '),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: const MapText.caption(color: WfDashColors.textSecondary),
+          style: WayFloTypography.caption.copyWith(
+            color: WfDashColors.textSecondary,
+          ),
         ),
         const Spacer(),
         _cardFooter(context, poi, kind),
@@ -595,8 +589,10 @@ class _BuildingFeaturedPoisState extends State<BuildingFeaturedPois> {
               ? poi.rating!.toStringAsFixed(1).replaceAll('.', ',')
               : 'Chưa có',
           style: poi.rating != null && poi.rating! > 0
-              ? const MapText.button()
-              : const MapText.caption(color: WfDashColors.textSecondary),
+              ? WayFloTypography.button
+              : WayFloTypography.caption.copyWith(
+                  color: WfDashColors.textSecondary,
+                ),
         ),
       ],
     );
@@ -615,7 +611,9 @@ class _BuildingFeaturedPoisState extends State<BuildingFeaturedPois> {
             _reason(poi, kind),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: const MapText.caption(color: WfDashColors.textSecondary),
+            style: WayFloTypography.caption.copyWith(
+              color: WfDashColors.textSecondary,
+            ),
           ),
         ),
         const Icon(
@@ -663,12 +661,14 @@ class _BuildingFeaturedPoisState extends State<BuildingFeaturedPois> {
     _ => value,
   };
 
-  Widget _fallback() => const ColoredBox(
+  Widget _fallback() => ColoredBox(
     color: WayFloTokens.bgTint,
     child: Center(
       child: Text(
         'Chưa có ảnh',
-        style: MapText.caption(color: WfDashColors.textSecondary),
+        style: WayFloTypography.caption.copyWith(
+          color: WfDashColors.textSecondary,
+        ),
       ),
     ),
   );
@@ -701,10 +701,8 @@ class _PoiHighlightBadge extends StatelessWidget {
           kind == RecommendationSectionKind.popular
               ? 'Nổi bật'
               : 'Dành cho bạn',
-          style: const TextStyle(
+          style: WayFloTypography.caption.copyWith(
             color: WayFloTokens.bgPrimary,
-            fontSize: WayFloTypography.captionSize,
-            fontWeight: WayFloTypography.semibold,
           ),
         ),
       ],

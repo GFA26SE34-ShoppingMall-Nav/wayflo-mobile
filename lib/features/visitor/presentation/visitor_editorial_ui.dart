@@ -106,10 +106,8 @@ class VisitorEditorialCard extends StatelessWidget {
                           ),
                           child: Text(
                             badge!,
-                            style: const TextStyle(
+                            style: WayFloTypography.caption.copyWith(
                               color: WayFloTokens.bgPrimary,
-                              fontWeight: WayFloTypography.semibold,
-                              fontSize: WayFloTypography.captionSize,
                             ),
                           ),
                         ),

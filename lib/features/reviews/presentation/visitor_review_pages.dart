@@ -1,3 +1,5 @@
+import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
+import 'package:wayflo_mobile/core/widgets/continuous_page_background.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_components.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_flow_ui.dart';
 import 'package:flutter/material.dart';
@@ -251,14 +253,23 @@ class _VisitorReviewComposerPageState extends State<VisitorReviewComposerPage> {
   ][_rating - 1];
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => ContinuousPageScaffold(
     backgroundColor: WayFloTokens.transparent,
     appBar: AppBar(
       backgroundColor: WayFloTokens.transparent,
       foregroundColor: WayFloTokens.brandBlue,
       scrolledUnderElevation: 0,
       centerTitle: false,
-      title: const Text('Viết đánh giá'),
+      title: const Text('Viết đánh giá', style: WayFloTypography.title1),
+      toolbarHeight: 68,
+      titleSpacing: WayFloTokens.space8,
+      leading: AppBackButton(
+        tooltip: 'Quay lại',
+        onPressed: _sending || _picking
+            ? null
+            : () => Navigator.of(context).pop(false),
+        enabled: !_sending && !_picking,
+      ),
     ),
     bottomNavigationBar: SafeArea(
       top: false,
@@ -267,40 +278,47 @@ class _VisitorReviewComposerPageState extends State<VisitorReviewComposerPage> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          FilledButton(
-            style: FilledButton.styleFrom(
-              minimumSize: const Size.fromHeight(50),
-              backgroundColor: WayFloTokens.actionBlue,
-              foregroundColor: WayFloTokens.bgPrimary,
-              textStyle: WayFloTypography.headline,
-              shape: const RoundedRectangleBorder(
-                borderRadius: WayFloTokens.radiusButton,
-              ),
+          DecoratedBox(
+            decoration: const BoxDecoration(
+              borderRadius: WayFloTokens.radiusButton,
+              boxShadow: WayFloTokens.shadowSoft,
             ),
-            onPressed:
-                _sending ||
-                    _picking ||
-                    _loadingExisting ||
-                    _existingError != null
-                ? null
-                : _submit,
-            child: _sending
-                ? const SizedBox.square(
-                    dimension: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : Text(
-                    _existingReviewId == null
-                        ? 'Gửi đánh giá'
-                        : 'Cập nhật đánh giá',
-                  ),
+            child: FilledButton(
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(50),
+                backgroundColor: WayFloTokens.actionBlue,
+                foregroundColor: WayFloTokens.bgPrimary,
+                textStyle: WayFloTypography.headline,
+                shape: const RoundedRectangleBorder(
+                  borderRadius: WayFloTokens.radiusButton,
+                ),
+              ),
+              onPressed:
+                  _sending ||
+                      _picking ||
+                      _loadingExisting ||
+                      _existingError != null
+                  ? null
+                  : _submit,
+              child: _sending
+                  ? const SizedBox.square(
+                      dimension: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : Text(
+                      _existingReviewId == null
+                          ? 'Gửi đánh giá'
+                          : 'Cập nhật đánh giá',
+                    ),
+            ),
           ),
+          const SizedBox(height: WayFloTokens.space4),
           TextButton(
             onPressed: _sending || _picking
                 ? null
                 : () => Navigator.of(context).pop(false),
             style: TextButton.styleFrom(
-              foregroundColor: WayFloTokens.brandBlue,
+              foregroundColor: WayFloTokens.textPrimary,
               minimumSize: const Size.fromHeight(
                 WayFloTokens.minimumTouchTarget,
               ),
@@ -323,7 +341,7 @@ class _VisitorReviewComposerPageState extends State<VisitorReviewComposerPage> {
               ClipRRect(
                 borderRadius: WayFloTokens.radiusControl,
                 child: SizedBox.square(
-                  dimension: WayFloTokens.controlHeight,
+                  dimension: WayFloTokens.controlHeight + WayFloTokens.space8,
                   child: widget.placeImageUrl == null
                       ? _placeImageFallback
                       : Image.network(
@@ -344,7 +362,9 @@ class _VisitorReviewComposerPageState extends State<VisitorReviewComposerPage> {
                       widget.poiId == null
                           ? 'Đánh giá tòa nhà'
                           : 'Đánh giá địa điểm',
-                      style: WayFloTypography.footnote,
+                      style: WayFloTypography.body.copyWith(
+                        color: WayFloTokens.textSecondary,
+                      ),
                     ),
                   ],
                 ),
@@ -389,7 +409,9 @@ class _VisitorReviewComposerPageState extends State<VisitorReviewComposerPage> {
           Text(
             '$_rating sao · $_ratingLabel',
             textAlign: TextAlign.center,
-            style: WayFloTypography.subheadline,
+            style: WayFloTypography.body.copyWith(
+              color: WayFloTokens.textSecondary,
+            ),
           ),
           const SizedBox(height: WayFloTokens.space28),
           if (_existingError != null) ...[
@@ -408,7 +430,7 @@ class _VisitorReviewComposerPageState extends State<VisitorReviewComposerPage> {
             runSpacing: WayFloTokens.space4,
             children: [
               Text('Nhận xét', style: WayFloTypography.headline),
-              Text('Không bắt buộc', style: WayFloTypography.subheadline),
+              Text('Không bắt buộc', style: WayFloTypography.caption),
             ],
           ),
           const SizedBox(height: WayFloTokens.space12),
@@ -416,13 +438,18 @@ class _VisitorReviewComposerPageState extends State<VisitorReviewComposerPage> {
             controller: _comment,
             onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
             enabled: !_sending && !_loadingExisting,
-            minLines: 3,
-            maxLines: 5,
+            minLines: 5,
+            maxLines: 8,
             maxLength: 1000,
             style: WayFloTypography.body,
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               hintText: 'Chia sẻ về không gian, tiện ích và dịch vụ…',
-              filled: false,
+              filled: true,
+              fillColor: WayFloTokens.glassSurface,
+              hintStyle: WayFloTypography.body.copyWith(
+                color: WayFloTokens.textSecondary,
+              ),
+              counterStyle: WayFloTypography.caption,
               contentPadding: EdgeInsets.all(WayFloTokens.space16),
               border: OutlineInputBorder(
                 borderRadius: WayFloTokens.radiusControl,
@@ -452,10 +479,13 @@ class _VisitorReviewComposerPageState extends State<VisitorReviewComposerPage> {
               minimumSize: const Size.fromHeight(
                 WayFloTokens.minimumTouchTarget,
               ),
-              backgroundColor: WayFloTokens.bgTint,
+              backgroundColor: WayFloTokens.accentOverlay,
               foregroundColor: WayFloTokens.actionBlue,
               textStyle: WayFloTypography.headline,
-              shape: const StadiumBorder(),
+              side: const BorderSide(color: WayFloTokens.brandBlue),
+              shape: const RoundedRectangleBorder(
+                borderRadius: WayFloTokens.radiusControl,
+              ),
             ),
           ),
           if (_photoError != null) ...[
@@ -475,7 +505,7 @@ class _VisitorReviewComposerPageState extends State<VisitorReviewComposerPage> {
               children: [
                 for (final url in _existingPhotoUrls)
                   ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: WayFloTokens.radiusControl,
                     child: Image.network(
                       url,
                       width: 72,
@@ -498,7 +528,7 @@ class _VisitorReviewComposerPageState extends State<VisitorReviewComposerPage> {
                           left: 0,
                           top: 0,
                           child: ClipRRect(
-                            borderRadius: BorderRadius.circular(8),
+                            borderRadius: WayFloTokens.radiusControl,
                             child: Image.memory(
                               _photos[i],
                               width: 80,

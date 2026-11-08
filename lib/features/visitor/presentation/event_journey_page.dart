@@ -233,23 +233,14 @@ class _EventJourneyPageState extends State<EventJourneyPage> {
                           : _atBuilding
                           ? 'Bạn đã đến ${building.name}'
                           : 'Đến sự kiện',
-                      style: const TextStyle(
-                        fontSize: WayFloTypography.compactTitleSize,
-                        fontWeight: WayFloTypography.bold,
-                      ),
+                      style: WayFloTypography.title1,
                     ),
                     const SizedBox(height: 16),
-                    Text(
-                      event.title,
-                      style: const TextStyle(
-                        fontSize: WayFloTypography.cardTitleSize,
-                        fontWeight: WayFloTypography.semibold,
-                      ),
-                    ),
+                    Text(event.title, style: WayFloTypography.headline),
                     const SizedBox(height: 12),
                     Text(
                       '${building.name}\n${event.location}',
-                      style: const TextStyle(height: 1.6),
+                      style: WayFloTypography.body,
                     ),
                     const SizedBox(height: 24),
                     if (_completed) ...[
@@ -336,11 +327,9 @@ class _EventJourneyPageState extends State<EventJourneyPage> {
                       ),
                     ],
                     const SizedBox(height: 16),
-                    const Text(
+                    Text(
                       'Vào trong nhà? Hãy chọn điểm bắt đầu hoặc quét QR.',
-                      style: TextStyle(
-                        fontSize: WayFloTypography.footnoteSize,
-                        height: 1.5,
+                      style: WayFloTypography.caption.copyWith(
                         color: WfDashColors.textSecondary,
                       ),
                     ),

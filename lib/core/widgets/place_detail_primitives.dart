@@ -81,13 +81,7 @@ class PlaceDetailSectionHeader extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              title,
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                color: WayFloTokens.ink,
-                fontWeight: WayFloTypography.extraBold,
-              ),
-            ),
+            Text(title, style: WayFloTypography.headline),
             if (subtitle?.trim().isNotEmpty == true) ...[
               const SizedBox(height: 2),
               Text(subtitle!, style: Theme.of(context).textTheme.bodySmall),

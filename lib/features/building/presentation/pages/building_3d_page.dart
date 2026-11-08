@@ -1,3 +1,6 @@
+import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
+import 'package:wayflo_mobile/features/navigation/presentation/widgets/route_calculation_panel.dart';
+import 'package:wayflo_mobile/core/widgets/directions_loading_view.dart';
 import 'building_poi_list_page.dart';
 import '../widgets/indoor_map_ui.dart';
 import '../../data/models/poi_metadata.dart';
@@ -8,6 +11,8 @@ import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:wayflo_mobile/core/widgets/app_sheet_handle.dart';
+import 'package:wayflo_mobile/core/widgets/approved_entry_background.dart';
 import 'package:wayflo_mobile/core/widgets/map_flow_ui.dart';
 import 'package:wayflo_mobile/core/widgets/map_load_state.dart';
 import 'package:wayflo_mobile/core/widgets/liquid_glass_surface.dart';
@@ -59,6 +64,7 @@ class Building3DPage extends StatefulWidget {
     this.initialSpaceId,
     this.initialPoiId,
     this.openDirectionsToInitialPoi = false,
+    this.prepareInitialPoi = false,
     this.journeyTitle,
     this.onJourneyCompleted,
     this.preparedRoute,
@@ -74,6 +80,7 @@ class Building3DPage extends StatefulWidget {
   final String? initialSpaceId;
   final String? initialPoiId;
   final bool openDirectionsToInitialPoi;
+  final bool prepareInitialPoi;
   final String? journeyTitle;
   final VoidCallback? onJourneyCompleted;
 
@@ -116,13 +123,35 @@ class _Building3DPageState extends State<Building3DPage> {
 
   late bool _exploreVisible = widget.initialCatalogTab != null;
   bool _displayOptionsOpen = false;
+  bool _initialDataReady = false;
+  bool _scenePresented = false;
+  bool _poiPresented = false;
+
+  void _releaseInitialLoading() {
+    if (!mounted || !_preparingDirections || !_initialDataReady) return;
+    final failed =
+        _controller.status != Building3DStatus.ready ||
+        _controller.detailPoiId == null;
+    if (failed ||
+        ((_scenePresented || widget.mapBuilder != null) && _poiPresented)) {
+      setState(() => _preparingDirections = false);
+    }
+  }
+
+  late bool _preparingDirections =
+      widget.openDirectionsToInitialPoi || widget.prepareInitialPoi;
   double? _exploreHeight;
   double _availableHeight = 600;
   double _dragDistance = 0;
   bool _dragStartedCollapsed = true;
 
-  double get _collapsedHeight => (_availableHeight * .55).clamp(0, 460);
-  double get _expandedHeight => _availableHeight * .78;
+  double get _collapsedHeight => _availableHeight * .5;
+  double get _expandedHeight => _availableHeight;
+  bool get _directoryOverlay =>
+      _exploreVisible &&
+      !_routeActive &&
+      _controller.detailPoiId == null &&
+      _controller.status == Building3DStatus.ready;
   double get _panelHeight => (_exploreHeight ?? _collapsedHeight).clamp(
     _collapsedHeight,
     _expandedHeight,
@@ -219,6 +248,17 @@ class _Building3DPageState extends State<Building3DPage> {
   }
 
   Future<void> _loadInitialMap() async {
+    try {
+      await _prepareInitialMap();
+    } finally {
+      if (mounted && _preparingDirections) {
+        _initialDataReady = true;
+        _releaseInitialLoading();
+      }
+    }
+  }
+
+  Future<void> _prepareInitialMap() async {
     await _controller.load();
     final prepared = widget.preparedRoute;
     if (mounted &&
@@ -290,8 +330,10 @@ class _Building3DPageState extends State<Building3DPage> {
 
   MapSpace? _kioskSpace;
 
+  bool _routePreviewRequested = false;
   bool get _routeActive =>
-      _route?.result != null && _route!.phase != RoutePhase.setup;
+      (_routePreviewRequested && _route != null) ||
+      (_route?.result != null && _route!.phase != RoutePhase.setup);
 
   Future<void> _onMapTap(String? spaceId) async {
     if (_routeActive) return;
@@ -311,6 +353,7 @@ class _Building3DPageState extends State<Building3DPage> {
   }
 
   void _attachRoute(RouteController route) {
+    _routePreviewRequested = false;
     _route?.removeListener(_onRouteChanged);
     _route = route..addListener(_onRouteChanged);
     _lastPhase = route.phase;
@@ -328,7 +371,9 @@ class _Building3DPageState extends State<Building3DPage> {
       RouteDestination(poiId: poiId, name: name, floorTitle: floor?.title),
       widget.defaultRouteMode ?? RouteMode.fastest,
     );
-    setState(() => _attachRoute(route));
+    setState(() {
+      _attachRoute(route);
+    });
     if (widget.defaultRouteMode == null) unawaited(_applyPreferredMode(route));
     await _openSetup(route);
   }
@@ -459,12 +504,14 @@ class _Building3DPageState extends State<Building3DPage> {
       ),
     );
     if (!mounted || !identical(_route, route)) return;
-    final result = route.result;
-    if (found == true && result != null) {
-      await _controller.showRoute(result);
-      if (!_controller.view2D) _controller.showWholeBuilding();
-    } else if (result == null) {
+    if (found == true) {
+      setState(() => _routePreviewRequested = true);
+      _controller.clearRoute();
+      await route.findRoute();
+    } else {
       _endRoute();
+      _controller.closePoi();
+      setState(() => _kioskSpace = null);
     }
   }
 
@@ -514,7 +561,10 @@ class _Building3DPageState extends State<Building3DPage> {
     _route?.removeListener(_onRouteChanged);
     _controller.clearRoute();
     _controller.setView2D(false);
-    setState(() => _route = null);
+    setState(() {
+      _routePreviewRequested = false;
+      _route = null;
+    });
   }
 
   bool _confirmingRouteStop = false;
@@ -533,8 +583,23 @@ class _Building3DPageState extends State<Building3DPage> {
     }
   }
 
+  bool _returningToRouteSetup = false;
+  Future<void> _returnToRouteSetup(RouteController route) async {
+    if (_returningToRouteSetup) return;
+    _returningToRouteSetup = true;
+    try {
+      await _openSetup(route);
+    } finally {
+      _returningToRouteSetup = false;
+    }
+  }
+
   void _handleMapBack() {
-    if (_route != null) {
+    final route = _route;
+    if (route?.phase == RoutePhase.overview &&
+        route?.status == RouteStatus.ready) {
+      unawaited(_returnToRouteSetup(route!));
+    } else if (route != null) {
       _requestEndRoute();
     } else if (_controller.detailPoiId != null) {
       _controller.closePoi();
@@ -644,10 +709,7 @@ class _Building3DPageState extends State<Building3DPage> {
             Text(
               _confirmedQrStart?.title ?? 'Chưa chọn điểm bắt đầu',
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: _muted,
-                fontSize: WayFloTypography.compactBodySize,
-              ),
+              style: WayFloTypography.body.copyWith(color: _muted),
             ),
           ],
         ),
@@ -705,6 +767,7 @@ class _Building3DPageState extends State<Building3DPage> {
       builder: (context, _) => PopScope(
         // Back first leaves the route, then the POI, then the page.
         canPop:
+            _preparingDirections ||
             !TickerMode.of(context) ||
             (widget.onBack == null &&
                 _route == null &&
@@ -717,23 +780,23 @@ class _Building3DPageState extends State<Building3DPage> {
           child: Scaffold(
             backgroundColor: _bgLight,
             extendBodyBehindAppBar: true,
-            appBar: _routeActive ? null : _buildAppBar(context),
+            appBar:
+                _routeActive ||
+                    _preparingDirections ||
+                    _controller.detailPoiId != null ||
+                    _directoryOverlay
+                ? null
+                : _buildAppBar(context),
             body: SafeArea(
               top: _routeActive && _route?.phase != RoutePhase.guidance,
-              child: Stack(
-                children: [
-                  LayoutBuilder(
-                    builder: (context, constraints) {
-                      _availableHeight = constraints.maxHeight;
-                      return Column(
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  _availableHeight =
+                      constraints.maxHeight - MediaQuery.paddingOf(context).top;
+                  return Stack(
+                    children: [
+                      Column(
                         children: [
-                          if (_route?.phase == RoutePhase.overview &&
-                              _route?.result != null)
-                            RouteTripSummary(
-                              controller: _route!,
-                              onChange: () => _openSetup(_route!),
-                              onClose: _requestEndRoute,
-                            ),
                           Expanded(
                             child: _buildCanvas(
                               context,
@@ -742,12 +805,31 @@ class _Building3DPageState extends State<Building3DPage> {
                           ),
                           _buildBottom(),
                         ],
-                      );
-                    },
-                  ),
-                  ?_buildPoiSheet(headerInset),
-                  ?_buildKioskSheet(),
-                ],
+                      ),
+                      if (!_routeActive &&
+                          (_controller.detailPoiId != null ||
+                              _directoryOverlay))
+                        Positioned(
+                          top: 0,
+                          left: 0,
+                          right: 0,
+                          height: headerInset,
+                          child: _buildAppBar(context),
+                        ),
+                      if (_directoryOverlay)
+                        Positioned(
+                          left: 0,
+                          right: 0,
+                          bottom: 0,
+                          child: _buildExplore(),
+                        ),
+                      ?_buildPoiSheet(),
+                      ?_buildKioskSheet(),
+                      if (_preparingDirections)
+                        const Positioned.fill(child: DirectionsLoadingView()),
+                    ],
+                  );
+                },
               ),
             ),
           ),
@@ -863,6 +945,10 @@ class _Building3DPageState extends State<Building3DPage> {
                     OwnerThreeMapView(
                       controller: _controller,
                       onSpaceTap: _onMapTap,
+                      onPresentationChanged: (ready) {
+                        _scenePresented = ready;
+                        _releaseInitialLoading();
+                      },
                     ),
               ),
               Column(
@@ -888,15 +974,9 @@ class _Building3DPageState extends State<Building3DPage> {
                               Positioned(
                                 top: WayFloTokens.space12,
                                 left: WayFloTokens.pageInset,
-                                child: Material(
-                                  color: WayFloTokens.bgElevated,
-                                  shape: const CircleBorder(),
-                                  child: IconButton(
-                                    tooltip: 'Quay lại',
-                                    color: WayFloTokens.brandBlue,
-                                    onPressed: _handleMapBack,
-                                    icon: const Icon(Icons.arrow_back_rounded),
-                                  ),
+                                child: AppBackButton(
+                                  tooltip: 'Quay lại',
+                                  onPressed: _handleMapBack,
                                 ),
                               ),
                               _buildCompactDisplayControl(),
@@ -908,6 +988,20 @@ class _Building3DPageState extends State<Building3DPage> {
                         }
                         return Stack(
                           children: [
+                            if (_routeActive &&
+                                _route?.phase != RoutePhase.arrived)
+                              Positioned(
+                                top: WayFloTokens.space12,
+                                left: WayFloTokens.pageInset,
+                                child: AppBackButton(
+                                  tooltip:
+                                      _route?.phase == RoutePhase.overview &&
+                                          _route?.status == RouteStatus.ready
+                                      ? 'Thiết lập lộ trình'
+                                      : 'Đóng lộ trình',
+                                  onPressed: _handleMapBack,
+                                ),
+                              ),
                             _buildCompactDisplayControl(),
                             _buildCompactRecenterControl(),
                             if (_displayOptionsOpen)
@@ -928,7 +1022,7 @@ class _Building3DPageState extends State<Building3DPage> {
   String get _compactDisplayLabel {
     final mode = _controller.view2D ? '2D' : '3D';
     final floor = _controller.selectedFloor?.shortLabel ?? 'Tất cả';
-    return '$mode · $floor';
+    return '$mode · ${_controller.selectedFloor == null ? floor : 'Tầng $floor'}';
   }
 
   Widget _buildCompactDisplayControl() => Positioned(
@@ -961,12 +1055,14 @@ class _Building3DPageState extends State<Building3DPage> {
                       _compactDisplayLabel,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const MapText.button(color: _ink),
+                      style: WayFloTypography.button.copyWith(color: _ink),
                     ),
                   ),
                   const SizedBox(width: 4),
-                  const Icon(
-                    Icons.keyboard_arrow_down_rounded,
+                  Icon(
+                    _displayOptionsOpen
+                        ? Icons.keyboard_arrow_up_rounded
+                        : Icons.keyboard_arrow_down_rounded,
                     color: _blue,
                     size: 20,
                   ),
@@ -981,7 +1077,11 @@ class _Building3DPageState extends State<Building3DPage> {
 
   Widget _buildCompactRecenterControl() => Positioned(
     right: 16,
-    bottom: 16,
+    bottom:
+        16 +
+        (_controller.detailPoiId != null && !_routeActive
+            ? _availableHeight * _poiRestingSize(_selectedVisitorPoi())
+            : 0),
     child: Material(
       color: WayFloTokens.glassSurface,
       elevation: 2,
@@ -1008,29 +1108,33 @@ class _Building3DPageState extends State<Building3DPage> {
     top: 68,
     right: 16,
     child: LiquidGlassSurface(
-      borderRadius: BorderRadius.circular(22),
+      borderRadius: WayFloTokens.radiusCard,
       blurSigma: 22,
       child: ConstrainedBox(
+        key: const ValueKey('map-display-popover'),
         constraints: BoxConstraints(
-          maxHeight: (availableHeight - 76).clamp(0.0, availableHeight),
-          maxWidth: 136,
+          maxHeight:
+              (availableHeight -
+                      76 -
+                      (_controller.detailPoiId == null || _routeActive
+                          ? 0
+                          : _availableHeight *
+                                _poiRestingSize(_selectedVisitorPoi())))
+                  .clamp(0.0, availableHeight),
+          maxWidth: 120,
         ),
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(9),
+          padding: const EdgeInsets.all(WayFloTokens.space8),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Row(
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: Text(
                       'Chế độ',
-                      style: TextStyle(
-                        fontSize: WayFloTypography.captionSize,
-                        color: _muted,
-                        fontWeight: WayFloTypography.semibold,
-                      ),
+                      style: WayFloTypography.caption.copyWith(color: _muted),
                     ),
                   ),
                   InkWell(
@@ -1064,26 +1168,23 @@ class _Building3DPageState extends State<Building3DPage> {
                   ],
                 ],
               ),
-              const Divider(height: 22),
-              const Text(
+              const Divider(height: WayFloTokens.space12),
+              Text(
                 'Tầng',
-                style: TextStyle(
-                  fontSize: WayFloTypography.captionSize,
-                  color: _muted,
-                  fontWeight: WayFloTypography.semibold,
-                ),
+                style: WayFloTypography.caption.copyWith(color: _muted),
               ),
-              const SizedBox(height: 7),
+              const SizedBox(height: WayFloTokens.space4),
               _displayOption('Tất cả', _controller.selectedFloorId == null, () {
                 _controller.setView2D(false);
                 _controller.showWholeBuilding();
               }),
               for (final floor in _controller.floors) ...[
-                const SizedBox(height: 5),
+                const SizedBox(height: WayFloTokens.space4),
                 _displayOption(
                   floor.shortLabel,
                   _controller.selectedFloorId == floor.floorId,
                   () => _controller.selectFloor(floor.floorId),
+                  key: ValueKey('display-floor-${floor.floorId}'),
                 ),
               ],
             ],
@@ -1109,13 +1210,11 @@ class _Building3DPageState extends State<Building3DPage> {
         onTap: onTap,
         borderRadius: BorderRadius.circular(12),
         child: SizedBox(
-          height: 38,
+          height: MediaQuery.textScalerOf(context).scale(14) > 20 ? 60 : 44,
           child: Center(
             child: Text(
               label,
-              style: TextStyle(
-                fontWeight: WayFloTypography.bold,
-                fontSize: WayFloTypography.footnoteSize,
+              style: WayFloTypography.caption.copyWith(
                 color: selected ? WayFloTokens.bgPrimary : _ink,
               ),
             ),
@@ -1151,10 +1250,7 @@ class _Building3DPageState extends State<Building3DPage> {
                 const Text(
                   'Xác định lại vị trí',
                   textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: WayFloTypography.title2Size,
-                    fontWeight: WayFloTypography.bold,
-                  ),
+                  style: WayFloTypography.title2,
                 ),
                 const SizedBox(height: 8),
                 const Text(
@@ -1201,6 +1297,18 @@ class _Building3DPageState extends State<Building3DPage> {
     }
     final route = _route;
     final result = route?.result;
+    if (_routePreviewRequested &&
+        route != null &&
+        (route.status == RouteStatus.loading ||
+            route.status == RouteStatus.error)) {
+      return RouteCalculationPanel(
+        error: route.status == RouteStatus.error
+            ? route.errorMessage ?? 'Không thể tìm đường.'
+            : null,
+        onRetry: () => route.findRoute(),
+        onChange: () => _openSetup(route),
+      );
+    }
     if (route != null && result != null) {
       final titles = {for (final f in _controller.floors) f.floorId: f.title};
       switch (route.phase) {
@@ -1247,17 +1355,12 @@ class _Building3DPageState extends State<Building3DPage> {
                           result.endsBeside
                               ? 'Bạn đã đến gần địa điểm tổ chức'
                               : 'Bạn đã đến địa điểm tổ chức',
-                          style: const TextStyle(
-                            fontSize: WayFloTypography.title3Size,
-                            fontWeight: WayFloTypography.bold,
-                          ),
+                          style: WayFloTypography.title3,
                         ),
                         const SizedBox(height: 10),
                         Text(
                           widget.journeyTitle ?? '',
-                          style: const TextStyle(
-                            fontSize: WayFloTypography.bodySize,
-                          ),
+                          style: WayFloTypography.body,
                         ),
                         const SizedBox(height: 6),
                         Text(route.destination.name),
@@ -1300,6 +1403,7 @@ class _Building3DPageState extends State<Building3DPage> {
       }
     }
     if (_controller.detailPoiId != null) return const SizedBox.shrink();
+    if (_directoryOverlay) return const SizedBox.shrink();
     return _buildExplore();
   }
 
@@ -1320,7 +1424,7 @@ class _Building3DPageState extends State<Building3DPage> {
   }
 
   /// The open POI as a sheet over the map; null when none or a route is shown.
-  Widget? _buildPoiSheet(double headerInset) {
+  Widget? _buildPoiSheet() {
     if (_controller.status != Building3DStatus.ready ||
         _controller.detailPoiId == null ||
         _routeActive) {
@@ -1331,8 +1435,9 @@ class _Building3DPageState extends State<Building3DPage> {
     final floor = space == null ? null : _controller.floorOf(space);
     final poi = _selectedVisitorPoi();
     return Positioned.fill(
-      top: headerInset + 8,
+      top: MediaQuery.paddingOf(context).top,
       child: PoiDetailSheet(
+        restingSize: _poiRestingSize(poi),
         key: ValueKey(_controller.detailPoiId),
         name: detail?.name ?? space?.title ?? '',
         poiId: _controller.detailPoiId,
@@ -1352,6 +1457,10 @@ class _Building3DPageState extends State<Building3DPage> {
           poi: poi,
           building: building,
           sheetScrollController: scroll,
+          onSheetReady: () {
+            _poiPresented = true;
+            _releaseInitialLoading();
+          },
           sheetLoading: _controller.poiDetailStatus == PoiDetailStatus.loading,
           sheetError: _controller.poiDetailError,
           onSheetRetry: space == null ? null : () => _controller.openPoi(space),
@@ -1362,6 +1471,58 @@ class _Building3DPageState extends State<Building3DPage> {
         ),
       ),
     );
+  }
+
+  double _poiRestingSize(VisitorPoi poi) {
+    final scaler = MediaQuery.textScalerOf(context);
+    final available = _availableHeight;
+    final rowWidth =
+        (MediaQuery.sizeOf(context).width -
+                WayFloTokens.pageInset * 2 -
+                WayFloTokens.space40 -
+                WayFloTokens.space32 -
+                WayFloTokens.space12)
+            .clamp(1.0, double.infinity);
+    double textHeight(String text, TextStyle style) {
+      final painter = TextPainter(
+        text: TextSpan(text: text, style: style),
+        textScaler: scaler,
+        textDirection: Directionality.of(context),
+      )..layout(maxWidth: rowWidth);
+      final height = painter.height;
+      painter.dispose();
+      return height;
+    }
+
+    final location = [
+      poi.buildingName,
+      poi.floorName,
+    ].whereType<String>().join(' · ');
+    final titleHeight =
+        textHeight(poi.name, WayFloTypography.title1) +
+        WayFloTokens.space4 +
+        textHeight(location, WayFloTypography.body);
+    final thumbnailHeight = WayFloTokens.space40 + WayFloTokens.space32;
+    final headerHeight = titleHeight > thumbnailHeight
+        ? titleHeight
+        : thumbnailHeight;
+    final metadataHeight =
+        scaler.scale(WayFloTypography.bodySize) *
+        WayFloTypography.body.height! *
+        2;
+    final actionHeight = scaler.scale(WayFloTypography.compactBodySize) > 19
+        ? WayFloTokens.controlHeight * 2 + WayFloTokens.space32
+        : WayFloTokens.controlHeight + WayFloTokens.space20;
+    final height =
+        WayFloTokens.space32 +
+        headerHeight +
+        WayFloTokens.space12 +
+        metadataHeight +
+        WayFloTokens.space12 +
+        actionHeight +
+        WayFloTokens.space12 +
+        MediaQuery.paddingOf(context).bottom;
+    return (height / available).clamp(.30, .70);
   }
 
   VisitorPoi _selectedVisitorPoi() {
@@ -1452,7 +1613,9 @@ class _Building3DPageState extends State<Building3DPage> {
                           building.name,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const MapText.cardTitle(color: _ink),
+                          style: WayFloTypography.headline.copyWith(
+                            color: _ink,
+                          ),
                         ),
                         const SizedBox(height: 4),
                         Row(
@@ -1463,9 +1626,13 @@ class _Building3DPageState extends State<Building3DPage> {
                               size: 18,
                             ),
                             const SizedBox(width: 8),
-                            Text(
-                              '${_controller.pois.length} địa điểm',
-                              style: const MapText.button(color: _blue),
+                            Expanded(
+                              child: Text(
+                                '${_controller.pois.length} địa điểm',
+                                style: WayFloTypography.button.copyWith(
+                                  color: _blue,
+                                ),
+                              ),
                             ),
                           ],
                         ),
@@ -1482,35 +1649,50 @@ class _Building3DPageState extends State<Building3DPage> {
     return Material(
       key: const ValueKey('building-3d-explore-sheet'),
       color: WayFloTokens.bgPrimary,
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+      borderRadius: WayFloTokens.radiusSheet,
       clipBehavior: Clip.antiAlias,
       child: SizedBox(
         height: _panelHeight,
-        child: Column(
+        child: Stack(
+          fit: StackFit.expand,
           children: [
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onVerticalDragStart: _startExploreDrag,
-              onVerticalDragUpdate: _updateExploreDrag,
-              onVerticalDragEnd: _endExploreDrag,
-              child: SizedBox(
-                width: double.infinity,
-                child: IconButton(
-                  tooltip: 'Đổi chiều cao danh sách',
-                  onPressed: _toggleExplore,
-                  icon: const Icon(Icons.drag_handle_rounded),
+            const ApprovedEntryBackground(),
+            ColoredBox(color: WayFloTokens.bgPrimary.withValues(alpha: .8)),
+            Column(
+              children: [
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onVerticalDragStart: _startExploreDrag,
+                  onVerticalDragUpdate: _updateExploreDrag,
+                  onVerticalDragEnd: _endExploreDrag,
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: IconButton(
+                      tooltip: 'Đổi chiều cao danh sách',
+                      onPressed: _toggleExplore,
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(
+                        minWidth: WayFloTokens.space40,
+                        minHeight: WayFloTokens.space40,
+                      ),
+                      style: const ButtonStyle(
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      icon: const AppSheetHandle(height: WayFloTokens.space24),
+                    ),
+                  ),
                 ),
-              ),
-            ),
-            Expanded(
-              child: BuildingPoiListPage(
-                building: building,
-                embedded: true,
-                onSelectOnMap: _selectCatalogPoi,
-                searchFocusNode: _catalogSearchFocus,
-                initialTab: widget.initialCatalogTab ?? 0,
-                recommendationSource: widget.recommendationSource,
-              ),
+                Expanded(
+                  child: BuildingPoiListPage(
+                    building: building,
+                    embedded: true,
+                    onSelectOnMap: _selectCatalogPoi,
+                    searchFocusNode: _catalogSearchFocus,
+                    initialTab: widget.initialCatalogTab ?? 0,
+                    recommendationSource: widget.recommendationSource,
+                  ),
+                ),
+              ],
             ),
           ],
         ),

@@ -62,7 +62,6 @@ class _SearchPromotionResultsState extends State<SearchPromotionResults> {
       unique.putIfAbsent('${p.buildingId}/${p.poiId}', () => p);
     }
     final preview = unique.values.take(widget.compactPreview ? 2 : 5).toList();
-    final scale = MediaQuery.textScalerOf(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -70,10 +69,7 @@ class _SearchPromotionResultsState extends State<SearchPromotionResults> {
           builder: (context, box) {
             final heading = const Text(
               'Ưu đãi nổi bật',
-              style: TextStyle(
-                fontSize: WayFloTypography.cardTitleSize,
-                fontWeight: WayFloTypography.bold,
-              ),
+              style: WayFloTypography.headline,
             );
             final more = !_all && (_items.isNotEmpty || _more)
                 ? TextButton(
@@ -98,19 +94,23 @@ class _SearchPromotionResultsState extends State<SearchPromotionResults> {
         const SizedBox(height: 12),
         if (!_all && preview.isNotEmpty && widget.compactPreview)
           for (final p in preview)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: _compactCard(p),
+            Column(
+              children: [
+                _compactCard(p),
+                const Divider(height: 1, color: WayFloTokens.separatorOpaque),
+              ],
             ),
         if (!_all && preview.isNotEmpty && !widget.compactPreview)
-          SizedBox(
-            height: 96 + 42 + scale.scale(14) * 3 + scale.scale(12),
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: preview.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 12),
-              itemBuilder: (context, index) =>
-                  SizedBox(width: 176, child: _card(preview[index])),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (var i = 0; i < preview.length; i++) ...[
+                  if (i > 0) const SizedBox(width: WayFloTokens.space12),
+                  SizedBox(width: 176, child: _card(preview[i])),
+                ],
+              ],
             ),
           ),
         if (_all)
@@ -144,8 +144,7 @@ class _SearchPromotionResultsState extends State<SearchPromotionResults> {
   }
 
   Widget _compactCard(StorePromotion p) => Material(
-    color: WayFloTokens.bgPrimary,
-    borderRadius: BorderRadius.circular(16),
+    color: WayFloTokens.transparent,
     clipBehavior: Clip.antiAlias,
     child: InkWell(
       onTap: () {
@@ -159,14 +158,14 @@ class _SearchPromotionResultsState extends State<SearchPromotionResults> {
         );
       },
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.symmetric(vertical: WayFloTokens.space12),
         child: Row(
           children: [
             AppImageThumbnail(
               url: p.bannerUrl,
-              width: 64,
-              height: 64,
-              radius: 10,
+              width: 72,
+              height: 72,
+              radius: 16,
               decodeWidth: 192,
             ),
             const SizedBox(width: 12),
@@ -174,25 +173,20 @@ class _SearchPromotionResultsState extends State<SearchPromotionResults> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    p.poiName,
-                    style: const TextStyle(
-                      fontWeight: WayFloTypography.bold,
-                      fontSize: WayFloTypography.calloutSize,
-                    ),
-                  ),
+                  Text(p.poiName, style: WayFloTypography.headline),
                   Text(
                     p.title,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: WfDashColors.primary),
+                    style: WayFloTypography.body.copyWith(
+                      color: WayFloTokens.brandBlue,
+                    ),
                   ),
                   if (p.buildingName.isNotEmpty)
                     Text(
                       p.buildingName,
-                      style: const TextStyle(
+                      style: WayFloTypography.caption.copyWith(
                         color: WfDashColors.textSecondary,
-                        fontSize: WayFloTypography.footnoteSize,
                       ),
                     ),
                 ],
@@ -246,20 +240,14 @@ class _SearchPromotionResultsState extends State<SearchPromotionResults> {
                   p.poiName,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: WayFloTypography.compactBodySize,
-                    height: 1.3,
-                    fontWeight: WayFloTypography.bold,
-                  ),
+                  style: WayFloTypography.headline,
                 ),
                 const SizedBox(height: 3),
                 Text(
                   p.title,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: WayFloTypography.footnoteSize,
-                    height: 1.3,
+                  style: WayFloTypography.caption.copyWith(
                     color: WfDashColors.primary,
                   ),
                 ),
@@ -269,9 +257,7 @@ class _SearchPromotionResultsState extends State<SearchPromotionResults> {
                     p.buildingName,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: WayFloTypography.captionSize,
-                      height: 1.3,
+                    style: WayFloTypography.caption.copyWith(
                       color: WfDashColors.textSecondary,
                     ),
                   ),

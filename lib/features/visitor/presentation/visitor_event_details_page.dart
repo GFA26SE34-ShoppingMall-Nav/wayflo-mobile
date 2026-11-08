@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
@@ -223,22 +224,7 @@ class _EventHero extends StatelessWidget {
             Positioned(
               top: top + 12,
               left: 18,
-              child: Material(
-                color: WayFloTokens.mediaScrim,
-                shape: const CircleBorder(),
-                child: IconButton(
-                  tooltip: 'Quay lại',
-                  onPressed: onBack,
-                  icon: const Icon(
-                    Icons.arrow_back_ios_new_rounded,
-                    color: WayFloTokens.bgPrimary,
-                  ),
-                  constraints: const BoxConstraints(
-                    minWidth: 48,
-                    minHeight: 48,
-                  ),
-                ),
-              ),
+              child: AppBackButton(tooltip: 'Quay lại', onPressed: onBack),
             ),
             Positioned(
               left: 18,
@@ -271,10 +257,8 @@ class _EventHero extends StatelessWidget {
                     const SizedBox(width: 8),
                     Text(
                       event.isOngoing ? 'Đang diễn ra' : 'Sắp diễn ra',
-                      style: const TextStyle(
+                      style: WayFloTypography.headline.copyWith(
                         color: WayFloTokens.bgPrimary,
-                        fontSize: WayFloTypography.compactBodySize,
-                        fontWeight: WayFloTypography.semibold,
                       ),
                     ),
                   ],

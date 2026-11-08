@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
 import 'dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
 import 'dash_entry.dart';
@@ -43,14 +44,9 @@ class DashProfilePage extends StatelessWidget {
                 child: Row(
                   children: [
                     if (!largeHeader) ...[
-                      IconButton(
+                      AppBackButton(
                         tooltip: 'Quay lại',
                         onPressed: () => Navigator.maybePop(context),
-                        icon: const Icon(
-                          Icons.arrow_back,
-                          color: WfDashColors.text,
-                          size: 22,
-                        ),
                       ),
                       const SizedBox(width: 8),
                     ],
