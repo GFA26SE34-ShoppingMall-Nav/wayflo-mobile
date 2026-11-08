@@ -1,4 +1,5 @@
-import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
+import '../widgets/preference_icons.dart';
+import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:wayflo_mobile/features/personalization/presentation/widgets/dash_setup_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
@@ -65,32 +66,7 @@ class _UserTypePageState extends State<UserTypePage> {
     );
   }
 
-  IconData _visitorTypeIcon(OptionItem item) {
-    final code = item.code.trim().toUpperCase();
-    final iconByCode = switch (code) {
-      'OFFICE_WORKER' => Icons.badge_outlined,
-      'FAMILY' => Icons.family_restroom_rounded,
-      'STUDENT' => Icons.school_outlined,
-      'TOURIST' => Icons.travel_explore_rounded,
-      'FREELANCER' => Icons.person_outline_rounded,
-      'REMOTE_WORKER' => Icons.laptop_mac_rounded,
-      'BUSINESS_OWNER' => Icons.storefront_outlined,
-      'SENIOR_VISITOR' => Icons.elderly_rounded,
-      'LOCAL_RESIDENT' => Icons.home_outlined,
-      'CONTENT_CREATOR' => Icons.photo_camera_outlined,
-      'CAREGIVER' => Icons.volunteer_activism_outlined,
-      'BUSINESS_GUEST' => Icons.handshake_outlined,
-      'FIRST_TIME_VISITOR' => Icons.waving_hand_outlined,
-      'REGULAR_VISITOR' => Icons.replay_rounded,
-      'SOLO_VISITOR' => Icons.person_pin_circle_outlined,
-      _ => null,
-    };
-    return iconByCode ??
-        personalizationOptionIcon(
-          item.iconKey,
-          fallback: Icons.person_outline_rounded,
-        );
-  }
+  IconData _visitorTypeIcon(OptionItem item) => visitorTypeIcon(item);
 
   @override
   Widget build(BuildContext context) {
@@ -135,7 +111,7 @@ class _UserTypePageState extends State<UserTypePage> {
             Text(
               _errorMessage!,
               textAlign: TextAlign.center,
-              style: const WfDashTextStyle.body(color: setupMuted),
+              style: WayFloTypography.body.copyWith(color: setupMuted),
             ),
             const SizedBox(height: 10),
             TextButton(onPressed: _loadOptions, child: const Text('Thử lại')),

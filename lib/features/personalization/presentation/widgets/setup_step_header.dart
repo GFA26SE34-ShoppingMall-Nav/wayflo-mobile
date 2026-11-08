@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
 
@@ -21,19 +22,14 @@ class SetupStepHeader extends StatelessWidget {
           children: [
             Align(
               alignment: Alignment.centerLeft,
-              child: IconButton(
+              child: AppBackButton(
                 tooltip: 'Quay lại',
                 onPressed: () => Navigator.of(context).maybePop(),
-                icon: const Icon(
-                  Icons.chevron_left_rounded,
-                  color: WfDashColors.primary,
-                ),
-                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
               ),
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 52),
-              child: Text('Bước $step/$total', style: WfDashType.button),
+              child: Text('Bước $step/$total', style: WayFloTypography.button),
             ),
           ],
         ),

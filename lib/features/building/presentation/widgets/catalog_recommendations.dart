@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
-import 'package:wayflo_mobile/app/theme/map_experience_theme.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:wayflo_mobile/core/widgets/app_design_widgets.dart';
 import 'package:wayflo_mobile/features/recommendation/data/recommendation_models.dart';
@@ -326,14 +325,14 @@ class _PersonalizedPoiCard extends StatelessWidget {
                             item.name,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const MapText.cardTitle(),
+                            style: WayFloTypography.headline,
                           ),
                           const SizedBox(height: 5),
                           Text(
                             subtitle,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const MapText.body(
+                            style: WayFloTypography.body.copyWith(
                               color: WfDashColors.textSecondary,
                             ),
                           ),
@@ -351,14 +350,14 @@ class _PersonalizedPoiCard extends StatelessWidget {
                                   rating
                                       .toStringAsFixed(1)
                                       .replaceAll('.', ','),
-                                  style: const MapText.button(),
+                                  style: WayFloTypography.button,
                                 ),
                               ],
                             )
                           else
-                            const Text(
+                            Text(
                               'Chưa có đánh giá',
-                              style: MapText.caption(
+                              style: WayFloTypography.caption.copyWith(
                                 color: WfDashColors.textSecondary,
                               ),
                             ),
@@ -388,7 +387,7 @@ class _PersonalizedPoiCard extends StatelessWidget {
                                         : 'Hợp sở thích của bạn',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const MapText.caption(
+                                    style: WayFloTypography.caption.copyWith(
                                       color: WfDashColors.primary,
                                     ),
                                   ),
@@ -427,7 +426,7 @@ class _PoiImageFallback extends StatelessWidget {
     child: Center(
       child: Text(
         name.trim().isEmpty ? 'WF' : name.trim().characters.first.toUpperCase(),
-        style: const MapText.pageTitle(color: WfDashColors.primary),
+        style: WayFloTypography.title1.copyWith(color: WfDashColors.primary),
       ),
     ),
   );

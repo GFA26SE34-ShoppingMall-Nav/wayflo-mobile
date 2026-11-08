@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/core/widgets/dash_profile.dart';
 import 'package:wayflo_mobile/core/widgets/continuous_page_background.dart';
@@ -117,8 +118,7 @@ class PoiDetailGallery extends StatelessWidget {
                       photos.any((p) => p.isMock)
                           ? 'Ảnh minh họa'
                           : '${photos.length} ảnh',
-                      style: const TextStyle(
-                        fontSize: WayFloTypography.smallLabelSize,
+                      style: WayFloTypography.caption.copyWith(
                         color: WayFloTokens.bgPrimary,
                       ),
                     ),
@@ -162,30 +162,23 @@ class PoiPreviewReviews extends StatelessWidget {
       LayoutBuilder(
         builder: (context, box) {
           final children = <Widget>[
-            const Text(
-              'Đánh giá khách hàng',
-              style: TextStyle(
-                fontSize: WayFloTypography.bodySize,
-                fontWeight: WayFloTypography.bold,
-              ),
-            ),
+            const Text('Đánh giá khách hàng', style: WayFloTypography.headline),
             TextButton(
               onPressed: () => Navigator.of(context).push<void>(
                 MaterialPageRoute(
                   builder: (_) => ContinuousPageScaffold(
-                    appBar: AppBar(title: const Text('Đánh giá khách hàng')),
+                    appBar: AppBar(
+                      leading: Navigator.canPop(context)
+                          ? const AppBackButton()
+                          : null,
+                      title: const Text('Đánh giá khách hàng'),
+                    ),
                     body: StoreCatalogBackdrop(
                       child: SafeArea(
                         child: ListView(
                           padding: const EdgeInsets.all(20),
                           children: [
-                            Text(
-                              name,
-                              style: const TextStyle(
-                                fontSize: WayFloTypography.title3Size,
-                                fontWeight: WayFloTypography.bold,
-                              ),
-                            ),
+                            Text(name, style: WayFloTypography.title3),
                             const SizedBox(height: 8),
                             const Text(
                               'Nội dung minh họa · Chưa phải đánh giá thật',
@@ -217,12 +210,9 @@ class PoiPreviewReviews extends StatelessWidget {
                 );
         },
       ),
-      const Text(
+      Text(
         'Nội dung đánh giá minh họa',
-        style: TextStyle(
-          fontSize: WayFloTypography.captionSize,
-          color: WayFloTokens.textMuted,
-        ),
+        style: WayFloTypography.caption.copyWith(color: WayFloTokens.textMuted),
       ),
       const SizedBox(height: 16),
       PoiReviewTile(review: content.reviews.first),
@@ -250,33 +240,21 @@ class PoiReviewTile extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  review.name,
-                  style: const TextStyle(
-                    fontSize: WayFloTypography.subheadlineSize,
-                    fontWeight: WayFloTypography.semibold,
-                  ),
-                ),
+                Text(review.name, style: WayFloTypography.headline),
                 const SizedBox(height: 4),
                 Wrap(
                   spacing: 5,
                   runSpacing: 4,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Text(
-                      '${review.stars},0',
-                      style: const TextStyle(
-                        fontSize: WayFloTypography.captionSize,
-                      ),
-                    ),
+                    Text('${review.stars},0', style: WayFloTypography.caption),
                     BuildingRatingStars(
                       rating: review.stars.toDouble(),
                       size: 14,
                     ),
                     Text(
                       '· ${review.dateLabel}',
-                      style: const TextStyle(
-                        fontSize: WayFloTypography.captionSize,
+                      style: WayFloTypography.caption.copyWith(
                         color: WayFloTokens.textMuted,
                       ),
                     ),
@@ -288,13 +266,7 @@ class PoiReviewTile extends StatelessWidget {
         ],
       ),
       const SizedBox(height: 10),
-      Text(
-        review.comment,
-        style: const TextStyle(
-          fontSize: WayFloTypography.compactBodySize,
-          height: 1.5,
-        ),
-      ),
+      Text(review.comment, style: WayFloTypography.body),
       if (review.photos.isNotEmpty) ...[
         const SizedBox(height: 12),
         SizedBox(
@@ -350,18 +322,14 @@ class PoiDetailRating extends StatelessWidget {
       children: [
         Text(
           value.toStringAsFixed(1).replaceAll('.', ','),
-          style: const TextStyle(
-            fontSize: WayFloTypography.compactBodySize,
-            fontWeight: WayFloTypography.semibold,
-          ),
+          style: WayFloTypography.headline,
         ),
         BuildingRatingStars(rating: value, size: 14),
         Text(
           real
               ? (count == null ? '' : '($count đánh giá)')
               : '(2 đánh giá) · Minh họa',
-          style: const TextStyle(
-            fontSize: WayFloTypography.smallLabelSize,
+          style: WayFloTypography.caption.copyWith(
             color: WayFloTokens.textMuted,
           ),
         ),

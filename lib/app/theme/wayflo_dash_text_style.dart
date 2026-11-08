@@ -1,72 +1,62 @@
 import 'package:flutter/material.dart';
 import 'wayflo_dash_tokens.dart';
 
-/// Const text styles backed by the approved roles. No per-screen size/weight/line-height overrides.
+/// Const compatibility constructors matching WayFloTypography roles exactly.
 class WfDashTextStyle extends TextStyle {
   const WfDashTextStyle.body({super.color})
     : super(
-        fontFamily: WfDashTypography.fontFamily,
-        fontSize: WayFloTypography.compactBodySize,
-        height: 22 / 14,
+        fontFamily: WayFloTokens.fontFamily,
+        fontSize: WayFloTypography.bodySize,
+        height: 22 / 16,
         fontWeight: WayFloTypography.regular,
-        letterSpacing: WfDashTypography.letterSpacing,
       );
   const WfDashTextStyle.button({super.color})
     : super(
-        fontFamily: WfDashTypography.fontFamily,
-        fontSize: WayFloTypography.compactBodySize,
-        height: 22 / 14,
-        fontWeight: WayFloTypography.medium,
-        letterSpacing: WfDashTypography.letterSpacing,
+        fontFamily: WayFloTokens.fontFamily,
+        fontSize: WayFloTypography.bodySize,
+        height: 22 / 16,
+        fontWeight: WayFloTypography.semibold,
       );
   const WfDashTextStyle.caption({super.color})
     : super(
-        fontFamily: WfDashTypography.fontFamily,
-        fontSize: WayFloTypography.captionSize,
-        height: 18 / 12,
-        fontWeight: WayFloTypography.regular,
-        letterSpacing: WfDashTypography.letterSpacing,
+        fontFamily: WayFloTokens.fontFamily,
+        fontSize: WayFloTypography.footnoteSize,
+        height: 18 / 13,
+        fontWeight: WayFloTypography.medium,
       );
   const WfDashTextStyle.input({super.color})
     : super(
-        fontFamily: WfDashTypography.fontFamily,
-        fontSize: WayFloTypography.calloutSize,
-        height: 24 / 16,
+        fontFamily: WayFloTokens.fontFamily,
+        fontSize: WayFloTypography.bodySize,
+        height: 22 / 16,
         fontWeight: WayFloTypography.regular,
-        letterSpacing: WfDashTypography.letterSpacing,
       );
   const WfDashTextStyle.cardTitle({super.color})
     : super(
-        fontFamily: WfDashTypography.fontFamily,
-        fontSize: WayFloTypography.calloutSize,
-        height: 24 / 16,
+        fontFamily: WayFloTokens.fontFamily,
+        fontSize: WayFloTypography.headlineSize,
+        height: 22 / 17,
         fontWeight: WayFloTypography.semibold,
-        letterSpacing: WfDashTypography.letterSpacing,
       );
   const WfDashTextStyle.pageTitle({super.color})
     : super(
-        fontFamily: WfDashTypography.fontFamily,
-        fontSize: WayFloTypography.sectionTitleSize,
-        height: 32 / 24,
-        fontWeight: WayFloTypography.semibold,
-        letterSpacing: WfDashTypography.letterSpacing,
+        fontFamily: WayFloTokens.fontFamily,
+        fontSize: WayFloTypography.title1Size,
+        height: 34 / 28,
+        fontWeight: WayFloTypography.bold,
       );
   const WfDashTextStyle.metricSmall({super.color})
     : super(
-        fontFamily: WfDashTypography.fontFamily,
+        fontFamily: WayFloTokens.fontFamily,
         fontSize: WayFloTypography.title1Size,
-        fontFeatures: const [FontFeature.tabularFigures()],
-        height: 36 / 28,
-        fontWeight: WayFloTypography.semibold,
-        letterSpacing: WfDashTypography.letterSpacing,
+        height: 34 / 28,
+        fontWeight: WayFloTypography.bold,
       );
   const WfDashTextStyle.metric({super.color})
     : super(
-        fontFamily: WfDashTypography.fontFamily,
-        fontSize: WayFloTypography.displayLargeSize,
-        fontFeatures: const [FontFeature.tabularFigures()],
-        height: 44 / 36,
-        fontWeight: WayFloTypography.semibold,
-        letterSpacing: WfDashTypography.letterSpacing,
+        fontFamily: WayFloTokens.fontFamily,
+        fontSize: WayFloTypography.largeTitleSize,
+        height: 41 / 34,
+        fontWeight: WayFloTypography.bold,
       );
 }

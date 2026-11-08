@@ -12,18 +12,20 @@ class PoiEventsSection extends StatefulWidget {
     required this.building,
     required this.poiId,
     this.loader,
+    this.initialFeed,
   });
 
   final BuildingModel building;
   final String poiId;
   final Future<List<VisitorEvent>> Function()? loader;
+  final Future<List<VisitorEvent>>? initialFeed;
 
   @override
   State<PoiEventsSection> createState() => _PoiEventsSectionState();
 }
 
 class _PoiEventsSectionState extends State<PoiEventsSection> {
-  late Future<List<VisitorEvent>> _feed = _load();
+  late Future<List<VisitorEvent>> _feed = widget.initialFeed ?? _load();
 
   Future<List<VisitorEvent>> _load() =>
       widget.loader?.call() ??
@@ -67,7 +69,7 @@ class _PoiEventsSectionState extends State<PoiEventsSection> {
               const Expanded(
                 child: Text(
                   'Sự kiện tại địa điểm',
-                  style: WayFloTypography.title3,
+                  style: WayFloTypography.headline,
                 ),
               ),
               if (events.length > 2)
@@ -163,12 +165,10 @@ class _EventCard extends StatelessWidget {
                 color: WayFloTokens.bgPrimary,
                 borderRadius: BorderRadius.circular(20),
               ),
-              child: const Text(
+              child: Text(
                 '▦ Sự kiện',
-                style: TextStyle(
+                style: WayFloTypography.caption.copyWith(
                   color: WayFloTokens.actionBlue,
-                  fontSize: WayFloTypography.smallLabelSize,
-                  fontWeight: WayFloTypography.bold,
                 ),
               ),
             ),
@@ -185,10 +185,8 @@ class _EventCard extends StatelessWidget {
                   event.title,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: WayFloTypography.headline.copyWith(
                     color: WayFloTokens.bgPrimary,
-                    fontSize: WayFloTypography.subheadlineSize,
-                    fontWeight: WayFloTypography.extraBold,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -200,14 +198,13 @@ class _EventCard extends StatelessWidget {
                       size: 14,
                     ),
                     SizedBox(width: 4),
-                    const Flexible(
+                    Flexible(
                       child: Text(
                         'Xem chi tiết',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
+                        style: WayFloTypography.caption.copyWith(
                           color: WayFloTokens.bgPrimary,
-                          fontSize: WayFloTypography.captionSize,
                         ),
                       ),
                     ),

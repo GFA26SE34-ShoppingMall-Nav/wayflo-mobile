@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_flow_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
@@ -44,7 +45,10 @@ class _AssistantHistoryPageState extends State<AssistantHistoryPage> {
   Widget build(BuildContext context) {
     final now = (widget.now ?? DateTime.now)();
     return VisitorFlowScaffold(
-      appBar: AppBar(title: const Text('Lịch sử trò chuyện')),
+      appBar: AppBar(
+        leading: Navigator.canPop(context) ? const AppBackButton() : null,
+        title: const Text('Lịch sử trò chuyện'),
+      ),
       body: ColoredBox(
         color: Colors.transparent,
         child: FutureBuilder<List<AssistantConversationSummary>>(

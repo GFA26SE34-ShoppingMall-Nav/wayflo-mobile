@@ -66,7 +66,6 @@ class MapText extends TextStyle {
         fontSize: WayFloTypography.title1Size,
         height: 34 / 28,
         fontWeight: WayFloTypography.bold,
-        letterSpacing: -.4,
       );
 }
 
@@ -81,33 +80,35 @@ class MapLabelStyle extends TextStyle {
       );
   const MapLabelStyle.searchHint()
     : super(
-        fontSize: WayFloTypography.compactBodySize,
-        height: 1.5,
+        fontSize: WayFloTypography.bodySize,
+        height: 22 / 16,
         color: WfDashColors.textSecondary,
       );
   const MapLabelStyle.sectionLabel()
     : super(
-        fontSize: WayFloTypography.calloutSize,
+        fontSize: WayFloTypography.headlineSize,
+        height: 22 / 17,
         fontWeight: WayFloTypography.semibold,
         color: WfDashColors.text,
       );
   const MapLabelStyle.resultCaption()
     : super(
-        fontSize: WayFloTypography.compactBodySize,
+        fontSize: WayFloTypography.footnoteSize,
+        height: 18 / 13,
         fontWeight: WayFloTypography.regular,
         color: WfDashColors.textSecondary,
       );
   const MapLabelStyle.resultSection()
     : super(
-        fontSize: WayFloTypography.calloutSize,
-        height: 1.4,
+        fontSize: WayFloTypography.headlineSize,
+        height: 22 / 17,
         fontWeight: WayFloTypography.semibold,
         color: WfDashColors.text,
       );
   const MapLabelStyle.historyItem()
     : super(
         fontSize: WayFloTypography.calloutSize,
-        height: 1.4,
+        height: 22 / 16,
         fontWeight: WayFloTypography.regular,
         color: WfDashColors.text,
       );

@@ -1,5 +1,4 @@
 import '../widgets/sky_auth_ui.dart';
-import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
 import 'package:wayflo_mobile/core/widgets/dash_entry.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -172,9 +171,11 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                  Text(
                     'Mật khẩu mới',
-                    style: WfDashTextStyle.button(color: WfDashColors.text),
+                    style: WayFloTypography.button.copyWith(
+                      color: WfDashColors.text,
+                    ),
                   ),
 
                   const SizedBox(height: 8),
@@ -218,9 +219,11 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
 
                   const SizedBox(height: 16),
 
-                  const Text(
+                  Text(
                     'Nhập lại mật khẩu mới',
-                    style: WfDashTextStyle.button(color: WfDashColors.text),
+                    style: WayFloTypography.button.copyWith(
+                      color: WfDashColors.text,
+                    ),
                   ),
 
                   const SizedBox(height: 8),
@@ -332,7 +335,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
           FocusManager.instance.primaryFocus?.unfocus();
         },
 
-        style: const WfDashTextStyle.input(color: WfDashColors.text),
+        style: WayFloTypography.body.copyWith(color: WfDashColors.text),
 
         decoration:
             dashEntryInput(
@@ -427,7 +430,10 @@ class _PasswordRule extends StatelessWidget {
         ),
         const SizedBox(width: 8),
         Expanded(
-          child: Text(text, style: WfDashTextStyle.button(color: color)),
+          child: Text(
+            text,
+            style: WayFloTypography.button.copyWith(color: color),
+          ),
         ),
       ],
     );

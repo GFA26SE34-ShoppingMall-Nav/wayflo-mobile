@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -125,10 +126,7 @@ class _QrScanPageState extends State<QrScanPage> {
                         const Expanded(
                           child: Text(
                             'Mã điểm bắt đầu',
-                            style: TextStyle(
-                              fontSize: WayFloTypography.title2Size,
-                              fontWeight: WayFloTypography.bold,
-                            ),
+                            style: WayFloTypography.title2,
                           ),
                         ),
                         IconButton(
@@ -231,6 +229,7 @@ class _QrScanPageState extends State<QrScanPage> {
         backgroundColor: WayFloTokens.textPrimary,
         extendBodyBehindAppBar: true,
         appBar: AppBar(
+          leading: Navigator.canPop(context) ? const AppBackButton() : null,
           backgroundColor: WayFloTokens.transparent,
           surfaceTintColor: WayFloTokens.transparent,
           foregroundColor: WayFloTokens.bgPrimary,
@@ -275,12 +274,10 @@ class _QrScanPageState extends State<QrScanPage> {
                     child: Text(
                       _problem ?? 'Quét mã QR tại trung tâm',
                       textAlign: TextAlign.center,
-                      style: TextStyle(
+                      style: WayFloTypography.headline.copyWith(
                         color: _problem == null
                             ? WayFloTokens.bgPrimary
                             : WayFloTokens.dangerBorder,
-                        fontSize: WayFloTypography.calloutSize,
-                        fontWeight: WayFloTypography.semibold,
                       ),
                     ),
                   ),

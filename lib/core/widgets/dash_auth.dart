@@ -260,11 +260,7 @@ Future<void> _showDashAuthSuccessSheet(
             Text(
               title,
               textAlign: TextAlign.center,
-              style: WayFloTypography.title1.copyWith(
-                fontFamily: WayFloTokens.fontFamily,
-                fontSize: WayFloTypography.title1Size,
-                height: 1.15,
-              ),
+              style: WayFloTypography.title1,
             ),
             const SizedBox(height: 12),
             Text(

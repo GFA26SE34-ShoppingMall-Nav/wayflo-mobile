@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 
@@ -101,7 +102,7 @@ class WayFloSectionHeader extends StatelessWidget {
       final heading = Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: Theme.of(context).textTheme.titleLarge),
+          Text(title, style: WayFloTypography.headline),
           if (subtitle != null) ...[
             const SizedBox(height: WayFloTokens.space4),
             Text(subtitle!, style: Theme.of(context).textTheme.bodySmall),
@@ -359,25 +360,45 @@ class WayFloButton extends StatelessWidget {
                 color: foreground,
               ),
             )
-          : Row(
+          : LayoutBuilder(
               key: const ValueKey('content'),
-              mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                if (icon != null) ...[
-                  Icon(icon, size: 20),
-                  const SizedBox(width: WayFloTokens.space8),
-                ],
-                Flexible(
-                  child: Text(
-                    label,
-                    maxLines: compact ? 1 : null,
-                    overflow: compact ? TextOverflow.fade : null,
-                    softWrap: !compact,
-                    textAlign: TextAlign.center,
-                  ),
-                ),
-              ],
+              builder: (context, bounds) {
+                if (icon != null &&
+                    bounds.maxWidth <
+                        20 +
+                            WayFloTokens.space8 +
+                            MediaQuery.textScalerOf(
+                              context,
+                            ).scale(WayFloTypography.bodySize)) {
+                  return Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(icon, size: 20),
+                      const SizedBox(height: WayFloTokens.space4),
+                      Text(label, textAlign: TextAlign.center),
+                    ],
+                  );
+                }
+                return Row(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    if (icon != null) ...[
+                      Icon(icon, size: 20),
+                      const SizedBox(width: WayFloTokens.space8),
+                    ],
+                    Flexible(
+                      child: Text(
+                        label,
+                        maxLines: compact ? 1 : null,
+                        overflow: compact ? TextOverflow.fade : null,
+                        softWrap: !compact,
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  ],
+                );
+              },
             ),
     );
 
@@ -638,7 +659,14 @@ class WayFloListRow extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: WayFloTokens.space12),
-                trailing ??
+                (trailing == null
+                        ? null
+                        : ConstrainedBox(
+                            constraints: BoxConstraints(
+                              maxWidth: MediaQuery.sizeOf(context).width / 3,
+                            ),
+                            child: trailing,
+                          )) ??
                     (onTap == null
                         ? const SizedBox.shrink()
                         : Icon(
@@ -1076,9 +1104,8 @@ class WayFloAppBar extends StatelessWidget implements PreferredSizeWidget {
     final effectiveLeading =
         leading ??
         (showBack && canPop
-            ? WayFloIconButton(
-                icon: Icons.arrow_back_ios_new_rounded,
-                label: 'Quay lại',
+            ? AppBackButton(
+                tooltip: 'Quay lại',
                 onPressed: onBack ?? () => Navigator.maybePop(context),
               )
             : null);

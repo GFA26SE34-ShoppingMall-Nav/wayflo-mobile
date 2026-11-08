@@ -1,6 +1,6 @@
+import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_flow_ui.dart';
 import 'package:wayflo_mobile/features/incidents/presentation/visitor_incident_pages.dart';
-import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
 import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'dart:typed_data';
@@ -286,7 +286,7 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
                   padding: EdgeInsets.only(bottom: 8),
                   child: Text(
                     'Thêm ảnh hiện trường',
-                    style: WfDashTextStyle.cardTitle(),
+                    style: WayFloTypography.headline,
                   ),
                 ),
                 ListTile(
@@ -324,11 +324,7 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
             ? 90
             : 56,
         title: const Text('Báo cáo sự cố'),
-        leading: IconButton(
-          tooltip: 'Quay lại',
-          onPressed: _leave,
-          icon: const Icon(Icons.arrow_back_rounded),
-        ),
+        leading: AppBackButton(tooltip: 'Quay lại', onPressed: _leave),
       ),
       bottom: _sent ? null : _actions(),
       body: _sent
@@ -351,7 +347,7 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
                         const Divider(height: 28),
                         const Text(
                           'Bạn gặp vấn đề gì? *',
-                          style: WfDashTextStyle.cardTitle(),
+                          style: WayFloTypography.headline,
                         ),
                         const SizedBox(height: 10),
                         FormField<String>(
@@ -382,7 +378,7 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
                                   padding: const EdgeInsets.only(top: 8),
                                   child: Text(
                                     field.errorText!,
-                                    style: const WfDashTextStyle.caption(
+                                    style: WayFloTypography.caption.copyWith(
                                       color: WfDashColors.danger,
                                     ),
                                   ),
@@ -393,12 +389,12 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
                         const SizedBox(height: 20),
                         const Text(
                           'Mô tả sự cố *',
-                          style: WfDashTextStyle.cardTitle(),
+                          style: WayFloTypography.headline,
                         ),
                         const SizedBox(height: 6),
-                        const Text(
+                        Text(
                           'Cho chúng tôi biết điều bạn gặp phải.',
-                          style: WfDashTextStyle.caption(
+                          style: WayFloTypography.caption.copyWith(
                             color: WfDashColors.textSecondary,
                           ),
                         ),
@@ -418,7 +414,7 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
                                 minLines: 3,
                                 maxLines: 6,
                                 maxLength: 1000,
-                                style: const WfDashTextStyle.body(
+                                style: WayFloTypography.body.copyWith(
                                   color: WfDashColors.text,
                                 ),
                                 onChanged: (_) => setState(() {}),
@@ -426,10 +422,10 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
                                     (value ?? '').trim().isEmpty
                                     ? 'Vui lòng mô tả sự cố bạn gặp.'
                                     : null,
-                                decoration: const InputDecoration(
+                                decoration: InputDecoration(
                                   hintText:
                                       'Ví dụ: Thông tin tầng của cửa hàng chưa đúng…',
-                                  hintStyle: WfDashTextStyle.body(
+                                  hintStyle: WayFloTypography.body.copyWith(
                                     color: WfDashInput.placeholder,
                                   ),
                                   counterText: '',
@@ -449,7 +445,7 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
                                 child: Text(
                                   '${_description.text.characters.length}/1000',
                                   textAlign: TextAlign.right,
-                                  style: const WfDashTextStyle.caption(
+                                  style: WayFloTypography.caption.copyWith(
                                     color: WfDashColors.textSecondary,
                                   ),
                                 ),
@@ -464,11 +460,11 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
                           children: [
                             Text(
                               'Ảnh đính kèm (${_photos.length}/3)',
-                              style: const WfDashTextStyle.cardTitle(),
+                              style: WayFloTypography.headline,
                             ),
-                            const Text(
+                            Text(
                               '(không bắt buộc)',
-                              style: WfDashTextStyle.caption(
+                              style: WayFloTypography.caption.copyWith(
                                 color: WfDashColors.textSecondary,
                               ),
                             ),
@@ -481,7 +477,7 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
                         ],
                         _addPhotoAction(),
                         const SizedBox(height: 10),
-                        const Row(
+                        Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Icon(
@@ -493,7 +489,7 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
                             Expanded(
                               child: Text(
                                 'Tránh chụp thông tin cá nhân của người khác.',
-                                style: WfDashTextStyle.caption(
+                                style: WayFloTypography.caption.copyWith(
                                   color: WfDashColors.textSecondary,
                                 ),
                               ),
@@ -510,7 +506,7 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
                             padding: const EdgeInsets.only(top: 8),
                             child: Text(
                               _photoError!,
-                              style: const WfDashTextStyle.caption(
+                              style: WayFloTypography.caption.copyWith(
                                 color: WfDashColors.danger,
                               ),
                             ),
@@ -518,9 +514,9 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
                         if (_compactActions) ...[
                           const SizedBox(height: 16),
                           const SizedBox(height: 8),
-                          const Text(
+                          Text(
                             'Nội dung chỉ giữ khi trang còn mở.',
-                            style: WfDashTextStyle.caption(
+                            style: WayFloTypography.caption.copyWith(
                               color: WfDashColors.textSecondary,
                             ),
                           ),
@@ -556,7 +552,7 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(widget.poiName, style: const WfDashTextStyle.cardTitle()),
+            Text(widget.poiName, style: WayFloTypography.headline),
             const SizedBox(height: 4),
             Text(
               [
@@ -567,7 +563,7 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
                   .whereType<String>()
                   .where((text) => text.trim().isNotEmpty)
                   .join(' · '),
-              style: const WfDashTextStyle.body(
+              style: WayFloTypography.body.copyWith(
                 color: WfDashColors.textSecondary,
               ),
             ),
@@ -612,9 +608,7 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
                       : WfDashColors.textSecondary,
                 ),
                 const SizedBox(width: 12),
-                Expanded(
-                  child: Text(type, style: const WfDashTextStyle.body()),
-                ),
+                Expanded(child: Text(type, style: WayFloTypography.body)),
                 const SizedBox(width: 10),
                 Icon(
                   selected
@@ -726,12 +720,12 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
                     _photos.length >= 3
                         ? 'Đã đủ 3 ảnh'
                         : 'Thêm ảnh hiện trường',
-                    style: const WfDashTextStyle.button(),
+                    style: WayFloTypography.button,
                   ),
                   const SizedBox(height: 4),
-                  const Text(
+                  Text(
                     'Tối đa 3 ảnh · 5 MB/ảnh',
-                    style: WfDashTextStyle.caption(
+                    style: WayFloTypography.caption.copyWith(
                       color: WfDashColors.textSecondary,
                     ),
                   ),
@@ -764,7 +758,7 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
       color: WfDashColors.tint50,
       borderRadius: BorderRadius.circular(16),
     ),
-    child: const Row(
+    child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Icon(Icons.info_outline, color: WfDashColors.primary, size: 20),
@@ -772,7 +766,9 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
         Expanded(
           child: Text(
             'Thiếu thông tin tòa nhà nên chưa thể gửi báo cáo.',
-            style: WfDashTextStyle.caption(color: WfDashColors.textSecondary),
+            style: WayFloTypography.caption.copyWith(
+              color: WfDashColors.textSecondary,
+            ),
           ),
         ),
       ],
@@ -799,7 +795,7 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
             if (_sendError != null) ...[
               Text(
                 _sendError!,
-                style: const WfDashTextStyle.caption(
+                style: WayFloTypography.caption.copyWith(
                   color: WfDashColors.danger,
                 ),
               ),
@@ -823,10 +819,10 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
             ),
             if (!_compactActions) ...[
               const SizedBox(height: 6),
-              const Text(
+              Text(
                 'Nội dung chỉ giữ khi trang còn mở.',
                 textAlign: TextAlign.center,
-                style: WfDashTextStyle.caption(
+                style: WayFloTypography.caption.copyWith(
                   color: WfDashColors.textSecondary,
                 ),
               ),
@@ -850,19 +846,21 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
               size: 40,
             ),
             const SizedBox(height: 20),
-            const Text(
+            Text(
               'Đã gửi báo cáo',
               textAlign: TextAlign.center,
-              style: WfDashTextStyle.pageTitle(color: WfDashColors.text),
+              style: WayFloTypography.title1.copyWith(color: WfDashColors.text),
             ),
             const SizedBox(height: 12),
-            const Text(
+            Text(
               'Báo cáo và hình ảnh đã được dịch vụ tiếp nhận.',
               textAlign: TextAlign.center,
-              style: WfDashTextStyle.body(color: WfDashColors.textSecondary),
+              style: WayFloTypography.body.copyWith(
+                color: WfDashColors.textSecondary,
+              ),
             ),
             const SizedBox(height: 24),
-            Text(widget.poiName, style: const WfDashTextStyle.button()),
+            Text(widget.poiName, style: WayFloTypography.button),
             const SizedBox(height: 6),
             Text(
               [
@@ -873,7 +871,7 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
             const Divider(height: 28),
             Text(_type!),
             const SizedBox(height: 8),
-            Text(_description.text.trim(), style: const WfDashTextStyle.body()),
+            Text(_description.text.trim(), style: WayFloTypography.body),
             const SizedBox(height: 8),
             Text('${_photos.length} ảnh đính kèm'),
             const SizedBox(height: 24),
@@ -927,6 +925,6 @@ class PoiIncidentReportButton extends StatelessWidget {
       shape: RoundedRectangleBorder(borderRadius: WfDashRadius.all),
     ),
     icon: const Icon(Icons.report_problem_outlined, size: 19),
-    label: const Text('Báo cáo sự cố', style: WfDashTextStyle.button()),
+    label: const Text('Báo cáo sự cố', style: WayFloTypography.button),
   );
 }

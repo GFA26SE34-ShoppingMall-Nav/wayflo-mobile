@@ -1,6 +1,5 @@
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
-import 'package:wayflo_mobile/app/theme/map_experience_theme.dart';
 import 'map_loading_animation.dart';
 
 /// A neutral placeholder, never fabricated floor/POI data or stale routes.
@@ -35,14 +34,16 @@ class MapLoadState extends StatelessWidget {
                       child: Text(
                         title,
                         textAlign: TextAlign.center,
-                        style: const MapText.pageTitle(),
+                        style: WayFloTypography.title1,
                       ),
                     ),
                     const SizedBox(height: 8),
                     Text(
                       message,
                       textAlign: TextAlign.center,
-                      style: const MapText.body(color: WayFloTokens.textMuted),
+                      style: WayFloTypography.body.copyWith(
+                        color: WayFloTokens.textMuted,
+                      ),
                     ),
                     if (onRetry != null) ...[
                       const SizedBox(height: 20),

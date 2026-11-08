@@ -1,4 +1,4 @@
-import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
+import '../widgets/preference_icons.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:wayflo_mobile/features/personalization/presentation/widgets/dash_setup_ui.dart';
 import 'package:flutter/material.dart';
@@ -143,7 +143,7 @@ class _PreferencesPageState extends State<PreferencesPage> {
             Expanded(
               child: Text(
                 _categoryError!,
-                style: const WfDashTextStyle.body(
+                style: WayFloTypography.body.copyWith(
                   color: WfDashSemantic.dangerText,
                 ),
               ),
@@ -158,9 +158,9 @@ class _PreferencesPageState extends State<PreferencesPage> {
     }
 
     if (_poiCategories.isEmpty) {
-      return const Text(
+      return Text(
         'Hệ thống chưa có danh mục POI.',
-        style: WfDashTextStyle.body(color: setupMuted),
+        style: WayFloTypography.body.copyWith(color: setupMuted),
       );
     }
 
@@ -184,35 +184,6 @@ class _PreferencesPageState extends State<PreferencesPage> {
     );
   }
 
-  IconData _categoryIcon(PoiCategory category) {
-    final name = category.name.toLowerCase();
-    if (name.contains('cà phê') || name.contains('đồ uống')) {
-      return Icons.local_cafe_outlined;
-    }
-    if (name.contains('ẩm thực') || name.contains('ăn uống')) {
-      return Icons.restaurant_outlined;
-    }
-    if (name.contains('thời trang')) return Icons.checkroom_outlined;
-    if (name.contains('điện tử') || name.contains('công nghệ')) {
-      return Icons.devices_outlined;
-    }
-    if (name.contains('làm đẹp') || name.contains('mỹ phẩm')) {
-      return Icons.face_retouching_natural_outlined;
-    }
-    if (name.contains('giải trí')) return Icons.sports_esports_outlined;
-    if (name.contains('điện ảnh') || name.contains('phim')) {
-      return Icons.local_movies_outlined;
-    }
-    if (name.contains('sức khỏe') ||
-        name.contains('gym') ||
-        category.iconUrl == 'gym-icon' ||
-        category.iconUrl == 'fitness-icon') {
-      return Icons.fitness_center_outlined;
-    }
-    if (name.contains('siêu thị')) return Icons.local_grocery_store_outlined;
-    return personalizationOptionIcon(
-      category.iconUrl,
-      fallback: Icons.category_outlined,
-    );
-  }
+  IconData _categoryIcon(PoiCategory category) =>
+      preferenceCategoryIcon(category);
 }

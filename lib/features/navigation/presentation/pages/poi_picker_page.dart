@@ -1,6 +1,6 @@
+import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
 import 'package:wayflo_mobile/features/building/presentation/widgets/building_sky_background.dart';
 import 'package:wayflo_mobile/core/widgets/indoor_place_labels.dart';
-import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_map_models.dart';
@@ -79,6 +79,7 @@ class _PoiPickerPageState extends State<PoiPickerPage> {
         child: Scaffold(
           backgroundColor: WayFloTokens.transparent,
           appBar: AppBar(
+            leading: Navigator.canPop(context) ? const AppBackButton() : null,
             backgroundColor: WayFloTokens.transparent,
             surfaceTintColor: WayFloTokens.transparent,
             foregroundColor: NavColors.ink,
@@ -150,7 +151,7 @@ class _PoiPickerPageState extends State<PoiPickerPage> {
                           _query.isEmpty
                               ? 'Chưa có địa điểm nào.'
                               : 'Không tìm thấy địa điểm phù hợp.',
-                          style: const WfDashTextStyle.body(
+                          style: WayFloTypography.body.copyWith(
                             color: NavColors.muted,
                           ),
                         ),
@@ -178,7 +179,7 @@ class _PoiPickerPageState extends State<PoiPickerPage> {
                                     indoorFloorLabel(
                                       _floorTitle(space.floorId),
                                     ),
-                                    style: const WfDashTextStyle.pageTitle(),
+                                    style: WayFloTypography.title1,
                                   ),
                                 ),
                               ListTile(
@@ -199,13 +200,13 @@ class _PoiPickerPageState extends State<PoiPickerPage> {
                                   space.title,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const WfDashTextStyle.button(
+                                  style: WayFloTypography.button.copyWith(
                                     color: NavColors.ink,
                                   ),
                                 ),
                                 subtitle: Text(
                                   _floorTitle(space.floorId),
-                                  style: const WfDashTextStyle.caption(
+                                  style: WayFloTypography.caption.copyWith(
                                     color: NavColors.muted,
                                   ),
                                 ),
@@ -248,7 +249,7 @@ class _FloorChip extends StatelessWidget {
         selected: selected,
         onSelected: (_) => onTap(),
         selectedColor: NavColors.blue,
-        labelStyle: WfDashTextStyle.caption(
+        labelStyle: WayFloTypography.caption.copyWith(
           color: selected ? WayFloTokens.bgPrimary : NavColors.ink,
         ),
         showCheckmark: false,

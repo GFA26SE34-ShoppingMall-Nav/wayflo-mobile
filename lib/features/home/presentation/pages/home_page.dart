@@ -1,4 +1,3 @@
-import 'package:wayflo_mobile/app/theme/map_experience_theme.dart';
 import 'package:wayflo_mobile/features/home/presentation/widgets/home_map_toolbar.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'dart:async';
@@ -1614,10 +1613,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                       arrived
                           ? 'Bạn đã đến ${_routeDestination?.name ?? 'tòa nhà'}'
                           : _routeDestination?.name ?? 'Đến trung tâm',
-                      style: const TextStyle(
-                        fontSize: WayFloTypography.title2Size,
-                        fontWeight: WayFloTypography.bold,
-                      ),
+                      style: WayFloTypography.title2,
                     ),
                     const SizedBox(height: 6),
                     Text(
@@ -1765,22 +1761,13 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Vị trí của bạn',
-                  style: TextStyle(
-                    fontSize: WayFloTypography.calloutSize,
-                    fontWeight: WayFloTypography.semibold,
-                  ),
-                ),
+                const Text('Vị trí của bạn', style: WayFloTypography.headline),
                 const Divider(height: 25, color: WayFloTokens.surfaceBorder),
                 Text(
                   _routeDestination?.name ?? 'Tòa nhà',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: WayFloTypography.calloutSize,
-                    fontWeight: WayFloTypography.semibold,
-                  ),
+                  style: WayFloTypography.headline,
                 ),
               ],
             ),
@@ -1838,9 +1825,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         activeIcon: Icons.auto_awesome_rounded,
       ),
       AppNavItem(
-        Icons.explore_outlined,
+        Icons.widgets_outlined,
         'Dành cho bạn',
-        activeIcon: Icons.explore_rounded,
+        activeIcon: Icons.widgets_rounded,
       ),
       AppNavItem(
         Icons.bookmark_border_rounded,
@@ -1879,12 +1866,14 @@ class _MissingMapKeyBackground extends StatelessWidget {
       color: WfDashColors.background,
       child: CustomPaint(
         painter: _MapGridPainter(),
-        child: const Center(
+        child: Center(
           child: Padding(
             padding: EdgeInsets.only(bottom: 80),
             child: Text(
               'Chưa cấu hình GOONG_MAPTILES_KEY',
-              style: MapText.caption(color: WfDashColors.textSecondary),
+              style: WayFloTypography.caption.copyWith(
+                color: WfDashColors.textSecondary,
+              ),
             ),
           ),
         ),

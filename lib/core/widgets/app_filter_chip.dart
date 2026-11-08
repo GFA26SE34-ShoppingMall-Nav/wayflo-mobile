@@ -32,14 +32,8 @@ class AppFilterChip extends StatelessWidget {
       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
       labelPadding: const EdgeInsets.symmetric(horizontal: 8),
-      labelStyle: TextStyle(
-        fontFamily: WayFloTokens.fontFamily,
-        fontSize: WayFloTypography.subheadlineSize,
-        height: 1.3,
+      labelStyle: WayFloTypography.subheadline.copyWith(
         color: selected ? WayFloTokens.bgPrimary : WayFloTokens.brandBlue,
-        fontWeight: selected
-            ? WayFloTypography.semibold
-            : WayFloTypography.medium,
       ),
       shape: const RoundedRectangleBorder(
         borderRadius: WayFloTokens.radiusControl,

@@ -126,6 +126,7 @@ class _VisitorTabBar extends StatelessWidget {
                         ? WayFloTokens.brandBlue
                         : inactiveColor;
                     return Expanded(
+                      flex: item.label.length > 10 ? 3 : 2,
                       child: Semantics(
                         button: true,
                         selected: selected,
@@ -176,21 +177,15 @@ class _VisitorTabBar extends StatelessWidget {
                                   ),
                                   const SizedBox(height: 3),
                                   Flexible(
-                                    child: FittedBox(
-                                      fit: BoxFit.scaleDown,
-                                      child: Text(
-                                        item.label,
-                                        maxLines: 1,
-                                        style: WayFloTypography.caption
-                                            .copyWith(
-                                              fontSize:
-                                                  WayFloTypography.captionSize,
-                                              height: 15 / 12,
-                                              fontWeight: selected
-                                                  ? WayFloTypography.semibold
-                                                  : WayFloTypography.medium,
-                                              color: color,
-                                            ),
+                                    child: Text(
+                                      item.label,
+                                      maxLines: 2,
+                                      textAlign: TextAlign.center,
+                                      style: WayFloTypography.caption.copyWith(
+                                        fontWeight: selected
+                                            ? WayFloTypography.semibold
+                                            : WayFloTypography.medium,
+                                        color: color,
                                       ),
                                     ),
                                   ),
@@ -257,7 +252,7 @@ class _CompatibilityTabBar extends StatelessWidget {
                         item.label,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: WfDashTypography.navigationLabel.copyWith(
+                        style: WayFloTypography.caption.copyWith(
                           fontWeight: selected
                               ? WayFloTypography.bold
                               : WayFloTypography.regular,

@@ -1,4 +1,4 @@
-import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
+import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
 import 'dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
 import 'continuous_page_background.dart';
@@ -29,9 +29,12 @@ class SkyMobilePage extends StatelessWidget {
         appBar: largeHeader
             ? null
             : AppBar(
+                leading: Navigator.canPop(context)
+                    ? const AppBackButton()
+                    : null,
                 toolbarHeight: 64,
                 centerTitle: false,
-                title: Text(title, style: WfDashType.cardTitle),
+                title: Text(title, style: WayFloTypography.headline),
                 actions: [?action, const SizedBox(width: 12)],
               ),
         body: DiscoveryBackdrop(
@@ -50,12 +53,12 @@ class SkyMobilePage extends StatelessWidget {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(title, style: WfDashType.pageTitle),
+                                  Text(title, style: WayFloTypography.title1),
                                   if (subtitle != null) ...[
                                     const SizedBox(height: 6),
                                     Text(
                                       subtitle!,
-                                      style: const WfDashTextStyle.body(
+                                      style: WayFloTypography.body.copyWith(
                                         color: WfDashColors.textSecondary,
                                       ),
                                     ),
@@ -200,12 +203,14 @@ class SkyMenuRow extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: const WfDashTextStyle.button(color: WfDashColors.text),
+                  style: WayFloTypography.button.copyWith(
+                    color: WfDashColors.text,
+                  ),
                 ),
                 const SizedBox(height: 5),
                 Text(
                   subtitle,
-                  style: const WfDashTextStyle.body(
+                  style: WayFloTypography.body.copyWith(
                     color: WfDashColors.textSecondary,
                   ),
                 ),

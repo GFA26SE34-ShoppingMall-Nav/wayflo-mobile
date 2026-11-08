@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -14,10 +15,7 @@ class MapFlowAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.actions = const [],
     this.height = 64,
     this.backgroundColor,
-    this.titleStyle = const TextStyle(
-      fontSize: WayFloTypography.title3Size,
-      fontWeight: WayFloTypography.bold,
-    ),
+    this.titleStyle = WayFloTypography.title3,
   });
   final String title, backLabel;
   final String? subtitle;
@@ -52,11 +50,7 @@ class MapFlowAppBar extends StatelessWidget implements PreferredSizeWidget {
     scrolledUnderElevation: 0,
     toolbarHeight: height,
     titleSpacing: 0,
-    leading: IconButton(
-      tooltip: backLabel,
-      onPressed: onBack,
-      icon: const Icon(Icons.arrow_back_rounded),
-    ),
+    leading: AppBackButton(tooltip: backLabel, onPressed: onBack),
     title: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -73,8 +67,7 @@ class MapFlowAppBar extends StatelessWidget implements PreferredSizeWidget {
             subtitle!,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontSize: WayFloTypography.footnoteSize,
+            style: WayFloTypography.caption.copyWith(
               color: WayFloTokens.textMuted,
             ),
           ),
@@ -199,13 +192,15 @@ class OutdoorRoutePanel extends StatelessWidget {
               children: [
                 Text(
                   duration.isEmpty ? 'Đang cập nhật thời gian' : duration,
-                  style: TextStyle(
-                    fontSize: box.maxWidth < 330
-                        ? WayFloTypography.displaySmallSize
-                        : WayFloTypography.largeTitleSize,
-                    fontWeight: WayFloTypography.extraBold,
-                    color: remaining ? WayFloTokens.cyan : WayFloTokens.ink,
-                  ),
+                  style:
+                      (box.maxWidth < 330
+                              ? WayFloTypography.title1
+                              : WayFloTypography.largeTitle)
+                          .copyWith(
+                            color: remaining
+                                ? WayFloTokens.cyan
+                                : WayFloTokens.ink,
+                          ),
                 ),
                 const SizedBox(height: 2),
                 Text(
@@ -214,8 +209,7 @@ class OutdoorRoutePanel extends StatelessWidget {
                       : remaining
                       ? '$distance còn lại'
                       : '$distance · Tổng tuyến',
-                  style: const TextStyle(
-                    fontSize: WayFloTypography.subheadlineSize,
+                  style: WayFloTypography.subheadline.copyWith(
                     color: WayFloTokens.textMuted,
                   ),
                 ),
@@ -223,8 +217,7 @@ class OutdoorRoutePanel extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     value,
-                    style: const TextStyle(
-                      fontSize: WayFloTypography.footnoteSize,
+                    style: WayFloTypography.caption.copyWith(
                       color: WayFloTokens.textMuted,
                     ),
                   ),
@@ -251,9 +244,7 @@ class OutdoorRoutePanel extends StatelessWidget {
                         destination,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: WayFloTypography.calloutSize,
-                          fontWeight: WayFloTypography.semibold,
+                        style: WayFloTypography.headline.copyWith(
                           color: WayFloTokens.ink,
                         ),
                       ),
@@ -264,8 +255,7 @@ class OutdoorRoutePanel extends StatelessWidget {
                             : status ?? 'Thời gian ước tính',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: WayFloTypography.captionSize,
+                        style: WayFloTypography.caption.copyWith(
                           color: rerouting
                               ? WayFloTokens.actionBlue
                               : WayFloTokens.textMuted,

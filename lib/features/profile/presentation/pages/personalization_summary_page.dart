@@ -102,19 +102,19 @@ class _PersonalizationSummaryPageState
                         const SizedBox(height: 16),
                         const Text(
                           'Những điều bạn đã chia sẻ',
-                          style: WfDashType.cardTitle,
+                          style: WayFloTypography.headline,
                         ),
                         const SizedBox(height: 8),
                         const Text(
                           'Dùng để gợi ý địa điểm phù hợp với bạn.',
-                          style: WfDashType.body,
+                          style: WayFloTypography.body,
                         ),
                         const SizedBox(height: 16),
                         Text(
                           _preferences?.personalizationEnabled == true
                               ? 'Gợi ý cá nhân hóa đang bật'
                               : 'Gợi ý cá nhân hóa đang tắt',
-                          style: WfDashType.body.copyWith(
+                          style: WayFloTypography.body.copyWith(
                             fontWeight: WayFloTypography.medium,
                             color: WfDashColors.primary,
                           ),
@@ -203,10 +203,10 @@ class _SummaryValue extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text(label, style: WfDashType.caption),
+      Text(label, style: WayFloTypography.caption),
       const SizedBox(height: 8),
       if (values.isEmpty)
-        const Text('Chưa chọn', style: WfDashType.body)
+        const Text('Chưa chọn', style: WayFloTypography.body)
       else
         Wrap(
           spacing: 8,
@@ -222,7 +222,7 @@ class _SummaryValue extends StatelessWidget {
                   color: WfDashColors.tint100,
                   borderRadius: WfDashRadius.all,
                 ),
-                child: Text(value, style: WfDashType.body),
+                child: Text(value, style: WayFloTypography.body),
               ),
           ],
         ),

@@ -34,11 +34,11 @@ class VisitorTabPage extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(title, style: WfDashType.pageTitle),
+                        Text(title, style: WayFloTypography.title1),
                         const SizedBox(height: 6),
                         Text(
                           subtitle,
-                          style: WfDashType.body.copyWith(
+                          style: WayFloTypography.body.copyWith(
                             color: WfDashColors.textSecondary,
                           ),
                         ),
@@ -63,61 +63,125 @@ class VisitorTextTabs extends StatelessWidget {
     required this.labels,
     required this.selected,
     required this.onSelected,
+    this.underlined = false,
   });
   final List<String> labels;
   final int selected;
   final ValueChanged<int> onSelected;
+  final bool underlined;
   @override
-  Widget build(BuildContext context) => Material(
-    color: Theme.of(context).colorScheme.surfaceContainerHighest,
-    borderRadius: WayFloTokens.radiusControl,
-    clipBehavior: Clip.antiAlias,
-    child: Padding(
-      padding: const EdgeInsets.all(2),
-      child: Row(
-        children: [
-          for (final (index, label) in labels.indexed)
-            Expanded(
-              child: Semantics(
-                button: true,
-                selected: index == selected,
-                child: InkWell(
-                  onTap: () => onSelected(index),
-                  borderRadius: WayFloTokens.radiusControl,
-                  child: AnimatedContainer(
-                    duration: MediaQuery.disableAnimationsOf(context)
-                        ? Duration.zero
-                        : WayFloTokens.motionFast,
-                    constraints: const BoxConstraints(minHeight: 44),
-                    alignment: Alignment.center,
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    decoration: BoxDecoration(
-                      color: index == selected
-                          ? Theme.of(context).colorScheme.surface
-                          : WayFloTokens.transparent,
-                      borderRadius: WayFloTokens.radiusControl,
-                      boxShadow: index == selected
-                          ? WayFloTokens.shadowSoft
-                          : null,
-                    ),
-                    child: Text(
-                      label,
-                      textAlign: TextAlign.center,
-                      style: WayFloTypography.caption.copyWith(
-                        fontWeight: WayFloTypography.semibold,
-                        color: index == selected
-                            ? Theme.of(context).colorScheme.onSurface
-                            : Theme.of(context).colorScheme.onSurfaceVariant,
+  Widget build(BuildContext context) => underlined
+      ? Material(
+          color: WayFloTokens.transparent,
+          child: DecoratedBox(
+            decoration: const BoxDecoration(
+              border: Border(
+                bottom: BorderSide(color: WayFloTokens.separatorOpaque),
+              ),
+            ),
+            child: Row(
+              children: [
+                for (final (index, label) in labels.indexed)
+                  Expanded(
+                    child: Semantics(
+                      button: true,
+                      selected: index == selected,
+                      child: InkWell(
+                        onTap: index == selected
+                            ? null
+                            : () => onSelected(index),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            ConstrainedBox(
+                              constraints: const BoxConstraints(minHeight: 44),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: WayFloTokens.space4,
+                                  vertical: WayFloTokens.space12,
+                                ),
+                                child: Text(
+                                  label,
+                                  textAlign: TextAlign.center,
+                                  style: WayFloTypography.body.copyWith(
+                                    fontWeight: WayFloTypography.semibold,
+                                    color: index == selected
+                                        ? WayFloTokens.brandBlue
+                                        : WayFloTokens.textSecondary,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            FractionallySizedBox(
+                              widthFactor: .65,
+                              child: ColoredBox(
+                                color: index == selected
+                                    ? WayFloTokens.brandBlue
+                                    : WayFloTokens.transparent,
+                                child: const SizedBox(height: 2),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ),
+              ],
             ),
-        ],
-      ),
-    ),
-  );
+          ),
+        )
+      : Material(
+          color: Theme.of(context).colorScheme.surfaceContainerHighest,
+          borderRadius: WayFloTokens.radiusControl,
+          clipBehavior: Clip.antiAlias,
+          child: Padding(
+            padding: const EdgeInsets.all(2),
+            child: Row(
+              children: [
+                for (final (index, label) in labels.indexed)
+                  Expanded(
+                    child: Semantics(
+                      button: true,
+                      selected: index == selected,
+                      child: InkWell(
+                        onTap: () => onSelected(index),
+                        borderRadius: WayFloTokens.radiusControl,
+                        child: AnimatedContainer(
+                          duration: MediaQuery.disableAnimationsOf(context)
+                              ? Duration.zero
+                              : WayFloTokens.motionFast,
+                          constraints: const BoxConstraints(minHeight: 44),
+                          alignment: Alignment.center,
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          decoration: BoxDecoration(
+                            color: index == selected
+                                ? Theme.of(context).colorScheme.surface
+                                : WayFloTokens.transparent,
+                            borderRadius: WayFloTokens.radiusControl,
+                            boxShadow: index == selected
+                                ? WayFloTokens.shadowSoft
+                                : null,
+                          ),
+                          child: Text(
+                            label,
+                            textAlign: TextAlign.center,
+                            style: WayFloTypography.caption.copyWith(
+                              fontWeight: WayFloTypography.semibold,
+                              color: index == selected
+                                  ? Theme.of(context).colorScheme.onSurface
+                                  : Theme.of(
+                                      context,
+                                    ).colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        );
 }
 
 enum VisitorArtworkKind { assistant, saved, offers }
@@ -298,14 +362,20 @@ class VisitorEmptyState extends StatelessWidget {
       children: [
         VisitorTabArtwork(kind: kind),
         const SizedBox(height: 24),
-        Text(title, textAlign: TextAlign.center, style: WfDashType.pageTitle),
+        Text(
+          title,
+          textAlign: TextAlign.center,
+          style: WayFloTypography.title1,
+        ),
         const SizedBox(height: 12),
         ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 290),
           child: Text(
             message,
             textAlign: TextAlign.center,
-            style: WfDashType.body.copyWith(color: WfDashColors.textSecondary),
+            style: WayFloTypography.body.copyWith(
+              color: WfDashColors.textSecondary,
+            ),
           ),
         ),
         const SizedBox(height: 24),

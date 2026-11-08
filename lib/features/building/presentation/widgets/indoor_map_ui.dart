@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
@@ -43,28 +44,17 @@ class IndoorMapHeader extends StatelessWidget implements PreferredSizeWidget {
       padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
       child: Row(
         children: [
-          LiquidGlassSurface(
-            borderRadius: BorderRadius.circular(26),
-            child: IconButton(
-              tooltip: backLabel,
-              onPressed: onBack,
-              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-              icon: const Icon(
-                Icons.chevron_left_rounded,
-                color: WayFloTokens.brandBlue,
-              ),
-            ),
-          ),
+          AppBackButton(tooltip: backLabel, onPressed: onBack),
           const SizedBox(width: 10),
           Expanded(
             child: LiquidGlassSurface(
-              borderRadius: BorderRadius.circular(26),
+              borderRadius: BorderRadius.circular(28),
               child: Row(
                 children: [
                   Expanded(
                     child: InkWell(
                       onTap: onSearch,
-                      child: const SizedBox(
+                      child: SizedBox(
                         height: 48,
                         child: Padding(
                           padding: EdgeInsets.symmetric(horizontal: 14),
@@ -81,8 +71,7 @@ class IndoorMapHeader extends StatelessWidget implements PreferredSizeWidget {
                                   'Tìm gian hàng, tiện ích…',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: WayFloTypography.compactBodySize,
+                                  style: WayFloTypography.body.copyWith(
                                     color: WayFloTokens.textMuted,
                                   ),
                                 ),
@@ -129,13 +118,7 @@ class IndoorMapHelp extends StatelessWidget {
           Row(
             children: [
               const Expanded(
-                child: Text(
-                  'Khám phá bản đồ',
-                  style: TextStyle(
-                    fontSize: WayFloTypography.title2Size,
-                    fontWeight: WayFloTypography.bold,
-                  ),
-                ),
+                child: Text('Khám phá bản đồ', style: WayFloTypography.title2),
               ),
               IconButton(
                 tooltip: 'Đóng hướng dẫn',
@@ -207,18 +190,11 @@ class _HelpRow extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                title,
-                style: const TextStyle(
-                  fontSize: WayFloTypography.calloutSize,
-                  fontWeight: WayFloTypography.semibold,
-                ),
-              ),
+              Text(title, style: WayFloTypography.headline),
               const SizedBox(height: 4),
               Text(
                 text,
-                style: const TextStyle(
-                  fontSize: WayFloTypography.compactBodySize,
+                style: WayFloTypography.body.copyWith(
                   color: WayFloTokens.textMuted,
                 ),
               ),

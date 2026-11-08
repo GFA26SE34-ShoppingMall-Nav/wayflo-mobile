@@ -40,10 +40,8 @@ class KioskSheet extends StatelessWidget {
                       key: const ValueKey('kiosk-name'),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: WayFloTypography.headline.copyWith(
                         color: NavColors.ink,
-                        fontSize: WayFloTypography.cardTitleSize,
-                        fontWeight: WayFloTypography.bold,
                       ),
                     ),
                   ),
@@ -86,10 +84,8 @@ class KioskSheet extends StatelessWidget {
                         Expanded(
                           child: Text(
                             '$note. Bạn vẫn có thể đi tới đây nhưng kiosk chưa dùng được.',
-                            style: const TextStyle(
+                            style: WayFloTypography.caption.copyWith(
                               color: NavColors.amber,
-                              fontSize: WayFloTypography.footnoteSize,
-                              fontWeight: WayFloTypography.semibold,
                             ),
                           ),
                         ),
@@ -98,12 +94,9 @@ class KioskSheet extends StatelessWidget {
                   ),
                 ),
               const SizedBox(height: 14),
-              const Text(
+              Text(
                 'Xem lộ trình đến kiosk này.',
-                style: TextStyle(
-                  color: NavColors.muted,
-                  fontSize: WayFloTypography.compactBodySize,
-                ),
+                style: WayFloTypography.body.copyWith(color: NavColors.muted),
               ),
               const SizedBox(height: 14),
               SizedBox(

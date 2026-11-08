@@ -1,5 +1,4 @@
 import '../widgets/sky_auth_ui.dart';
-import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
 import 'package:wayflo_mobile/core/widgets/dash_entry.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -511,7 +510,7 @@ class _RegisterPageState extends State<RegisterPage> {
     ),
   );
 
-  Widget _buildLabel(String text) => Text(text, style: WfDashTypography.label);
+  Widget _buildLabel(String text) => Text(text, style: WayFloTypography.body);
 
   Widget _buildTextField({
     required TextEditingController controller,
@@ -537,7 +536,7 @@ class _RegisterPageState extends State<RegisterPage> {
       onTapOutside: (event) {
         FocusManager.instance.primaryFocus?.unfocus();
       },
-      style: const WfDashTextStyle.input(color: WfDashColors.text),
+      style: WayFloTypography.body.copyWith(color: WfDashColors.text),
       decoration: _inputDecoration(hintText: hintText, prefixIcon: prefixIcon),
     );
   }
@@ -587,7 +586,7 @@ class _RegisterPageState extends State<RegisterPage> {
         onTapOutside: (event) {
           FocusManager.instance.primaryFocus?.unfocus();
         },
-        style: const WfDashTextStyle.input(color: WfDashColors.text),
+        style: WayFloTypography.body.copyWith(color: WfDashColors.text),
         decoration: _inputDecoration(
           hintText: hintText,
           prefixIcon: Icons.lock_outline_rounded,
@@ -680,13 +679,15 @@ class _RegisterPageState extends State<RegisterPage> {
           child: RichText(
             textScaler: MediaQuery.textScalerOf(context),
             text: TextSpan(
-              style: WfDashTextStyle.caption(color: WfDashColors.textSecondary),
+              style: WayFloTypography.caption.copyWith(
+                color: WfDashColors.textSecondary,
+              ),
               children: [
                 const TextSpan(text: 'Tôi đồng ý với '),
                 TextSpan(
                   text: 'Điều khoản dịch vụ',
                   recognizer: _termsRecognizer,
-                  style: const WfDashTextStyle.button(
+                  style: WayFloTypography.button.copyWith(
                     color: WfDashColors.primary,
                   ),
                 ),
@@ -694,7 +695,7 @@ class _RegisterPageState extends State<RegisterPage> {
                 TextSpan(
                   text: 'Chính sách quyền riêng tư',
                   recognizer: _privacyRecognizer,
-                  style: const WfDashTextStyle.button(
+                  style: WayFloTypography.button.copyWith(
                     color: WfDashColors.primary,
                   ),
                 ),
@@ -767,7 +768,10 @@ class _PasswordRule extends StatelessWidget {
         ),
         const SizedBox(width: 8),
         Expanded(
-          child: Text(text, style: WfDashTextStyle.caption(color: color)),
+          child: Text(
+            text,
+            style: WayFloTypography.caption.copyWith(color: color),
+          ),
         ),
       ],
     );

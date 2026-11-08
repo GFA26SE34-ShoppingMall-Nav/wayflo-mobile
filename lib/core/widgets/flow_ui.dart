@@ -16,6 +16,7 @@ class FlowPoiRow extends StatelessWidget {
     this.badgeColor,
     this.icon = Icons.storefront_outlined,
     this.catalog = false,
+    this.floorLabel,
   });
   final String title, subtitle;
   final String? imageUrl, badge;
@@ -24,12 +25,15 @@ class FlowPoiRow extends StatelessWidget {
 
   /// Continuous store directory layout; other discovery rows keep their style.
   final bool catalog;
+  final String? floorLabel;
   final VoidCallback onTap;
   @override
   Widget build(BuildContext context) => Padding(
     padding: EdgeInsets.only(bottom: catalog ? 0 : 1),
     child: Material(
-      color: WayFloTokens.bgPrimary,
+      color: floorLabel == null
+          ? WayFloTokens.bgPrimary
+          : WayFloTokens.transparent,
       borderRadius: BorderRadius.circular(catalog ? 0 : 12),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -45,7 +49,11 @@ class FlowPoiRow extends StatelessWidget {
                 : CrossAxisAlignment.start,
             children: [
               if (catalog)
-                _CatalogIdentity(name: title, imageUrl: imageUrl)
+                _CatalogIdentity(
+                  name: title,
+                  imageUrl: imageUrl,
+                  compact: floorLabel != null,
+                )
               else if (imageUrl?.trim().isNotEmpty == true)
                 AppImageThumbnail(url: imageUrl, width: 56, height: 56)
               else if (mapBrandAsset(title) != null)
@@ -67,14 +75,14 @@ class FlowPoiRow extends StatelessWidget {
                   children: [
                     Text(
                       title,
-                      style: WfDashType.cardTitle,
+                      style: WayFloTypography.headline,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 4),
                     Text(
                       subtitle,
-                      style: WfDashType.caption.copyWith(
+                      style: WayFloTypography.caption.copyWith(
                         color: WfDashColors.textSecondary,
                       ),
                       maxLines:
@@ -98,7 +106,7 @@ class FlowPoiRow extends StatelessWidget {
                         ),
                         child: Text(
                           badge!,
-                          style: WfDashType.caption.copyWith(
+                          style: WayFloTypography.caption.copyWith(
                             color: badgeColor ?? WfDashColors.primary,
                           ),
                         ),
@@ -108,11 +116,25 @@ class FlowPoiRow extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 4),
+              if (floorLabel != null)
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: MediaQuery.sizeOf(context).width * .22,
+                  ),
+                  child: Text(
+                    floorLabel!,
+                    style: WayFloTypography.caption.copyWith(
+                      color: WayFloTokens.brandBlue,
+                    ),
+                  ),
+                ),
               Padding(
                 padding: EdgeInsets.only(top: catalog ? 0 : 16),
                 child: Icon(
                   Icons.chevron_right,
-                  color: WfDashColors.primary,
+                  color: floorLabel == null
+                      ? WfDashColors.primary
+                      : WayFloTokens.textSecondary,
                   size: 20,
                 ),
               ),
@@ -125,7 +147,12 @@ class FlowPoiRow extends StatelessWidget {
 }
 
 class _CatalogIdentity extends StatelessWidget {
-  const _CatalogIdentity({required this.name, this.imageUrl});
+  const _CatalogIdentity({
+    required this.name,
+    this.imageUrl,
+    this.compact = false,
+  });
+  final bool compact;
   final String name;
   final String? imageUrl;
 
@@ -148,18 +175,28 @@ class _CatalogIdentity extends StatelessWidget {
   Widget build(BuildContext context) {
     final asset = mapBrandAsset(name);
     final fallback = Center(
-      child: Text(
-        _initials,
-        style: WfDashType.cardTitle.copyWith(color: WfDashColors.primary),
-      ),
+      child: compact
+          ? const Icon(
+              Icons.storefront_outlined,
+              color: WayFloTokens.brandBlue,
+              size: WayFloTokens.space24,
+            )
+          : Text(
+              _initials,
+              style: WayFloTypography.headline.copyWith(
+                color: WfDashColors.primary,
+              ),
+            ),
     );
     return ExcludeSemantics(
       child: Container(
-        width: 64,
-        height: 64,
+        width: compact ? WayFloTokens.space40 + WayFloTokens.space16 : 64,
+        height: compact ? WayFloTokens.space40 + WayFloTokens.space16 : 64,
         decoration: BoxDecoration(
           color: WayFloTokens.bgTint,
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: compact
+              ? WayFloTokens.radiusCard
+              : BorderRadius.circular(10),
         ),
         clipBehavior: Clip.antiAlias,
         child: imageUrl?.trim().isNotEmpty == true
@@ -167,7 +204,7 @@ class _CatalogIdentity extends StatelessWidget {
                 url: imageUrl,
                 width: 64,
                 height: 64,
-                radius: 10,
+                radius: compact ? WayFloTokens.radiusCardValue : 10,
                 decodeWidth: 192,
               )
             : asset != null
@@ -234,16 +271,16 @@ class FlowFeedCard extends StatelessWidget {
                 children: [
                   Text(
                     badge,
-                    style: WfDashType.caption.copyWith(
+                    style: WayFloTypography.caption.copyWith(
                       color: WfDashColors.primary,
                     ),
                   ),
                   const SizedBox(height: 8),
-                  Text(title, style: WfDashType.cardTitle),
+                  Text(title, style: WayFloTypography.headline),
                   const SizedBox(height: 6),
                   Text(
                     subtitle,
-                    style: WfDashType.body.copyWith(
+                    style: WayFloTypography.body.copyWith(
                       color: WfDashColors.textSecondary,
                     ),
                   ),

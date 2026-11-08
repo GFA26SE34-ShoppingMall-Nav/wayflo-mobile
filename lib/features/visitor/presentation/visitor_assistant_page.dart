@@ -380,10 +380,7 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
                   const Expanded(
                     child: Text(
                       'Chọn điểm bắt đầu',
-                      style: TextStyle(
-                        fontSize: WayFloTypography.title2Size,
-                        fontWeight: WayFloTypography.bold,
-                      ),
+                      style: WayFloTypography.title2,
                     ),
                   ),
                   IconButton(
@@ -722,6 +719,8 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
                       children: [
                         const Text(
                           'Trợ lý WayFlo',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
                           style: WayFloTypography.title1,
                         ),
                         const SizedBox(height: 3),
@@ -870,6 +869,7 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
                               hintText: _typingCode
                                   ? 'Gõ mã in dưới tem, ví dụ K7Q2-M9XP'
                                   : 'Bạn muốn tìm gì?',
+                              hintMaxLines: 1,
                               border: InputBorder.none,
                               enabledBorder: InputBorder.none,
                               focusedBorder: InputBorder.none,

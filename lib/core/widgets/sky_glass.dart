@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
 import 'dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -24,7 +25,7 @@ abstract final class SkyGlass {
 
   static Widget label(String text) => Padding(
     padding: const EdgeInsets.only(bottom: 8),
-    child: Text(text, style: WfDashType.button),
+    child: Text(text, style: WayFloTypography.button),
   );
 
   static Widget divider() => const Padding(
@@ -34,7 +35,7 @@ abstract final class SkyGlass {
         Expanded(child: Divider(color: WfDashColors.cardBorder)),
         Padding(
           padding: EdgeInsets.symmetric(horizontal: 14),
-          child: Text('Hoặc', style: WfDashType.caption),
+          child: Text('Hoặc', style: WayFloTypography.caption),
         ),
         Expanded(child: Divider(color: WfDashColors.cardBorder)),
       ],
@@ -135,13 +136,9 @@ class SkyBack extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Align(
     alignment: Alignment.centerLeft,
-    child: IconButton(
+    child: AppBackButton(
       tooltip: MaterialLocalizations.of(context).backButtonTooltip,
       onPressed: () => Navigator.of(context).maybePop(),
-      style: IconButton.styleFrom(
-        backgroundColor: WayFloTokens.bgPrimary.withValues(alpha: .8),
-      ),
-      icon: const Icon(Icons.arrow_back_rounded),
     ),
   );
 }
@@ -201,13 +198,15 @@ class SkyHeading extends StatelessWidget {
       Text(
         title,
         textAlign: center ? TextAlign.center : TextAlign.start,
-        style: WfDashType.pageTitle,
+        style: WayFloTypography.title1,
       ),
       const SizedBox(height: 12),
       Text(
         description,
         textAlign: center ? TextAlign.center : TextAlign.start,
-        style: WfDashType.body.copyWith(color: WfDashColors.textSecondary),
+        style: WayFloTypography.body.copyWith(
+          color: WfDashColors.textSecondary,
+        ),
       ),
     ],
   );
@@ -315,9 +314,9 @@ class SkyInfoRow extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(title, style: WfDashType.cardTitle),
+            Text(title, style: WayFloTypography.headline),
             const SizedBox(height: 4),
-            Text(description, style: WfDashType.caption),
+            Text(description, style: WayFloTypography.caption),
           ],
         ),
       ),
@@ -414,7 +413,7 @@ class SkyChoice extends StatelessWidget {
                   ),
                 ),
               const SizedBox(height: 10),
-              Text(title, style: WfDashType.cardTitle),
+              Text(title, style: WayFloTypography.headline),
             ],
           ),
         ),

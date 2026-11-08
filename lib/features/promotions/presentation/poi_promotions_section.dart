@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
 import 'package:wayflo_mobile/core/widgets/app_design_widgets.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_components.dart';
 import 'package:flutter/material.dart';
@@ -17,15 +18,17 @@ class PoiPromotionsSection extends StatefulWidget {
     required this.poiId,
     required this.poiName,
     this.source,
+    this.initialFeed,
   });
   final String buildingId, poiId, poiName;
   final PromotionSource? source;
+  final Future<List<StorePromotion>>? initialFeed;
   @override
   State<PoiPromotionsSection> createState() => _PoiPromotionsSectionState();
 }
 
 class _PoiPromotionsSectionState extends State<PoiPromotionsSection> {
-  late Future<List<StorePromotion>> _feed = _load();
+  late Future<List<StorePromotion>> _feed = widget.initialFeed ?? _load();
   Future<List<StorePromotion>> _load() =>
       (widget.source ?? ApiPromotionSource(AppDependencies.dioClient.dio))
           .forPoi(widget.buildingId, widget.poiId);
@@ -140,10 +143,10 @@ class _PromotionTile extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, bounds) {
       final mediaWidth = (bounds.maxWidth * .33).clamp(56.0, 124.0);
-      final seam = mediaWidth + 16;
+      final seam = mediaWidth + 24;
       return PhysicalShape(
         clipper: _TicketOutline(seam),
-        elevation: 3,
+        elevation: 6,
         shadowColor: WayFloTokens.shadowFloating,
         color: WayFloTokens.bgPrimary,
         clipBehavior: Clip.antiAlias,
@@ -170,16 +173,16 @@ class _PromotionTile extends StatelessWidget {
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.all(8),
+                  padding: const EdgeInsets.all(16),
                   child: Row(
                     children: [
                       AppImageThumbnail(
                         url: promotion.bannerUrl,
                         width: mediaWidth,
-                        height: 80,
+                        height: mediaWidth,
                         icon: Icons.local_offer_outlined,
                       ),
-                      const SizedBox(width: 20),
+                      const SizedBox(width: 24),
                       Expanded(
                         child: Padding(
                           padding: const EdgeInsets.symmetric(vertical: 4),
@@ -213,9 +216,10 @@ class _PromotionTile extends StatelessWidget {
                                   Flexible(
                                     child: Text(
                                       'Xem chi tiết',
-                                      style: WayFloTypography.caption.copyWith(
-                                        color: WayFloTokens.brandBlue,
-                                      ),
+                                      style: WayFloTypography.subheadline
+                                          .copyWith(
+                                            color: WayFloTokens.brandBlue,
+                                          ),
                                     ),
                                   ),
                                   const Icon(
@@ -250,8 +254,8 @@ class _TicketOutline extends CustomClipper<Path> {
     final outline = Path()
       ..addRRect(WayFloTokens.radiusCard.toRRect(Offset.zero & size));
     final notches = Path()
-      ..addOval(Rect.fromCircle(center: Offset(seam, 0), radius: 5))
-      ..addOval(Rect.fromCircle(center: Offset(seam, size.height), radius: 5));
+      ..addOval(Rect.fromCircle(center: Offset(seam, 0), radius: 8))
+      ..addOval(Rect.fromCircle(center: Offset(seam, size.height), radius: 8));
     return Path.combine(PathOperation.difference, outline, notches);
   }
 
@@ -264,7 +268,7 @@ class _TicketSeam extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final paint = Paint()..color = WayFloTokens.borderSubtle;
+    final paint = Paint()..color = WayFloTokens.textTertiary;
     for (var y = 0.0; y + 4 <= size.height; y += 8) {
       canvas.drawLine(Offset(0, y), Offset(0, y + 4), paint);
     }
@@ -291,6 +295,7 @@ class PromotionListPage extends StatelessWidget {
       background: null,
       backgroundColor: WayFloTokens.transparent,
       appBar: AppBar(
+        leading: Navigator.canPop(context) ? const AppBackButton() : null,
         title: Text(
           buildingMode ? 'Ưu đãi trong trung tâm' : 'Ưu đãi tại cửa hàng',
         ),
@@ -298,13 +303,7 @@ class PromotionListPage extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Text(
-            poiName,
-            style: const TextStyle(
-              fontSize: WayFloTypography.cardTitleSize,
-              fontWeight: WayFloTypography.bold,
-            ),
-          ),
+          Text(poiName, style: WayFloTypography.headline),
           const SizedBox(height: 16),
           for (final p in items)
             VisitorEditorialCard(

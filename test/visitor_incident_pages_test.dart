@@ -96,6 +96,58 @@ Future<void> tapText(WidgetTester t, String label) async {
 }
 
 void main() {
+  testWidgets('late review history cannot replace the incident tab', (t) async {
+    final dio = Dio();
+    RequestOptions? pending;
+    RequestInterceptorHandler? response;
+    dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (request, handler) {
+          pending = request;
+          response = handler;
+        },
+      ),
+    );
+    await showPage(
+      t,
+      VisitorIncidentListPage(
+        source: Reports(),
+        reviewSource: ApiReviewSource(dio),
+      ),
+    );
+    await t.tap(find.text('Đánh giá'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 300));
+    expect(pending, isNotNull);
+    await tapText(t, 'Sự cố');
+    expect(
+      t.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Sự cố')).selected,
+      isTrue,
+    );
+    response!.resolve(
+      Response(
+        requestOptions: pending!,
+        data: {
+          'success': true,
+          'data': {
+            'content': [
+              {
+                'reportId': 'late',
+                'reason': 'SPAM',
+                'status': 'PENDING',
+                'note': 'Late review report',
+              },
+            ],
+          },
+        },
+      ),
+    );
+    await t.pumpAndSettle();
+    expect(find.textContaining('Demo Mall'), findsOneWidget);
+    expect(find.text('Late review report'), findsNothing);
+    expect(t.takeException(), isNull);
+  });
+
   test('duplicate review report uses the backend conflict reason', () async {
     final dio = Dio();
     dio.interceptors.add(

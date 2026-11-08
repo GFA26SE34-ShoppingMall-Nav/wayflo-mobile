@@ -49,6 +49,7 @@ const options = <String, Object?>{
 void main() {
   late List<Interceptor> saved;
   bool fail = false;
+  final requests = <RequestOptions>[];
   setUpAll(() async {
     final font = FontLoader('Geist');
     for (final weight in ['Regular', 'Medium', 'SemiBold', 'Bold']) {
@@ -61,6 +62,7 @@ void main() {
   });
   setUp(() {
     fail = false;
+    requests.clear();
     final dio = AppDependencies.dioClient.dio;
     saved = dio.interceptors.toList();
     dio.interceptors
@@ -68,6 +70,7 @@ void main() {
       ..add(
         InterceptorsWrapper(
           onRequest: (request, handler) {
+            requests.add(request);
             if (fail) {
               handler.reject(
                 DioException(
@@ -104,6 +107,34 @@ void main() {
     AppDependencies.dioClient.dio.interceptors
       ..clear(keepImplyContentTypeInterceptor: false)
       ..addAll(saved);
+  });
+  testWidgets('preferences icons, selections and save preserve API values', (
+    t,
+  ) async {
+    await t.pumpWidget(
+      MaterialApp(theme: AppTheme.light, home: const EditPreferencesPage()),
+    );
+    await t.pumpAndSettle();
+    expect(find.byIcon(Icons.badge_outlined), findsOneWidget);
+    await t.tap(find.text('Sinh viên'));
+    await t.scrollUntilVisible(
+      find.text('Nhanh nhất').hitTestable(),
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.byIcon(Icons.schedule_outlined), findsOneWidget);
+    await t.tap(find.text('Nhanh nhất'));
+    await t.pump();
+    await t.tap(find.text('Lưu thay đổi'));
+    await t.pumpAndSettle();
+    final saved = requests.lastWhere((r) => r.method == 'PUT');
+    final body = saved.data as Map;
+    expect(body['routeMode'], 'FASTEST');
+    expect(body['personalizationEnabled'], true);
+    expect(body['preferredCategories'], ['coffee']);
+    expect(body['description']['occupation'], 'STUDENT');
+    expect(body['description']['visitPurpose'], ['SHOPPING']);
+    expect(t.takeException(), isNull);
   });
   final pages = <String, Widget Function()>{
     'profile': () => const ProfilePage(),
@@ -143,7 +174,9 @@ void main() {
         expect(t.takeException(), isNull);
         expect(
           t.widget<Scaffold>(find.byType(Scaffold)).backgroundColor,
-          WfDashColors.background,
+          entry.key == 'preferences'
+              ? WayFloTokens.transparent
+              : WfDashColors.background,
         );
         for (final card in t.widgetList<DashProfileCard>(
           find.byType(DashProfileCard),

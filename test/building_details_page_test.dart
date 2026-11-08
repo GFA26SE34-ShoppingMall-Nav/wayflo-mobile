@@ -118,6 +118,24 @@ void main() {
           );
           expect(directionsRect.width, closeTo(view3dRect.width, .1));
           expect(directionsRect.height, closeTo(view3dRect.height, .1));
+          final viewButton = find.descendant(
+            of: find.byKey(const ValueKey('building-action-3d')),
+            matching: find.byType(FilledButton),
+          );
+          final button = t.widget<FilledButton>(viewButton);
+          final buttonTheme = Theme.of(
+            t.element(viewButton),
+          ).filledButtonTheme.style;
+          // No inherited primary painter may cover the secondary fill/content.
+          expect(buttonTheme?.backgroundBuilder, isNull);
+          expect(
+            button.style!.backgroundColor!.resolve({}),
+            WayFloTokens.selectedFill,
+          );
+          expect(
+            button.style!.foregroundColor!.resolve({}),
+            WayFloTokens.brandBlue,
+          );
           await t.tap(find.text('Chỉ đường'));
           await t.pumpAndSettle();
           expect(directions, 1);

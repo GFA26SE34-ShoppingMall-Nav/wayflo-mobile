@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
 import 'dart:async';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:flutter/material.dart';
@@ -57,6 +58,7 @@ class _OfferDetailPageState extends State<OfferDetailPage> {
         buildingId: offer.buildingId!,
         poiId: offer.poiId!,
         openDirections: true,
+        previewBeforeDirections: true,
       ),
     ),
   );
@@ -78,15 +80,9 @@ class _OfferDetailPageState extends State<OfferDetailPage> {
           leading: Padding(
             padding: const EdgeInsetsDirectional.only(start: 8),
             child: Center(
-              child: IconButton(
+              child: AppBackButton(
                 tooltip: 'Quay lại',
                 onPressed: () => Navigator.maybePop(context),
-                icon: const Icon(Icons.arrow_back_rounded),
-                style: IconButton.styleFrom(
-                  shape: const CircleBorder(),
-                  backgroundColor: WayFloTokens.glassSurface,
-                  foregroundColor: WayFloTokens.brandBlue,
-                ),
               ),
             ),
           ),
@@ -104,7 +100,7 @@ class _OfferDetailPageState extends State<OfferDetailPage> {
             Material(
               color: WayFloTokens.glassTint,
               borderRadius: WayFloTokens.radiusCard,
-              elevation: 3,
+              elevation: 0,
               shadowColor: WayFloTokens.shadowFloating,
               clipBehavior: Clip.antiAlias,
               child: ListTile(
@@ -167,20 +163,16 @@ class _OfferDetailPageState extends State<OfferDetailPage> {
         ),
         bottomNavigationBar: !_linked
             ? null
-            : DecoratedBox(
-                decoration: const BoxDecoration(
-                  color: WayFloTokens.glassSurface,
-                  borderRadius: WayFloTokens.radiusSheet,
-                ),
-                child: SafeArea(
-                  top: false,
-                  minimum: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-                  child: WayFloButton(
-                    label: 'Chỉ đường đến cửa hàng',
-                    icon: Icons.near_me_outlined,
-                    shape: const StadiumBorder(),
-                    onPressed: () => _directions(context),
+            : SafeArea(
+                top: false,
+                minimum: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                child: WayFloButton(
+                  label: 'Chỉ đường đến cửa hàng',
+                  icon: Icons.near_me_outlined,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: WayFloTokens.radiusControl,
                   ),
+                  onPressed: () => _directions(context),
                 ),
               ),
       ),
@@ -215,9 +207,21 @@ class _OfferTicket extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, bounds) {
         final height = (bounds.maxWidth * .42).clamp(100.0, 220.0);
+        final hasValidity = offer.validityLabel?.isNotEmpty == true;
+        final datePainter = TextPainter(
+          text: TextSpan(
+            text: offer.validityLabel ?? '',
+            style: WayFloTypography.subheadline,
+          ),
+          textDirection: Directionality.of(context),
+          textScaler: MediaQuery.textScalerOf(context),
+        )..layout(maxWidth: (bounds.maxWidth - 72).clamp(1.0, double.infinity));
+        final footerHeight =
+            (datePainter.height < 20 ? 20.0 : datePainter.height) + 40;
+        datePainter.dispose();
         return PhysicalShape(
-          clipper: _OfferTicketOutline(height + 12),
-          elevation: 3,
+          clipper: _OfferTicketOutline(hasValidity ? footerHeight : null),
+          elevation: 8,
           shadowColor: WayFloTokens.shadowFloating,
           color: WayFloTokens.bgPrimary,
           clipBehavior: Clip.antiAlias,
@@ -225,7 +229,7 @@ class _OfferTicket extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
+                padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
                 child: SizedBox(
                   height: height,
                   child: images.length > 1
@@ -233,12 +237,9 @@ class _OfferTicket extends StatelessWidget {
                       : _OfferPhoto(url: images.firstOrNull),
                 ),
               ),
-              const SizedBox(
-                height: 16,
-                child: CustomPaint(painter: _OfferTicketSeam()),
-              ),
+              const SizedBox(height: 16),
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -257,7 +258,7 @@ class _OfferTicket extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 8),
-                    Text(offer.title, style: WayFloTypography.title3),
+                    Text(offer.title, style: WayFloTypography.title2),
                     if (offer.benefitLabel?.isNotEmpty == true) ...[
                       const SizedBox(height: 8),
                       Text(
@@ -267,29 +268,37 @@ class _OfferTicket extends StatelessWidget {
                         ),
                       ),
                     ],
-                    if (offer.validityLabel?.isNotEmpty == true) ...[
-                      const SizedBox(height: 12),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Icon(
-                            Icons.calendar_today_outlined,
-                            size: 18,
-                            color: WayFloTokens.brandBlue,
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              offer.validityLabel!,
-                              style: WayFloTypography.subheadline,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
                   ],
                 ),
               ),
+              if (hasValidity)
+                CustomPaint(
+                  foregroundPainter: const _OfferTicketSeam(),
+                  child: Container(
+                    color: WayFloTokens.bgTint,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 20,
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Icon(
+                          Icons.calendar_today_outlined,
+                          size: 20,
+                          color: WayFloTokens.brandBlue,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            offer.validityLabel!,
+                            style: WayFloTypography.subheadline,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
             ],
           ),
         );
@@ -415,15 +424,17 @@ class _OfferPhotoCarouselState extends State<_OfferPhotoCarousel> {
 
 class _OfferTicketOutline extends CustomClipper<Path> {
   const _OfferTicketOutline(this.seam);
-  final double seam;
+  final double? seam;
 
   @override
   Path getClip(Size size) {
     final outline = Path()
       ..addRRect(WayFloTokens.radiusCard.toRRect(Offset.zero & size));
+    if (seam == null) return outline;
+    final y = size.height - seam!;
     final notches = Path()
-      ..addOval(Rect.fromCircle(center: Offset(0, seam), radius: 8))
-      ..addOval(Rect.fromCircle(center: Offset(size.width, seam), radius: 8));
+      ..addOval(Rect.fromCircle(center: Offset(0, y), radius: 12))
+      ..addOval(Rect.fromCircle(center: Offset(size.width, y), radius: 12));
     return Path.combine(PathOperation.difference, outline, notches);
   }
 
@@ -437,7 +448,7 @@ class _OfferTicketSeam extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()..color = WayFloTokens.controlBorder;
-    final y = size.height / 2;
+    const y = 0.0;
     for (var x = 16.0; x + 5 <= size.width - 16; x += 9) {
       canvas.drawLine(Offset(x, y), Offset(x + 5, y), paint);
     }

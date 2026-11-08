@@ -72,6 +72,7 @@ abstract interface class ReviewSource {
     ReviewWriteInput input,
   );
   Future<List<Map<String, dynamic>>> mine({int page = 0, int size = 20});
+  Future<List<Map<String, dynamic>>> myReports({int page = 0, int size = 20});
   Future<Map<String, dynamic>> update(String reviewId, ReviewWriteInput input);
   Future<void> delete(String reviewId);
   Future<void> report(String reviewId, {required String reason, String? note});
@@ -264,9 +265,10 @@ class ApiReviewSource implements ReviewSource {
     }, 'Không thể báo cáo đánh giá.');
   }
 
+  @override
   Future<List<Map<String, dynamic>>> myReports({
-    required int page,
-    required int size,
+    int page = 0,
+    int size = 20,
   }) async {
     final data = await _value(
       () => _dio.get<Object?>(

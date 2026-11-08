@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:wayflo_mobile/app/theme/map_experience_theme.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
@@ -87,7 +86,10 @@ class _BuildingEventsSectionState extends State<BuildingEventsSection> {
             const BuildingShelfSkeleton(),
           ],
           if (_failed) ...[
-            const Text('Chưa tải được sự kiện.', style: MapText.caption()),
+            const Text(
+              'Chưa tải được sự kiện.',
+              style: WayFloTypography.caption,
+            ),
             Align(
               alignment: Alignment.centerLeft,
               child: TextButton(
@@ -166,10 +168,8 @@ class _BuildingEventsSectionState extends State<BuildingEventsSection> {
                   event.title,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: WayFloTypography.headline.copyWith(
                     color: WayFloTokens.bgPrimary,
-                    fontSize: WayFloTypography.subheadlineSize,
-                    fontWeight: WayFloTypography.bold,
                   ),
                 ),
               ],

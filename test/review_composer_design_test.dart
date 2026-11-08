@@ -56,7 +56,9 @@ void main() {
       final source = FakeReviews();
       await t.pumpWidget(
         MaterialApp(
-          theme: AppTheme.light,
+          theme: AppTheme.light.copyWith(
+            textTheme: AppTheme.light.textTheme.apply(fontFamily: 'Geist'),
+          ),
           builder: (context, child) => MediaQuery(
             data: MediaQuery.of(
               context,

@@ -1,8 +1,9 @@
+import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
+import 'package:wayflo_mobile/core/widgets/wayflo_components.dart';
 import 'package:wayflo_mobile/core/widgets/discovery_ui.dart'
     show DiscoveryNotice;
 import 'package:wayflo_mobile/features/search/presentation/search_discovery_ui.dart';
 import 'package:wayflo_mobile/features/promotions/data/promotion_source.dart';
-import 'package:wayflo_mobile/app/theme/map_experience_theme.dart';
 import 'package:wayflo_mobile/core/widgets/flow_ui.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'dart:async';
@@ -343,14 +344,16 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
           color: selected == null
-              ? WayFloTokens.bgPrimary
+              ? (widget.embedded ? WayFloTokens.bgTint : WayFloTokens.bgPrimary)
               : WfDashColors.selectedBackground,
           borderRadius: WayFloTokens.radiusControl,
-          border: Border.all(
-            color: selected == null
-                ? WayFloTokens.separator
-                : WayFloTokens.brandBlue.withValues(alpha: .3),
-          ),
+          border: widget.embedded
+              ? null
+              : Border.all(
+                  color: selected == null
+                      ? WayFloTokens.separator
+                      : WayFloTokens.brandBlue.withValues(alpha: .3),
+                ),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -358,11 +361,9 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
             Flexible(
               child: Text(
                 displayLabel,
-                maxLines: 1,
+                maxLines: widget.embedded ? null : 1,
                 overflow: TextOverflow.ellipsis,
-                style: WayFloTypography.subheadline.copyWith(
-                  fontSize: WayFloTypography.compactBodySize,
-                  fontWeight: WayFloTypography.semibold,
+                style: WayFloTypography.body.copyWith(
                   color: selected == null
                       ? WayFloTokens.textPrimary
                       : WayFloTokens.brandBlue,
@@ -433,28 +434,76 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           slivers: [
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+              padding: EdgeInsets.fromLTRB(
+                WayFloTokens.pageInset,
+                widget.embedded ? 0 : WayFloTokens.space16,
+                WayFloTokens.pageInset,
+                0,
+              ),
               sliver: SliverToBoxAdapter(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    DiscoverySearchField(
-                      compact: true,
-                      focusNode: widget.searchFocusNode,
-                      controller: _text,
-                      hint: 'Tìm cửa hàng, tiện ích…',
-                      onChanged: (_) => _search(),
-                      onSubmitted: (_) {
-                        _debounce?.cancel();
-                        if (_tab == 0) _load();
-                      },
-                      onClear: _text.text.isEmpty
-                          ? null
-                          : () {
-                              _text.clear();
-                              _search();
-                            },
-                    ),
+                    if (widget.embedded) ...[
+                      Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: WayFloTokens.space12,
+                        runSpacing: WayFloTokens.space4,
+                        children: [
+                          const Text(
+                            'Địa điểm',
+                            style: WayFloTypography.title1,
+                          ),
+                          if (_tab == 0 && !_loading)
+                            Text(
+                              '$_total địa điểm',
+                              style: WayFloTypography.caption.copyWith(
+                                color: WayFloTokens.textSecondary,
+                              ),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: WayFloTokens.space12),
+                      WayFloSearchField(
+                        pill: true,
+                        focusNode: widget.searchFocusNode,
+                        controller: _text,
+                        hint: 'Tìm cửa hàng, tiện ích…',
+                        onChanged: (_) => _search(),
+                        onSubmitted: (_) {
+                          _debounce?.cancel();
+                          if (_tab == 0) _load();
+                        },
+                        trailing: _text.text.isEmpty
+                            ? null
+                            : WayFloIconButton(
+                                label: 'Xóa tìm kiếm',
+                                icon: Icons.cancel_rounded,
+                                onPressed: () {
+                                  _text.clear();
+                                  _search();
+                                },
+                              ),
+                      ),
+                    ] else
+                      DiscoverySearchField(
+                        compact: true,
+                        focusNode: widget.searchFocusNode,
+                        controller: _text,
+                        hint: 'Tìm cửa hàng, tiện ích…',
+                        onChanged: (_) => _search(),
+                        onSubmitted: (_) {
+                          _debounce?.cancel();
+                          if (_tab == 0) _load();
+                        },
+                        onClear: _text.text.isEmpty
+                            ? null
+                            : () {
+                                _text.clear();
+                                _search();
+                              },
+                      ),
                     const SizedBox(height: 12),
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.end,
@@ -483,14 +532,23 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
                                       child: Text(
                                         label,
                                         textAlign: TextAlign.center,
-                                        style: WayFloTypography.subheadline
-                                            .copyWith(
-                                              color: _tab == index
-                                                  ? WayFloTokens.brandBlue
-                                                  : WayFloTokens.textPrimary,
-                                              fontWeight:
-                                                  WayFloTypography.semibold,
-                                            ),
+                                        style:
+                                            (widget.embedded
+                                                    ? WayFloTypography.body
+                                                    : WayFloTypography
+                                                          .subheadline)
+                                                .copyWith(
+                                                  color: _tab == index
+                                                      ? WayFloTokens.brandBlue
+                                                      : WayFloTokens
+                                                            .textPrimary,
+                                                  fontWeight:
+                                                      widget.embedded &&
+                                                          _tab != index
+                                                      ? WayFloTypography.regular
+                                                      : WayFloTypography
+                                                            .semibold,
+                                                ),
                                       ),
                                     ),
                                     Container(
@@ -514,6 +572,7 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
                     Row(
                       children: [
                         Expanded(
+                          flex: widget.embedded ? 3 : 1,
                           child: _filter(
                             'Danh mục',
                             _category,
@@ -523,6 +582,7 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
                         ),
                         const SizedBox(width: WayFloTokens.space8),
                         Expanded(
+                          flex: widget.embedded ? 2 : 1,
                           child: _filter(
                             'Tầng',
                             _floor,
@@ -542,9 +602,18 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
                           child: const Text('Xóa bộ lọc'),
                         ),
                       ),
-                    const SizedBox(height: WayFloTokens.space12),
-                    const Divider(height: 1, color: WayFloTokens.borderSubtle),
-                    const SizedBox(height: WayFloTokens.space20),
+                    if (!widget.embedded)
+                      const SizedBox(height: WayFloTokens.space12),
+                    if (!widget.embedded)
+                      const Divider(
+                        height: 1,
+                        color: WayFloTokens.borderSubtle,
+                      ),
+                    SizedBox(
+                      height: widget.embedded
+                          ? WayFloTokens.space8
+                          : WayFloTokens.space20,
+                    ),
                     if (_optionsError != null) ...[
                       DiscoveryNotice(
                         '$_optionsError Danh sách POI vẫn tải độc lập.',
@@ -638,8 +707,12 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
                   else
                     SliverList(
                       delegate: SliverChildListDelegate([
-                        Text('$_total địa điểm', style: const MapText.button()),
-                        const SizedBox(height: 12),
+                        if (!widget.embedded)
+                          Text(
+                            '$_total địa điểm',
+                            style: WayFloTypography.button,
+                          ),
+                        if (!widget.embedded) const SizedBox(height: 12),
                         if (_error != null) ...[
                           DiscoveryNotice(_error!),
                           TextButton(
@@ -656,10 +729,15 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
                                 'Thử thay đổi bộ lọc hoặc quay lại sau khi tòa nhà cập nhật POI.',
                           ),
                         for (final (index, poi) in visible.indexed) ...[
-                          if (index == 0 ||
-                              visible[index - 1].floorId != poi.floorId)
+                          if (!widget.embedded &&
+                              (index == 0 ||
+                                  visible[index - 1].floorId != poi.floorId))
                             Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              padding: EdgeInsets.symmetric(
+                                vertical: widget.embedded
+                                    ? WayFloTokens.space8
+                                    : WayFloTokens.space12,
+                              ),
                               child: Text(
                                 catalogFloorLabel(
                                   _floors
@@ -668,35 +746,53 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
                                           ?.name ??
                                       'Chưa cập nhật tầng',
                                 ),
-                                style: const MapText.cardTitle(),
+                                style: WayFloTypography.headline,
                               ),
                             ),
                           Container(
-                            margin: const EdgeInsets.only(bottom: 10),
+                            margin: widget.embedded
+                                ? EdgeInsets.zero
+                                : const EdgeInsets.only(bottom: 10),
                             decoration: BoxDecoration(
-                              color: WayFloTokens.bgPrimary,
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(
-                                color: WfDashColors.cardBorder,
-                              ),
+                              color: widget.embedded
+                                  ? WayFloTokens.transparent
+                                  : WayFloTokens.bgPrimary,
+                              borderRadius: widget.embedded
+                                  ? null
+                                  : BorderRadius.circular(14),
+                              border: widget.embedded
+                                  ? null
+                                  : Border.all(color: WfDashColors.cardBorder),
                             ),
                             clipBehavior: Clip.antiAlias,
-                            padding: const EdgeInsets.symmetric(horizontal: 14),
+                            padding: widget.embedded
+                                ? EdgeInsets.zero
+                                : const EdgeInsets.symmetric(horizontal: 14),
                             child: FlowPoiRow(
                               catalog: true,
+                              floorLabel: widget.embedded
+                                  ? catalogFloorLabel(
+                                      _floors
+                                              .where((f) => f.id == poi.floorId)
+                                              .firstOrNull
+                                              ?.name ??
+                                          'Chưa cập nhật tầng',
+                                    )
+                                  : null,
                               title: poi.name,
                               subtitle: [
                                 _categories
                                     .where((c) => c.id == poi.categoryId)
                                     .firstOrNull
                                     ?.name,
-                                catalogFloorLabel(
-                                  _floors
-                                          .where((f) => f.id == poi.floorId)
-                                          .firstOrNull
-                                          ?.name ??
-                                      'Chưa cập nhật tầng',
-                                ),
+                                if (!widget.embedded)
+                                  catalogFloorLabel(
+                                    _floors
+                                            .where((f) => f.id == poi.floorId)
+                                            .firstOrNull
+                                            ?.name ??
+                                        'Chưa cập nhật tầng',
+                                  ),
                                 if (poi.spaceName.isNotEmpty) poi.spaceName,
                               ].whereType<String>().join(' · '),
                               imageUrl: poi.metadata.images.firstOrNull,
@@ -707,6 +803,19 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
                               onTap: () => _open(poi),
                             ),
                           ),
+                          if (widget.embedded)
+                            const Padding(
+                              padding: EdgeInsets.only(
+                                left:
+                                    WayFloTokens.space40 +
+                                    WayFloTokens.space16 +
+                                    WayFloTokens.space12,
+                              ),
+                              child: Divider(
+                                height: 1,
+                                color: WayFloTokens.borderSubtle,
+                              ),
+                            ),
                         ],
                         if (_hasMore) ...[
                           const SizedBox(height: 16),
@@ -730,15 +839,26 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
         ),
       ),
     );
-    if (widget.embedded) return catalog;
+    if (widget.embedded) {
+      return catalog;
+    }
     return DashVisitorScaffold(
       modern: true,
       background: null,
       backgroundColor: WayFloTokens.transparent,
       appBar: AppBar(
-        toolbarHeight: MediaQuery.textScalerOf(context).scale(14) > 20
-            ? 132
-            : 64,
+        leading: Navigator.canPop(context) ? const AppBackButton() : null,
+        toolbarHeight:
+            MediaQuery.textScalerOf(
+                  context,
+                ).scale(WayFloTypography.title1Size) *
+                WayFloTypography.title1.height! *
+                2 +
+            MediaQuery.textScalerOf(
+                  context,
+                ).scale(WayFloTypography.subheadlineSize) *
+                WayFloTypography.subheadline.height! +
+            WayFloTokens.space12,
         backgroundColor: WayFloTokens.transparent,
         foregroundColor: WayFloTokens.brandBlue,
         scrolledUnderElevation: 0,
@@ -750,7 +870,7 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
               'Cửa hàng & tiện ích',
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: WayFloTypography.title3,
+              style: WayFloTypography.title1,
             ),
             Text(widget.building.name, style: WayFloTypography.subheadline),
           ],

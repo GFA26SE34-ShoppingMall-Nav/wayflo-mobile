@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
 import 'building_opening_status.dart';
 import 'building_share.dart';
 import 'package:wayflo_mobile/app/theme/map_experience_theme.dart';
@@ -642,11 +643,7 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
     return [
       Row(
         children: [
-          WayFloIconButton(
-            label: widget.backLabel,
-            onPressed: _handleClose,
-            icon: Icons.arrow_back_ios_new_rounded,
-          ),
+          AppBackButton(tooltip: widget.backLabel, onPressed: _handleClose),
           const Spacer(),
           WayFloIconButton(
             label: _saved ? 'Bỏ lưu tòa nhà' : 'Lưu tòa nhà',
@@ -786,13 +783,28 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
           : widget.onStartDirections ??
                 (_directions == null ? null : () => _open(_directions!)),
     );
-    final view3d = WayFloButton(
-      key: const ValueKey('building-action-3d'),
-      label: 'Xem 3D',
-      icon: Icons.view_in_ar_rounded,
-      compact: true,
-      tone: WayFloButtonTone.secondary,
-      onPressed: _openMap,
+    final view3d = Theme(
+      data: Theme.of(context).copyWith(
+        // The shared FilledButton backgroundBuilder paints a primary gradient
+        // over explicit secondary colors. This action uses its own flat fill.
+        filledButtonTheme: const FilledButtonThemeData(),
+        colorScheme: Theme.of(context).colorScheme.copyWith(
+          primary: WayFloTokens.brandBlue,
+          surface: WayFloTokens.selectedFill,
+          outlineVariant: WayFloTokens.transparent,
+        ),
+      ),
+      child: WayFloButton(
+        key: const ValueKey('building-action-3d'),
+        label: 'Xem 3D',
+        icon: Icons.layers_outlined,
+        compact: true,
+        shape: const RoundedRectangleBorder(
+          borderRadius: WayFloTokens.radiusControl,
+        ),
+        tone: WayFloButtonTone.secondary,
+        onPressed: _openMap,
+      ),
     );
     return Row(
       children: [
@@ -839,9 +851,7 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
             const SizedBox(width: 7),
             Text(
               open == null ? 'Chưa rõ' : (open ? 'Đang mở' : 'Đã đóng'),
-              style: TextStyle(
-                fontSize: WayFloTypography.compactBodySize,
-                fontWeight: WayFloTypography.medium,
+              style: WayFloTypography.body.copyWith(
                 color: open == true
                     ? WayFloTokens.successText
                     : Theme.of(context).colorScheme.onSurfaceVariant,

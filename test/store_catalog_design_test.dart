@@ -72,6 +72,77 @@ class _LongCategorySource extends _CatalogSource {
 }
 
 void main() {
+  for (final scale in [1.0, 2.0]) {
+    testWidgets(
+      'embedded directory keeps controls and POI reachable at scale $scale',
+      (t) async {
+        t.view.physicalSize = const Size(320, 640);
+        t.view.devicePixelRatio = 1;
+        addTearDown(t.view.resetPhysicalSize);
+        addTearDown(t.view.resetDevicePixelRatio);
+        String? selected;
+        await t.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.light,
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(
+                context,
+              ).copyWith(textScaler: TextScaler.linear(scale)),
+              child: child!,
+            ),
+            home: Scaffold(
+              body: Align(
+                alignment: Alignment.bottomCenter,
+                child: SizedBox(
+                  height: 320,
+                  child: BuildingPoiListPage(
+                    embedded: true,
+                    building: const BuildingModel(
+                      id: 'b',
+                      name: 'Mall',
+                      address: '',
+                      latitude: 0,
+                      longitude: 0,
+                    ),
+                    source: _CatalogSource(),
+                    recommendationSource: FakeRecommendationSource(),
+                    onSelectOnMap: (poi) async {
+                      selected = poi;
+                      return true;
+                    },
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await t.pumpAndSettle();
+        expect(find.text('Địa điểm'), findsOneWidget);
+        expect(find.text('6 địa điểm'), findsOneWidget);
+        await t.scrollUntilVisible(
+          find.byTooltip('Lọc theo tầng'),
+          100,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await t.pumpAndSettle();
+        expect(find.byTooltip('Lọc theo tầng').hitTestable(), findsOneWidget);
+        await t.tap(find.byTooltip('Lọc theo tầng'));
+        await t.pumpAndSettle();
+        expect(find.text('Tầng G'), findsWidgets);
+        await t.tapAt(const Offset(8, 8));
+        await t.pumpAndSettle();
+        await t.scrollUntilVisible(
+          find.text('Sổ Ta Bút'),
+          180,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await t.tap(find.text('Sổ Ta Bút'));
+        await t.pumpAndSettle();
+        expect(selected, '2');
+        expect(t.takeException(), isNull);
+      },
+    );
+  }
   setUpAll(() async {
     final font = FontLoader('Geist');
     for (final weight in ['Regular', 'Medium', 'SemiBold', 'Bold']) {

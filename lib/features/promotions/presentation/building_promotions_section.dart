@@ -154,12 +154,10 @@ class _PromotionCard extends StatelessWidget {
               color: WfDashColors.primary,
               borderRadius: BorderRadius.circular(8),
             ),
-            child: const Text(
+            child: Text(
               'Ưu đãi',
-              style: TextStyle(
+              style: WayFloTypography.caption.copyWith(
                 color: WayFloTokens.bgPrimary,
-                fontSize: WayFloTypography.captionSize,
-                fontWeight: WayFloTypography.semibold,
               ),
             ),
           ),
@@ -173,9 +171,7 @@ class _PromotionCard extends StatelessWidget {
           promotion.poiName,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
-            fontSize: WayFloTypography.footnoteSize,
-            height: 1.3,
+          style: WayFloTypography.caption.copyWith(
             color: WfDashColors.textSecondary,
           ),
         ),
@@ -184,22 +180,14 @@ class _PromotionCard extends StatelessWidget {
           promotion.title,
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
-            fontSize: WayFloTypography.subheadlineSize,
-            height: 1.3,
-            fontWeight: WayFloTypography.bold,
-          ),
+          style: WayFloTypography.headline,
         ),
         const Spacer(),
         Text(
           promotion.phaseLabel,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
-            fontSize: WayFloTypography.footnoteSize,
-            height: 1.3,
-            color: WfDashColors.primary,
-          ),
+          style: WayFloTypography.caption.copyWith(color: WfDashColors.primary),
         ),
         if (promotion.dates.isNotEmpty) ...[
           const SizedBox(height: 5),
@@ -207,9 +195,7 @@ class _PromotionCard extends StatelessWidget {
             promotion.dates,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontSize: WayFloTypography.captionSize,
-              height: 1.3,
+            style: WayFloTypography.caption.copyWith(
               color: WfDashColors.textSecondary,
             ),
           ),

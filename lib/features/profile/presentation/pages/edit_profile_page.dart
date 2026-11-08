@@ -1,5 +1,4 @@
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_flow_ui.dart';
-import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/core/widgets/dash_profile.dart';
 import 'package:image_picker/image_picker.dart';
@@ -199,9 +198,11 @@ class _EditProfilePageState extends State<EditProfilePage> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text(
+              Text(
                 'Ảnh đại diện',
-                style: WfDashTextStyle.cardTitle(color: WfDashColors.text),
+                style: WayFloTypography.headline.copyWith(
+                  color: WfDashColors.text,
+                ),
               ),
               const SizedBox(height: 14),
               ListTile(
@@ -232,9 +233,11 @@ class _EditProfilePageState extends State<EditProfilePage> {
                     Icons.delete_outline_rounded,
                     color: WfDashColors.danger,
                   ),
-                  title: const Text(
+                  title: Text(
                     'Xóa ảnh hiện tại',
-                    style: WfDashTextStyle.button(color: WfDashColors.danger),
+                    style: WayFloTypography.button.copyWith(
+                      color: WfDashColors.danger,
+                    ),
                   ),
                   onTap: () {
                     Navigator.of(ctx).pop();
@@ -335,12 +338,12 @@ class _EditProfilePageState extends State<EditProfilePage> {
                                     : _handleChangeAvatar,
                                 child: const Text(
                                   'Đổi ảnh đại diện',
-                                  style: WfDashTextStyle.button(),
+                                  style: WayFloTypography.button,
                                 ),
                               ),
-                              const Text(
+                              Text(
                                 'Chọn ảnh từ thư viện hoặc máy ảnh',
-                                style: WfDashTextStyle.caption(
+                                style: WayFloTypography.caption.copyWith(
                                   color: WfDashColors.textSecondary,
                                 ),
                               ),
@@ -352,7 +355,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
                     const SizedBox(height: 28),
                     const Text(
                       'Chỉnh sửa thông tin',
-                      style: WfDashType.cardTitle,
+                      style: WayFloTypography.headline,
                     ),
                     const SizedBox(height: 20),
                     _buildLabel('Họ và tên'),
@@ -417,7 +420,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
   );
 
   Widget _buildLabel(String text) {
-    return Text(text, style: WfDashTypography.label);
+    return Text(text, style: WayFloTypography.body);
   }
 
   Widget _buildTextField({
@@ -437,7 +440,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
       textInputAction: textInputAction,
       validator: validator,
       maxLines: maxLines,
-      style: WfDashType.input,
+      style: WayFloTypography.body,
       decoration:
           dashEntryInput(
             hint: hint ?? '',

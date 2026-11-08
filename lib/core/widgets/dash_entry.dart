@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
 import 'continuous_page_background.dart';
 import 'dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
@@ -248,15 +249,14 @@ class DashEntryBrand extends StatelessWidget {
   );
 }
 
-Widget dashEntryBack(BuildContext context) => IconButton(
-  tooltip: 'Quay láº¡i',
+Widget dashEntryBack(BuildContext context) => AppBackButton(
+  tooltip: 'Quay lại',
   onPressed: () => Navigator.maybePop(context),
-  icon: const Icon(Icons.arrow_back, size: 22, color: WfDashColors.text),
 );
 
 Widget dashEntryLabel(String text) => Padding(
   padding: const EdgeInsets.only(bottom: 6),
-  child: Text(text, style: WfDashTypography.label),
+  child: Text(text, style: WayFloTypography.body),
 );
 
 InputDecoration dashEntryInput({

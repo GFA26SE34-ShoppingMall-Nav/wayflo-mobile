@@ -159,12 +159,10 @@ class VisitorPlaceTile extends StatelessWidget {
                           color: WayFloTokens.bgTint,
                           borderRadius: WayFloTokens.radiusControl,
                         ),
-                        child: const Text(
+                        child: Text(
                           'Có ưu đãi',
-                          style: TextStyle(
+                          style: WayFloTypography.caption.copyWith(
                             color: WayFloTokens.brandBlue,
-                            fontSize: WayFloTypography.footnoteSize,
-                            fontWeight: WayFloTypography.semibold,
                           ),
                         ),
                       ),
@@ -173,10 +171,8 @@ class VisitorPlaceTile extends StatelessWidget {
                         promotionTitle!,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: WayFloTypography.body.copyWith(
                           color: WayFloTokens.brandBlue,
-                          fontSize: WayFloTypography.compactBodySize,
-                          height: 1.4,
                         ),
                       ),
                     ],

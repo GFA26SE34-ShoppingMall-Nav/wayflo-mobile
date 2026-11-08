@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
 import 'package:flutter/material.dart';
 import 'mall_setup_background.dart';
 import 'package:wayflo_mobile/core/widgets/dash_entry.dart';
@@ -8,18 +9,9 @@ class DashSetupBack extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Align(
     alignment: Alignment.centerLeft,
-    child: IconButton(
+    child: AppBackButton(
       tooltip: 'Quay lại',
       onPressed: () => Navigator.of(context).maybePop(),
-      style: IconButton.styleFrom(
-        minimumSize: const Size(44, 44),
-        foregroundColor: WfDashColors.text,
-        backgroundColor: WfDashColors.glass,
-        shape: const RoundedRectangleBorder(
-          borderRadius: WayFloTokens.radiusCard,
-        ),
-      ),
-      icon: const Icon(Icons.arrow_back_rounded),
     ),
   );
 }

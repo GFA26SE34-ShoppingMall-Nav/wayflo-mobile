@@ -127,12 +127,22 @@ class _CompactRecentSearches extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Row(
-        children: [
-          Expanded(child: Text('Gần đây', style: WayFloTypography.headline)),
-          TextButton(onPressed: onClear, child: const Text('Xóa tất cả')),
-        ],
-      ),
+      if (MediaQuery.textScalerOf(context).scale(WayFloTypography.bodySize) >
+          WayFloTypography.title2Size)
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Gần đây', style: WayFloTypography.headline),
+            TextButton(onPressed: onClear, child: const Text('Xóa tất cả')),
+          ],
+        )
+      else
+        Row(
+          children: [
+            Expanded(child: Text('Gần đây', style: WayFloTypography.headline)),
+            TextButton(onPressed: onClear, child: const Text('Xóa tất cả')),
+          ],
+        ),
       const SizedBox(height: 6),
       SingleChildScrollView(
         scrollDirection: Axis.horizontal,

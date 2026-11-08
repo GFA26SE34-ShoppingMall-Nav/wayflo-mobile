@@ -31,6 +31,7 @@ class PoiDetailSheet extends StatefulWidget {
     this.poiId,
     this.favorites,
     this.contentBuilder,
+    this.restingSize = .5,
   });
 
   final String name;
@@ -47,13 +48,13 @@ class PoiDetailSheet extends StatefulWidget {
   final String? poiId;
   final FavoritesSource? favorites;
   final ScrollableWidgetBuilder? contentBuilder;
+  final double restingSize;
 
   @override
   State<PoiDetailSheet> createState() => _PoiDetailSheetState();
 }
 
 class _PoiDetailSheetState extends State<PoiDetailSheet> {
-  static const _restingHeight = 390.0;
   bool _closing = false;
   bool _expandedDescription = false;
 
@@ -71,15 +72,15 @@ class _PoiDetailSheetState extends State<PoiDetailSheet> {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final rest = (_restingHeight / constraints.maxHeight).clamp(0.2, 0.72);
+        final rest = widget.restingSize;
         return NotificationListener<DraggableScrollableNotification>(
           onNotification: _onExtentChanged,
           child: DraggableScrollableSheet(
             initialChildSize: rest,
             minChildSize: 0,
-            maxChildSize: 0.92,
+            maxChildSize: 1,
             snap: true,
-            snapSizes: [rest, if (rest < 0.6) 0.6],
+            snapSizes: [rest],
             shouldCloseOnMinExtent: false,
             builder: (context, scroll) => Semantics(
               onDismiss: widget.onClose,
@@ -220,18 +221,15 @@ class _Sheet extends StatelessWidget {
                                 category!,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
+                                style: WayFloTypography.caption.copyWith(
                                   color: NavColors.blue,
-                                  fontSize: WayFloTypography.footnoteSize,
                                 ),
                               ),
                             Text(
                               name,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: WayFloTypography.title2Size,
-                                fontWeight: WayFloTypography.extraBold,
+                              style: WayFloTypography.title2.copyWith(
                                 color: NavColors.ink,
                               ),
                             ),
@@ -255,7 +253,9 @@ class _Sheet extends StatelessWidget {
                         ),
                         Text(
                           indoorFloorLabel(floorTitle),
-                          style: const MapText.caption(color: NavColors.muted),
+                          style: WayFloTypography.caption.copyWith(
+                            color: NavColors.muted,
+                          ),
                         ),
                       ],
                       if (detail != null) _Hours(detail: detail, now: now),
@@ -287,7 +287,7 @@ class _Sheet extends StatelessWidget {
                         Expanded(
                           child: Text(
                             error!,
-                            style: const MapText.caption(
+                            style: WayFloTypography.caption.copyWith(
                               color: NavColors.muted,
                             ),
                           ),
@@ -345,15 +345,17 @@ class _Sheet extends StatelessWidget {
                             Icons.schedule_outlined,
                             color: NavColors.blue,
                           ),
-                          title: const Text(
+                          title: Text(
                             'Giờ mở cửa',
-                            style: MapText.button(color: NavColors.ink),
+                            style: WayFloTypography.button.copyWith(
+                              color: NavColors.ink,
+                            ),
                           ),
                           subtitle: Text(
                             detail.hoursTextOn(now).isEmpty
                                 ? 'Xem lịch trong tuần'
                                 : 'Hôm nay · ${detail.hoursTextOn(now)}',
-                            style: const MapText.caption(
+                            style: WayFloTypography.caption.copyWith(
                               color: NavColors.muted,
                             ),
                           ),
@@ -502,10 +504,13 @@ class _Closure extends StatelessWidget {
         spacing: 6,
         children: [
           const Icon(Icons.block_rounded, size: 16, color: NavColors.red),
-          const Text('Tạm đóng', style: MapText.button(color: NavColors.red)),
+          Text(
+            'Tạm đóng',
+            style: WayFloTypography.button.copyWith(color: NavColors.red),
+          ),
           Text(
             '· ${RouteNotice.reasonText(notice.reasonCode)}$clock',
-            style: const MapText.body(color: NavColors.ink),
+            style: WayFloTypography.body.copyWith(color: NavColors.ink),
           ),
         ],
       ),
@@ -535,12 +540,18 @@ class _Hours extends StatelessWidget {
           if (open != null)
             Text(
               open ? 'Đang mở cửa' : 'Đã đóng cửa',
-              style: MapText.button(color: color),
+              style: WayFloTypography.button.copyWith(color: color),
             ),
           if (open != null && text.isNotEmpty)
-            const Text('·', style: MapText.body(color: NavColors.muted)),
+            Text(
+              '·',
+              style: WayFloTypography.body.copyWith(color: NavColors.muted),
+            ),
           if (text.isNotEmpty)
-            Text(text, style: const MapText.body(color: NavColors.ink)),
+            Text(
+              text,
+              style: WayFloTypography.body.copyWith(color: NavColors.ink),
+            ),
         ],
       ),
     );
@@ -572,7 +583,7 @@ class _WeekHours extends StatelessWidget {
       final text = periods.isEmpty
           ? 'Đóng cửa'
           : periods.map((p) => '${p[0]} – ${p[1]}').join(', ');
-      final style = MapText.button(color: NavColors.ink);
+      final style = WayFloTypography.button.copyWith(color: NavColors.ink);
       rows.add(
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 2),

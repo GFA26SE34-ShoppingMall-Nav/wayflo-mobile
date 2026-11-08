@@ -1,4 +1,3 @@
-import 'package:wayflo_mobile/app/theme/wayflo_dash_text_style.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/core/widgets/continuous_page_background.dart';
 import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
@@ -40,7 +39,9 @@ class SetupScaffold extends StatelessWidget {
                       ),
                       Text(
                         title!,
-                        style: const WfDashTextStyle.button(color: setupText),
+                        style: WayFloTypography.button.copyWith(
+                          color: setupText,
+                        ),
                       ),
                     ],
                   ),
