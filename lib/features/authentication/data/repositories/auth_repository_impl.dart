@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:wayflo_mobile/core/errors/app_exception.dart';
 import 'package:wayflo_mobile/core/errors/error_mapper.dart';
 import 'package:wayflo_mobile/core/storage/token_storage.dart';
@@ -9,10 +11,17 @@ import 'package:wayflo_mobile/features/authentication/domain/entities/pending_re
 import 'package:wayflo_mobile/features/authentication/domain/repositories/auth_repository.dart';
 
 class AuthRepositoryImpl implements AuthRepository {
-  const AuthRepositoryImpl(this._remoteDataSource, this._tokenStorage);
+  const AuthRepositoryImpl(
+    this._remoteDataSource,
+    this._tokenStorage, {
+    this.onSignedIn,
+    this.beforeSignOut,
+  });
 
   final AuthRemoteDataSource _remoteDataSource;
   final TokenStorage _tokenStorage;
+  final Future<void> Function()? onSignedIn;
+  final Future<void> Function()? beforeSignOut;
 
   @override
   Future<Result<AuthSession>> login({
@@ -107,6 +116,7 @@ class AuthRepositoryImpl implements AuthRepository {
   @override
   Future<Result<void>> logout() async {
     try {
+      await beforeSignOut?.call();
       final refresh = await _tokenStorage.readRefreshToken();
       if (refresh != null && refresh.isNotEmpty) {
         await _remoteDataSource.logout(refreshToken: refresh);
@@ -141,6 +151,8 @@ class AuthRepositoryImpl implements AuthRepository {
         accessToken: session.accessToken,
         refreshToken: session.refreshToken,
       );
+      final setup = onSignedIn;
+      if (setup != null) unawaited(setup());
 
       return Success(session);
     } on Object catch (error) {

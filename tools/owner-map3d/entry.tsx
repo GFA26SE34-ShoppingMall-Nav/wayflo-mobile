@@ -7,7 +7,7 @@ import { Line } from "@react-three/drei";
 import * as THREE from "three";
 import BuildingView3D from "./WebBuildingView3D";
 import { supportsWebGL } from "./webgl";
-import { mobileFloorSpread } from "./scene-framing.mjs";
+import { BUILDING_SPREAD } from "./scene-framing.mjs";
 import { nativeRoutes } from "./native-routes.mjs";
 import { routeHeading } from './plan-heading.mjs';
 
@@ -85,14 +85,29 @@ function NativeCamera({ data, elevation }: { data: any; elevation: number }) {
     }
     const recenter = data.fit !== lastFit.current ||
       (data.focus !== seenCommands.focus && data.focusedStep === lastStep.current);
-    if (recenter) following.current = true;
+    const changedStep = data.focusedStep != null && data.focusedStep !== lastStep.current;
+    if (data.focusedStep == null && lastStep.current != null) animation.current = null;
+    if (recenter || changedStep) following.current = true;
     lastFit.current = data.fit;
     lastStep.current = data.focusedStep;
-    if ((data.focus !== seenCommands.focus || recenter) && data.target && following.current) {
+    if ((data.focus !== seenCommands.focus || recenter || changedStep) && (data.milestone || data.target) && following.current) {
       const offset = camera.position.clone().sub(orbit.target);
-      const target = new THREE.Vector3(data.target[0], elevation + .5, -data.target[1]);
-      if (data.viewMode === '2d') {
-        offset.set(0, 32, .01);
+      const point = data.milestone ?? data.target;
+      const target = new THREE.Vector3(point[0], elevation + .9, -point[1]);
+      if (data.milestone) {
+        // Same close, forward-facing composition as the Kiosk phone view.
+        const forward = orbit.target.clone().sub(camera.position).setY(0).normalize();
+        if (data.focusBearing != null) {
+          const bearing = THREE.MathUtils.degToRad(data.focusBearing);
+          forward.set(Math.sin(bearing), 0, -Math.cos(bearing));
+        } else if (forward.lengthSq() < 1e-4) {
+          forward.set(0, 0, -1);
+        }
+        const position = target.clone().addScaledVector(forward, -12);
+        position.y += 7.5;
+        target.addScaledVector(forward, 3.6);
+        target.y -= 3;
+        offset.copy(position).sub(target);
       } else if (data.focusBearing != null) {
         const bearing = THREE.MathUtils.degToRad(data.focusBearing);
         offset.set(-Math.sin(bearing) * 18, 16, Math.cos(bearing) * 18);
@@ -108,12 +123,12 @@ function NativeCamera({ data, elevation }: { data: any; elevation: number }) {
     seenCommands.focus = data.focus;
     orbit.update();
     invalidate();
-  }, [data.camera, data.focus, data.fit, camera, controls, invalidate, elevation]);
+  }, [data.camera, data.focus, data.fit, data.focusedStep, camera, controls, invalidate, elevation]);
   useFrame(() => {
     const move = animation.current;
     const orbit = controls as any;
     if (!move || !orbit) return;
-    const t = Math.min((performance.now()-move.started)/420,1);
+    const t = Math.min((performance.now()-move.started)/280,1);
     const k = 1-Math.pow(1-t,3);
     orbit.target.lerpVectors(move.startTarget,move.target,k);
     const spherical = new THREE.Spherical(
@@ -139,18 +154,36 @@ class SafeScene extends React.Component<React.PropsWithChildren, { error: boolea
   render() { return this.state.error ? null : this.props.children; }
 }
 
+function CanvasHealth() {
+  const canvas = useThree((state) => state.gl.domElement);
+  useEffect(() => {
+    // The native map still has the route and can display it if WebGL drops.
+    const lost = () => (window as any).WayFloNative?.postMessage(JSON.stringify({
+      type: "error", reason: "webgl-context-lost",
+    }));
+    canvas.addEventListener("webglcontextlost", lost);
+    return () => canvas.removeEventListener("webglcontextlost", lost);
+  }, [canvas]);
+  return null;
+}
+
 function App() {
   const [data, setData] = useState<any>(null);
   useEffect(() => {
-    update = setData;
+    update = (next) => setData((previous: any) => ({
+      ...next,
+      models: next.models ?? previous?.models,
+    }));
     send(supportsWebGL() ? "ready" : "error");
   }, []);
-  const modelKey = JSON.stringify(data?.models ?? []);
-  const models = useMemo(() => modelsOf(JSON.parse(modelKey)), [modelKey]);
+  const rawModels = data?.models;
+  const models = useMemo(() => modelsOf(rawModels ?? []), [rawModels]);
   const spaceColors = useMemo(() => Object.fromEntries(models.flatMap((model) => model.spaces
     .filter((space: any) => /^#[0-9a-f]{6}$/i.test(space.poiColor ?? ''))
     .map((space: any) => [space.spaceId, space.poiColor]))), [models]);
   const routeKey = JSON.stringify(data?.routes ?? []);
+  const eventKey = JSON.stringify(data?.events ?? []);
+  const events = useMemo(() => JSON.parse(eventKey), [eventKey]);
   const routeLegKey = JSON.stringify(data?.routeLegs ?? []);
   const routeLegs = useMemo(() => JSON.parse(routeLegKey), [routeLegKey]);
   const routes = useMemo(() => {
@@ -158,7 +191,7 @@ function App() {
     return nativeRoutes(data?.selectedFloorId, features, routeLegs);
   }, [routeKey, data?.selectedFloorId, routeLegs, data?.focusedStep]);
   if (!data || !models.length) return null;
-  const spread = mobileFloorSpread(models);
+  const spread = BUILDING_SPREAD;
   const elevation = (models.find((m) => m.floorId === data.selectedFloorId)?.elevation ?? 0) * spread;
   const step = (data.routes ?? []).find((r: any) => r.kind === "step");
   if (data.viewMode === '2d') return <NativePlan data={data} models={models} routes={routes} colors={spaceColors} />;
@@ -166,6 +199,10 @@ function App() {
     <BuildingView3D models={models} selectedFloorId={data.selectedFloorId} hidden={hidden}
       selectedSpaceId={data.selectedSpaceId} onlySelected={data.onlySelected}
       spaceColors={spaceColors}
+      showPois={!data.milestone}
+      followingMilestone={Boolean(data.milestone)}
+      events={events}
+      onSelectEvents={(ids) => send("events", ids)}
       dragMode={data.dragMode ?? 'rotate'}
       spread={spread} rides={data.rides ?? []}
       viewMode={data.viewMode ?? '3d'}
@@ -175,13 +212,36 @@ function App() {
       onSelectFloor={(id) => send("floor", id)}
       onPickOnFloor={(floor, version, space) => space ? send("space", space) : send("floor", floor)}
       routes={routes}>
+      <CanvasHealth />
       <NativeCamera data={data} elevation={elevation} />
-      <RoutePins data={data} models={models} spread={spread} />
+      {data.milestone
+        ? <MilestonePin point={data.milestone} elevation={elevation} step={data.focusedStep + 1} />
+        : <RoutePins data={data} models={models} spread={spread} />}
       {step?.points.length > 1 && <Line
         points={step.points.map(([x, y]: number[]) => [x, elevation + .95, -y])}
         color="#1664FF" lineWidth={5} depthTest={false} renderOrder={1001} />}
     </BuildingView3D>
   </SafeScene>;
+}
+
+function MilestonePin({ point, elevation, step }: { point: [number, number]; elevation: number; step: number }) {
+  return (
+    <group position={[point[0], elevation, -point[1]]}>
+      <mesh position={[0, .06, 0]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={1010}>
+        <ringGeometry args={[.42, .9, 24]} />
+        <meshBasicMaterial color="#0066ff" transparent opacity={.48} depthTest={false} depthWrite={false} />
+      </mesh>
+      <mesh position={[0, .72, 0]} renderOrder={1010}>
+        <cylinderGeometry args={[.055, .055, 1.3, 8]} />
+        <meshBasicMaterial color="#0066ff" depthTest={false} depthWrite={false} />
+      </mesh>
+      <mesh position={[0, 1.4, 0]} renderOrder={1011}>
+        <sphereGeometry args={[.36, 12, 8]} />
+        <meshBasicMaterial color="#0066ff" depthTest={false} depthWrite={false} />
+      </mesh>
+      <Label3D text={`Mốc ${step}`} position={[0, 2.1, 0]} height={.42} background="#0066ff" color="#ffffff" />
+    </group>
+  );
 }
 
 function routePins(data: any) {

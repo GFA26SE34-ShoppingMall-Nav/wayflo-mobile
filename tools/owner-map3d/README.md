@@ -84,3 +84,18 @@ Mobile routes use a steady, white-cased solid polyline, preserving backend leg
 order (including revisits to a floor). Transfers directly join the backend
 departure/arrival vertices at display elevations: schematic transfer segments,
 not guessed stair ramps. Separate 2d legs are not joined across missing walks.
+
+The mobile 3D scene also incorporates the interior cleanup, shop roofs and
+glass storefronts, elevator shafts, escalators, and event kiosks from
+wayflo-frontend `feat/backend-update-sync` at `5a795db`. Open
+`preview.html` to inspect a sample with all three models and an event kiosk.
+Flutter supplies visitor event metadata and opens the native event details.
+The live feed supplies store IDs for placement but has no coordinates for
+building-wide events.
+
+The original model attributions are packaged beside the local model scripts.
+To refresh them from the adjacent web checkout, run
+`node pack-fixture-models.mjs` from this directory. The scripts carry
+self-contained GLB files so the WebView can load them without file-origin
+fetch access or remote requests. The elevator and escalator retain their
+procedural shapes until their models load.

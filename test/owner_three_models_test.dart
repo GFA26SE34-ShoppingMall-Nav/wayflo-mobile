@@ -4,8 +4,33 @@ import 'package:wayflo_mobile/features/building/data/models/building_map_models.
 import 'package:wayflo_mobile/features/building/presentation/controllers/building_3d_controller.dart';
 import 'package:wayflo_mobile/features/building/presentation/map3d/indoor_geojson.dart';
 import 'support/fake_map_source.dart';
+import 'support/fake_route_source.dart';
 
 void main() {
+  test(
+    'milestones focus the elevator departure and arrival on their floors',
+    () async {
+      final controller = Building3DController(
+        buildingId: 'b',
+        anchor: const GeoAnchor(10, 106),
+        dataSource: FakeMapSource(),
+      );
+      addTearDown(controller.dispose);
+      await controller.load();
+      await controller.showRoute(twoFloorRoute());
+
+      await controller.focusStep(1);
+      expect(controller.selectedFloorId, 'f1');
+      expect(controller.routeMilestone, [10.0, 5.0]);
+      await controller.focusStep(3);
+      expect(controller.selectedFloorId, 'f2');
+      expect(controller.routeMilestone, [20.0, 5.0]);
+      await controller.focusStep(0);
+      expect(controller.selectedFloorId, 'f1');
+      expect(controller.routeMilestone, [0.0, 0.0]);
+    },
+  );
+
   test(
     'Owner canvas receives serializable geometry without credentials',
     () async {

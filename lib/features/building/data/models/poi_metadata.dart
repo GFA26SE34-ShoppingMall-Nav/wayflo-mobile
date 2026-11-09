@@ -4,11 +4,12 @@ class PoiMetadata {
     this.images = const [],
     this.brandId,
     this.brandName,
+    this.logoUrl,
     this.rating,
     this.reviewCount,
   });
   final List<String> images;
-  final String? brandId, brandName;
+  final String? brandId, brandName, logoUrl;
   final double? rating;
   final int? reviewCount;
 
@@ -24,13 +25,25 @@ class PoiMetadata {
         })
         .toSet()
         .toList(growable: false),
+    logoUrl: readLogoUrl(json['logoUrl'] ?? json['brandLogoUrl']),
     brandId: json['brandId']?.toString(),
     brandName: json['brandName']?.toString(),
     rating: double.tryParse(json['googleRating']?.toString() ?? ''),
     reviewCount: int.tryParse(json['googleReviewCount']?.toString() ?? ''),
   );
+  static String? readLogoUrl(Object? raw) {
+    final value = raw?.toString().trim();
+    final uri = Uri.tryParse(value ?? '');
+    return uri != null &&
+            ['http', 'https'].contains(uri.scheme) &&
+            uri.host.isNotEmpty
+        ? value
+        : null;
+  }
+
   Map<String, dynamic> toJson() => {
     'images': images,
+    'logoUrl': logoUrl,
     'brandId': brandId,
     'brandName': brandName,
     'googleRating': rating,

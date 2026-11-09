@@ -129,21 +129,21 @@ class _TopNotificationCardState extends State<_TopNotificationCard>
 
   @override
   Widget build(BuildContext context) {
-    final colors = switch (widget.type) {
+    final (icon, iconColor, iconBackground) = switch (widget.type) {
       AppNotificationType.error => (
-        background: WfDashColors.dangerBackground,
-        foreground: WfDashSemantic.dangerText,
-        border: WfDashSemantic.dangerBorder,
+        Icons.error_outline,
+        WayFloTokens.dangerText,
+        WayFloTokens.dangerFill,
       ),
       AppNotificationType.success => (
-        background: WfDashColors.successBackground,
-        foreground: WfDashSemantic.successText,
-        border: WfDashSemantic.successBorder,
+        Icons.check_circle_outline,
+        WayFloTokens.successText,
+        WayFloTokens.successFill,
       ),
       AppNotificationType.info => (
-        background: WfDashColors.hoverBackground,
-        foreground: WfDashSemantic.infoText,
-        border: WfDashSemantic.infoBorder,
+        Icons.info_outline,
+        WayFloTokens.brandBlue,
+        WayFloTokens.selectedFill,
       ),
     };
 
@@ -168,38 +168,39 @@ class _TopNotificationCardState extends State<_TopNotificationCard>
                   child: Container(
                     constraints: const BoxConstraints(maxWidth: 520),
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: WfDashSpace.cardPadding,
+                      horizontal: WayFloTokens.space12,
+                      vertical: WayFloTokens.space12,
                     ),
                     decoration: BoxDecoration(
-                      color: colors.background,
-                      borderRadius: BorderRadius.circular(24),
-                      border: Border.all(color: colors.border),
-                      boxShadow: WfDashOverlays.floatingShadow,
+                      color: WayFloTokens.bgElevated,
+                      borderRadius: WayFloTokens.radiusCard,
+                      border: Border.all(color: WayFloTokens.borderSubtle),
+                      boxShadow: WayFloTokens.shadowSoft,
                     ),
                     child: Semantics(
                       liveRegion: true,
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Icon(
-                            switch (widget.type) {
-                              AppNotificationType.success =>
-                                Icons.check_circle_outline,
-                              AppNotificationType.error => Icons.error_outline,
-                              AppNotificationType.info => Icons.info_outline,
-                            },
-                            size: 20,
-                            color: colors.foreground,
+                          DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: iconBackground,
+                              borderRadius: WayFloTokens.radiusControl,
+                            ),
+                            child: SizedBox.square(
+                              dimension: WayFloTokens.space32,
+                              child: Icon(
+                                icon,
+                                size: WayFloTokens.space20,
+                                color: iconColor,
+                              ),
+                            ),
                           ),
-                          const SizedBox(width: 10),
+                          const SizedBox(width: WayFloTokens.space12),
                           Flexible(
                             child: Text(
                               widget.message,
-                              style: WayFloTypography.button.copyWith(
-                                color: WfDashColors.text,
-                              ),
+                              style: WayFloTypography.body,
                             ),
                           ),
                         ],

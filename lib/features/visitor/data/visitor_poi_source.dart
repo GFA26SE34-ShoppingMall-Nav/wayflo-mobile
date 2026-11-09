@@ -93,6 +93,24 @@ class VisitorPoiPage {
 class VisitorPoiSource {
   const VisitorPoiSource(this.dio);
   final Dio dio;
+  Future<String?> logoFor(VisitorPoi poi) async {
+    if (poi.metadata.logoUrl != null) return poi.metadata.logoUrl;
+    final brandId = poi.metadata.brandId;
+    if (brandId == null || brandId.isEmpty) return null;
+    try {
+      final response = await dio.get<Object?>(
+        '/api/v1/brands/${Uri.encodeComponent(brandId)}',
+      );
+      final body = ApiResponseDecoder.tryDecodeMap(response.data);
+      final data = ApiResponseDecoder.tryDecodeMap(body?['data']);
+      return body?['success'] == true
+          ? PoiMetadata.readLogoUrl(data?['logoUrl'])
+          : null;
+    } on DioException {
+      return null;
+    }
+  }
+
   Future<VisitorPoi> detail(VisitorPoi summary) async {
     final buildingId = summary.buildingId;
     if (buildingId == null || buildingId.isEmpty) {
@@ -132,6 +150,9 @@ class VisitorPoiSource {
         'buildingName': data['buildingName'] ?? summary.buildingName,
         'floorName': data['floorName'] ?? summary.floorName,
         'categoryName': categoryName,
+        'logoUrl':
+            data['logoUrl'] ?? data['brandLogoUrl'] ?? summary.metadata.logoUrl,
+        'brandId': data['brandId'] ?? summary.metadata.brandId,
       });
     } on DioException catch (error) {
       throw ApiErrorResponseMapper.toException(

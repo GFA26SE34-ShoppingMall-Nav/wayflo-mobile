@@ -46,7 +46,11 @@ export function fixturesOf(spaces: Space[]): Fixture[] {
     const ring = space.geometry.type === "Polygon" ? space.geometry.coordinates[0] : space.geometry.type === "MultiPolygon" ? space.geometry.coordinates[0]?.[0] : undefined;
     const box = ring && ring.length >= 4 ? orientedBox(ring) : null;
     if (!box || box.width < MIN_SIDE) return [];
-    return [{ id: space.spaceId, kind, x: box.x, y: box.y, angle: box.angle, length: box.length, width: box.width }];
+    // Một trục có hai góc tương đương cách nhau π. Dùng cùng một chiều lên cho thang cuốn
+    // ở mọi tầng, không phụ thuộc điểm bắt đầu / chiều của vòng đa giác CAD.
+    const heading = ((box.angle % Math.PI) + Math.PI) % Math.PI;
+    const angle = kind === "escalator" ? (heading > Math.PI - 1e-6 ? 0 : heading) : box.angle;
+    return [{ id: space.spaceId, kind, x: box.x, y: box.y, angle, length: box.length, width: box.width }];
   });
 }
 
@@ -97,4 +101,3 @@ export function rampOf(fixture: Fixture): { bottom: [number, number]; top: [numb
   const dy = Math.sin(fixture.angle) * half;
   return { bottom: [fixture.x - dx, fixture.y - dy], top: [fixture.x + dx, fixture.y + dy] };
 }
-

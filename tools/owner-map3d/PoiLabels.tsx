@@ -4,7 +4,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { fitLabelText, labelBudget, canShowLabel } from "./label-layout.mjs";
-import { brandAssetUrl } from "./brand-assets.mjs";
+import { brandTexture } from "./brand-textures";
 
 export type PoiLabel = {
   id: string;
@@ -27,8 +27,8 @@ function draw(text: string, chosen: boolean, dot: string, invalidate: () => void
   if (!context) return null;
   const font = `600 ${11.5 * SCALE}px "Inter Tight", Inter, system-ui, sans-serif`;
   context.font = font;
+  const logo = brandTexture(text);
   text = fitLabelText(text, (value: string) => context.measureText(value).width, 118 * SCALE);
-  const logo = brandAssetUrl(text);
   const inset = logo ? 37 : 21;
   const width = Math.ceil(context.measureText(text).width) + (logo ? 46 : 30) * SCALE;
   const tall = TALL * SCALE;

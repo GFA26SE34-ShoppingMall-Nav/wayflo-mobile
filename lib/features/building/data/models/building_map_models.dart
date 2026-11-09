@@ -211,6 +211,8 @@ class PoiDetail {
     required this.name,
     required this.floorId,
     this.description,
+    this.logoUrl,
+    this.brandId,
     this.categoryName,
     this.floorName,
     this.floorNumber,
@@ -226,6 +228,7 @@ class PoiDetail {
   final String name;
   final String floorId;
   final String? description;
+  final String? logoUrl, brandId;
   final List<String> images;
   final String? categoryName;
   final String? floorName;
@@ -266,6 +269,8 @@ class PoiDetail {
       name: json['poiName']?.toString() ?? '',
       floorId: json['floorId']?.toString() ?? '',
       description: json['description']?.toString(),
+      logoUrl: PoiMetadata.fromJson(json).logoUrl,
+      brandId: json['brandId']?.toString(),
       categoryName: json['categoryName']?.toString(),
       floorName: json['floorName']?.toString(),
       floorNumber: json['floorNumber']?.toString(),

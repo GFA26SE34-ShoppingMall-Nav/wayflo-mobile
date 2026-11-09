@@ -1,7 +1,7 @@
 {
   "private": true,
   "scripts": {
-    "build": "esbuild entry.tsx --bundle --minify --format=iife --jsx=automatic --define:process.env.NODE_ENV=\"'production'\" --outfile=../../assets/owner_map3d/scene.js"
+    "build": "esbuild entry.tsx --bundle --minify --format=iife --jsx=automatic --loader:.png=dataurl --define:process.env.NODE_ENV=\"'production'\" --outfile=../../assets/owner_map3d/scene.js"
   },
   "dependencies": {
     "@react-three/drei": "10.7.9",
