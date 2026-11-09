@@ -6,6 +6,10 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:wayflo_mobile/app/di/app_dependencies.dart';
+import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
+import 'package:wayflo_mobile/features/visitor/data/visitor_event_source.dart';
+import 'package:wayflo_mobile/features/visitor/presentation/visitor_event_details_page.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
 import '../controllers/building_3d_controller.dart';
@@ -16,10 +20,12 @@ class OwnerThreeMapView extends StatefulWidget {
   const OwnerThreeMapView({
     super.key,
     required this.controller,
+    required this.building,
     required this.onSpaceTap,
     this.onPresentationChanged,
   });
   final Building3DController controller;
+  final BuildingModel building;
   final ValueChanged<String?> onSpaceTap;
   final ValueChanged<bool>? onPresentationChanged;
   @override
@@ -33,7 +39,10 @@ class _OwnerThreeMapViewState extends State<OwnerThreeMapView> {
   String _failureCode = '';
   bool _sending = false;
   String? _sentKey;
+  List<Map<String, dynamic>>? _sentModels;
   Timer? _loadTimeout;
+  List<VisitorEvent> _events = const [];
+  int _eventsGeneration = 0;
   Building3DController get _c => widget.controller;
 
   @override
@@ -68,6 +77,7 @@ class _OwnerThreeMapViewState extends State<OwnerThreeMapView> {
           ),
         )
         ..loadFlutterAsset('assets/owner_map3d/index.html');
+      unawaited(_loadEvents(widget.building));
       final platform = _web!.platform;
       if (platform is AndroidWebViewController) {
         platform.setOnConsoleMessage(
@@ -81,6 +91,49 @@ class _OwnerThreeMapViewState extends State<OwnerThreeMapView> {
         }
       });
     }
+  }
+
+  Future<void> _loadEvents(BuildingModel building) async {
+    final generation = ++_eventsGeneration;
+    try {
+      final events = await ApiVisitorEventSource(
+        AppDependencies.dioClient.dio,
+      ).live(building);
+      if (!mounted || generation != _eventsGeneration) return;
+      _events = events;
+      await _sync();
+    } on Object catch (error) {
+      _log('events-unavailable ${error.runtimeType}');
+    }
+  }
+
+  Future<void> _openEvents(Object? ids) async {
+    if (ids is! List) return;
+    final events = _events.where((event) => ids.contains(event.id)).toList();
+    if (events.isEmpty) return;
+    final event = events.length == 1
+        ? events.single
+        : await showModalBottomSheet<VisitorEvent>(
+            context: context,
+            showDragHandle: true,
+            builder: (context) => SafeArea(
+              child: ListView(
+                shrinkWrap: true,
+                children: [
+                  for (final event in events)
+                    ListTile(
+                      title: Text(event.title),
+                      subtitle: Text(event.schedule),
+                      onTap: () => Navigator.pop(context, event),
+                    ),
+                ],
+              ),
+            ),
+          );
+    if (!mounted || event == null) return;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(builder: (_) => VisitorEventDetailsPage(event: event)),
+    );
   }
 
   void _message(JavaScriptMessage message) {
@@ -98,6 +151,8 @@ class _OwnerThreeMapViewState extends State<OwnerThreeMapView> {
         case 'ready':
           _log('scene-ready');
           _loadTimeout?.cancel();
+          _sentKey = null;
+          _sentModels = null;
           _ready = true;
           setState(() {});
           _sync();
@@ -113,6 +168,8 @@ class _OwnerThreeMapViewState extends State<OwnerThreeMapView> {
           }
         case 'touring':
           _c.setRouteTouring(data['id'] == true);
+        case 'events':
+          unawaited(_openEvents(data['id']));
         case 'trace':
           _log('trace ${data['message']}');
           break;
@@ -166,10 +223,16 @@ class _OwnerThreeMapViewState extends State<OwnerThreeMapView> {
   @override
   void didUpdateWidget(OwnerThreeMapView oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.building.id != widget.building.id && _web != null) {
+      _events = const [];
+      unawaited(_loadEvents(widget.building));
+      unawaited(_sync());
+    }
     if (oldWidget.controller != widget.controller) {
       oldWidget.controller.removeListener(_sync);
       _c.addListener(_sync);
       _sentKey = null;
+      _sentModels = null;
       _sync();
     }
   }
@@ -188,6 +251,7 @@ class _OwnerThreeMapViewState extends State<OwnerThreeMapView> {
   String get _key =>
       '${_c.selectedFloorId}|${_c.selectedSpaceId}|'
       '${identityHashCode(_c.geoJson)}|${identityHashCode(_c.routeGeoJson)}|${identityHashCode(_c.route)}|'
+      '${identityHashCode(_events)}|'
       '${_c.fitCount}|${_c.focusCount}|${_c.cameraCount}|${_c.routeTourSignal}';
 
   Future<void> _sync() async {
@@ -220,8 +284,21 @@ class _OwnerThreeMapViewState extends State<OwnerThreeMapView> {
                 ],
         });
       }
+      final models = _c.ownerFloorModels;
       final payload = {
-        'models': _c.ownerFloorModels,
+        if (!identical(models, _sentModels)) 'models': models,
+        'events': [
+          for (final event in _events)
+            if (event.id != null)
+              {
+                'id': event.id,
+                'title': event.title,
+                'endTime': event.endTime?.toIso8601String(),
+                'poiIds': event.poiIds.isNotEmpty
+                    ? event.poiIds
+                    : [if (event.poiId != null) event.poiId],
+              },
+        ],
         'selectedFloorId': _c.selectedFloorId,
         'selectedSpaceId': _c.selectedSpaceId,
         'onlySelected': _c.selectedFloorId != null,
@@ -229,6 +306,7 @@ class _OwnerThreeMapViewState extends State<OwnerThreeMapView> {
         'viewMode': _c.view2D ? '2d' : '3d',
         'routes': routes,
         'focusedStep': _c.focusedStep,
+        'milestone': _c.routeMilestone,
         'lastStep':
             _c.focusedStep != null &&
             _c.focusedStep == (_c.route?.steps.length ?? 0) - 1,
@@ -277,12 +355,15 @@ class _OwnerThreeMapViewState extends State<OwnerThreeMapView> {
         'tilt': _c.cameraTilt,
         'north': _c.cameraNorth,
       };
+      final present = widget.onPresentationChanged == null
+          ? ''
+          : 'requestAnimationFrame(()=>requestAnimationFrame(()=>'
+                'window.WayFloNative.postMessage(JSON.stringify({type:"presented",key:${jsonEncode(key)}}))));';
       await _web!.runJavaScript(
-        'window.WayFloMap.setState(${jsonEncode(payload)});'
-        'requestAnimationFrame(()=>requestAnimationFrame(()=>'
-        'window.WayFloNative.postMessage(JSON.stringify({type:"presented",key:${jsonEncode(key)}}))));',
+        'window.WayFloMap.setState(${jsonEncode(payload)});$present',
       );
       _sentKey = key;
+      _sentModels = models;
     } on Object catch (error) {
       _log('sync-error ${error.runtimeType}');
       _fail('data');

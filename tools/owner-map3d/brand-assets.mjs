@@ -6,7 +6,10 @@ const aliases = Object.freeze({
   'pull&bear': 'pullbear', 'pull & bear': 'pullbear', sephora: 'sephora',
   uniqlo: 'uniqlo', zara: 'zara',
 });
+export function brandAssetKey(name) {
+  return aliases[String(name ?? '').trim().toLowerCase().replace(/\s+/g, ' ')] ?? null;
+}
 export function brandAssetUrl(name) {
-  const file = aliases[String(name ?? '').trim().toLowerCase().replace(/\s+/g, ' ')];
+  const file = brandAssetKey(name);
   return file ? `../images/brands/${file}.png` : null;
 }

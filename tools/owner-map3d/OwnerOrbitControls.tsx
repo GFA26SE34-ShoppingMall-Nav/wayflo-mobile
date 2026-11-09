@@ -5,14 +5,14 @@ import { TouchOrbitControls } from './touch-controls.mjs';
 // Use the controller shipped with the same Three.js version as the renderer.
 // The old three-stdlib touch implementation could dereference a missing finger.
 export function OwnerOrbitControls({ target, maxPolarAngle, onGestureChange, dragMode = 'rotate', flat = false }: {
-  target: [number, number, number]; maxPolarAngle: number;
+  target?: [number, number, number]; maxPolarAngle: number;
   onGestureChange?: (moved: boolean) => void;
   dragMode?: 'pan' | 'rotate';
   flat?: boolean;
 }) {
-  const { camera, gl, get, set, invalidate, setDpr } = useThree();
+  const { camera, gl, get, set, invalidate } = useThree();
   const controls = useMemo(() => new TouchOrbitControls(camera), [camera]);
-  const [x, y, z] = target;
+  const [x, y, z] = target ?? [];
   useEffect(() => {
     controls.enableDamping = true;
     controls.dampingFactor = 0.12;
@@ -23,7 +23,7 @@ export function OwnerOrbitControls({ target, maxPolarAngle, onGestureChange, dra
     controls.maxAzimuthAngle = Infinity;
     controls.minPolarAngle = flat ? 0.001 : 0.15;
     controls.maxPolarAngle = flat ? 0.001 : maxPolarAngle;
-    controls.target.set(x, y, z);
+    if (x != null && y != null && z != null) controls.target.set(x, y, z);
     controls.update();
     invalidate();
   }, [controls, x, y, z, maxPolarAngle, invalidate, flat]);
@@ -36,33 +36,20 @@ export function OwnerOrbitControls({ target, maxPolarAngle, onGestureChange, dra
       onGestureChange?.(controls.gestureMoved);
       invalidate();
     };
-    let sharpTimer: ReturnType<typeof setTimeout> | undefined;
     const onStart = () => {
-      clearTimeout(sharpTimer);
-      setDpr(1);
       onGestureChange?.(controls.gestureMoved);
-    };
-    const onEnd = () => {
-      clearTimeout(sharpTimer);
-      sharpTimer = setTimeout(() => {
-        setDpr(Math.min(window.devicePixelRatio || 1, 2));
-        invalidate();
-      }, 300);
     };
     controls.connect(gl.domElement);
     controls.addEventListener('change', onChange);
     controls.addEventListener('start', onStart);
-    controls.addEventListener('end', onEnd);
     set({ controls });
     return () => {
       controls.removeEventListener('change', onChange);
       controls.removeEventListener('start', onStart);
-      controls.removeEventListener('end', onEnd);
-      clearTimeout(sharpTimer);
       controls.dispose();
       if (get().controls === controls) set({ controls: previous });
     };
-  }, [controls, gl, get, set, invalidate, onGestureChange, setDpr]);
+  }, [controls, gl, get, set, invalidate, onGestureChange]);
   useFrame((_, delta) => {
     if (controls.enabled) controls.update(delta);
   }, -1);

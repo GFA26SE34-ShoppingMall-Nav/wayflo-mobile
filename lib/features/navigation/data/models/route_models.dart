@@ -230,7 +230,9 @@ class RouteResult {
     final step = steps[stepIndex];
     if (step.kind != RouteStepKind.walk) return null;
     if (step.legIndex != null) {
-      return step.legIndex! < legs.length ? step.legIndex : null;
+      return step.legIndex! >= 0 && step.legIndex! < legs.length
+          ? step.legIndex
+          : null;
     }
     final walkLegs = <int>[
       for (var i = 0; i < legs.length; i++)
@@ -258,6 +260,56 @@ class RouteResult {
       return points;
     }
     return points.sublist(from, to + 1);
+  }
+
+  /// The camera marker uses the API point when present. Older routes resolve
+  /// it from the appropriate walk, transfer departure, or final endpoint.
+  ({String floorId, List<double> point})? stepMilestone(int index) {
+    if (index < 0 || index >= steps.length) return null;
+    final step = steps[index];
+    var legIndex = step.legIndex ?? legIndexOfStep(index);
+    String? departureFloor;
+    if (step.kind == RouteStepKind.vertical) {
+      final transfer = transitions
+          .skip(
+            steps
+                .take(index)
+                .where((s) => s.kind == RouteStepKind.vertical)
+                .length,
+          )
+          .firstOrNull;
+      if (transfer != null) {
+        departureFloor = transfer.fromFloorId;
+        legIndex ??= transfer.afterLeg >= 0 ? transfer.afterLeg : null;
+      }
+    }
+    final floorHint = step.floorId ?? departureFloor;
+    final leg = legIndex != null && legIndex >= 0 && legIndex < legs.length
+        ? legs[legIndex]
+        : step.kind == RouteStepKind.arrive
+        ? legs
+              .where((leg) => floorHint == null || leg.floorId == floorHint)
+              .lastOrNull
+        : legs.where((leg) => leg.floorId == floorHint).firstOrNull;
+    final floorId = floorHint ?? leg?.floorId;
+    final points = leg?.floorId == floorId ? leg?.coordinates : null;
+    final from = step.fromIndex;
+    final point =
+        step.point ??
+        (from != null && points != null && from >= 0 && from < points.length
+            ? points[from]
+            : step.kind == RouteStepKind.walk
+            ? points?.firstOrNull
+            : points?.lastOrNull);
+    if (floorId == null ||
+        floorId.isEmpty ||
+        point == null ||
+        point.length < 2 ||
+        !point[0].isFinite ||
+        !point[1].isFinite) {
+      return null;
+    }
+    return (floorId: floorId, point: point);
   }
 
   List<String> get floorIds {

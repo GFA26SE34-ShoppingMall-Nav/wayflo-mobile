@@ -542,8 +542,12 @@ class RouteGuidancePanel extends StatelessWidget {
                       size: 24,
                     ),
                     title: Text(controller.result!.steps[i].text),
-                    subtitle: Text('Bước ${i + 1}'),
+                    subtitle: Text('Mốc ${i + 1}'),
                     selected: i == controller.stepIndex,
+                    onTap: () {
+                      controller.goToStep(i);
+                      Navigator.pop(context);
+                    },
                   ),
                 ),
               ),
@@ -564,6 +568,19 @@ class RouteGuidancePanel extends StatelessWidget {
         distance != null &&
         distance.isFinite &&
         distance > 0;
+    final distanceLabel = hasDistance ? '${distance.round()} m' : null;
+    final instruction = step.text.trim();
+    // The server may repeat the same distance at the end of its instruction.
+    final shortInstruction = distanceLabel == null
+        ? instruction
+        : instruction.replaceFirst(
+            RegExp(
+              '(?:, (?:đi|walk) | for | )${RegExp.escape(distanceLabel)}'
+              r'$',
+              caseSensitive: false,
+            ),
+            '',
+          );
     return Container(
       width: double.infinity,
       constraints: BoxConstraints(
@@ -593,14 +610,15 @@ class RouteGuidancePanel extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (showInstruction) ...[
-                const Center(child: AppSheetHandle()),
-                const SizedBox(height: WayFloTokens.space8),
+                const Center(
+                  child: AppSheetHandle(height: WayFloTokens.space20),
+                ),
               ],
               Row(
                 children: [
                   Expanded(
                     child: Text(
-                      '${journeyTitle == null ? '' : '$journeyTitle · '}Bước ${controller.stepIndex + 1}/${controller.stepCount}${floorTitle.isEmpty ? '' : ' · ${showInstruction ? catalogFloorLabel(floorTitle) : floorTitle}'}',
+                      '${journeyTitle == null ? '' : '$journeyTitle · '}Mốc ${controller.stepIndex + 1}/${controller.stepCount}${floorTitle.isEmpty ? '' : ' · ${showInstruction ? catalogFloorLabel(floorTitle) : floorTitle}'}',
                       style: showInstruction
                           ? WayFloTypography.caption.copyWith(
                               color: WayFloTokens.textSecondary,
@@ -636,35 +654,80 @@ class RouteGuidancePanel extends StatelessWidget {
                   ),
                 ],
               ),
+              if (showInstruction && controller.stepCount > 1)
+                LayoutBuilder(
+                  builder: (context, box) {
+                    final count = controller.stepCount;
+                    final current = controller.stepIndex + 1;
+                    final canTapIndividualSteps =
+                        box.maxWidth >= count * WayFloTokens.minimumTouchTarget;
+                    return SizedBox(
+                      height: WayFloTokens.minimumTouchTarget,
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          LinearProgressIndicator(
+                            value: current / count,
+                            minHeight: WayFloTokens.space4,
+                            trackGap: 0,
+                            stopIndicatorRadius: 0,
+                            borderRadius: WayFloTokens.radiusControl,
+                            color: WayFloTokens.actionBlue,
+                            backgroundColor: WayFloTokens.borderSubtle,
+                            semanticsLabel: 'Tiến độ chỉ đường',
+                            semanticsValue: '$current/$count',
+                          ),
+                          if (canTapIndividualSteps)
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                for (var i = 0; i < count; i++)
+                                  Expanded(
+                                    child: Semantics(
+                                      selected: i == controller.stepIndex,
+                                      label: 'Mốc ${i + 1}',
+                                      button: true,
+                                      child: InkWell(
+                                        onTap: () => controller.goToStep(i),
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            )
+                          else
+                            Positioned.fill(
+                              child: Semantics(
+                                label: 'Chọn mốc chỉ đường',
+                                button: true,
+                                child: InkWell(onTap: () => _steps(context)),
+                              ),
+                            ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
               if (showInstruction)
                 Padding(
-                  padding: const EdgeInsets.only(
-                    top: WayFloTokens.space4,
-                    bottom: WayFloTokens.space16,
-                  ),
+                  padding: const EdgeInsets.only(bottom: WayFloTokens.space12),
                   child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(
-                        stepIcon(step),
-                        color: WayFloTokens.brandBlue,
-                        size: WayFloTokens.space32,
-                      ),
+                      NavBadge(stepIcon(step), color: WayFloTokens.brandBlue),
                       const SizedBox(width: WayFloTokens.space12),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            if (hasDistance)
+                            if (distanceLabel != null)
                               Text(
-                                '${distance.round()} m',
+                                distanceLabel,
                                 style: WayFloTypography.title1.copyWith(
                                   color: WayFloTokens.textPrimary,
                                 ),
                               ),
                             Text(
-                              step.text.trim().isNotEmpty
-                                  ? step.text
+                              shortInstruction.isNotEmpty
+                                  ? shortInstruction
                                   : 'Chưa có hướng dẫn cho chặng này',
                               style: WayFloTypography.body.copyWith(
                                 color: WayFloTokens.textPrimary,
@@ -689,25 +752,53 @@ class RouteGuidancePanel extends StatelessWidget {
               LayoutBuilder(
                 builder: (context, box) {
                   final buttons = [
-                    if (controller.stepIndex > 0)
+                    if (showInstruction || controller.stepIndex > 0)
                       OutlinedButton(
-                        onPressed: controller.previous,
+                        onPressed: controller.stepIndex > 0
+                            ? controller.previous
+                            : null,
                         style: OutlinedButton.styleFrom(
-                          backgroundColor: WayFloTokens.bgPrimary,
+                          backgroundColor: showInstruction
+                              ? WayFloTokens.bgTint
+                              : WayFloTokens.bgPrimary,
+                          disabledBackgroundColor: showInstruction
+                              ? WayFloTokens.disabled
+                              : null,
+                          disabledForegroundColor: showInstruction
+                              ? WayFloTokens.disabledLabel
+                              : null,
                           foregroundColor: WayFloTokens.actionBlue,
+                          padding: showInstruction
+                              ? const EdgeInsets.symmetric(
+                                  horizontal: WayFloTokens.space8,
+                                )
+                              : null,
                           minimumSize: const Size(
                             WayFloTokens.minimumTouchTarget,
                             WayFloTokens.controlHeight,
                           ),
-                          side: const BorderSide(
-                            color: WayFloTokens.borderSubtle,
-                          ),
+                          side: showInstruction
+                              ? BorderSide.none
+                              : const BorderSide(
+                                  color: WayFloTokens.borderSubtle,
+                                ),
                           shape: const RoundedRectangleBorder(
                             borderRadius: WayFloTokens.radiusButton,
                           ),
                           textStyle: WayFloTypography.button,
                         ),
-                        child: const Text('Trước'),
+                        child: showInstruction
+                            ? const Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.chevron_left_rounded,
+                                    size: WayFloTokens.space20,
+                                  ),
+                                  Flexible(child: Text('Trước')),
+                                ],
+                              )
+                            : const Text('Trước'),
                       ),
                     WayFloButton(
                       key: const ValueKey('route-next-step'),

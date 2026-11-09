@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wayflo_mobile/core/errors/app_exception.dart';
 import 'package:wayflo_mobile/features/navigation/data/models/route_models.dart';
@@ -18,6 +20,28 @@ RouteController _controller(FakeRouteSource source) => RouteController(
 );
 
 void main() {
+  test('shows the route while the block snapshot is still pending', () async {
+    final snapshot = Completer<String?>();
+    final source = FakeRouteSource();
+    final controller = RouteController(
+      buildingId: 'b1',
+      destination: const RouteDestination(poiId: 'haidilao', name: 'Haidilao'),
+      dataSource: source,
+      blocksVersion: (_) => snapshot.future,
+    )..setStart(_start);
+    addTearDown(controller.dispose);
+
+    final route = controller.findRoute();
+    await Future<void>.delayed(Duration.zero);
+    try {
+      expect(controller.phase, RoutePhase.overview);
+      expect(source.asked, hasLength(1));
+    } finally {
+      snapshot.complete('v1');
+    }
+    expect(await route, isTrue);
+  });
+
   test('swapping sends the previous destination as the new start', () async {
     final source = FakeRouteSource();
     final controller = _controller(source)..setStart(_start);

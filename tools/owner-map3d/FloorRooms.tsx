@@ -21,6 +21,8 @@ type Props = {
   shadows: boolean;
   /** Độ nhám của mặt sàn: lối đi, sảnh dùng sàn bóng nhẹ (đá mài), gian hàng nhám. */
   roughness?: number;
+  /** Keep the mobile circulation floor readable from every camera angle. */
+  unlit?: boolean;
   /** Vân sàn (gạch / đá mài) nhân với màu của phòng. */
   finish?: FloorFinish | null;
   /** Gốc toạ độ vân (góc tầng, mét): toạ độ bản vẽ rất lớn, tính vân từ gốc gần để không mất chính xác. */
@@ -34,7 +36,7 @@ type Props = {
   hoverEnabled?: boolean;
 };
 
-export default function FloorRooms({ spaces, geometries, colorOf, shadows, roughness = 0.85, finish = "terrazzo", uvOrigin = [0, 0], register, ao, onPick, onHover, hoverEnabled = true }: Props) {
+export default function FloorRooms({ spaces, geometries, colorOf, shadows, roughness = 0.85, unlit = false, finish = "terrazzo", uvOrigin = [0, 0], register, ao, onPick, onHover, hoverEnabled = true }: Props) {
   const mesh = useRef<THREE.Mesh | null>(null);
   const texture = finish ? floorTexture(finish) : null;
   const invalidate = useThree((state) => state.invalidate);
@@ -144,7 +146,9 @@ export default function FloorRooms({ spaces, geometries, colorOf, shadows, rough
         } : undefined}
         onPointerOut={hoverEnabled ? () => onHover(null) : undefined}
       >
-        <meshStandardMaterial vertexColors map={texture} aoMap={ao?.texture ?? null} aoMapIntensity={1} side={THREE.DoubleSide} roughness={roughness} metalness={0} />
+        {unlit
+          ? <meshBasicMaterial vertexColors map={texture} side={THREE.DoubleSide} />
+          : <meshStandardMaterial vertexColors map={texture} aoMap={ao?.texture ?? null} aoMapIntensity={1} side={THREE.DoubleSide} roughness={roughness} metalness={0} />}
       </mesh>
     </Bvh>
   );

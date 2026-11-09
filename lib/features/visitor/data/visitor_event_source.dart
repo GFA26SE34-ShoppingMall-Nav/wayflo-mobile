@@ -36,7 +36,10 @@ class ApiVisitorEventSource implements VisitorEventSource {
           continue;
         }
         if (item['phase'] != 'ONGOING' && item['phase'] != 'UPCOMING') continue;
-        final poi = item['poi'];
+        final rawPois = item['pois'];
+        final pois = (rawPois is List ? rawPois : const []).whereType<Map>();
+        final legacyPoi = item['poi'];
+        final poi = pois.firstOrNull ?? (legacyPoi is Map ? legacyPoi : null);
         final start = DateTime.tryParse(
           item['startTime']?.toString() ?? '',
         )?.toLocal();
@@ -57,7 +60,11 @@ class ApiVisitorEventSource implements VisitorEventSource {
                     poi['floorName'],
                   ].whereType<String>().where((s) => s.isNotEmpty).join(' · ')
                 : 'Tại tòa nhà',
-            poiId: poi is Map ? poi['poiId']?.toString() : null,
+            poiId: poi?['poiId']?.toString(),
+            poiIds: [
+              for (final store in pois)
+                if (store['poiId'] case final String id when id.isNotEmpty) id,
+            ],
             description: item['description']?.toString() ?? '',
             bannerUrl: item['bannerUrl']?.toString(),
             scope: item['eventScope']?.toString(),

@@ -2,6 +2,43 @@ import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_components.dart';
 
+/// The same secondary map action on the preview card and detail sheet.
+class BuildingView3DButton extends StatelessWidget {
+  const BuildingView3DButton({
+    super.key,
+    this.buttonKey,
+    required this.onPressed,
+  });
+
+  final Key? buttonKey;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => Theme(
+    data: Theme.of(context).copyWith(
+      // The shared FilledButton backgroundBuilder paints a primary gradient
+      // over explicit secondary colors. This action uses its own flat fill.
+      filledButtonTheme: const FilledButtonThemeData(),
+      colorScheme: Theme.of(context).colorScheme.copyWith(
+        primary: WayFloTokens.brandBlue,
+        surface: WayFloTokens.selectedFill,
+        outlineVariant: WayFloTokens.transparent,
+      ),
+    ),
+    child: WayFloButton(
+      key: buttonKey,
+      label: 'Xem 3D',
+      icon: Icons.layers_outlined,
+      compact: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: WayFloTokens.radiusControl,
+      ),
+      tone: WayFloButtonTone.secondary,
+      onPressed: onPressed,
+    ),
+  );
+}
+
 class BuildingPreviewActions extends StatelessWidget {
   const BuildingPreviewActions({
     super.key,
@@ -24,13 +61,7 @@ class BuildingPreviewActions extends StatelessWidget {
         loading: routing,
         onPressed: routing ? null : onDirections,
       );
-      final view3d = WayFloButton(
-        label: 'Xem 3D',
-        icon: Icons.view_in_ar_rounded,
-        compact: true,
-        tone: WayFloButtonTone.secondary,
-        onPressed: on3d,
-      );
+      final view3d = BuildingView3DButton(onPressed: on3d);
       if (stacked) {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

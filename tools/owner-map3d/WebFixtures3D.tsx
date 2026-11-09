@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
+import Escalators3D from "./Escalators3D";
+import { useFixtureModel } from "./fixture-models";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { Space } from "@/lib/api/floor-maps";
 
@@ -175,11 +177,15 @@ function mergeBlocks(blocks: Block[], colored: boolean): THREE.BufferGeometry | 
 }
 
 /** Các mô hình của một tầng, trong hệ toạ độ mặt bằng của tầng (z hướng lên). `rises`: spaceId → độ cao lên sàn tầng trên mà thang đó nối tới. */
-export default function Fixtures3D({ spaces, rises, shadows = false }: { spaces: Space[]; rises?: Record<string, number>; shadows?: boolean }) {
+export default function Fixtures3D({ spaces, rises, shadows = false, hasElevators = false, detailed = true }: { spaces: Space[]; rises?: Record<string, number>; shadows?: boolean; hasElevators?: boolean; detailed?: boolean }) {
   // `rises` được tạo mới ở mỗi lần cảnh vẽ lại (kể cả khi chỉ rê chuột): so theo nội dung để chỉ gộp lại khi độ cao đổi.
   const riseKey = JSON.stringify(rises ?? {});
+  const stableRises = useMemo(() => JSON.parse(riseKey) as Record<string, number>, [riseKey]);
+  const items = useMemo(() => fixturesOf(spaces), [spaces]);
+  const escalator = useFixtureModel("escalator", detailed && items.some((item) => item.kind === "escalator"));
   const meshes = useMemo(() => {
-    const blocks = blocksOf(fixturesOf(spaces), JSON.parse(riseKey) as Record<string, number>);
+    const legacyItems = items.filter(({ kind }) => !(hasElevators && kind === "lift") && !(escalator && kind === "escalator"));
+    const blocks = blocksOf(legacyItems, stableRises);
     const solid = mergeBlocks(blocks.filter((block) => block.opacity === undefined), true);
     // Kính: mỗi độ trong một mesh (kính giếng thang và lan can thang cuốn trong khác nhau).
     const glass = [...new Set(blocks.flatMap((block) => (block.opacity === undefined ? [] : [block.opacity])))].map((opacity) => ({
@@ -187,7 +193,7 @@ export default function Fixtures3D({ spaces, rises, shadows = false }: { spaces:
       geometry: mergeBlocks(blocks.filter((block) => block.opacity === opacity), false),
     }));
     return { solid, glass };
-  }, [spaces, riseKey]);
+  }, [items, stableRises, hasElevators, escalator]);
 
   useEffect(
     () => () => {
@@ -199,6 +205,7 @@ export default function Fixtures3D({ spaces, rises, shadows = false }: { spaces:
 
   return (
     <>
+      {escalator && <Escalators3D asset={escalator} items={items} rises={stableRises} shadows={shadows} />}
       {meshes.solid && (
         <mesh geometry={meshes.solid} raycast={noRaycast} castShadow={shadows} receiveShadow={shadows}>
           <meshStandardMaterial vertexColors roughness={0.7} metalness={0} />

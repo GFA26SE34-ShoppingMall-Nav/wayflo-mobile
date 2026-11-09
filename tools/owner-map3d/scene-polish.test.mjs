@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { PerspectiveCamera, Vector3 } from 'three';
-import { sceneFrame, cameraPose, mobileFloorSpread } from './scene-framing.mjs';
+import { sceneFrame, cameraPose, BUILDING_SPREAD } from './scene-framing.mjs';
 import { fitLabelText, labelBudget, canShowLabel } from './label-layout.mjs';
 import { nativeRoutes } from './native-routes.mjs';
 import { routePath } from './route-path.mjs';
@@ -29,12 +29,11 @@ test('whole-building route retains all floor legs; selected floor stays isolated
 
 const floors = [0, 4, 8, 12].map((elevation) => ({ bounds: [10, 20, 160, 120], elevation }));
 
-test('mobile stack exposes floors without mutating actual elevations', () => {
-  const spread = mobileFloorSpread(floors);
-  assert.equal(spread, 4.5);
+test('mobile stack uses the web spacing without mutating actual elevations', () => {
+  const spread = BUILDING_SPREAD;
+  assert.equal(spread, 2.2);
   assert.equal(floors[1].elevation, 4);
-  assert.equal(sceneFrame(floors, spread).topY, 57);
-  assert.equal(mobileFloorSpread([floors[2]]), 1);
+  assert.equal(sceneFrame(floors, spread).topY, 12 * 2.2 + 3);
 });
 
 test('a single upper floor is framed at its own elevation', () => {
@@ -47,7 +46,7 @@ test('a single upper floor is framed at its own elevation', () => {
 });
 
 test('2D camera looks straight down and safely frames the selected floor', () => {
-  const frame = sceneFrame([floors[2]], mobileFloorSpread(floors));
+  const frame = sceneFrame([floors[2]], BUILDING_SPREAD);
   const pose = cameraPose(frame, 0.5, 42, true);
   const direction = new Vector3().fromArray(pose.position).sub(new Vector3().fromArray(pose.target)).normalize();
   assert.ok(direction.y > 0.999);
@@ -64,7 +63,7 @@ test('2D camera looks straight down and safely frames the selected floor', () =>
 
 for (const aspect of [0.5, 1, 1.8]) {
   test(`camera fits all bounding corners at aspect ${aspect}`, () => {
-    const frame = sceneFrame(floors, mobileFloorSpread(floors));
+    const frame = sceneFrame(floors, BUILDING_SPREAD);
     const pose = cameraPose(frame, aspect);
     const camera = new PerspectiveCamera(42, aspect, 0.1, 5000);
     camera.position.fromArray(pose.position);

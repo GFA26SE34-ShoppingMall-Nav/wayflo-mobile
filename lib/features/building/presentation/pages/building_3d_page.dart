@@ -530,6 +530,7 @@ class _Building3DPageState extends State<Building3DPage> {
     if (result != null && remade && route.phase != RoutePhase.setup) {
       // The route was made again on its own (a block started or ended): draw the new one.
       unawaited(_displayRoute(result));
+      return;
     }
     if (!changed || result == null) return;
     if (!_controller.view2D && route.phase == RoutePhase.overview) {
@@ -538,12 +539,7 @@ class _Building3DPageState extends State<Building3DPage> {
     }
     switch (route.phase) {
       case RoutePhase.guidance:
-        final step = route.currentStep;
-        if (result.legIndexOfStep(route.stepIndex) != null) {
-          _controller.focusStep(route.stepIndex);
-        } else if (step?.floorId != null) {
-          _controller.showRouteFloor(step!.floorId!);
-        }
+        _controller.focusStep(route.stepIndex);
       case RoutePhase.overview:
         if (result.floorIds.isNotEmpty) {
           _controller.showRouteFloor(result.floorIds.first);
@@ -611,13 +607,11 @@ class _Building3DPageState extends State<Building3DPage> {
   }
 
   Future<void> _displayRoute(RouteResult result) async {
-    await _controller.showRoute(result);
-    if (mounted && !_controller.view2D) {
-      if (_route?.phase == RoutePhase.guidance) {
-        await _controller.focusStep(_route!.stepIndex);
-      } else {
-        _controller.showWholeBuilding();
-      }
+    await _controller.showRoute(result, wholeBuilding: !_controller.view2D);
+    if (mounted &&
+        identical(_route?.result, result) &&
+        _route?.phase == RoutePhase.guidance) {
+      await _controller.focusStep(_route!.stepIndex);
     }
   }
 
@@ -944,11 +938,14 @@ class _Building3DPageState extends State<Building3DPage> {
                     widget.mapBuilder?.call(context, _controller, _onMapTap) ??
                     OwnerThreeMapView(
                       controller: _controller,
+                      building: widget.building,
                       onSpaceTap: _onMapTap,
-                      onPresentationChanged: (ready) {
-                        _scenePresented = ready;
-                        _releaseInitialLoading();
-                      },
+                      onPresentationChanged: !_preparingDirections
+                          ? null
+                          : (ready) {
+                              _scenePresented = ready;
+                              _releaseInitialLoading();
+                            },
                     ),
               ),
               Column(
@@ -1318,7 +1315,10 @@ class _Building3DPageState extends State<Building3DPage> {
             floorTitles: titles,
             shownFloorId: _controller.selectedFloorId,
             onFloor: _controller.showRouteFloor,
-            onStart: route.begin,
+            onStart: () {
+              _controller.setView2D(false);
+              route.begin();
+            },
             onChange: () => _openSetup(route),
             onClose: _requestEndRoute,
           );
@@ -1480,15 +1480,15 @@ class _Building3DPageState extends State<Building3DPage> {
         (MediaQuery.sizeOf(context).width -
                 WayFloTokens.pageInset * 2 -
                 WayFloTokens.space40 -
-                WayFloTokens.space32 -
+                WayFloTokens.mapControlSize * 2 -
                 WayFloTokens.space12)
             .clamp(1.0, double.infinity);
-    double textHeight(String text, TextStyle style) {
+    double textHeight(String text, TextStyle style, {double? width}) {
       final painter = TextPainter(
         text: TextSpan(text: text, style: style),
         textScaler: scaler,
         textDirection: Directionality.of(context),
-      )..layout(maxWidth: rowWidth);
+      )..layout(maxWidth: width ?? rowWidth);
       final height = painter.height;
       painter.dispose();
       return height;
@@ -1498,23 +1498,31 @@ class _Building3DPageState extends State<Building3DPage> {
       poi.buildingName,
       poi.floorName,
     ].whereType<String>().join(' · ');
-    final titleHeight =
-        textHeight(poi.name, WayFloTypography.title1) +
-        WayFloTokens.space4 +
-        textHeight(location, WayFloTypography.body);
-    final thumbnailHeight = WayFloTokens.space40 + WayFloTokens.space32;
-    final headerHeight = titleHeight > thumbnailHeight
+    final titleHeight = textHeight(poi.name, WayFloTypography.title1);
+    final headerHeight = titleHeight > WayFloTokens.mapControlSize
         ? titleHeight
-        : thumbnailHeight;
+        : WayFloTokens.mapControlSize;
     final metadataHeight =
+        textHeight(
+          location,
+          WayFloTypography.body,
+          width:
+              (MediaQuery.sizeOf(context).width -
+                      WayFloTokens.pageInset * 2 -
+                      WayFloTokens.space32)
+                  .clamp(1.0, double.infinity),
+        ) +
         scaler.scale(WayFloTypography.bodySize) *
-        WayFloTypography.body.height! *
-        2;
+            WayFloTypography.body.height! *
+            2 +
+        WayFloTokens.space12 +
+        WayFloTokens.space8;
     final actionHeight = scaler.scale(WayFloTypography.compactBodySize) > 19
         ? WayFloTokens.controlHeight * 2 + WayFloTokens.space32
         : WayFloTokens.controlHeight + WayFloTokens.space20;
     final height =
-        WayFloTokens.space32 +
+        WayFloTokens.space40 +
+        WayFloTokens.space12 +
         headerHeight +
         WayFloTokens.space12 +
         metadataHeight +
@@ -1543,6 +1551,8 @@ class _Building3DPageState extends State<Building3DPage> {
       categoryName: detail?.categoryName,
       description: detail?.description ?? '',
       metadata: PoiMetadata(
+        logoUrl: detail?.logoUrl,
+        brandId: detail?.brandId,
         images: detail?.images ?? const [],
         rating: detail?.googleRating,
         reviewCount: detail?.googleReviewCount,

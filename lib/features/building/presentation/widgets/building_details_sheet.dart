@@ -783,28 +783,9 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
           : widget.onStartDirections ??
                 (_directions == null ? null : () => _open(_directions!)),
     );
-    final view3d = Theme(
-      data: Theme.of(context).copyWith(
-        // The shared FilledButton backgroundBuilder paints a primary gradient
-        // over explicit secondary colors. This action uses its own flat fill.
-        filledButtonTheme: const FilledButtonThemeData(),
-        colorScheme: Theme.of(context).colorScheme.copyWith(
-          primary: WayFloTokens.brandBlue,
-          surface: WayFloTokens.selectedFill,
-          outlineVariant: WayFloTokens.transparent,
-        ),
-      ),
-      child: WayFloButton(
-        key: const ValueKey('building-action-3d'),
-        label: 'Xem 3D',
-        icon: Icons.layers_outlined,
-        compact: true,
-        shape: const RoundedRectangleBorder(
-          borderRadius: WayFloTokens.radiusControl,
-        ),
-        tone: WayFloButtonTone.secondary,
-        onPressed: _openMap,
-      ),
+    final view3d = BuildingView3DButton(
+      buttonKey: const ValueKey('building-action-3d'),
+      onPressed: _openMap,
     );
     return Row(
       children: [

@@ -38,6 +38,7 @@ import 'package:wayflo_mobile/features/assistant/data/assistant_source.dart';
 import 'package:wayflo_mobile/features/favorites/data/favorites_source.dart';
 import 'package:wayflo_mobile/features/incidents/data/incident_source.dart';
 import 'package:wayflo_mobile/features/notifications/data/notification_source.dart';
+import 'package:wayflo_mobile/features/notifications/data/android_push_notifications.dart';
 import 'package:wayflo_mobile/features/reviews/data/review_source.dart';
 import 'package:wayflo_mobile/features/recommendation/data/recommendation_attribution.dart';
 import 'package:wayflo_mobile/features/recommendation/data/recommendation_source.dart';
@@ -100,6 +101,7 @@ abstract final class AppDependencies {
   static NotificationSource notifications = ApiNotificationSource(
     dioClient.dio,
   );
+  static final androidPush = AndroidPushNotifications(() => notifications);
   static final qr_start.StartPointRemoteDataSource startPoints =
       qr_start.StartPointRemoteDataSource(dioClient.dio);
   static RecommendationSource recommendations = ApiRecommendationSource(
@@ -121,6 +123,8 @@ abstract final class AppDependencies {
   static final AuthRepositoryImpl authRepository = AuthRepositoryImpl(
     authRemoteDataSource,
     tokenStorage,
+    onSignedIn: androidPush.start,
+    beforeSignOut: androidPush.stop,
   );
 
   static final GoogleIdentityDataSource googleIdentityDataSource =

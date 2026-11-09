@@ -77,6 +77,9 @@ class _SplashPageState extends State<SplashPage> {
 
     if (!mounted) return;
     _hasNavigated = true;
+    if (destination is HomePage || destination is ExperienceSetupIntroPage) {
+      unawaited(AppDependencies.androidPush.start());
+    }
     Navigator.of(
       context,
     ).pushReplacement(MaterialPageRoute<void>(builder: (_) => destination));

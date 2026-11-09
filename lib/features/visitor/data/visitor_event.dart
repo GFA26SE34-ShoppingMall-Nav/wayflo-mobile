@@ -30,6 +30,7 @@ class VisitorEvent {
     this.id,
     this.buildingId,
     this.poiId,
+    this.poiIds = const [],
     this.bannerUrl,
     this.scope,
     this.type,
@@ -38,6 +39,7 @@ class VisitorEvent {
   });
   final String title, building, location, schedule, description;
   final String? id, buildingId, poiId, bannerUrl;
+  final List<String> poiIds;
   final String? scope, type;
   final DateTime? startTime, endTime;
   final bool isOngoing;

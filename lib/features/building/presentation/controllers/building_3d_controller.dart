@@ -81,6 +81,7 @@ class Building3DController extends ChangeNotifier {
       if (!_disposed && generation == _generation) {
         _poiColors = colors;
         _geoCache = null;
+        _ownerModelsCache = null;
       }
     } catch (_) {
       // A missing category API must not hide an otherwise valid published map.
@@ -197,6 +198,7 @@ class Building3DController extends ChangeNotifier {
       floors = map.floors;
       anchor = anchor.centredOn(floors);
       _geoCache = null;
+      _ownerModelsCache = null;
       if (floors.isEmpty) {
         status = Building3DStatus.unavailable;
         _notify();
@@ -210,6 +212,7 @@ class Building3DController extends ChangeNotifier {
       for (var i = 0; i < floors.length; i++) {
         _spaces[floors[i].floorId] = loaded[i];
       }
+      _ownerModelsCache = null;
       await Future.wait([
         _loadStructures(_shownFloors),
         _loadColors(generation),
@@ -231,16 +234,16 @@ class Building3DController extends ChangeNotifier {
   }
 
   Future<void> _loadStructures(List<MapFloor> shown) async {
-    final missing = shown.where(
-      (floor) => !_structures.containsKey(floor.floorId),
-    );
+    final missing = shown
+        .where((floor) => !_structures.containsKey(floor.floorId))
+        .toList();
     final loaded = await Future.wait(
       missing.map((floor) => _dataSource.getStructure(buildingId, floor)),
     );
-    final list = missing.toList();
-    for (var i = 0; i < list.length; i++) {
-      _structures[list[i].floorId] = loaded[i];
+    for (var i = 0; i < missing.length; i++) {
+      _structures[missing[i].floorId] = loaded[i];
     }
+    if (missing.isNotEmpty) _ownerModelsCache = null;
   }
 
   List<MapFloor> get _shownFloors => selectedFloorId == null
@@ -251,7 +254,7 @@ class Building3DController extends ChangeNotifier {
       ? null
       : floors.where((f) => f.floorId == selectedFloorId).firstOrNull;
 
-  Future<void> selectFloor(String? floorId) async {
+  Future<void> selectFloor(String? floorId, {bool fit = true}) async {
     if (floorId == selectedFloorId) return;
     final generation = ++_generation;
     selectedFloorId = floorId;
@@ -260,6 +263,11 @@ class Building3DController extends ChangeNotifier {
         (s) => s.spaceId == selectedSpaceId,
       );
       if (inFloor != true) selectedSpaceId = null;
+    }
+    if (_shownFloors.every((floor) => _structures.containsKey(floor.floorId))) {
+      if (fit) fitCount++;
+      _notify();
+      return;
     }
     _notify();
     try {
@@ -272,7 +280,7 @@ class Building3DController extends ChangeNotifier {
       errorMessage = 'Không thể tải bản đồ tòa nhà.';
     }
     if (generation != _generation) return;
-    fitCount++;
+    if (fit) fitCount++;
     _notify();
   }
 
@@ -304,7 +312,8 @@ class Building3DController extends ChangeNotifier {
 
   /// Local-metre geometry for the bundled Owner Three.js renderer.
   /// No credentials or API URLs enter the WebView.
-  List<Map<String, dynamic>> get ownerFloorModels => [
+  List<Map<String, dynamic>>? _ownerModelsCache;
+  List<Map<String, dynamic>> get ownerFloorModels => _ownerModelsCache ??= [
     for (var i = 0; i < floors.length; i++)
       if (_structures.containsKey(floors[i].floorId))
         {
@@ -422,14 +431,21 @@ class Building3DController extends ChangeNotifier {
         if (space.hasPoi) space,
   ];
 
-  Future<void> showRoute(RouteResult result) async {
+  Future<void> showRoute(
+    RouteResult result, {
+    bool wholeBuilding = false,
+  }) async {
     route = result;
     routeTouring = false;
     focusedStep = null;
     _routeKey = null;
     selectedSpaceId = null;
-    await selectFloor(result.floorIds.firstOrNull);
-    resetCamera();
+    final nextFloor = wholeBuilding ? null : result.floorIds.firstOrNull;
+    if (selectedFloorId == nextFloor) {
+      resetCamera();
+    } else {
+      await selectFloor(nextFloor);
+    }
   }
 
   void clearRoute() {
@@ -449,30 +465,62 @@ class Building3DController extends ChangeNotifier {
 
   int? focusedStep;
 
+  List<double>? get routeMilestone {
+    final step = focusedStep;
+    final milestone = step == null ? null : route?.stepMilestone(step);
+    final floor = selectedFloor;
+    if (milestone == null ||
+        floor == null ||
+        milestone.floorId != floor.floorId) {
+      return null;
+    }
+    return [
+      milestone.point[0] + floor.offsetX,
+      milestone.point[1] + floor.offsetY,
+    ];
+  }
+
   Future<void> focusStep(int stepIndex) async {
     final r = route;
     final legIndex = r?.legIndexOfStep(stepIndex);
     final line = r?.stepLine(stepIndex);
-    if (r == null || legIndex == null || line == null) return;
-    final leg = r.legs[legIndex];
-    focusedStep = stepIndex;
-    await selectFloor(leg.floorId);
-    final floor = floors.where((f) => f.floorId == leg.floorId).firstOrNull;
-    final stretch = RouteLeg(
-      floorId: leg.floorId,
-      distanceM: r.steps[stepIndex].distanceM ?? leg.distanceM,
-      coordinates: line,
-    );
-    final view = floor == null ? null : legView(stretch, floor, anchor);
-    if (view == null) {
-      _notify();
+    if (r == null || stepIndex < 0 || stepIndex >= r.steps.length) return;
+    final milestone = r.stepMilestone(stepIndex);
+    final leg = legIndex == null ? null : r.legs[legIndex];
+    final floorId =
+        milestone?.floorId ?? leg?.floorId ?? r.steps[stepIndex].floorId;
+    if (floorId == null || !floors.any((floor) => floor.floorId == floorId))
       return;
-    }
-    focusTarget = view.target;
-    focusBearing = view.bearing;
+    final floor = floors.firstWhere((floor) => floor.floorId == floorId);
+    final view = leg == null || line == null || leg.floorId != floorId
+        ? null
+        : legView(
+            RouteLeg(
+              floorId: floorId,
+              distanceM: leg.distanceM,
+              coordinates: line,
+            ),
+            floor,
+            anchor,
+          );
+    final point = milestone?.point;
+    focusedStep = stepIndex;
+    focusTarget =
+        view?.target ??
+        (point == null
+            ? null
+            : anchor.toLngLat(
+                point[0] + floor.offsetX,
+                point[1] + floor.offsetY,
+              ));
+    focusBearing = view?.bearing;
     focusZoom = _legZoom;
     focusCount++;
-    _notify();
+    if (selectedFloorId == floorId) {
+      _notify();
+    } else {
+      await selectFloor(floorId, fit: false);
+    }
   }
 
   Object? _routeKey;

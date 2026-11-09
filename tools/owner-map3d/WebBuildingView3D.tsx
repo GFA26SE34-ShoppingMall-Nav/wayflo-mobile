@@ -17,6 +17,14 @@ import { spaceKind, spaceTitle, type SpaceKind } from "./space-kinds";
 import { floorColors } from "./category-colors";
 import { connectorLinks } from "./stack";
 import Fixtures3D, { fixtureKind, fixturesOf, rampOf, stairPath } from "./WebFixtures3D";
+import Elevators3D from "./Elevators3D";
+import StorefrontDoors3D from "./StorefrontDoors3D";
+import { useFixtureModel } from "./fixture-models";
+import { interiorDisplayGeometry } from "./interior-display";
+import { storefrontDoors, type StorefrontDoor } from "./storefront-doors";
+import { brandTexture } from "./brand-textures";
+import EventKiosks3D from "./EventKiosks3D";
+import { eventPlacements, type EventPlacement, type MapEvent } from "./event-placements";
 import FloorRooms from "./FloorRooms";
 import { wallAoOf, type AoInfo } from "./wall-ao";
 import Decor3D, { CeilingLights, OutdoorTrees } from "./Decor3D";
@@ -35,6 +43,7 @@ type BuildingView3DProps = {
   viewMode?: "2d" | "3d";
   dragMode?: "rotate" | "pan";
   orderedRouteLegs?: { floorId: string; points: [number, number][] }[];
+  followingMilestone?: boolean;
   /** Mặt bằng các tầng đã có bản đồ, từ thấp lên cao. */
   models: FloorModel[];
   /** Tầng đang chọn: hiện đậm và chọn được từng phòng; các tầng khác mờ, bấm vào để chọn tầng đó. */
@@ -59,8 +68,8 @@ type BuildingView3DProps = {
   rides?: string[];
   /** Màu khối của phòng có gian hàng (spaceId → màu theo danh mục); phòng không có trong bảng dùng màu mặc định. */
   spaceColors?: Record<string, string>;
-  /** Logo của gian hàng trong từng phòng (spaceId → URL); phòng không có trong bảng hiện huy hiệu chữ cái đầu. */
-  spaceLogos?: Record<string, string>;
+  events?: MapEvent[];
+  onSelectEvents?: (ids: string[]) => void;
   /** false: bỏ nền và các nút phủ trên cảnh (kiosk có bộ nút riêng, điều khiển qua `command` và `tourSignal`). */
   chrome?: boolean;
   /** Lệnh camera từ bên ngoài: phóng to, thu nhỏ, về góc nhìn mặc định. Mỗi lệnh mới có `nonce` khác. */
@@ -359,9 +368,12 @@ type Built = {
   /** Tường gạch (đặc) và mặt tiền kính, tách theo vật liệu của khối tường. */
   walls: THREE.BufferGeometry | null;
   glass: THREE.BufferGeometry | null;
-  columns: THREE.BufferGeometry | null;
   base: THREE.BufferGeometry | null;
   rooms: Map<string, THREE.BufferGeometry | null>;
+  roofSpaces: Space[];
+  roofs: Map<string, THREE.BufferGeometry | null>;
+  doorways: StorefrontDoor[];
+  kiosks: EventPlacement[];
   /** Phòng chia theo loại sàn (bóng / nhám), chia sẵn một lần để FloorRooms không gộp lại hình mỗi lần vẽ lại. */
   glossy: Space[];
   matte: Space[];
@@ -538,7 +550,7 @@ function webglAvailable() {
 }
 
 // Xem 3D cả toà nhà: các tầng đã có bản đồ xếp chồng theo cao độ.
-export default function BuildingView3D({ models, selectedFloorId, hidden, onlySelected = false, spread = 1, selectedSpaceId = null, onSelectSpace, onSelectFloor, onPickOnFloor, showPois = true, routes, rides, spaceColors, spaceLogos, chrome = true, command = null, tourSignal = 0, onTouring, marker, screenShiftLeft = 0, children, viewMode = "3d", dragMode = "rotate", orderedRouteLegs }: BuildingView3DProps) {
+export default function BuildingView3D({ models, selectedFloorId, hidden, onlySelected = false, spread = 1, selectedSpaceId = null, onSelectSpace, onSelectFloor, onPickOnFloor, showPois = true, routes, rides, spaceColors, events, onSelectEvents, chrome = true, command = null, tourSignal = 0, onTouring, marker, screenShiftLeft = 0, children, viewMode = "3d", dragMode = "rotate", orderedRouteLegs, followingMilestone = false }: BuildingView3DProps) {
   const gestureMoved = useRef(false);
   const onGestureChange = useCallback((moved: boolean) => { gestureMoved.current = moved; }, []);
   const palette = palettes.light;
@@ -584,6 +596,9 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
   const [background] = useState(() => (typeof document === "undefined" ? "" : getComputedStyle(document.documentElement).getPropertyValue("--wf-bg-subtle").trim()));
 
   const visible = useMemo(() => models.filter((model) => !hidden.has(model.floorId) && (!onlySelected || touring || model.floorId === selectedFloorId)), [models, hidden, onlySelected, touring, selectedFloorId]);
+  const hasRoute = Object.values(routes ?? {}).some((lines) => lines.length > 0);
+  const detailedFixtures = chrome || (onlySelected && !hasRoute && !followingMilestone);
+  const liftModel = useFixtureModel("elevator", detailedFixtures && visible.some((model) => model.spaces.some((space) => fixtureKind(space) === "lift")));
   // Nhìn từ ngoài: tường mọi tầng cao đủ, mái phủ tầng trên cùng, mái kính giếng trời, mái che cửa ra ngoài; các tầng xếp
   // sát theo cao độ thật (bỏ giãn tầng) để ra hình một toà nhà liền khối.
   const [exterior, setExterior] = useState(false);
@@ -596,21 +611,45 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
   // Hình học dựng một lần cho mỗi bộ dữ liệu của tầng. Mọi tầng đang hiện đều dựng đủ từng phòng (tô màu, chọn được).
   const built = useMemo<Built[]>(
     () =>
-      visible.map((model) => ({
-        model,
-        walls: extrude(model.structure.solids.features.filter((feature) => feature.properties.material !== "glass")),
-        glass: extrude(model.structure.solids.features.filter((feature) => feature.properties.material === "glass")),
-        columns: chrome || onlySelected ? extrude(model.structure.columns.features) : null,
-        // Giếng trời để trống: không lát sàn, không có bản sàn bên dưới.
-        base: blockOf(model.spaces.filter((space) => space.spaceType !== "column" && !isOpen(space)), BASE_DEPTH, -BASE_DEPTH - 0.15),
-        rooms: new Map(model.spaces.filter((space) => !isOpen(space)).map((space) => [space.spaceId, (chrome || onlySelected) && (blockKinds.includes(spaceKind(space)) || (spaceKind(space) === "core" && !fixtureKind(space))) ? blockOf([space], BLOCK_HEIGHT) : flatOf([space])] as const)),
-        railings: railingsOf(model.spaces),
-        canopies: chrome ? canopiesOf(model) : null,
-        ao: chrome ? wallAoOf(model) : undefined,
-        glossy: model.spaces.filter(isGlossy),
-        matte: model.spaces.filter((space) => !isGlossy(space)),
-      })),
-    [visible, chrome, onlySelected],
+      visible.map((model) => {
+        // Keep legacy drawings usable if polygon clipping rejects a CAD outline.
+        let display = { solids: model.structure.solids.features, spaces: model.spaces };
+        try {
+          display = interiorDisplayGeometry(model.structure, model.spaces);
+        } catch (error) {
+          console.warn("WayFlo 3D could not clean the floor geometry", model.floorId, error);
+        }
+        const floorSpaces = display.spaces.filter((space) => !isOpen(space) && space.spaceType !== "column");
+        const slabSpaces = floorSpaces.filter((space) => {
+          const kind = fixtureKind(space);
+          return kind !== "lift" && kind !== "escalator";
+        });
+        const kiosks = eventPlacements(events ?? [], floorSpaces);
+        const eventSpaces = new Set(kiosks.map(({ space }) => space.spaceId));
+        const roofSpaces = floorSpaces.filter((space) => spaceKind(space) === "room" && !fixtureKind(space) && !eventSpaces.has(space.spaceId));
+        const roofs = new Map(roofSpaces.map((space) => [space.spaceId, blockOf([space], 0.12, SOLID_TOP)] as const));
+        return {
+          model,
+          walls: extrude(display.solids.filter((feature) => feature.properties.material !== "glass")),
+          glass: extrude(display.solids.filter((feature) => feature.properties.material === "glass")),
+          doorways: storefrontDoors(model.structure.openings.features, display.spaces, display.solids),
+          base: blockOf(slabSpaces, BASE_DEPTH, -BASE_DEPTH - 0.15),
+          rooms: new Map(slabSpaces.map((space) => {
+            const kind = spaceKind(space);
+            const raised = !eventSpaces.has(space.spaceId) && (blockKinds.includes(kind) || (kind === "core" && !fixtureKind(space)));
+            return [space.spaceId, raised ? blockOf([space], BLOCK_HEIGHT) : flatOf([space])] as const;
+          })),
+          roofSpaces,
+          roofs,
+          kiosks,
+          railings: railingsOf(model.spaces),
+          canopies: chrome ? canopiesOf(model) : null,
+          ao: chrome ? wallAoOf(model) : null,
+          glossy: slabSpaces.filter(isGlossy),
+          matte: slabSpaces.filter((space) => !isGlossy(space)),
+        };
+      }),
+    [visible, chrome, events],
   );
 
   // Vỏ toà nhà theo đường bao liền của từng tầng: chỉ tính khi bật nhìn từ ngoài (ghép đa giác tốn vài trăm ms mỗi tầng).
@@ -629,9 +668,9 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
         item.canopies?.dispose();
         item.railings.glass?.dispose();
         item.railings.rail?.dispose();
-        item.columns?.dispose();
         item.base?.dispose();
         item.rooms.forEach((geometry) => geometry?.dispose());
+        item.roofs.forEach((geometry) => geometry?.dispose());
       });
   }, [built]);
 
@@ -766,6 +805,7 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
   const baseTarget: [number, number, number] = [cx + dx, midY, -cy + dz];
   const homePosition: [number, number, number] = [cx + reach * 0.62 + dx, topY + reach * 0.72, -cy + reach * 0.92 + dz];
   const selectedModel = models.find((model) => model.floorId === selectedFloorId) ?? null;
+  const poiFloorId = selectedFloorId ?? visible[0]?.floorId;
   // Phòng đang chọn (toạ độ cảnh: mặt bằng nằm trên mặt phẳng xz, y hướng lên) để camera lia tới.
   const focusSpace = selectedSpaceId ? selectedModel?.spaces.find((space) => space.spaceId === selectedSpaceId) : undefined;
   const focus: [number, number, number] | null = focusSpace && selectedModel ? [focusSpace.anchorX, selectedModel.elevation * factor, -focusSpace.anchorY] : null;
@@ -774,7 +814,10 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
   // Trong cảnh 3D màu được làm dịu (trộn về trắng xám) để ra vật liệu công trình hơn là mảng màu bản đồ; vẫn cùng sắc với
   // chú thích. Màu chọn giữ nguyên để nổi bật.
   const roomColor = (space: Space, chosen: boolean) => {
-    const base = spaceKind(space) === "room" ? (space.poiId ? (spaceColors?.[space.spaceId] ?? palette.floor.room) : chosen ? palette.selected : palette.vacant) : chosen ? palette.selected : palette.floor[spaceKind(space)];
+    const kind = spaceKind(space);
+    if (!chrome && !chosen && kind === "circulation") return "#eceae3";
+    const vacant = chrome ? palette.vacant : "#e9eff8";
+    const base = kind === "room" ? (space.poiId ? (spaceColors?.[space.spaceId] ?? palette.floor.room) : chosen ? palette.selected : vacant) : chosen ? palette.selected : palette.floor[kind];
     return chosen && base === palette.selected ? base : soften(base);
   };
   const selectedSpace = selectedSpaceId ? selectedModel?.spaces.find((space) => space.spaceId === selectedSpaceId) : undefined;
@@ -786,16 +829,15 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
       style={exterior ? { background: `linear-gradient(to bottom, ${SKY_TOP} 0%, ${SKY_HORIZON} 62%, ${SKY_GROUND} 100%)` } : undefined}
     >
       <Canvas
-        // Đổi hiệu ứng ánh sáng thì dựng lại canvas (bật / tắt bóng đổ cần biên dịch lại vật liệu).
-        key={`${resetKey}-${effective}`}
+        // Camera commands keep the current GPU resources. Only a quality change rebuilds the canvas.
+        key={effective}
         // Không ánh xạ tông màu: màu trong cảnh đúng bằng màu của bảng màu, không bị ngả xám.
         flat
         frameloop={touring ? "always" : "demand"}
         // Bóng lọc PCF thường: bóng chỉ tính một lần nên đã mịn, lọc mềm (PCFSoft) tốn hơn nhiều ở màn độ phân giải cao.
         shadows={high}
-        // Web quản trị giữ mức nét cao hơn; WebView mobile giới hạn 1.5x để tránh
-        // nghẽn SurfaceProducer trên Android cũ nhưng vẫn nét hơn 1x.
-        dpr={[1, chrome ? 1.75 : 1.5]}
+        // Keep a stable 1x WebView framebuffer across gestures.
+        dpr={chrome ? [1, 1.75] : 1}
         gl={{ alpha: true, antialias: true }}
         camera={{ position: homePosition, fov: 42, near: 0.1, far: reach * 30 }}
         aria-label="Toà nhà 3D"
@@ -807,9 +849,9 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
       >
         {/* Chế độ nhẹ: ánh sáng phẳng như cũ. Hiệu ứng ánh sáng: ánh sáng môi trường + đèn chính có bóng (SceneEffects) gánh
             phần lớn, đèn nền giảm xuống để màu không bị bệt. */}
-        <ambientLight intensity={high ? 0.75 : palette.ambient} />
-        <hemisphereLight args={["#ffffff", "#9aa3b2", high ? 0.55 : palette.hemisphere]} />
-        {!high && <directionalLight position={[cx + reach, topY + reach * 1.4, -cy + reach * 0.6]} intensity={1.7} />}
+        <ambientLight intensity={high ? 0.75 : chrome ? palette.ambient : 1.7} />
+        <hemisphereLight args={["#ffffff", chrome ? "#9aa3b2" : "#c8d5e6", high ? 0.55 : chrome ? palette.hemisphere : 1.0]} />
+        {!high && <directionalLight position={[cx + reach, topY + reach * 1.4, -cy + reach * 0.6]} intensity={chrome ? 1.7 : 1.55} />}
         <directionalLight position={[cx - reach, topY + reach * 0.6, -cy - reach]} intensity={high ? 0.35 : 0.5} />
         <SceneEffects
           quality={effective}
@@ -818,10 +860,10 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
           background={exterior ? SKY_HORIZON : chrome ? background : undefined}
           onSlow={() => setDegraded(true)}
         />
-        <OwnerOrbitControls target={baseTarget} maxPolarAngle={Math.PI / 2.05} dragMode={viewMode === "2d" ? "pan" : dragMode} flat={viewMode === "2d"} onGestureChange={onGestureChange} />
-        <SceneFitRig frame={sceneFrame(visible, factor)} flat={viewMode === "2d"} />
+        <OwnerOrbitControls target={followingMilestone ? undefined : baseTarget} maxPolarAngle={Math.PI / 2.05} dragMode={viewMode === "2d" ? "pan" : dragMode} flat={viewMode === "2d"} onGestureChange={onGestureChange} />
+        <SceneFitRig frame={sceneFrame(visible, factor)} flat={viewMode === "2d"} nonce={`${resetKey}:${homeNonce}`} paused={followingMilestone} />
         {/* Lưới nền theo mét dưới chân toà (ô 5 m, ô lớn 25 m), nhạt dần theo khoảng cách. Một mặt phẳng shader, một lệnh vẽ. */}
-        {chrome && !exterior && (
+        {!exterior && (
           <Grid
             position={[cx, bottomY - 0.08, -cy]}
             infiniteGrid
@@ -839,24 +881,48 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
         <ZoomRig command={zoom} />
         {touring && tourPath.length >= 2 && <TourRig path={tourPath} back={tourBack} height={tourHeight} onDone={stopTour} />}
         {chrome && <IntroRig home={{ target: baseTarget, position: homePosition }} />}
-        <FocusRig point={focus} near={reach * 0.95} home={{ target: baseTarget, position: homePosition }} homeNonce={homeNonce} />
-        {chrome && <RealismRig registry={realism} reach={reach} wallScale={WALL_SCALE} exterior={exterior} />}
+        {chrome && <FocusRig point={focus} near={reach * 0.95} home={{ target: baseTarget, position: homePosition }} homeNonce={homeNonce} />}
+        <RealismRig registry={realism} reach={reach} wallScale={WALL_SCALE} exterior={exterior} />
         <group rotation={[-Math.PI / 2, 0, 0]}>
           {site && <SiteGround site={site} shadows={high} />}
-          {built.map(({ model, walls, glass, columns, base, rooms, railings, glossy, matte, canopies, ao }) => {
+          {liftModel && <Elevators3D model={liftModel} levels={models} spread={factor}
+            visibleFloorIds={visible.filter((model) => !touring || onTour(model)).map((model) => model.floorId)}
+            shadows={high} animate={chrome && !onlySelected && !touring && !hasRoute} />}
+          {built.map(({ model, walls, glass, base, rooms, roofSpaces, roofs, doorways, kiosks, railings, glossy, matte, canopies, ao }) => {
             const selected = model.floorId === selectedFloorId;
             const z = model.elevation * factor;
             // Đang đi theo lộ trình: ẩn các tầng không có đường đi, nếu không tầng phía trên che mất đường.
             if (touring && !onTour(model)) return null;
+            const doorLogos = Object.fromEntries(doorways.flatMap(({ spaceId, name }) => {
+              const logo = brandTexture(name);
+              return spaceId && logo ? [[spaceId, logo]] : [];
+            }));
+            const labeledEvents = new Set(!hasRoute ? kiosks.map(({ space }) => space.spaceId) : []);
             return (
               <group key={model.floorId} position={[0, 0, z]}>
+                <group ref={registerIn(realism, WALL_ROLE)} scale={[1, 1, WALL_SCALE]}>
+                  <FloorRooms
+                    spaces={roofSpaces}
+                    geometries={roofs}
+                    hoverEnabled={false}
+                    shadows={high}
+                    colorOf={(space) => roomColor(space, space.spaceId === selectedSpaceId)}
+                    onPick={(space, event) => {
+                      if (gestureMoved.current || event.delta > DRAG_PX) return;
+                      if (selected) onSelectSpace?.(space.spaceId);
+                      else if (onPickOnFloor) onPickOnFloor(model.floorId, model.structure.floorVersionId, space.spaceId);
+                      else onSelectFloor?.(model.floorId);
+                    }}
+                  />
+                </group>
                 {/* Mọi phòng của tầng trong một mesh (FloorRooms); phòng đang chọn vẽ thêm một khối riêng nhô cao hẳn. */}
                 {/* Lối đi, sảnh: sàn bóng nhẹ (đá mài) phản chiếu ánh sáng môi trường; gian hàng, phòng: sàn nhám. */}
                 <FloorRooms
                   spaces={glossy}
                   hoverEnabled={chrome}
                   roughness={0.32}
-                  finish={chrome ? "tile" : null}
+                  unlit={!chrome}
+                  finish={followingMilestone ? null : "tile"}
                   uvOrigin={[model.bounds[0], model.bounds[1]]}
                   register={registerIn(realism, BLOCK_ROLE)}
                   ao={ao}
@@ -882,7 +948,7 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
                 <FloorRooms
                   spaces={matte}
                   hoverEnabled={chrome}
-                  finish={chrome ? "terrazzo" : null}
+                  finish={followingMilestone ? null : "terrazzo"}
                   uvOrigin={[model.bounds[0], model.bounds[1]]}
                   register={registerIn(realism, BLOCK_ROLE)}
                   ao={ao}
@@ -921,22 +987,23 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
                 )}
                 {base && (
                   <mesh geometry={base} receiveShadow={high}>
-                    <meshStandardMaterial color={palette.base} roughness={0.9} metalness={0} polygonOffset polygonOffsetFactor={2} polygonOffsetUnits={2} />
+                    <meshStandardMaterial color={chrome ? palette.base : "#dfe5ee"} emissive="#dbe9ff" emissiveIntensity={chrome ? 0 : 0.13} roughness={0.9} metalness={0} polygonOffset polygonOffsetFactor={2} polygonOffsetUnits={2} />
                   </mesh>
                 )}
                 {walls && (
                   <mesh ref={registerIn(realism, WALL_ROLE)} geometry={walls} scale={[1, 1, WALL_SCALE]} castShadow={high} receiveShadow={high} raycast={noRaycast}>
-                    <meshStandardMaterial color={palette.wall} roughness={0.6} />
+                    <meshStandardMaterial color={chrome ? palette.wall : "#edf0f4"} emissive="#eef5ff" emissiveIntensity={chrome ? 0 : 0.10} roughness={0.6} />
                     {/* Viền mảnh trên các cạnh của tường (tính một lần): khối sắc nét như bản phối cảnh kiến trúc. */}
                     {chrome && <Edges threshold={30} color={palette.edge} />}
                   </mesh>
                 )}
                 {/* Mặt tiền kính của gian hàng (khối tường vật liệu "glass" trong bản vẽ). */}
-                {glass && (chrome || onlySelected) && (
+                <StorefrontDoors3D doors={doorways} logos={doorLogos} shadows={high} realism={realism} wallScale={WALL_SCALE} detailed={detailedFixtures} showSigns={chrome || (detailedFixtures && selected)} />
+                {glass && (
                   <mesh ref={registerIn(realism, WALL_ROLE)} geometry={glass} scale={[1, 1, WALL_SCALE]} raycast={noRaycast} renderOrder={2}>
                     <meshStandardMaterial color={palette.glass} roughness={0.08} metalness={0.15} transparent opacity={0.38} depthWrite={false} />
                     {/* khung nhôm mảnh theo các tấm kính mặt tiền */}
-                    <Edges threshold={30} color={palette.rail} />
+                    {(chrome || onlySelected) && <Edges threshold={30} color={palette.rail} />}
                   </mesh>
                 )}
                 {/* Nhìn từ ngoài: mái phủ tầng trên cùng (có mái kính trên giếng trời), mái che ở các cửa ra ngoài. */}
@@ -957,19 +1024,14 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
                   </mesh>
                 )}
                 {/* Lan can kính quanh giếng trời. */}
-                {railings.glass && (chrome || onlySelected) && (
+                {railings.glass && (
                   <mesh geometry={railings.glass} raycast={noRaycast} renderOrder={2}>
                     <meshStandardMaterial color={palette.glass} roughness={0.08} metalness={0.15} transparent opacity={0.32} depthWrite={false} />
                   </mesh>
                 )}
-                {railings.rail && (chrome || onlySelected) && (
+                {railings.rail && (
                   <mesh geometry={railings.rail} raycast={noRaycast} castShadow={high}>
                     <meshStandardMaterial color={palette.rail} roughness={0.35} metalness={0.6} />
-                  </mesh>
-                )}
-                {columns && (
-                  <mesh ref={registerIn(realism, WALL_ROLE)} geometry={columns} scale={[1, 1, WALL_SCALE]} castShadow={high} receiveShadow={high} raycast={noRaycast}>
-                    <meshStandardMaterial color={palette.column} roughness={0.75} />
                   </mesh>
                 )}
                 {chrome && trails[model.floorId] ? <RouteTrail lines={trails[model.floorId]} offset={ORIGIN} size={Math.max(reach * 0.007, 0.4)} place={placeRoute} loops={3} /> : null}
@@ -988,7 +1050,9 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
                     color={selected ? "#ffffff" : "#3c4350"}
                   />
                 )}
-                <Fixtures3D spaces={model.spaces} rises={rises} shadows={high} />
+                <Fixtures3D spaces={model.spaces} rises={rises} shadows={high} hasElevators={Boolean(liftModel)} detailed={detailedFixtures} />
+                {!hasRoute && <EventKiosks3D placements={kiosks} showLabels={showPois && model.floorId === poiFloorId}
+                  onSelect={(ids) => { if (!gestureMoved.current) onSelectEvents?.(ids); }} />}
                 {/* Cây trong bồn, ghế băng ở lối đi (đặt tự động, xem Decor3D). */}
                 {chrome && !exterior && <Decor3D spaces={model.spaces} shadows={high} />}
                 {/* Đèn âm trần trên mặt dưới bản sàn của tầng này (trần của tầng ngay dưới). */}
@@ -1003,11 +1067,11 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
                     <Label3D text={marker.label} position={[0, 0, Math.max(reach * 0.03, 2.6) + 2]} height={reach * 0.03} background={palette.selected} color="#ffffff" />
                   </group>
                 )}
-                {selected && showPois && !exterior && (
+                {model.floorId === poiFloorId && showPois && !exterior && (
                   <PoiLabels
                     selectedId={selectedSpaceId ?? null}
                     dot={palette.poi}
-                    labels={model.spaces.filter((space) => space.poiId && space.poiName).map((space) => ({ id: space.spaceId, text: space.poiName ?? "", position: [space.anchorX, space.anchorY, BLOCK_HEIGHT * (space.spaceId === selectedSpaceId ? 2 : 1) + 0.3] as [number, number, number], priority: space.areaM2 ?? 0, dot: spaceColors?.[space.spaceId], logo: spaceLogos?.[space.spaceId] }))}
+                    labels={model.spaces.filter((space) => space.poiId && space.poiName && !labeledEvents.has(space.spaceId)).map((space) => ({ id: space.spaceId, text: space.poiName ?? "", position: [space.anchorX, space.anchorY, roofs.has(space.spaceId) ? (SOLID_TOP + 0.42) * WALL_SCALE : BLOCK_HEIGHT * (space.spaceId === selectedSpaceId ? 2 : 1) + 0.3] as [number, number, number], priority: space.areaM2 ?? 0, dot: spaceColors?.[space.spaceId] }))}
                   />
                 )}
               </group>

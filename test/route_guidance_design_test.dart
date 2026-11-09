@@ -52,11 +52,27 @@ void main() {
         ),
       );
       await t.pumpAndSettle();
-      expect(find.text('Bước 1/4 · Tầng G'), findsOneWidget);
+      expect(find.text('Mốc 1/4 · Tầng G'), findsOneWidget);
+      expect(
+        t
+            .widget<LinearProgressIndicator>(
+              find.byType(LinearProgressIndicator),
+            )
+            .value,
+        .25,
+      );
       await t.ensureVisible(find.byKey(const ValueKey('route-next-step')));
       await t.tap(find.byKey(const ValueKey('route-next-step')));
       await t.pumpAndSettle();
       expect(controller.stepIndex, 1);
+      expect(
+        t
+            .widget<LinearProgressIndicator>(
+              find.byType(LinearProgressIndicator),
+            )
+            .value,
+        .5,
+      );
       expect(find.text('Đã lên tầng'), findsOneWidget);
       await t.ensureVisible(find.text('Trước'));
       await t.tap(find.text('Trước'));
@@ -66,8 +82,19 @@ void main() {
       await t.tap(find.text('Xem chặng'));
       await t.pumpAndSettle();
       expect(find.text('Các chặng'), findsOneWidget);
-      await t.tap(find.byTooltip('Đóng'));
+      await t.scrollUntilVisible(
+        find.text('Mốc 3'),
+        80,
+        scrollable: find.descendant(
+          of: find.byType(ListView),
+          matching: find.byType(Scrollable),
+        ),
+      );
+      await t.ensureVisible(find.text('Mốc 3'));
       await t.pumpAndSettle();
+      await t.tap(find.text('Mốc 3').hitTestable());
+      await t.pumpAndSettle();
+      expect(controller.stepIndex, 2);
       await t.ensureVisible(find.byTooltip('Dừng chỉ đường'));
       await t.tap(find.byTooltip('Dừng chỉ đường'));
       expect(closed, isTrue);

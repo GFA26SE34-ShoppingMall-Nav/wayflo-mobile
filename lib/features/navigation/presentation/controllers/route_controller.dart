@@ -231,8 +231,18 @@ class RouteController extends ChangeNotifier {
     status = RouteStatus.loading;
     errorMessage = null;
     _notify();
-    _blocksSeen = await _currentBlocks();
-    if (generation != _generation) return false;
+    _blocksSeen = null;
+    unawaited(
+      _currentBlocks().then((version) {
+        // If the snapshot finishes after the route, the first poll revalidates
+        // the route instead of assuming it used that newer snapshot.
+        if (!_disposed &&
+            generation == _generation &&
+            status == RouteStatus.loading) {
+          _blocksSeen = version;
+        }
+      }),
+    );
     try {
       final found = await _dataSource.findRoute(
         buildingId,
@@ -337,6 +347,18 @@ class RouteController extends ChangeNotifier {
 
   int get stepCount => result?.steps.length ?? 0;
   bool get onLastStep => stepIndex >= stepCount - 1;
+
+  void goToStep(int index) {
+    if (_disposed ||
+        phase != RoutePhase.guidance ||
+        index == stepIndex ||
+        index < 0 ||
+        index >= stepCount) {
+      return;
+    }
+    stepIndex = index;
+    _notify();
+  }
 
   void begin() {
     if (_disposed ||
