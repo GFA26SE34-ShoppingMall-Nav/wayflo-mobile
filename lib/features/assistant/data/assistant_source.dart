@@ -104,13 +104,28 @@ class ApiAssistantSource implements AssistantSource {
       }
       return AssistantReply.fromJson(data);
     } on DioException catch (error) {
-      throw ApiErrorResponseMapper.toException(
+      final failure = ApiErrorResponseMapper.toException(
         error.response?.data,
         statusCode: error.response?.statusCode,
         fallbackMessage: 'Trợ lý chưa trả lời được. Bạn thử lại nhé.',
       );
+      // The backend's daily limit of the visitor's chat (never named in tokens to the visitor).
+      if (failure is RateLimitedException &&
+          failure.reason == dailyLimitReason) {
+        throw RateLimitedException(
+          retryAfterSeconds: failure.retryAfterSeconds,
+          reason: failure.reason,
+          message: dailyLimitMessage,
+        );
+      }
+      throw failure;
     }
   }
+
+  static const dailyLimitReason = 'CHAT_TOKENS_PER_DAY';
+  static const dailyLimitMessage =
+      'Bạn đã dùng hết lượt hỏi trợ lý hôm nay. Trợ lý mở lại lúc 0 giờ, '
+      'trong lúc chờ bạn vẫn dùng được tìm kiếm.';
 
   @override
   Future<List<AssistantConversationSummary>> conversations({
