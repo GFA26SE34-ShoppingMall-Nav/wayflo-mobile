@@ -47,6 +47,9 @@ class RouteRemoteDataSource {
     'PLACE_NOT_ROUTABLE': 'Chưa dẫn đường được tới địa điểm này.',
     'DESTINATION_BLOCKED': 'Địa điểm này đang tạm đóng.',
     'ROUTE_BLOCKED': 'Các lối tới đây đang tạm đóng.',
+    'ESCALATOR_DIRECTION_UNKNOWN':
+        'Chưa tìm được đường: một số thang cuốn của toà nhà chưa được đặt chiều chạy.',
+    'PLACE_NOT_REACHABLE': 'Khu vực này không mở cho khách.',
   };
 
   AppException _failure(DioException error) {
