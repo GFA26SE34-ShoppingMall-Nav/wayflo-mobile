@@ -227,4 +227,72 @@ void main() {
       );
     });
   });
+
+  test('draws the areas closed for now on their floor, as closed polygons', () {
+    final route = RouteResult.fromJson({
+      'from': 'A',
+      'to': 'B',
+      'legs': [
+        {
+          'floorId': 'f1',
+          'distanceM': 10,
+          'coordinates': [
+            [0, 0],
+            [10, 0],
+          ],
+        },
+      ],
+      'blockedAreas': [
+        {
+          'blockId': 'b1',
+          'floorId': 'f1',
+          'label': 'Sàn ướt',
+          'rings': [
+            [
+              [4, -1],
+              [6, -1],
+              [6, 1],
+              [4, 1],
+            ],
+          ],
+        },
+        {
+          'blockId': 'b2',
+          'floorId': 'f2',
+          'rings': [
+            [
+              [0, 0],
+              [1, 0],
+              [1, 1],
+              [0, 0],
+            ],
+          ],
+        },
+      ],
+    });
+
+    expect(route.blockedAreas, hasLength(2));
+    expect(route.blockedAreas.first.label, 'Sàn ướt');
+
+    final onF1 = _features(
+      buildRouteGeoJson(route: route, floor: _f1, anchor: anchor),
+      RouteKind.blocked,
+    );
+    expect(onF1, hasLength(1));
+    final ring = (onF1.single['geometry']['coordinates'] as List).single as List;
+    expect(ring, hasLength(5));
+    expect(ring.first, ring.last);
+    // drawn under the route, which is still there
+    expect(
+      _features(
+        buildRouteGeoJson(route: route, floor: _f1, anchor: anchor),
+        RouteKind.line,
+      ),
+      hasLength(1),
+    );
+  });
+
+  test('a route with no blocked areas parses to none', () {
+    expect(RouteResult.fromJson({'legs': []}).blockedAreas, isEmpty);
+  });
 }

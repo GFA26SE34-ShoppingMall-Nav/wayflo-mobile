@@ -95,6 +95,30 @@ class _IndoorMapViewState extends State<IndoorMapView> {
       'type': 'FeatureCollection',
       'features': <Object>[],
     });
+    final isBlocked = [
+      '==',
+      ['get', 'kind'],
+      RouteKind.blocked,
+    ];
+    // Areas closed for now, under the route: red tint and outline.
+    await map.addFillLayer(
+      _routeSource,
+      'route-blocked-fill',
+      const FillLayerProperties(fillColor: '#E5484D', fillOpacity: 0.28),
+      filter: isBlocked,
+      enableInteraction: false,
+    );
+    await map.addLineLayer(
+      _routeSource,
+      'route-blocked-line',
+      const LineLayerProperties(
+        lineColor: '#E5484D',
+        lineWidth: 2.0,
+        lineDasharray: [2, 1.5],
+      ),
+      filter: isBlocked,
+      enableInteraction: false,
+    );
     final isLine = [
       '==',
       ['get', 'kind'],
@@ -160,7 +184,7 @@ class _IndoorMapViewState extends State<IndoorMapView> {
       filter: [
         'match',
         ['get', 'kind'],
-        [RouteKind.line, RouteKind.step],
+        [RouteKind.line, RouteKind.step, RouteKind.blocked],
         false,
         true,
       ],
