@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'visitor_event_ui.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
@@ -221,7 +222,7 @@ class _EventJourneyPageState extends State<EventJourneyPage> {
                 ),
               )
             : building == null
-            ? const Center(child: CircularProgressIndicator())
+            ? const Center(child: WayFloLoading(label: 'Đang tải địa điểm…'))
             : SingleChildScrollView(
                 padding: const EdgeInsets.all(20),
                 child: Column(

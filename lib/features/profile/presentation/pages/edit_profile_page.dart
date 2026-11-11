@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_flow_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/core/widgets/dash_profile.dart';
@@ -294,7 +295,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
             ),
           ),
     child: _isLoading
-        ? const Center(child: CircularProgressIndicator())
+        ? const Center(child: WayFloLoading(label: 'Đang tải hồ sơ…'))
         : _loadError != null && _account == null
         ? _ProfileLoadError(
             message: _loadError!,
@@ -322,7 +323,9 @@ class _EditProfilePageState extends State<EditProfilePage> {
                             if (_isUpdatingAvatar)
                               const Positioned.fill(
                                 child: Center(
-                                  child: CircularProgressIndicator(),
+                                  child: WayFloLoading(
+                                    label: 'Đang tải hồ sơ…',
+                                  ),
                                 ),
                               ),
                           ],

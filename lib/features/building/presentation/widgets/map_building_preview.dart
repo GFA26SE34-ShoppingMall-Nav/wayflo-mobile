@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:wayflo_mobile/core/widgets/wayflo_favorite_icon.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_components.dart';
 
@@ -81,7 +82,8 @@ class BuildingPreviewActions extends StatelessWidget {
 
 /// Height budget shared by the persistent sheet and the map's location button.
 double buildingPreviewRestingHeight(BuildContext context) =>
-    430 + (MediaQuery.textScalerOf(context).scale(14) / 14 - 1) * 220;
+    (MediaQuery.sizeOf(context).width < 350 ? 336 : 230) +
+    (MediaQuery.textScalerOf(context).scale(14) / 14 - 1) * 180;
 
 /// Compact building identity. Details expand the sheet; websites stay in contacts.
 class MapBuildingPreview extends StatelessWidget {
@@ -100,82 +102,112 @@ class MapBuildingPreview extends StatelessWidget {
     this.onDetails,
     this.onPhotos,
     this.expanded = false,
+    this.rank,
+    this.rankSelected = false,
   });
   final String name, address;
   final String? imageUrl, hours, distance;
   final VoidCallback on3d;
   final VoidCallback? onDirections, onSaved, onDetails, onPhotos;
-  final bool saved, routing, expanded;
+  final bool? saved;
+  final bool routing, expanded, rankSelected;
+  final int? rank;
 
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     mainAxisSize: MainAxisSize.min,
     children: [
-      InkWell(
-        onTap: onPhotos,
-        borderRadius: WayFloTokens.radiusCard,
-        child: ClipRRect(
-          borderRadius: WayFloTokens.radiusCard,
-          child: SizedBox(
-            key: const ValueKey('building-preview-image'),
-            height: 160,
-            width: double.infinity,
-            child: imageUrl?.trim().isNotEmpty == true
-                ? Image.network(
-                    imageUrl!,
-                    fit: BoxFit.cover,
-                    cacheWidth: 800,
-                    errorBuilder: (_, _, _) => _imageFallback(),
-                  )
-                : _imageFallback(),
-          ),
-        ),
-      ),
-      const SizedBox(height: 12),
       Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            child: Tooltip(
-              message: expanded
-                  ? 'Thu gọn thông tin tòa nhà'
-                  : 'Xem chi tiết tòa nhà',
-              child: InkWell(
-                onTap: onDetails,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: Text(
-                    name,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                ),
+          InkWell(
+            onTap: onPhotos,
+            borderRadius: WayFloTokens.radiusCard,
+            child: ClipRRect(
+              borderRadius: WayFloTokens.radiusCard,
+              child: SizedBox.square(
+                key: const ValueKey('building-preview-image'),
+                dimension: 76,
+                child: imageUrl?.trim().isNotEmpty == true
+                    ? Image.network(
+                        imageUrl!,
+                        fit: BoxFit.cover,
+                        cacheWidth: 240,
+                        errorBuilder: (_, _, _) => _imageFallback(),
+                      )
+                    : _imageFallback(),
               ),
             ),
           ),
+          const SizedBox(width: WayFloTokens.space12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Tooltip(
+                  message: expanded
+                      ? 'Thu gọn thông tin tòa nhà'
+                      : 'Xem chi tiết tòa nhà',
+                  child: InkWell(
+                    onTap: onDetails,
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (rank case final number?) ...[
+                          DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: rankSelected
+                                  ? WayFloTokens.brandBlue
+                                  : WayFloTokens.selectedFill,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.all(
+                                WayFloTokens.space4,
+                              ),
+                              child: Text(
+                                '$number',
+                                style: WayFloTypography.caption.copyWith(
+                                  color: rankSelected
+                                      ? WayFloTokens.textInverse
+                                      : WayFloTokens.brandBlue,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: WayFloTokens.space4),
+                        ],
+                        Expanded(
+                          child: Text(name, style: WayFloTypography.headline),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: WayFloTokens.space4),
+                Text(
+                  address,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: WayFloTypography.caption,
+                ),
+              ],
+            ),
+          ),
           IconButton(
-            tooltip: saved ? 'Bỏ lưu tòa nhà' : 'Lưu tòa nhà',
+            tooltip: saved == true ? 'Bỏ lưu tòa nhà' : 'Lưu tòa nhà',
             onPressed: onSaved,
-            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-            icon: Icon(
-              saved ? Icons.favorite : Icons.favorite_border,
-              color: saved
-                  ? WayFloTokens.brandBlue
-                  : Theme.of(context).colorScheme.onSurfaceVariant,
-              size: 24,
+            constraints: const BoxConstraints(
+              minWidth: WayFloTokens.minimumTouchTarget,
+              minHeight: WayFloTokens.minimumTouchTarget,
+            ),
+            icon: WayFloFavoriteIcon(
+              saved: saved,
+              color: WayFloTokens.textSecondary,
             ),
           ),
         ],
-      ),
-      Text(
-        address,
-        maxLines: 2,
-        overflow: TextOverflow.ellipsis,
-        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-          color: Theme.of(context).colorScheme.onSurfaceVariant,
-        ),
       ),
       if (hours != null || distance != null) ...[
         const SizedBox(height: WayFloTokens.space8),

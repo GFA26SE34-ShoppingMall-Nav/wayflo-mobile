@@ -22,7 +22,6 @@ import StorefrontDoors3D from "./StorefrontDoors3D";
 import { useFixtureModel } from "./fixture-models";
 import { interiorDisplayGeometry } from "./interior-display";
 import { storefrontDoors, type StorefrontDoor } from "./storefront-doors";
-import { brandTexture } from "./brand-textures";
 import EventKiosks3D from "./EventKiosks3D";
 import { eventPlacements, type EventPlacement, type MapEvent } from "./event-placements";
 import FloorRooms from "./FloorRooms";
@@ -34,7 +33,7 @@ import { footprintOf, insideSpace, openingsOf, skylightFrameOf, skylightGlassOf 
 import type { MultiPolygon } from "polygon-clipping";
 import RealismRig, { registerIn, type RealismRegistry } from "./RealismRig";
 import Label3D from "./Label3D";
-import PoiLabels from "./PoiLabels";
+import PoiLabels, { usePoiLogos } from "./PoiLabels";
 import SceneEffects, { type SceneQuality } from "./SceneEffects";
 import type { FloorModel } from "./useBuildingModels";
 
@@ -44,6 +43,8 @@ type BuildingView3DProps = {
   dragMode?: "rotate" | "pan";
   orderedRouteLegs?: { floorId: string; points: [number, number][] }[];
   followingMilestone?: boolean;
+  routeEndpoints?: { poiId?: string; spaceId?: string }[];
+  labelFocus?: [number, number];
   /** Mặt bằng các tầng đã có bản đồ, từ thấp lên cao. */
   models: FloorModel[];
   /** Tầng đang chọn: hiện đậm và chọn được từng phòng; các tầng khác mờ, bấm vào để chọn tầng đó. */
@@ -68,6 +69,7 @@ type BuildingView3DProps = {
   rides?: string[];
   /** Màu khối của phòng có gian hàng (spaceId → màu theo danh mục); phòng không có trong bảng dùng màu mặc định. */
   spaceColors?: Record<string, string>;
+
   events?: MapEvent[];
   onSelectEvents?: (ids: string[]) => void;
   /** false: bỏ nền và các nút phủ trên cảnh (kiosk có bộ nút riêng, điều khiển qua `command` và `tourSignal`). */
@@ -550,7 +552,7 @@ function webglAvailable() {
 }
 
 // Xem 3D cả toà nhà: các tầng đã có bản đồ xếp chồng theo cao độ.
-export default function BuildingView3D({ models, selectedFloorId, hidden, onlySelected = false, spread = 1, selectedSpaceId = null, onSelectSpace, onSelectFloor, onPickOnFloor, showPois = true, routes, rides, spaceColors, events, onSelectEvents, chrome = true, command = null, tourSignal = 0, onTouring, marker, screenShiftLeft = 0, children, viewMode = "3d", dragMode = "rotate", orderedRouteLegs, followingMilestone = false }: BuildingView3DProps) {
+export default function BuildingView3D({ models, selectedFloorId, hidden, onlySelected = false, spread = 1, selectedSpaceId = null, onSelectSpace, onSelectFloor, onPickOnFloor, showPois = true, routes, rides, spaceColors, events, onSelectEvents, chrome = true, command = null, tourSignal = 0, onTouring, marker, screenShiftLeft = 0, children, viewMode = "3d", dragMode = "rotate", orderedRouteLegs, followingMilestone = false, routeEndpoints, labelFocus }: BuildingView3DProps) {
   const gestureMoved = useRef(false);
   const onGestureChange = useCallback((moved: boolean) => { gestureMoved.current = moved; }, []);
   const palette = palettes.light;
@@ -597,7 +599,14 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
 
   const visible = useMemo(() => models.filter((model) => !hidden.has(model.floorId) && (!onlySelected || touring || model.floorId === selectedFloorId)), [models, hidden, onlySelected, touring, selectedFloorId]);
   const hasRoute = Object.values(routes ?? {}).some((lines) => lines.length > 0);
-  const detailedFixtures = chrome || (onlySelected && !hasRoute && !followingMilestone);
+  const poiLogos = usePoiLogos();
+  const logosBySpace = useMemo(() => Object.fromEntries(models.flatMap(model =>
+    model.spaces.flatMap(space => {
+      const logo = space.poiId ? poiLogos[space.poiId] : null;
+      return logo ? [[space.spaceId, logo]] : [];
+    })
+  )), [models, poiLogos]);
+  const detailedFixtures = chrome;
   const liftModel = useFixtureModel("elevator", detailedFixtures && visible.some((model) => model.spaces.some((space) => fixtureKind(space) === "lift")));
   // Nhìn từ ngoài: tường mọi tầng cao đủ, mái phủ tầng trên cùng, mái kính giếng trời, mái che cửa ra ngoài; các tầng xếp
   // sát theo cao độ thật (bỏ giãn tầng) để ra hình một toà nhà liền khối.
@@ -805,7 +814,9 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
   const baseTarget: [number, number, number] = [cx + dx, midY, -cy + dz];
   const homePosition: [number, number, number] = [cx + reach * 0.62 + dx, topY + reach * 0.72, -cy + reach * 0.92 + dz];
   const selectedModel = models.find((model) => model.floorId === selectedFloorId) ?? null;
-  const poiFloorId = selectedFloorId ?? visible[0]?.floorId;
+  const poiFloorId = selectedFloorId ??
+    visible.find(model => routes?.[model.floorId]?.length)?.floorId ??
+    visible[0]?.floorId;
   // Phòng đang chọn (toạ độ cảnh: mặt bằng nằm trên mặt phẳng xz, y hướng lên) để camera lia tới.
   const focusSpace = selectedSpaceId ? selectedModel?.spaces.find((space) => space.spaceId === selectedSpaceId) : undefined;
   const focus: [number, number, number] | null = focusSpace && selectedModel ? [focusSpace.anchorX, selectedModel.elevation * factor, -focusSpace.anchorY] : null;
@@ -844,7 +855,7 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
         onPointerMissed={() => {
           if (gestureMoved.current) return;
           onSelectSpace?.(null);
-          setHomeNonce((value) => value + 1);
+          if (chrome) setHomeNonce((value) => value + 1);
         }}
       >
         {/* Chế độ nhẹ: ánh sáng phẳng như cũ. Hiệu ứng ánh sáng: ánh sáng môi trường + đèn chính có bóng (SceneEffects) gánh
@@ -893,10 +904,6 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
             const z = model.elevation * factor;
             // Đang đi theo lộ trình: ẩn các tầng không có đường đi, nếu không tầng phía trên che mất đường.
             if (touring && !onTour(model)) return null;
-            const doorLogos = Object.fromEntries(doorways.flatMap(({ spaceId, name }) => {
-              const logo = brandTexture(name);
-              return spaceId && logo ? [[spaceId, logo]] : [];
-            }));
             const labeledEvents = new Set(!hasRoute ? kiosks.map(({ space }) => space.spaceId) : []);
             return (
               <group key={model.floorId} position={[0, 0, z]}>
@@ -998,7 +1005,7 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
                   </mesh>
                 )}
                 {/* Mặt tiền kính của gian hàng (khối tường vật liệu "glass" trong bản vẽ). */}
-                <StorefrontDoors3D doors={doorways} logos={doorLogos} shadows={high} realism={realism} wallScale={WALL_SCALE} detailed={detailedFixtures} showSigns={chrome || (detailedFixtures && selected)} />
+                <StorefrontDoors3D doors={doorways} logos={logosBySpace} shadows={high} realism={realism} wallScale={WALL_SCALE} detailed={detailedFixtures} showSigns={chrome || (detailedFixtures && selected)} />
                 {glass && (
                   <mesh ref={registerIn(realism, WALL_ROLE)} geometry={glass} scale={[1, 1, WALL_SCALE]} raycast={noRaycast} renderOrder={2}>
                     <meshStandardMaterial color={palette.glass} roughness={0.08} metalness={0.15} transparent opacity={0.38} depthWrite={false} />
@@ -1070,8 +1077,25 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
                 {model.floorId === poiFloorId && showPois && !exterior && (
                   <PoiLabels
                     selectedId={selectedSpaceId ?? null}
+                    guiding={hasRoute || followingMilestone}
+                    focus={labelFocus}
                     dot={palette.poi}
-                    labels={model.spaces.filter((space) => space.poiId && space.poiName && !labeledEvents.has(space.spaceId)).map((space) => ({ id: space.spaceId, text: space.poiName ?? "", position: [space.anchorX, space.anchorY, roofs.has(space.spaceId) ? (SOLID_TOP + 0.42) * WALL_SCALE : BLOCK_HEIGHT * (space.spaceId === selectedSpaceId ? 2 : 1) + 0.3] as [number, number, number], priority: space.areaM2 ?? 0, dot: spaceColors?.[space.spaceId] }))}
+                    labels={model.spaces.flatMap((space) => {
+                      if (!space.poiId || !space.poiName || labeledEvents.has(space.spaceId)) return [];
+                      const height = roofs.has(space.spaceId)
+                        ? (SOLID_TOP + 0.42) * WALL_SCALE
+                        : BLOCK_HEIGHT * (space.spaceId === selectedSpaceId ? 2 : 1) + 0.3;
+                      return [{
+                        id: space.spaceId,
+                        text: space.poiName,
+                        position: [space.anchorX, space.anchorY, height] as [number, number, number],
+                        priority: space.areaM2 ?? 0,
+                        dot: spaceColors?.[space.spaceId],
+                        poiId: space.poiId,
+                        routeEndpoint: routeEndpoints?.some(endpoint =>
+                          endpoint.poiId === space.poiId || endpoint.spaceId === space.spaceId),
+                      }];
+                    })}
                   />
                 )}
               </group>

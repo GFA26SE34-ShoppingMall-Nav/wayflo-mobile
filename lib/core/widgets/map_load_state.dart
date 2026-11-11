@@ -1,6 +1,6 @@
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
-import 'map_loading_animation.dart';
+import 'wayflo_loading.dart';
 
 /// A neutral placeholder, never fabricated floor/POI data or stale routes.
 class MapLoadState extends StatelessWidget {
@@ -18,7 +18,10 @@ class MapLoadState extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DashVisitorTheme(
     child: icon == null
-        ? MapLoadingAnimation(title: title, message: message)
+        ? ColoredBox(
+            color: WayFloTokens.bgTint,
+            child: WayFloLoading(label: title),
+          )
         : ColoredBox(
             color: WayFloTokens.bgTint,
             child: Center(

@@ -490,7 +490,7 @@ abstract final class WfDashButtons {
   );
   static const disabledBackground = WfDashSemantic.disabledBackground;
   static const disabledText = WfDashSemantic.disabledText;
-  static const double pressedScale = .98;
+  static const double pressedScale = .95;
   static const shadow = <BoxShadow>[
     BoxShadow(
       color: WayFloTokens.shadowAccent,

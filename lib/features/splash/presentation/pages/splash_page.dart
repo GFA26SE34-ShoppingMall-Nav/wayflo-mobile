@@ -2,7 +2,7 @@ import 'package:wayflo_mobile/core/widgets/approved_entry_background.dart';
 import 'dart:async';
 import 'package:wayflo_mobile/core/widgets/dash_entry.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/cupertino.dart';
+import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:wayflo_mobile/features/authentication/data/session_restore_diagnostics.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/features/authentication/presentation/pages/login_page.dart';
@@ -179,18 +179,9 @@ class _SplashPageState extends State<SplashPage> {
                     ],
                   ),
                 )
-              : Column(
-                  key: const ValueKey('splash-loading'),
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    CupertinoActivityIndicator(
-                      radius: 11,
-                      color: WayFloTokens.brandBlue,
-                      animating: !MediaQuery.disableAnimationsOf(context),
-                    ),
-                    const SizedBox(height: 12),
-                    Text('Đang khởi động…', style: WayFloTypography.caption),
-                  ],
+              : const WayFloLoading(
+                  key: ValueKey('splash-loading'),
+                  label: 'Đang khởi động…',
                 ),
         ),
       ],

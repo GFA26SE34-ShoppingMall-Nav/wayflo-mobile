@@ -1,3 +1,5 @@
+import 'package:wayflo_mobile/core/widgets/sheet_scroll_content.dart';
+import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_flow_ui.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
@@ -240,43 +242,46 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
       showDragHandle: true,
       isScrollControlled: true,
       builder: (sheetContext) => SafeArea(
-        child: SingleChildScrollView(
+        child: SheetScrollContent(
           padding: const EdgeInsets.fromLTRB(24, 4, 24, 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(
-                Icons.location_on_outlined,
-                size: 28,
-                color: WayFloTokens.brandBlue,
+          header: [
+            const Icon(
+              Icons.location_on_outlined,
+              size: 28,
+              color: WayFloTokens.brandBlue,
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'Tìm quanh bạn',
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const SizedBox(height: 12),
+          ],
+          children: [
+            const Text(
+              'Dùng vị trí để gợi ý trung tâm gần bạn.',
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Chỉ dùng khi bạn yêu cầu.',
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 24),
+            SizedBox(
+              width: double.infinity,
+              height: 50,
+              child: FilledButton(
+                onPressed: () => Navigator.pop(sheetContext, true),
+                child: const Text('Cho phép vị trí'),
               ),
-              const SizedBox(height: 16),
-              Text(
-                'Tìm quanh bạn',
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              const SizedBox(height: 12),
-              const Text(
-                'Dùng vị trí để gợi ý trung tâm gần bạn.',
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 8),
-              const Text('Chỉ dùng khi bạn yêu cầu.'),
-              const SizedBox(height: 24),
-              SizedBox(
-                width: double.infinity,
-                height: 50,
-                child: FilledButton(
-                  onPressed: () => Navigator.pop(sheetContext, true),
-                  child: const Text('Cho phép vị trí'),
-                ),
-              ),
-              TextButton(
-                onPressed: () => Navigator.pop(sheetContext, false),
-                child: const Text('Nhập khu vực'),
-              ),
-            ],
-          ),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(sheetContext, false),
+              child: const Text('Nhập khu vực'),
+            ),
+          ],
         ),
       ),
     );
@@ -369,78 +374,76 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
       isScrollControlled: true,
       backgroundColor: WayFloTokens.bgTint,
       builder: (context) => SafeArea(
-        child: SingleChildScrollView(
+        child: SheetScrollContent(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  const Expanded(
-                    child: Text(
-                      'Chọn điểm bắt đầu',
-                      style: WayFloTypography.title2,
-                    ),
+          header: [
+            Row(
+              children: [
+                const Expanded(
+                  child: Text(
+                    'Chọn điểm bắt đầu',
+                    style: WayFloTypography.title2,
                   ),
-                  IconButton(
-                    tooltip: 'Đóng',
-                    onPressed: () => Navigator.pop(context),
-                    icon: const Icon(Icons.close),
+                ),
+                IconButton(
+                  tooltip: 'Đóng',
+                  onPressed: () => Navigator.pop(context),
+                  icon: const Icon(Icons.close),
+                ),
+              ],
+            ),
+            const Text(
+              'Dùng mã QR tại trung tâm',
+              style: TextStyle(color: WayFloTokens.textMuted),
+            ),
+            const SizedBox(height: 18),
+          ],
+          children: [
+            Material(
+              color: WayFloTokens.bgPrimary,
+              borderRadius: BorderRadius.circular(18),
+              clipBehavior: Clip.antiAlias,
+              child: Column(
+                children: [
+                  ListTile(
+                    leading: const Icon(
+                      Icons.photo_camera_outlined,
+                      color: WayFloTokens.brandBlue,
+                      size: 22,
+                    ),
+                    title: const Text('Chụp ảnh mã QR'),
+                    subtitle: const Text('Dùng camera'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => Navigator.pop(context, _QrWay.camera),
+                  ),
+                  const Divider(height: 1, indent: 56),
+                  ListTile(
+                    leading: const Icon(
+                      Icons.photo_library_outlined,
+                      color: WayFloTokens.brandBlue,
+                      size: 22,
+                    ),
+                    title: const Text('Chọn ảnh có sẵn'),
+                    subtitle: const Text('Từ thư viện ảnh'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => Navigator.pop(context, _QrWay.gallery),
+                  ),
+                  const Divider(height: 1, indent: 56),
+                  ListTile(
+                    leading: const Icon(
+                      Icons.keyboard_outlined,
+                      color: WayFloTokens.brandBlue,
+                      size: 22,
+                    ),
+                    title: const Text('Nhập mã in dưới tem'),
+                    subtitle: const Text('Ví dụ: K7Q2-M9XP'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => Navigator.pop(context, _QrWay.typed),
                   ),
                 ],
               ),
-              const Text(
-                'Dùng mã QR tại trung tâm',
-                style: TextStyle(color: WayFloTokens.textMuted),
-              ),
-              const SizedBox(height: 18),
-              Material(
-                color: WayFloTokens.bgPrimary,
-                borderRadius: BorderRadius.circular(18),
-                clipBehavior: Clip.antiAlias,
-                child: Column(
-                  children: [
-                    ListTile(
-                      leading: const Icon(
-                        Icons.photo_camera_outlined,
-                        color: WayFloTokens.brandBlue,
-                        size: 22,
-                      ),
-                      title: const Text('Chụp ảnh mã QR'),
-                      subtitle: const Text('Dùng camera'),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () => Navigator.pop(context, _QrWay.camera),
-                    ),
-                    const Divider(height: 1, indent: 56),
-                    ListTile(
-                      leading: const Icon(
-                        Icons.photo_library_outlined,
-                        color: WayFloTokens.brandBlue,
-                        size: 22,
-                      ),
-                      title: const Text('Chọn ảnh có sẵn'),
-                      subtitle: const Text('Từ thư viện ảnh'),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () => Navigator.pop(context, _QrWay.gallery),
-                    ),
-                    const Divider(height: 1, indent: 56),
-                    ListTile(
-                      leading: const Icon(
-                        Icons.keyboard_outlined,
-                        color: WayFloTokens.brandBlue,
-                        size: 22,
-                      ),
-                      title: const Text('Nhập mã in dưới tem'),
-                      subtitle: const Text('Ví dụ: K7Q2-M9XP'),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () => Navigator.pop(context, _QrWay.typed),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -781,9 +784,7 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
                   if (_locationBusy)
                     const Padding(
                       padding: EdgeInsets.all(12),
-                      child: Center(
-                        child: CircularProgressIndicator.adaptive(),
-                      ),
+                      child: Center(child: WayFloLoading(label: 'Đang xử lý…')),
                     ),
                   if (_locationNotice != null)
                     Padding(

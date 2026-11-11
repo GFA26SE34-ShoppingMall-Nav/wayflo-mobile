@@ -1,16 +1,15 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'visitor_flow_ui.dart';
 import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
 import 'package:wayflo_mobile/core/widgets/app_design_widgets.dart';
 import 'visitor_editorial_ui.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
-import 'package:wayflo_mobile/core/widgets/wayflo_components.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
 import 'package:wayflo_mobile/features/favorites/data/favorites_source.dart';
 import '../data/visitor_poi_source.dart';
 import 'visitor_poi_detail_page.dart';
-import 'package:wayflo_mobile/core/widgets/flow_ui.dart';
 import 'package:wayflo_mobile/core/widgets/visitor_tab_ui.dart';
 
 class SavedPlacesPage extends StatefulWidget {
@@ -31,6 +30,7 @@ class SavedPlacesPage extends StatefulWidget {
 
 class _SavedPlacesPageState extends State<SavedPlacesPage> {
   bool _loading = true;
+  bool _refreshing = false;
   String? _error;
   int _tab = 0;
   List<BuildingModel> _buildings = [];
@@ -43,9 +43,10 @@ class _SavedPlacesPageState extends State<SavedPlacesPage> {
     _load();
   }
 
-  Future<void> _load() async {
+  Future<void> _load({bool refreshing = false}) async {
     setState(() {
       _loading = true;
+      _refreshing = refreshing;
       _error = null;
     });
     try {
@@ -80,7 +81,12 @@ class _SavedPlacesPageState extends State<SavedPlacesPage> {
         );
       }
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted) {
+        setState(() {
+          _loading = false;
+          _refreshing = false;
+        });
+      }
     }
   }
 
@@ -119,11 +125,6 @@ class _SavedPlacesPageState extends State<SavedPlacesPage> {
   @override
   Widget build(BuildContext context) => VisitorEditorialPage(
     title: 'Đã lưu',
-    action: WayFloIconButton(
-      label: 'Tải lại danh sách',
-      onPressed: _loading ? null : _load,
-      icon: Icons.refresh_rounded,
-    ),
     child: Column(
       children: [
         Padding(
@@ -137,16 +138,19 @@ class _SavedPlacesPageState extends State<SavedPlacesPage> {
         ),
         const SizedBox(height: WayFloTokens.space8),
         Expanded(
-          child: RefreshIndicator(
-            onRefresh: _load,
+          child: WayFloRefreshIndicator(
+            onRefresh: () => _load(refreshing: true),
             child: CustomScrollView(
-              physics: const AlwaysScrollableScrollPhysics(),
+              physics: _loading && !_refreshing
+                  ? const NeverScrollableScrollPhysics()
+                  : const AlwaysScrollableScrollPhysics(),
               slivers: [
                 SliverPadding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   sliver: SliverList.list(
                     children: [
-                      if (_loading) const FlowListSkeleton(),
+                      if (_loading && !_refreshing)
+                        const WayFloLoading(label: 'Đang tải địa điểm đã lưu…'),
                       if (_error != null)
                         VisitorConnectionNotice(
                           title: 'Chưa tải được danh sách',

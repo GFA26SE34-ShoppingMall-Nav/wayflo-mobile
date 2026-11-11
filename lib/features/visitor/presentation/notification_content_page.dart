@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
@@ -92,7 +93,7 @@ class _NotificationContentPageState extends State<NotificationContentPage> {
                       ),
                     ],
                   )
-                : const CircularProgressIndicator.adaptive(),
+                : const WayFloLoading(label: 'Đang tải thông báo…'),
           ),
         ),
       );

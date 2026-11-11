@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:wayflo_mobile/core/widgets/directions_loading_view.dart';
 import 'visitor_event_ui.dart';
 import 'package:flutter/material.dart';
@@ -113,7 +114,7 @@ class _VisitorEventBuildingPageState extends State<VisitorEventBuildingPage> {
                     _building = _read();
                   }),
                 )
-              : const CircularProgressIndicator(),
+              : const WayFloLoading(label: 'Đang tải tòa nhà…'),
         ),
       );
     },

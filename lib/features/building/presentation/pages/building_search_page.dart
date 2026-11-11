@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_components.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:wayflo_mobile/core/widgets/liquid_glass_surface.dart';
@@ -7,6 +8,7 @@ import 'package:wayflo_mobile/features/search/presentation/search_poi_result.dar
 import 'package:wayflo_mobile/features/search/presentation/search_promotion_results.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:wayflo_mobile/core/widgets/sky_glass_control.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/core/errors/app_exception.dart';
 import 'package:wayflo_mobile/core/network/discovery_read_interceptor.dart';
@@ -699,6 +701,7 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
     final result = await showModalBottomSheet<SearchCategorySelection>(
       context: context,
       isScrollControlled: true,
+      sheetAnimationStyle: wayFloSheetAnimationStyle(context),
       backgroundColor: WayFloTokens.mapCanvas,
       shape: const RoundedRectangleBorder(
         borderRadius: WayFloTokens.radiusSheet,
@@ -769,8 +772,10 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
   void _openPoi(VisitorPoi poi) {
     FocusScope.of(context).unfocus();
     Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
-        builder: (_) => searchPoiDetailsDestination(
+      PageRouteBuilder<void>(
+        transitionDuration: Duration.zero,
+        reverseTransitionDuration: Duration.zero,
+        pageBuilder: (_, _, _) => searchPoiDetailsDestination(
           poi,
           _buildings,
           previewPhoto: _poiPhotos['${poi.buildingId}/${poi.id}'],
@@ -915,7 +920,7 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
                   ),
                 ),
                 Expanded(
-                  child: RefreshIndicator(
+                  child: WayFloRefreshIndicator(
                     onRefresh: _refresh,
                     child: ListView(
                       key: const ValueKey('place-search-scroll'),
@@ -1070,11 +1075,9 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
                               onPressed: _loadingMoreBuildings
                                   ? null
                                   : _moreBuildings,
-                              child: Text(
-                                _loadingMoreBuildings
-                                    ? 'Đang tải…'
-                                    : 'Xem thêm tòa nhà',
-                              ),
+                              child: _loadingMoreBuildings
+                                  ? const WayFloActivityIndicator(radius: 8)
+                                  : const Text('Xem thêm tòa nhà'),
                             ),
                           const SizedBox(height: 16),
                         ],
@@ -1151,11 +1154,9 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
                             _hasMoreEvents)
                           TextButton(
                             onPressed: _eventsLoading ? null : _loadEvents,
-                            child: Text(
-                              _eventsLoading
-                                  ? 'Đang tải sự kiện…'
-                                  : 'Tải thêm sự kiện theo tòa nhà',
-                            ),
+                            child: _eventsLoading
+                                ? const WayFloActivityIndicator(radius: 8)
+                                : const Text('Tải thêm sự kiện theo tòa nhà'),
                           ),
                         if (_kind == 3 &&
                             _eventsFailed &&
@@ -1246,13 +1247,16 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
         button: true,
         selected: selected,
         label: label,
-        child: DecoratedBox(
-          decoration: searchControlSurface(selected: selected),
+        child: AnimatedContainer(
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : WayFloTokens.motionStandard,
+          decoration: skyGlassControlSurface(selected: selected),
           child: Material(
             color: selected
                 ? color.withValues(alpha: .07)
                 : WayFloTokens.transparent,
-            borderRadius: searchPillRadius,
+            borderRadius: skyGlassPillRadius,
             clipBehavior: Clip.antiAlias,
             child: InkWell(
               onTap: () => _selectKind(selected ? 0 : index),
@@ -1266,7 +1270,7 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(icon, size: 18, color: color),
+                      WayFloFilterIndicator(selected: selected, icon: icon),
                       const SizedBox(width: 5),
                       Flexible(
                         child: Text(
@@ -1307,7 +1311,7 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
             Text('Sự kiện sắp tới', style: WayFloTypography.headline),
             const SizedBox(height: 10),
             if (_eventsLoading && _events.isEmpty)
-              const Center(child: CircularProgressIndicator())
+              const Center(child: WayFloLoading(label: 'Đang tải sự kiện…'))
             else if (_events.isNotEmpty)
               for (final event in _events.take(6))
                 VisitorPlaceTile(

@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import '../widgets/preference_icons.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:wayflo_mobile/features/personalization/presentation/widgets/dash_setup_ui.dart';
@@ -119,7 +120,7 @@ class _PreferencesPageState extends State<PreferencesPage> {
       return const Center(
         child: Padding(
           padding: EdgeInsets.symmetric(vertical: 40),
-          child: CircularProgressIndicator(strokeWidth: 2.5),
+          child: WayFloLoading(label: 'Đang tải danh mục…'),
         ),
       );
     }

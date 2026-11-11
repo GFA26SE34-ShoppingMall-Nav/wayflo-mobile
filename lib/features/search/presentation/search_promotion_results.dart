@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/core/widgets/app_design_widgets.dart';
@@ -122,7 +123,7 @@ class _SearchPromotionResultsState extends State<SearchPromotionResults> {
         if (_loading)
           const Padding(
             padding: EdgeInsets.all(16),
-            child: Text('Đang tải ưu đãi…'),
+            child: WayFloLoading(label: 'Đang tải ưu đãi…'),
           ),
         if (_failed)
           TextButton(

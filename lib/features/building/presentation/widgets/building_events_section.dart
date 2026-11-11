@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
@@ -83,7 +84,7 @@ class _BuildingEventsSectionState extends State<BuildingEventsSection> {
           ),
           if (_loading) ...[
             const SizedBox(height: 12),
-            const BuildingShelfSkeleton(),
+            const WayFloLoading(label: 'Đang tải sự kiện…'),
           ],
           if (_failed) ...[
             const Text(

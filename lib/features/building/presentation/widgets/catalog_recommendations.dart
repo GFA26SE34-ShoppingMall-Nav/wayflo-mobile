@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
@@ -7,7 +8,6 @@ import 'package:wayflo_mobile/features/recommendation/data/recommendation_source
 import 'package:wayflo_mobile/features/recommendation/presentation/recommendation_controller.dart';
 import '../../data/datasources/building_poi_source.dart';
 import '../pages/building_poi_list_page.dart' show catalogFloorLabel;
-import 'catalog_list_skeleton.dart';
 import 'package:wayflo_mobile/core/widgets/app_primary_button.dart';
 
 /// A sliver, not a tall Column: offscreen recommendations are never mounted.
@@ -107,7 +107,9 @@ class _CatalogRecommendationsState extends State<CatalogRecommendations>
     listenable: controller,
     builder: (context, _) {
       if (controller.status == RecommendationStatus.loading) {
-        return const SliverToBoxAdapter(child: CatalogListSkeleton());
+        return const SliverToBoxAdapter(
+          child: WayFloLoading(label: 'Đang tải gợi ý…'),
+        );
       }
       if (controller.status == RecommendationStatus.failed) {
         return SliverToBoxAdapter(
@@ -188,35 +190,32 @@ class _CatalogRecommendationsState extends State<CatalogRecommendations>
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   if (controller.moreLoading)
-                    const CatalogListSkeleton(count: 2),
+                    const WayFloLoading(label: 'Đang tải thêm…'),
                   if (controller.moreFailed)
                     const Text(
                       'Chưa tải được thêm địa điểm. Các mục đã tải vẫn được giữ lại.',
                     ),
-                  if (hasMore || controller.moreFailed)
+                  if (!controller.moreLoading &&
+                      (hasMore || controller.moreFailed))
                     Padding(
                       padding: const EdgeInsets.only(bottom: 12),
                       child: AppPrimaryButton(
-                        text: controller.moreLoading
-                            ? 'Đang tải…'
-                            : controller.moreFailed
+                        text: controller.moreFailed
                             ? 'Thử lại'
                             : 'Xem thêm địa điểm',
                         icon: Icons.expand_more,
-                        onPressed: controller.moreLoading
-                            ? null
-                            : () async {
-                                if (allItems.length <= visibleLimit) {
-                                  await controller.loadMore();
-                                }
-                                if (!mounted || controller.moreFailed) return;
-                                if (widget.onShowMore
-                                    case final VoidCallback callback) {
-                                  callback();
-                                } else {
-                                  setState(() => _localLimit += 8);
-                                }
-                              },
+                        onPressed: () async {
+                          if (allItems.length <= visibleLimit) {
+                            await controller.loadMore();
+                          }
+                          if (!mounted || controller.moreFailed) return;
+                          if (widget.onShowMore
+                              case final VoidCallback callback) {
+                            callback();
+                          } else {
+                            setState(() => _localLimit += 8);
+                          }
+                        },
                       ),
                     ),
                   Text(

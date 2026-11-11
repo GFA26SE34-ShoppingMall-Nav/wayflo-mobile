@@ -1,8 +1,10 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_components.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:wayflo_mobile/app/theme/map_experience_theme.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
+import 'package:wayflo_mobile/core/widgets/wayflo_favorite_icon.dart';
 import 'package:wayflo_mobile/features/favorites/data/favorites_source.dart';
 import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
 import 'package:wayflo_mobile/core/widgets/app_sheet_handle.dart';
@@ -57,8 +59,10 @@ class PoiDetailSheet extends StatefulWidget {
 class _PoiDetailSheetState extends State<PoiDetailSheet> {
   bool _closing = false;
   bool _expandedDescription = false;
+  final _extent = ValueNotifier<double?>(null);
 
   bool _onExtentChanged(DraggableScrollableNotification notification) {
+    if (notification.depth == 0) _extent.value = notification.extent;
     if (notification.depth == 0 && notification.extent <= 0.02 && !_closing) {
       _closing = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -69,11 +73,17 @@ class _PoiDetailSheetState extends State<PoiDetailSheet> {
   }
 
   @override
+  void dispose() {
+    _extent.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
         final rest = widget.restingSize;
-        return NotificationListener<DraggableScrollableNotification>(
+        final sheet = NotificationListener<DraggableScrollableNotification>(
           onNotification: _onExtentChanged,
           child: DraggableScrollableSheet(
             initialChildSize: rest,
@@ -112,6 +122,39 @@ class _PoiDetailSheetState extends State<PoiDetailSheet> {
                         : null,
                   ),
             ),
+          ),
+        );
+        return TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0, end: 1),
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : WayFloTokens.motionStandard,
+          curve: WayFloTokens.motionCurve,
+          child: sheet,
+          builder: (context, progress, child) => Stack(
+            fit: StackFit.expand,
+            children: [
+              IgnorePointer(
+                child: ValueListenableBuilder<double?>(
+                  valueListenable: _extent,
+                  builder: (_, extent, _) => ColoredBox(
+                    color: WayFloTokens.scrim.withValues(
+                      alpha:
+                          .24 *
+                          progress *
+                          ((extent ?? rest) / rest).clamp(0.0, 1.0),
+                    ),
+                  ),
+                ),
+              ),
+              Transform.translate(
+                offset: Offset(
+                  0,
+                  constraints.maxHeight * rest * (1 - progress),
+                ),
+                child: child,
+              ),
+            ],
           ),
         );
       },
@@ -183,194 +226,230 @@ class _Sheet extends StatelessWidget {
         child: Column(
           children: [
             Expanded(
-              child: ListView(
+              child: CustomScrollView(
                 key: const ValueKey('poi-details-scroll'),
                 controller: scroll,
-                padding: EdgeInsets.fromLTRB(
-                  16,
-                  8,
-                  16,
-                  12 + MediaQuery.paddingOf(context).bottom,
-                ),
-                children: [
-                  const AppSheetHandle(),
-                  const SizedBox(height: 14),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      Container(
-                        width: 60,
-                        height: 60,
-                        decoration: BoxDecoration(
-                          color: WayFloTokens.successFill,
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        child: Icon(
-                          _categoryIcon(category),
-                          color: NavColors.blue,
-                          size: 30,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
+                slivers: [
+                  SliverLayoutBuilder(
+                    builder: (context, viewport) {
+                      final header = Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                         child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            if ((category ?? '').isNotEmpty)
+                            const AppSheetHandle(),
+                            const SizedBox(height: 14),
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.center,
+                              children: [
+                                Container(
+                                  width: 60,
+                                  height: 60,
+                                  decoration: BoxDecoration(
+                                    color: WayFloTokens.successFill,
+                                    borderRadius: BorderRadius.circular(16),
+                                  ),
+                                  child: Icon(
+                                    _categoryIcon(category),
+                                    color: NavColors.blue,
+                                    size: 30,
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      if ((category ?? '').isNotEmpty)
+                                        Text(
+                                          category!,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: WayFloTypography.caption
+                                              .copyWith(color: NavColors.blue),
+                                        ),
+                                      Text(
+                                        name,
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: WayFloTypography.title2.copyWith(
+                                          color: NavColors.ink,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                ?savedAction,
+                              ],
+                            ),
+                          ],
+                        ),
+                      );
+                      final textScale =
+                          MediaQuery.textScalerOf(context).scale(16) / 16;
+                      return viewport.viewportMainAxisExtent >=
+                              160 + (textScale - 1) * 72
+                          ? PinnedHeaderSliver(
+                              child: ColoredBox(
+                                color: WayFloTokens.bgPrimary,
+                                child: header,
+                              ),
+                            )
+                          : SliverToBoxAdapter(child: header);
+                    },
+                  ),
+                  SliverPadding(
+                    padding: EdgeInsets.fromLTRB(
+                      16,
+                      0,
+                      16,
+                      12 + MediaQuery.paddingOf(context).bottom,
+                    ),
+                    sliver: SliverList.list(
+                      children: [
+                        const SizedBox(height: 12),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 4,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            if (floorTitle.isNotEmpty) ...[
+                              const Icon(
+                                Icons.layers_outlined,
+                                size: 17,
+                                color: NavColors.muted,
+                              ),
                               Text(
-                                category!,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
+                                indoorFloorLabel(floorTitle),
                                 style: WayFloTypography.caption.copyWith(
-                                  color: NavColors.blue,
+                                  color: NavColors.muted,
                                 ),
                               ),
-                            Text(
-                              name,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: WayFloTypography.title2.copyWith(
-                                color: NavColors.ink,
+                            ],
+                            if (detail != null)
+                              _Hours(detail: detail, now: now),
+                          ],
+                        ),
+                        if (description.isNotEmpty) ...[
+                          const SizedBox(height: 12),
+                          PlaceDetailExpandableIntro(
+                            description: description,
+                            expanded: expandedDescription,
+                            onToggle: onToggleDescription,
+                            actionBelow: true,
+                          ),
+                        ],
+                        if ((mapsUrl ?? '').isNotEmpty && onOpenMaps != null)
+                          TextButton.icon(
+                            onPressed: () => onOpenMaps!(mapsUrl!),
+                            icon: const Icon(
+                              Icons.open_in_new_rounded,
+                              size: 18,
+                            ),
+                            label: const Text('Mở trên Google Maps'),
+                          ),
+                        if (loading)
+                          const Padding(
+                            padding: EdgeInsets.only(top: 8),
+                            child: WayFloLoading(label: 'Đang tải địa điểm…'),
+                          ),
+                        if (error != null)
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  error!,
+                                  style: WayFloTypography.caption.copyWith(
+                                    color: NavColors.muted,
+                                  ),
+                                ),
+                              ),
+                              if (onRetry != null)
+                                TextButton(
+                                  onPressed: onRetry,
+                                  child: const Text('Thử lại'),
+                                ),
+                            ],
+                          ),
+                        if (detail?.closure != null)
+                          _Closure(notice: detail!.closure!),
+
+                        if (detail != null && detail.images.isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 16),
+                            child: ClipRRect(
+                              borderRadius: MapGeometry.control,
+                              child: Image.network(
+                                detail.images.first,
+                                height: 160,
+                                width: double.infinity,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, _, _) =>
+                                    const SizedBox.shrink(),
                               ),
                             ),
-                          ],
-                        ),
-                      ),
-                      ?savedAction,
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 4,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      if (floorTitle.isNotEmpty) ...[
-                        const Icon(
-                          Icons.layers_outlined,
-                          size: 17,
-                          color: NavColors.muted,
-                        ),
-                        Text(
-                          indoorFloorLabel(floorTitle),
-                          style: WayFloTypography.caption.copyWith(
-                            color: NavColors.muted,
                           ),
-                        ),
-                      ],
-                      if (detail != null) _Hours(detail: detail, now: now),
-                    ],
-                  ),
-                  if (description.isNotEmpty) ...[
-                    const SizedBox(height: 12),
-                    PlaceDetailExpandableIntro(
-                      description: description,
-                      expanded: expandedDescription,
-                      onToggle: onToggleDescription,
-                      actionBelow: true,
-                    ),
-                  ],
-                  if ((mapsUrl ?? '').isNotEmpty && onOpenMaps != null)
-                    TextButton.icon(
-                      onPressed: () => onOpenMaps!(mapsUrl!),
-                      icon: const Icon(Icons.open_in_new_rounded, size: 18),
-                      label: const Text('Mở trên Google Maps'),
-                    ),
-                  if (loading)
-                    const Padding(
-                      padding: EdgeInsets.only(top: 8),
-                      child: LinearProgressIndicator(minHeight: 2),
-                    ),
-                  if (error != null)
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            error!,
-                            style: WayFloTypography.caption.copyWith(
-                              color: NavColors.muted,
+                        if (onReport != null)
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: TextButton.icon(
+                              key: const ValueKey('poi-report-action'),
+                              onPressed: onReport,
+                              icon: const Icon(
+                                Icons.report_problem_outlined,
+                                size: 18,
+                              ),
+                              label: const Text('Báo cáo sự cố'),
                             ),
                           ),
-                        ),
-                        if (onRetry != null)
-                          TextButton(
-                            onPressed: onRetry,
-                            child: const Text('Thử lại'),
+                        if (detail != null && detail.openingHours.isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 20),
+                            child: DecoratedBox(
+                              decoration: const BoxDecoration(
+                                color: NavColors.tint,
+                                borderRadius: MapGeometry.control,
+                              ),
+                              child: ExpansionTile(
+                                key: const ValueKey('poi-opening-hours'),
+                                shape: const Border(),
+                                collapsedShape: const Border(),
+                                leading: const Icon(
+                                  Icons.schedule_outlined,
+                                  color: NavColors.blue,
+                                ),
+                                title: Text(
+                                  'Giờ mở cửa',
+                                  style: WayFloTypography.button.copyWith(
+                                    color: NavColors.ink,
+                                  ),
+                                ),
+                                subtitle: Text(
+                                  detail.hoursTextOn(now).isEmpty
+                                      ? 'Xem lịch trong tuần'
+                                      : 'Hôm nay · ${detail.hoursTextOn(now)}',
+                                  style: WayFloTypography.caption.copyWith(
+                                    color: NavColors.muted,
+                                  ),
+                                ),
+                                childrenPadding: const EdgeInsets.fromLTRB(
+                                  16,
+                                  0,
+                                  16,
+                                  12,
+                                ),
+                                children: [
+                                  _WeekHours(
+                                    detail: detail,
+                                    today: now.weekday,
+                                  ),
+                                ],
+                              ),
+                            ),
                           ),
                       ],
                     ),
-                  if (detail?.closure != null)
-                    _Closure(notice: detail!.closure!),
-
-                  if (detail != null && detail.images.isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 16),
-                      child: ClipRRect(
-                        borderRadius: MapGeometry.control,
-                        child: Image.network(
-                          detail.images.first,
-                          height: 160,
-                          width: double.infinity,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                        ),
-                      ),
-                    ),
-                  if (onReport != null)
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: TextButton.icon(
-                        key: const ValueKey('poi-report-action'),
-                        onPressed: onReport,
-                        icon: const Icon(
-                          Icons.report_problem_outlined,
-                          size: 18,
-                        ),
-                        label: const Text('Báo cáo sự cố'),
-                      ),
-                    ),
-                  if (detail != null && detail.openingHours.isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 20),
-                      child: DecoratedBox(
-                        decoration: const BoxDecoration(
-                          color: NavColors.tint,
-                          borderRadius: MapGeometry.control,
-                        ),
-                        child: ExpansionTile(
-                          key: const ValueKey('poi-opening-hours'),
-                          shape: const Border(),
-                          collapsedShape: const Border(),
-                          leading: const Icon(
-                            Icons.schedule_outlined,
-                            color: NavColors.blue,
-                          ),
-                          title: Text(
-                            'Giờ mở cửa',
-                            style: WayFloTypography.button.copyWith(
-                              color: NavColors.ink,
-                            ),
-                          ),
-                          subtitle: Text(
-                            detail.hoursTextOn(now).isEmpty
-                                ? 'Xem lịch trong tuần'
-                                : 'Hôm nay · ${detail.hoursTextOn(now)}',
-                            style: WayFloTypography.caption.copyWith(
-                              color: NavColors.muted,
-                            ),
-                          ),
-                          childrenPadding: const EdgeInsets.fromLTRB(
-                            16,
-                            0,
-                            16,
-                            12,
-                          ),
-                          children: [
-                            _WeekHours(detail: detail, today: now.weekday),
-                          ],
-                        ),
-                      ),
-                    ),
+                  ),
                 ],
               ),
             ),
@@ -469,19 +548,18 @@ class _PoiSavedButtonState extends State<_PoiSavedButton> {
         ? 'Bỏ lưu địa điểm'
         : 'Lưu địa điểm',
     onPressed: _busy ? null : _toggle,
-    icon: _busy
-        ? const SizedBox(
-            width: 18,
-            height: 18,
-            child: CircularProgressIndicator(strokeWidth: 2),
-          )
-        : Icon(
-            _failed
-                ? Icons.refresh
-                : _saved == true
-                ? Icons.favorite_rounded
-                : Icons.favorite_border_rounded,
-          ),
+    icon: WayFloFavoriteIcon(
+      saved: _saved,
+      placeholder: _busy
+          ? const SizedBox(
+              width: 18,
+              height: 18,
+              child: WayFloActivityIndicator(radius: 8),
+            )
+          : _failed
+          ? const Icon(Icons.refresh)
+          : null,
+    ),
   );
 }
 

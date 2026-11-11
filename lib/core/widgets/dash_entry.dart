@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
 import 'continuous_page_background.dart';
 import 'dash_visitor_ui.dart';
@@ -211,7 +212,7 @@ class DashEntryButton extends StatelessWidget {
               const SizedBox(
                 width: 18,
                 height: 18,
-                child: CircularProgressIndicator(strokeWidth: 2),
+                child: WayFloActivityIndicator(radius: 8),
               ),
               const SizedBox(width: 8),
             ] else if (icon != null) ...[

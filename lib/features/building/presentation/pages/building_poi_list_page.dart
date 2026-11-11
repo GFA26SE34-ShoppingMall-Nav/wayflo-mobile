@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_components.dart';
 import 'package:wayflo_mobile/core/widgets/discovery_ui.dart'
@@ -17,7 +18,6 @@ import 'package:wayflo_mobile/features/visitor/presentation/visitor_poi_detail_p
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_widgets.dart';
 import '../widgets/store_catalog_backdrop.dart';
 import '../widgets/catalog_recommendations.dart';
-import '../widgets/catalog_list_skeleton.dart';
 import 'package:wayflo_mobile/features/recommendation/presentation/recommendation_controller.dart';
 import 'package:wayflo_mobile/features/recommendation/data/recommendation_models.dart';
 import 'package:wayflo_mobile/features/recommendation/data/recommendation_source.dart';
@@ -238,7 +238,14 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
     _debounce = Timer(const Duration(milliseconds: 300), () => _load());
   }
 
-  Future<void> _open(BuildingPoi poi) async {
+  Object? _photoHeroTag(BuildingPoi poi) {
+    if (poi.metadata.logoUrl != null) return null;
+    final photo = poi.metadata.images.firstOrNull?.trim();
+    if (photo == null || photo.isEmpty) return null;
+    return (widget.building.id, poi.id, photo);
+  }
+
+  Future<void> _open(BuildingPoi poi, {bool animatePhoto = false}) async {
     final selectOnMap = widget.onSelectOnMap;
     if (selectOnMap != null && await selectOnMap(poi.id)) return;
     if (!mounted) return;
@@ -248,6 +255,7 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
       MaterialPageRoute(
         builder: (_) => VisitorPoiDetailPage(
           building: widget.building,
+          photoHeroTag: animatePhoto ? _photoHeroTag(poi) : null,
           detailLoader: (summary) async {
             final detail = await _source.detail(widget.building.id, poi.id);
             return VisitorPoi(
@@ -339,7 +347,10 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
         onChanged(value.isEmpty ? null : value);
         if (_tab == 0) _load();
       },
-      child: Container(
+      child: AnimatedContainer(
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : WayFloTokens.motionStandard,
         constraints: const BoxConstraints(minHeight: 44),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
@@ -371,9 +382,9 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
               ),
             ),
             const SizedBox(width: 6),
-            Icon(
-              Icons.keyboard_arrow_down_rounded,
-              size: 18,
+            WayFloFilterIndicator(
+              selected: selected != null,
+              icon: Icons.keyboard_arrow_down_rounded,
               color: selected == null
                   ? WayFloTokens.textSecondary
                   : WayFloTokens.brandBlue,
@@ -416,9 +427,177 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
   @override
   Widget build(BuildContext context) {
     final visible = _orderedItems;
+    final controls = Padding(
+      padding: EdgeInsets.fromLTRB(
+        WayFloTokens.pageInset,
+        widget.embedded ? 0 : WayFloTokens.space16,
+        WayFloTokens.pageInset,
+        0,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (widget.embedded) ...[
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: WayFloTokens.space12,
+              runSpacing: WayFloTokens.space4,
+              children: [
+                const Text('Địa điểm', style: WayFloTypography.title1),
+                if (_tab == 0 && !_loading)
+                  Text(
+                    '$_total địa điểm',
+                    style: WayFloTypography.caption.copyWith(
+                      color: WayFloTokens.textSecondary,
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: WayFloTokens.space12),
+            WayFloSearchField(
+              pill: true,
+              focusNode: widget.searchFocusNode,
+              controller: _text,
+              hint: 'Tìm cửa hàng, tiện ích…',
+              onChanged: (_) => _search(),
+              onSubmitted: (_) {
+                _debounce?.cancel();
+                if (_tab == 0) _load();
+              },
+              trailing: _text.text.isEmpty
+                  ? null
+                  : WayFloIconButton(
+                      label: 'Xóa tìm kiếm',
+                      icon: Icons.cancel_rounded,
+                      onPressed: () {
+                        _text.clear();
+                        _search();
+                      },
+                    ),
+            ),
+          ] else
+            DiscoverySearchField(
+              compact: true,
+              focusNode: widget.searchFocusNode,
+              controller: _text,
+              hint: 'Tìm cửa hàng, tiện ích…',
+              onChanged: (_) => _search(),
+              onSubmitted: (_) {
+                _debounce?.cancel();
+                if (_tab == 0) _load();
+              },
+              onClear: _text.text.isEmpty
+                  ? null
+                  : () {
+                      _text.clear();
+                      _search();
+                    },
+            ),
+          const SizedBox(height: 12),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              for (final (index, label) in [
+                'Tất cả',
+                'Dành cho bạn',
+                'Nhiều người ghé',
+              ].indexed)
+                Expanded(
+                  flex: [2, 3, 4][index],
+                  child: Semantics(
+                    selected: _tab == index,
+                    button: true,
+                    child: InkWell(
+                      key: ValueKey('catalog-tab-$index'),
+                      onTap: () => _selectTab(index),
+                      borderRadius: WayFloTokens.radiusControl,
+                      child: Column(
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 4,
+                              vertical: 14,
+                            ),
+                            child: Text(
+                              label,
+                              textAlign: TextAlign.center,
+                              style:
+                                  (widget.embedded
+                                          ? WayFloTypography.body
+                                          : WayFloTypography.subheadline)
+                                      .copyWith(
+                                        color: _tab == index
+                                            ? WayFloTokens.brandBlue
+                                            : WayFloTokens.textPrimary,
+                                        fontWeight:
+                                            widget.embedded && _tab != index
+                                            ? WayFloTypography.regular
+                                            : WayFloTypography.semibold,
+                                      ),
+                            ),
+                          ),
+                          Container(
+                            height: 2,
+                            margin: const EdgeInsets.symmetric(horizontal: 2),
+                            color: _tab == index
+                                ? WayFloTokens.brandBlue
+                                : WayFloTokens.transparent,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const Divider(height: 1, color: WayFloTokens.borderSubtle),
+          const SizedBox(height: WayFloTokens.space12),
+          Row(
+            children: [
+              Expanded(
+                flex: widget.embedded ? 3 : 1,
+                child: _filter(
+                  'Danh mục',
+                  _category,
+                  _categories,
+                  (v) => setState(() => _category = v),
+                ),
+              ),
+              const SizedBox(width: WayFloTokens.space8),
+              Expanded(
+                flex: widget.embedded ? 2 : 1,
+                child: _filter(
+                  'Tầng',
+                  _floor,
+                  _floors,
+                  (v) => setState(() => _floor = v),
+                ),
+              ),
+            ],
+          ),
+          if (_floor != null || _category != null || _text.text.isNotEmpty)
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: _resetFilters,
+                child: const Text('Xóa bộ lọc'),
+              ),
+            ),
+          if (!widget.embedded) const SizedBox(height: WayFloTokens.space12),
+          if (!widget.embedded)
+            const Divider(height: 1, color: WayFloTokens.borderSubtle),
+          SizedBox(
+            height: widget.embedded
+                ? WayFloTokens.space8
+                : WayFloTokens.space20,
+          ),
+        ],
+      ),
+    );
     final catalog = StoreCatalogBackdrop(
       plain: true,
-      child: RefreshIndicator(
+      child: WayFloRefreshIndicator(
         onRefresh: () async {
           if (_tab == 0) {
             await _load();
@@ -433,188 +612,15 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
           physics: const AlwaysScrollableScrollPhysics(),
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           slivers: [
-            SliverPadding(
-              padding: EdgeInsets.fromLTRB(
-                WayFloTokens.pageInset,
-                widget.embedded ? 0 : WayFloTokens.space16,
-                WayFloTokens.pageInset,
-                0,
-              ),
-              sliver: SliverToBoxAdapter(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (widget.embedded) ...[
-                      Wrap(
-                        alignment: WrapAlignment.spaceBetween,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        spacing: WayFloTokens.space12,
-                        runSpacing: WayFloTokens.space4,
-                        children: [
-                          const Text(
-                            'Địa điểm',
-                            style: WayFloTypography.title1,
-                          ),
-                          if (_tab == 0 && !_loading)
-                            Text(
-                              '$_total địa điểm',
-                              style: WayFloTypography.caption.copyWith(
-                                color: WayFloTokens.textSecondary,
-                              ),
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: WayFloTokens.space12),
-                      WayFloSearchField(
-                        pill: true,
-                        focusNode: widget.searchFocusNode,
-                        controller: _text,
-                        hint: 'Tìm cửa hàng, tiện ích…',
-                        onChanged: (_) => _search(),
-                        onSubmitted: (_) {
-                          _debounce?.cancel();
-                          if (_tab == 0) _load();
-                        },
-                        trailing: _text.text.isEmpty
-                            ? null
-                            : WayFloIconButton(
-                                label: 'Xóa tìm kiếm',
-                                icon: Icons.cancel_rounded,
-                                onPressed: () {
-                                  _text.clear();
-                                  _search();
-                                },
-                              ),
-                      ),
-                    ] else
-                      DiscoverySearchField(
-                        compact: true,
-                        focusNode: widget.searchFocusNode,
-                        controller: _text,
-                        hint: 'Tìm cửa hàng, tiện ích…',
-                        onChanged: (_) => _search(),
-                        onSubmitted: (_) {
-                          _debounce?.cancel();
-                          if (_tab == 0) _load();
-                        },
-                        onClear: _text.text.isEmpty
-                            ? null
-                            : () {
-                                _text.clear();
-                                _search();
-                              },
-                      ),
-                    const SizedBox(height: 12),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        for (final (index, label) in [
-                          'Tất cả',
-                          'Dành cho bạn',
-                          'Nhiều người ghé',
-                        ].indexed)
-                          Expanded(
-                            flex: [2, 3, 4][index],
-                            child: Semantics(
-                              selected: _tab == index,
-                              button: true,
-                              child: InkWell(
-                                key: ValueKey('catalog-tab-$index'),
-                                onTap: () => _selectTab(index),
-                                borderRadius: WayFloTokens.radiusControl,
-                                child: Column(
-                                  children: [
-                                    Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 4,
-                                        vertical: 14,
-                                      ),
-                                      child: Text(
-                                        label,
-                                        textAlign: TextAlign.center,
-                                        style:
-                                            (widget.embedded
-                                                    ? WayFloTypography.body
-                                                    : WayFloTypography
-                                                          .subheadline)
-                                                .copyWith(
-                                                  color: _tab == index
-                                                      ? WayFloTokens.brandBlue
-                                                      : WayFloTokens
-                                                            .textPrimary,
-                                                  fontWeight:
-                                                      widget.embedded &&
-                                                          _tab != index
-                                                      ? WayFloTypography.regular
-                                                      : WayFloTypography
-                                                            .semibold,
-                                                ),
-                                      ),
-                                    ),
-                                    Container(
-                                      height: 2,
-                                      margin: const EdgeInsets.symmetric(
-                                        horizontal: 2,
-                                      ),
-                                      color: _tab == index
-                                          ? WayFloTokens.brandBlue
-                                          : WayFloTokens.transparent,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                    const Divider(height: 1, color: WayFloTokens.borderSubtle),
-                    const SizedBox(height: WayFloTokens.space12),
-                    Row(
-                      children: [
-                        Expanded(
-                          flex: widget.embedded ? 3 : 1,
-                          child: _filter(
-                            'Danh mục',
-                            _category,
-                            _categories,
-                            (v) => setState(() => _category = v),
-                          ),
-                        ),
-                        const SizedBox(width: WayFloTokens.space8),
-                        Expanded(
-                          flex: widget.embedded ? 2 : 1,
-                          child: _filter(
-                            'Tầng',
-                            _floor,
-                            _floors,
-                            (v) => setState(() => _floor = v),
-                          ),
-                        ),
-                      ],
-                    ),
-                    if (_floor != null ||
-                        _category != null ||
-                        _text.text.isNotEmpty)
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: TextButton(
-                          onPressed: _resetFilters,
-                          child: const Text('Xóa bộ lọc'),
-                        ),
-                      ),
-                    if (!widget.embedded)
-                      const SizedBox(height: WayFloTokens.space12),
-                    if (!widget.embedded)
-                      const Divider(
-                        height: 1,
-                        color: WayFloTokens.borderSubtle,
-                      ),
-                    SizedBox(
-                      height: widget.embedded
-                          ? WayFloTokens.space8
-                          : WayFloTokens.space20,
-                    ),
-                    if (_optionsError != null) ...[
+            SliverToBoxAdapter(child: controls),
+            if (_optionsError != null)
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: WayFloTokens.pageInset,
+                ),
+                sliver: SliverToBoxAdapter(
+                  child: Column(
+                    children: [
                       DiscoveryNotice(
                         '$_optionsError Danh sách POI vẫn tải độc lập.',
                       ),
@@ -623,10 +629,9 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
                         child: const Text('Tải lại tên tầng / danh mục'),
                       ),
                     ],
-                  ],
+                  ),
                 ),
               ),
-            ),
             SliverPadding(
               padding: EdgeInsets.fromLTRB(
                 16,
@@ -703,7 +708,9 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
                       onOpen: _openRecommendation,
                     ),
                   ] else if (_loading && _items.isEmpty)
-                    const SliverToBoxAdapter(child: CatalogListSkeleton())
+                    const SliverToBoxAdapter(
+                      child: WayFloLoading(label: 'Đang tải địa điểm…'),
+                    )
                   else
                     SliverList(
                       delegate: SliverChildListDelegate([
@@ -769,7 +776,9 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
                                 ? EdgeInsets.zero
                                 : const EdgeInsets.symmetric(horizontal: 14),
                             child: FlowPoiRow(
+                              key: ValueKey(poi.id),
                               catalog: true,
+                              photoHeroTag: _photoHeroTag(poi),
                               floorLabel: widget.embedded
                                   ? catalogFloorLabel(
                                       _floors
@@ -796,11 +805,12 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
                                 if (poi.spaceName.isNotEmpty) poi.spaceName,
                               ].whereType<String>().join(' · '),
                               imageUrl: poi.metadata.images.firstOrNull,
+                              logoUrl: poi.metadata.logoUrl,
                               badge: _promotionPoiIds.contains(poi.id)
                                   ? 'Có ưu đãi'
                                   : null,
                               badgeColor: WayFloTokens.actionBlue,
-                              onTap: () => _open(poi),
+                              onTap: () => _open(poi, animatePhoto: true),
                             ),
                           ),
                           if (widget.embedded)
@@ -819,16 +829,14 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
                         ],
                         if (_hasMore) ...[
                           const SizedBox(height: 16),
-                          if (_moreLoading) const CatalogListSkeleton(count: 2),
-                          AppPrimaryButton(
-                            text: _moreLoading
-                                ? 'Đang tải…'
-                                : 'Xem thêm địa điểm',
-                            icon: Icons.expand_more,
-                            onPressed: _moreLoading
-                                ? null
-                                : () => _load(more: true),
-                          ),
+                          if (_moreLoading)
+                            const WayFloLoading(label: 'Đang tải thêm…')
+                          else
+                            AppPrimaryButton(
+                              text: 'Xem thêm địa điểm',
+                              icon: Icons.expand_more,
+                              onPressed: () => _load(more: true),
+                            ),
                         ],
                       ]),
                     ),

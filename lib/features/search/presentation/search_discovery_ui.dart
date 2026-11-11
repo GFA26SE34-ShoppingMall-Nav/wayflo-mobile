@@ -1,33 +1,11 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:wayflo_mobile/core/widgets/continuous_page_background.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_components.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:wayflo_mobile/core/widgets/liquid_glass_surface.dart';
+import 'package:wayflo_mobile/core/widgets/sky_glass_control.dart';
 import 'package:wayflo_mobile/features/personalization/data/models/poi_category_model.dart';
-
-/// Raised controls on the Visitor search page.
-const searchPillRadius = BorderRadius.all(Radius.circular(999));
-
-BoxDecoration searchControlSurface({
-  bool selected = false,
-  bool circular = false,
-}) => BoxDecoration(
-  color: selected ? WayFloTokens.selectedFill : WayFloTokens.glassTint,
-  shape: circular ? BoxShape.circle : BoxShape.rectangle,
-  borderRadius: circular ? null : searchPillRadius,
-  boxShadow: const [
-    BoxShadow(
-      color: WayFloTokens.shadowAccent,
-      blurRadius: 14,
-      spreadRadius: 1,
-    ),
-    BoxShadow(
-      color: WayFloTokens.shadowFloating,
-      blurRadius: 8,
-      offset: Offset(0, 4),
-    ),
-  ],
-);
 
 /// Shares the app artwork when Search is rendered in isolation.
 class SearchDiscoveryBackground extends StatelessWidget {
@@ -100,13 +78,18 @@ class SearchCategoryShortcut extends StatelessWidget {
               Stack(
                 clipBehavior: Clip.none,
                 children: [
-                  DecoratedBox(
-                    decoration: searchControlSurface(
+                  AnimatedContainer(
+                    duration: MediaQuery.disableAnimationsOf(context)
+                        ? Duration.zero
+                        : WayFloTokens.motionStandard,
+                    decoration: skyGlassControlSurface(
                       selected: selected,
                       circular: true,
                     ),
                     child: SizedBox.square(
-                      dimension: inSheet ? 48 : 56,
+                      dimension: inSheet
+                          ? WayFloTokens.mapControlSize
+                          : skyGlassControlSize,
                       child: Icon(
                         icon,
                         size: 22,
@@ -114,11 +97,15 @@ class SearchCategoryShortcut extends StatelessWidget {
                       ),
                     ),
                   ),
-                  if (inSheet && selected)
-                    const PositionedDirectional(
-                      top: 0,
-                      end: -4,
-                      child: CircleAvatar(
+                  PositionedDirectional(
+                    top: 0,
+                    end: -4,
+                    child: AnimatedOpacity(
+                      opacity: selected ? 1 : 0,
+                      duration: MediaQuery.disableAnimationsOf(context)
+                          ? Duration.zero
+                          : WayFloTokens.motionFast,
+                      child: const CircleAvatar(
                         radius: 8,
                         backgroundColor: WayFloTokens.brandBlue,
                         child: Icon(
@@ -128,6 +115,7 @@ class SearchCategoryShortcut extends StatelessWidget {
                         ),
                       ),
                     ),
+                  ),
                 ],
               ),
               const SizedBox(height: 8),
@@ -369,7 +357,9 @@ class _SearchCategorySheetState extends State<SearchCategorySheet> {
             child: _loading
                 ? const SizedBox(
                     height: 120,
-                    child: Center(child: CircularProgressIndicator()),
+                    child: Center(
+                      child: WayFloLoading(label: 'Đang tìm kiếm…'),
+                    ),
                   )
                 : _failed
                 ? SizedBox(
@@ -527,7 +517,7 @@ class _DiscoverySearchFieldState extends State<DiscoverySearchField> {
           child: widget.minimal
               ? (widget.raisedPill
                     ? DecoratedBox(
-                        decoration: searchControlSurface(),
+                        decoration: skyGlassControlSurface(),
                         child: minimalField,
                       )
                     : minimalField)

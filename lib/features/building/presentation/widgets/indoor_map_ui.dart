@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/sheet_scroll_content.dart';
 import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'dart:ui' as ui;
@@ -110,59 +111,58 @@ class IndoorMapHelp extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SafeArea(
     top: false,
-    child: SingleChildScrollView(
+    child: SheetScrollContent(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
-            children: [
-              const Expanded(
-                child: Text('Khám phá bản đồ', style: WayFloTypography.title2),
-              ),
-              IconButton(
-                tooltip: 'Đóng hướng dẫn',
-                onPressed: () => Navigator.pop(context),
-                icon: const Icon(Icons.close),
-              ),
-            ],
-          ),
-          const _HelpRow(
-            Icons.rotate_right_outlined,
-            'Xoay bản đồ',
-            'Xoay hai ngón để đổi hướng. Kéo một ngón để xoay trong 3D.',
-          ),
-          const _HelpRow(
-            Icons.pinch_outlined,
-            'Phóng to, thu nhỏ',
-            'Chụm hoặc tách hai ngón.',
-          ),
-          const _HelpRow(
-            Icons.touch_app_outlined,
-            'Chọn địa điểm',
-            'Chạm gian hàng hoặc chọn từ danh sách.',
-          ),
-          const _HelpRow(
-            Icons.layers_outlined,
-            'Đổi tầng',
-            'Chọn tầng ở cạnh bản đồ.',
-          ),
-          const SizedBox(height: 16),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton(
-              onPressed: () => Navigator.pop(context),
-              style: FilledButton.styleFrom(
-                minimumSize: const Size(0, 48),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-              ),
-              child: const Text('Đã hiểu'),
+      header: [
+        Row(
+          children: [
+            const Expanded(
+              child: Text('Khám phá bản đồ', style: WayFloTypography.title2),
             ),
+            IconButton(
+              tooltip: 'Đóng hướng dẫn',
+              onPressed: () => Navigator.pop(context),
+              icon: const Icon(Icons.close),
+            ),
+          ],
+        ),
+      ],
+      children: [
+        const _HelpRow(
+          Icons.rotate_right_outlined,
+          'Xoay bản đồ',
+          'Xoay hai ngón để đổi hướng. Kéo một ngón để xoay trong 3D.',
+        ),
+        const _HelpRow(
+          Icons.pinch_outlined,
+          'Phóng to, thu nhỏ',
+          'Chụm hoặc tách hai ngón.',
+        ),
+        const _HelpRow(
+          Icons.touch_app_outlined,
+          'Chọn địa điểm',
+          'Chạm gian hàng hoặc chọn từ danh sách.',
+        ),
+        const _HelpRow(
+          Icons.layers_outlined,
+          'Đổi tầng',
+          'Chọn tầng ở cạnh bản đồ.',
+        ),
+        const SizedBox(height: 16),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton(
+            onPressed: () => Navigator.pop(context),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(0, 48),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+            child: const Text('Đã hiểu'),
           ),
-        ],
-      ),
+        ),
+      ],
     ),
   );
 }

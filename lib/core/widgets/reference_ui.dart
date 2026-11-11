@@ -1,5 +1,7 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
+import 'wayflo_favorite_icon.dart';
 import 'package:wayflo_mobile/app/theme/sky_visuals.dart';
 
 /// Visual implementation of the four approved reference screens, independent
@@ -52,12 +54,14 @@ class ReferenceSurface extends StatelessWidget {
 class ReferenceIconButton extends StatelessWidget {
   const ReferenceIconButton({
     super.key,
-    required this.icon,
+    this.icon,
+    this.favoriteIcon,
     required this.label,
     this.onPressed,
     this.loading = false,
-  });
-  final IconData icon;
+  }) : assert(icon != null || favoriteIcon != null);
+  final IconData? icon;
+  final WayFloFavoriteIcon? favoriteIcon;
   final String label;
   final VoidCallback? onPressed;
   final bool loading;
@@ -78,9 +82,9 @@ class ReferenceIconButton extends StatelessWidget {
       icon: loading
           ? const SizedBox.square(
               dimension: 18,
-              child: CircularProgressIndicator(strokeWidth: 2),
+              child: WayFloActivityIndicator(radius: 8),
             )
-          : Icon(icon, size: 22),
+          : favoriteIcon ?? Icon(icon, size: 22),
     ),
   );
 }
@@ -621,9 +625,7 @@ class ReferenceBuildingCard extends StatelessWidget {
                     ),
                     const SizedBox(width: 8),
                     ReferenceIconButton(
-                      icon: saved
-                          ? Icons.favorite_rounded
-                          : Icons.favorite_border_rounded,
+                      favoriteIcon: WayFloFavoriteIcon(saved: saved, size: 22),
                       label: saved ? 'Bỏ lưu tòa nhà' : 'Lưu tòa nhà',
                       onPressed: onSaved,
                     ),

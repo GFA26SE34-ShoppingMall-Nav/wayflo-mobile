@@ -1,7 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:wayflo_mobile/core/widgets/approved_entry_background.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_map_models.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_review.dart';
 import 'package:wayflo_mobile/features/building/data/models/poi_metadata.dart';
@@ -131,15 +130,13 @@ void main() {
       }
 
       await show(450);
-      final header = find.byKey(const ValueKey('poi-identity-header'));
       final logo = find.byKey(const ValueKey('poi-brand-logo'));
       final compactTitle =
-          t.getTopLeft(find.text('Lotteria')) - t.getTopLeft(header);
-      final compactLocation =
-          t.getTopLeft(find.text('Demo Mall · Tầng 2')) - t.getTopLeft(header);
-      final compactLogo = t.getTopLeft(logo) - t.getTopLeft(header);
+          t.getTopLeft(find.text('Lotteria')) - t.getTopLeft(logo);
+      final location = find.text('Demo Mall · Tầng 2');
+      final compactLocationX = t.getTopLeft(location).dx;
+      final compactLogoX = t.getTopLeft(logo).dx;
       expect(t.getSize(logo), const Size(40, 40));
-      expect(find.byType(ApprovedEntryBackground), findsOneWidget);
       final logoImage = t.widget<Image>(
         find.descendant(of: logo, matching: find.byType(Image)),
       );
@@ -150,15 +147,12 @@ void main() {
       expect(logoImage.fit, BoxFit.contain);
       await show(850);
       expect(
-        t.getTopLeft(find.text('Lotteria')) - t.getTopLeft(header),
+        t.getTopLeft(find.text('Lotteria')) - t.getTopLeft(logo),
         compactTitle,
       );
-      expect(
-        t.getTopLeft(find.text('Demo Mall · Tầng 2')) - t.getTopLeft(header),
-        compactLocation,
-      );
-      expect(t.getTopLeft(logo) - t.getTopLeft(header), compactLogo);
-      expect(find.byType(ApprovedEntryBackground), findsOneWidget);
+      expect(t.getTopLeft(location).dx, compactLocationX);
+      expect(t.getTopLeft(location).dy, greaterThan(t.getBottomLeft(logo).dy));
+      expect(t.getTopLeft(logo).dx, compactLogoX);
       expect(t.takeException(), isNull);
     });
   }

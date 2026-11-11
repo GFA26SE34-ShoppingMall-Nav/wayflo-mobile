@@ -1,8 +1,8 @@
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:flutter/material.dart';
+import 'package:wayflo_mobile/core/widgets/sky_glass_control.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_components.dart';
 import 'package:wayflo_mobile/features/search/data/search_models.dart';
-import 'search_discovery_ui.dart';
 
 /// "Tìm kiếm gần đây" under an empty search box: tap one to search it again,
 /// × removes it, the last row clears them all.
@@ -153,10 +153,10 @@ class _CompactRecentSearches extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(right: 8),
                 child: DecoratedBox(
-                  decoration: searchControlSurface(),
+                  decoration: skyGlassControlSurface(),
                   child: Material(
                     color: WayFloTokens.transparent,
-                    borderRadius: searchPillRadius,
+                    borderRadius: skyGlassPillRadius,
                     clipBehavior: Clip.antiAlias,
                     child: Row(
                       mainAxisSize: MainAxisSize.min,

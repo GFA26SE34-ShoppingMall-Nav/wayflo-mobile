@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:wayflo_mobile/app/theme/sky_visuals.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 
 class AppNavItem {
@@ -138,58 +139,61 @@ class _VisitorTabBar extends StatelessWidget {
                             if (!selected) HapticFeedback.selectionClick();
                             onSelected(index);
                           },
-                          child: Center(
-                            child: AnimatedContainer(
-                              duration: reduceMotion
-                                  ? Duration.zero
-                                  : WayFloTokens.motionStandard,
-                              curve: WayFloTokens.motionCurve,
-                              constraints: const BoxConstraints(
-                                minWidth: 60,
-                                minHeight: 58,
-                              ),
-                              padding: const EdgeInsets.fromLTRB(4, 5, 4, 3),
-                              decoration: BoxDecoration(
-                                color: selected
-                                    ? WayFloTokens.brandBlue.withValues(
-                                        alpha: .10,
-                                      )
-                                    : WayFloTokens.transparent,
-                                borderRadius: BorderRadius.circular(25),
-                              ),
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  AnimatedScale(
-                                    scale: selected ? 1 : .96,
-                                    duration: reduceMotion
-                                        ? Duration.zero
-                                        : WayFloTokens.motionFast,
-                                    curve: WayFloTokens.motionCurve,
-                                    child: Icon(
-                                      selected
-                                          ? item.activeIcon ?? item.icon
-                                          : item.icon,
-                                      size: selected ? 27 : 25,
-                                      color: color,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 3),
-                                  Flexible(
-                                    child: Text(
-                                      item.label,
-                                      maxLines: 2,
-                                      textAlign: TextAlign.center,
-                                      style: WayFloTypography.caption.copyWith(
-                                        fontWeight: selected
-                                            ? WayFloTypography.semibold
-                                            : WayFloTypography.medium,
+                          child: SkyPress(
+                            child: Center(
+                              child: AnimatedContainer(
+                                duration: reduceMotion
+                                    ? Duration.zero
+                                    : WayFloTokens.motionStandard,
+                                curve: WayFloTokens.motionCurve,
+                                constraints: const BoxConstraints(
+                                  minWidth: 60,
+                                  minHeight: 58,
+                                ),
+                                padding: const EdgeInsets.fromLTRB(4, 5, 4, 3),
+                                decoration: BoxDecoration(
+                                  color: selected
+                                      ? WayFloTokens.brandBlue.withValues(
+                                          alpha: .10,
+                                        )
+                                      : WayFloTokens.transparent,
+                                  borderRadius: BorderRadius.circular(25),
+                                ),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    AnimatedScale(
+                                      scale: selected ? 1 : .96,
+                                      duration: reduceMotion
+                                          ? Duration.zero
+                                          : WayFloTokens.motionFast,
+                                      curve: WayFloTokens.motionCurve,
+                                      child: Icon(
+                                        selected
+                                            ? item.activeIcon ?? item.icon
+                                            : item.icon,
+                                        size: selected ? 27 : 25,
                                         color: color,
                                       ),
                                     ),
-                                  ),
-                                ],
+                                    const SizedBox(height: 3),
+                                    Flexible(
+                                      child: Text(
+                                        item.label,
+                                        maxLines: 2,
+                                        textAlign: TextAlign.center,
+                                        style: WayFloTypography.caption
+                                            .copyWith(
+                                              fontWeight: selected
+                                                  ? WayFloTypography.semibold
+                                                  : WayFloTypography.medium,
+                                              color: color,
+                                            ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
                           ),

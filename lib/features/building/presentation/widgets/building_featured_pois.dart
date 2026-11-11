@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:flutter/material.dart';
 import 'dart:async';
 import 'package:wayflo_mobile/features/building/data/datasources/building_poi_source.dart';
@@ -284,7 +285,7 @@ class _BuildingFeaturedPoisState extends State<BuildingFeaturedPois> {
       if (_controller.status == RecommendationStatus.loading) {
         return const Padding(
           padding: EdgeInsets.only(top: 12, bottom: 16),
-          child: BuildingShelfSkeleton(),
+          child: WayFloLoading(label: 'Đang tải địa điểm…'),
         );
       }
       return Padding(

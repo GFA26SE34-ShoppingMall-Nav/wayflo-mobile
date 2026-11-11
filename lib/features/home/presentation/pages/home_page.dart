@@ -1,8 +1,12 @@
+import 'package:wayflo_mobile/core/widgets/app_sheet_handle.dart';
+import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
+import 'package:wayflo_mobile/features/building/presentation/pages/building_3d_page.dart';
+import 'package:flutter/foundation.dart';
+import '../home_building_marker.dart';
 import 'package:wayflo_mobile/features/home/presentation/widgets/home_map_toolbar.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'dart:async';
 import 'dart:math';
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -129,12 +133,73 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   bool _mapStyleReady = false;
   bool _markerImageAdded = false;
   bool _isRenderingMarkers = false;
+  bool _markerRenderPending = false;
+  bool _initialMarkerFit = false;
+  int _markerStyleRevision = 0;
+  List<Object?> _markerLayout = [];
+  final _buildingMarkerImages = <String, String>{};
+  final _clustersBySymbolId = <String, LatLng>{};
   LatLng? _locationTarget;
   LatLng? _pendingLocationCenter;
   DateTime? _liveLocationTimestamp;
   bool _isLoadingBuildings = true;
   bool _buildingsLoadFailed = false;
   bool _showNearbyBuildingsOnly = false;
+  String? _nearbySelectedId;
+  static const _nearbyRestingExtent = .30;
+  static const _nearbyExpandedExtent = .84;
+  final _nearbySheetController = DraggableScrollableController();
+  double _nearbyHeaderDrag = 0;
+  final _nearbyCardKeys = <String, GlobalKey>{};
+  Set<String>? _nearbySavedIds;
+  final _nearbySaving = <String>{};
+
+  void _closeNearby() {
+    setState(() {
+      _showNearbyBuildingsOnly = false;
+      _nearbySelectedId = null;
+    });
+    unawaited(_renderBuildingMarkers());
+  }
+
+  Future<void> _loadNearbyFavorites() async {
+    try {
+      final ids = await AppDependencies.favorites.ids();
+      if (mounted) setState(() => _nearbySavedIds = ids.buildingIds.toSet());
+    } catch (_) {
+      // The nearby list remains usable if favorites are unavailable.
+    }
+  }
+
+  Future<void> _toggleNearbyFavorite(BuildingModel building) async {
+    final ids = _nearbySavedIds;
+    if (ids == null || _nearbySaving.contains(building.id)) return;
+    setState(() => _nearbySaving.add(building.id));
+    final save = !ids.contains(building.id);
+    try {
+      await AppDependencies.favorites.setBuilding(building.id, save);
+      if (!mounted) return;
+      setState(() {
+        if (save) {
+          _nearbySavedIds?.add(building.id);
+        } else {
+          _nearbySavedIds?.remove(building.id);
+        }
+      });
+    } on AppException catch (error) {
+      if (mounted) AppTopNotification.showError(context, error.message);
+    } catch (_) {
+      if (mounted) {
+        AppTopNotification.showError(
+          context,
+          'Không thể cập nhật địa điểm đã lưu.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _nearbySaving.remove(building.id));
+    }
+  }
+
   bool _isLoadingNearbyBuildings = false;
   bool _handlingPreviewBack = false;
   bool _confirmingStop = false;
@@ -193,7 +258,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       if (_isSearchPreview) {
         Navigator.of(context).pop();
       } else {
-        setState(() => _selectedBuilding = null);
+        _setSelectedBuilding(null);
       }
     } finally {
       _handlingPreviewBack = false;
@@ -210,34 +275,25 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       _selectedNavigationIndex = 0;
       _selectedBuilding = null;
     });
+    unawaited(_renderBuildingMarkers());
     await _openBuildingDetails(building, backLabel: 'Quay lại bản đồ');
   }
 
   Future<void> _openBuildingSearch() async {
     final building = await Navigator.of(context).push<BuildingModel>(
       PageRouteBuilder<BuildingModel>(
-        transitionDuration: const Duration(milliseconds: 220),
-        reverseTransitionDuration: const Duration(milliseconds: 180),
-        pageBuilder: (context, animation, secondaryAnimation) =>
-            BuildingSearchPage(
-              initialBuildings: _buildings,
-              hasMoreBuildings: _hasMoreBuildings,
-              nextBuildingPage: _buildingPage + 1,
-              isLoading: _isLoadingBuildings,
-              hasLoadError: _buildingsLoadFailed,
-              distanceForBuilding: _calculateDistanceTo,
-              onOpenBuilding: (building, query) => _openBuildingDetails(
-                building,
-                backLabel: 'Về kết quả tìm kiếm',
-              ),
-            ),
-        transitionsBuilder: (context, animation, secondaryAnimation, child) {
-          final offsetAnimation = Tween<Offset>(
-            begin: const Offset(0.08, 0),
-            end: Offset.zero,
-          ).chain(CurveTween(curve: Curves.easeOutCubic)).animate(animation);
-          return SlideTransition(position: offsetAnimation, child: child);
-        },
+        transitionDuration: Duration.zero,
+        reverseTransitionDuration: Duration.zero,
+        pageBuilder: (context, _, _) => BuildingSearchPage(
+          initialBuildings: _buildings,
+          hasMoreBuildings: _hasMoreBuildings,
+          nextBuildingPage: _buildingPage + 1,
+          isLoading: _isLoadingBuildings,
+          hasLoadError: _buildingsLoadFailed,
+          distanceForBuilding: _calculateDistanceTo,
+          onOpenBuilding: (building, query) =>
+              _openBuildingDetails(building, backLabel: 'Về kết quả tìm kiếm'),
+        ),
       ),
     );
 
@@ -276,6 +332,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _nearbySheetController.dispose();
     _guidanceFreshnessTimer?.cancel();
     _routeGeneration++;
     WidgetsBinding.instance.removeObserver(this);
@@ -366,6 +423,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   void _onMapStyleLoaded() {
     _mapLoadTimer?.cancel();
     _mapStyleReady = true;
+    _resetMarkerStyle();
     if (_mapLoadFailed && mounted) {
       setState(() => _mapLoadFailed = false);
     }
@@ -412,8 +470,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     _mapController = null;
     _activeRouteLine = null;
     _mapStyleReady = false;
-    _markerImageAdded = false;
-    _buildingsBySymbolId.clear();
+    _resetMarkerStyle();
     setState(() {
       _mapLoadFailed = false;
       _mapKey = UniqueKey();
@@ -590,8 +647,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     _mapController?.onSymbolTapped.remove(_onBuildingSymbolTapped);
     _mapController = controller;
     _mapStyleReady = false;
-    _markerImageAdded = false;
-    _buildingsBySymbolId.clear();
+    _resetMarkerStyle();
     controller.onSymbolTapped.add(_onBuildingSymbolTapped);
     // The native renderer otherwise follows the display refresh rate (often
     // 90/120 Hz), which is unnecessary for a navigation map and heats devices.
@@ -651,13 +707,19 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   List<BuildingModel> get _visibleBuildings {
     final origin = _locationTarget;
     if (!_showNearbyBuildingsOnly || origin == null) return _buildings;
-    return _buildings
-        .where(
-          (building) =>
-              building.hasCoordinates &&
-              _distanceMeters(origin, building) <= _nearbyRadiusMeters,
-        )
-        .toList(growable: false);
+    final nearby =
+        [
+            for (final building in _buildings)
+              if (building.hasCoordinates)
+                (building: building, meters: _distanceMeters(origin, building)),
+          ].where((entry) => entry.meters <= _nearbyRadiusMeters).toList()
+          ..sort((a, b) {
+            final distance = a.meters.compareTo(b.meters);
+            return distance == 0
+                ? a.building.id.compareTo(b.building.id)
+                : distance;
+          });
+    return [for (final entry in nearby) entry.building];
   }
 
   Future<void> _loadAllBuildingsForNearby() async {
@@ -694,6 +756,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       _followLocation = false;
       _selectedBuilding = null;
     });
+    unawaited(_loadNearbyFavorites());
     await _mapController?.animateCamera(
       CameraUpdate.newLatLngZoom(origin, 9.8),
       duration: const Duration(milliseconds: 260),
@@ -713,76 +776,228 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     );
   }
 
+  void _resetMarkerStyle() {
+    _markerStyleRevision++;
+    _markerImageAdded = false;
+    _initialMarkerFit = false;
+    _markerLayout = [];
+    _buildingMarkerImages.clear();
+    _buildingsBySymbolId.clear();
+    _clustersBySymbolId.clear();
+  }
+
   Future<void> _renderBuildingMarkers() async {
     final controller = _mapController;
-    if (!_mapStyleReady ||
-        controller == null ||
-        _buildings.isEmpty ||
-        _isRenderingMarkers) {
+    if (!_mapStyleReady || controller == null || !mounted) return;
+    if (_isRenderingMarkers) {
+      _markerRenderPending = true;
       return;
     }
 
     _isRenderingMarkers = true;
+    final styleRevision = _markerStyleRevision;
+    bool isCurrent() => mounted && styleRevision == _markerStyleRevision;
+    final camera = controller.cameraPosition ?? _initialPosition;
+    final nearby = _showNearbyBuildingsOnly && _activeRouteInfo == null;
+    final nearbySelectedId = _nearbySelectedId;
+    final selected = _selectedBuilding;
+    final destinationId = _routeDestination?.id;
+    final pixelRatio = View.of(context).devicePixelRatio;
+    final android = !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+    final viewport = MediaQuery.sizeOf(context);
     try {
-      if (!_markerImageAdded) {
-        await controller.addImage(
-          'wayflo-building-pin',
-          await _createBuildingMarkerImage(),
+      final located = {
+        for (final b in _visibleBuildings)
+          if (b.hasCoordinates) b.id: b,
+        if (selected != null && selected.hasCoordinates) selected.id: selected,
+      }.values.toList();
+      final coordinates = [
+        for (final b in located) LatLng(b.latitude!, b.longitude!),
+      ];
+      final projected = coordinates.isEmpty
+          ? <Point>[]
+          : await controller.toScreenLocationBatch(coordinates);
+      if (!isCurrent()) return;
+      final points = [
+        for (final p in projected)
+          Offset(p.x.toDouble(), p.y.toDouble()) / (android ? pixelRatio : 1),
+      ];
+      final center = viewport.center(Offset.zero);
+      final indices = List.generate(located.length, (i) => i)
+        ..sort((a, b) {
+          if (a == b) return 0;
+          if (located[a].id == selected?.id) return -1;
+          if (located[b].id == selected?.id) return 1;
+          final distance = (points[a] - center).distanceSquared.compareTo(
+            (points[b] - center).distanceSquared,
+          );
+          return distance == 0
+              ? located[a].id.compareTo(located[b].id)
+              : distance;
+        });
+      final groups = <List<int>>[];
+      final assigned = <int>{};
+      for (final i in indices) {
+        if (!assigned.add(i)) continue;
+        final group = [i];
+        if (!nearby &&
+            camera.zoom < 14 &&
+            located[i].id != selected?.id &&
+            located[i].id != destinationId) {
+          for (final j in indices) {
+            if (assigned.contains(j) ||
+                located[j].id == selected?.id ||
+                located[j].id == destinationId) {
+              continue;
+            }
+            if ((points[i] - points[j]).distance <= 48) {
+              assigned.add(j);
+              group.add(j);
+            }
+          }
+        }
+        groups.add(group);
+      }
+
+      final markerOffsets = <int, double>{};
+      final colocated = <LatLng, List<int>>{};
+      for (final group in groups.where((group) => group.length == 1)) {
+        (colocated[coordinates[group.first]] ??= []).add(group.first);
+      }
+      for (final matches in colocated.values) {
+        for (var i = 0; i < matches.length; i++) {
+          markerOffsets[matches[i]] = (i - (matches.length - 1) / 2) * 40;
+        }
+      }
+      final occupied = <Rect>[];
+      for (final group in groups) {
+        final i = group.first;
+        occupied.add(
+          Rect.fromCenter(
+            center: points[i] + Offset(markerOffsets[i] ?? 0, 0),
+            width: buildingMarkerHeight,
+            height: buildingMarkerHeight,
+          ),
         );
+      }
+
+      if (!_markerImageAdded) {
         await controller.addImage(
           'wayflo-destination-pin',
           await _createDestinationMarkerImage(),
         );
         await controller.setSymbolIconAllowOverlap(true);
+        if (!isCurrent()) return;
         _markerImageAdded = true;
       }
-
-      await controller.clearSymbols();
-      _buildingsBySymbolId.clear();
-
-      final located = _visibleBuildings.where((b) => b.hasCoordinates).toList();
-      final coordinateCounts = <String, int>{};
-      for (final building in located) {
-        final key = _coordinateKey(building);
-        coordinateCounts.update(key, (count) => count + 1, ifAbsent: () => 1);
-      }
-
-      final coordinateIndexes = <String, int>{};
       final options = <SymbolOptions>[];
-      final data = <Map<String, dynamic>>[];
-      for (final building in located) {
-        final key = _coordinateKey(building);
-        final duplicateCount = coordinateCounts[key]!;
-        final duplicateIndex = coordinateIndexes[key] ?? 0;
-        coordinateIndexes[key] = duplicateIndex + 1;
-        final horizontalOffset = duplicateCount > 1
-            ? (duplicateIndex - (duplicateCount - 1) / 2) * 25.0
-            : 0.0;
-
+      final buildings = <BuildingModel?>[];
+      final layout = <Object?>[];
+      for (var slot = 0; slot < groups.length; slot++) {
+        final group = groups[slot];
+        final i = group.first;
+        final building = located[i];
+        final isSelected = nearby
+            ? building.id == nearbySelectedId ||
+                  (nearbySelectedId == null && i == 0)
+            : building.id == selected?.id;
+        final isDestination = building.id == destinationId;
+        final count = group.length > 1 ? group.length : null;
+        final position = coordinates[i];
+        final offset = markerOffsets[i] ?? 0;
+        String? label;
+        if (!nearby &&
+            count == null &&
+            !isDestination &&
+            (isSelected || camera.zoom >= 14)) {
+          final name = buildingMarkerName(building.name, building.shortName);
+          final labelBounds = Rect.fromCenter(
+            center: points[i] + Offset(offset, -buildingMarkerHeight / 2),
+            width: buildingMarkerLabelWidth,
+            height: buildingMarkerHeight,
+          );
+          if (name.isNotEmpty &&
+              (isSelected ||
+                  (labelBounds.left >= 0 &&
+                      labelBounds.right <= viewport.width &&
+                      !occupied.indexed.any(
+                        (entry) =>
+                            entry.$1 != slot &&
+                            entry.$2.overlaps(labelBounds.inflate(4)),
+                      )))) {
+            label = name;
+            occupied[slot] = labelBounds;
+          }
+        }
+        final imageKey = isDestination
+            ? 'destination'
+            : nearby
+            ? 'nearby:${i + 1}:$isSelected'
+            : count != null
+            ? 'cluster:${min(count, 100)}'
+            : '${isSelected ? 'selected' : 'building'}:${label ?? ''}';
+        var image = isDestination
+            ? 'wayflo-destination-pin'
+            : _buildingMarkerImages[imageKey];
+        if (image == null) {
+          final bytes = await drawBuildingMarker(
+            pixelRatio: pixelRatio,
+            label: label,
+            count: count,
+            rank: nearby ? i + 1 : null,
+            selected: isSelected,
+          );
+          if (!isCurrent()) return;
+          image = 'wayflo-marker-${_buildingMarkerImages.length}';
+          await controller.addImage(image, bytes);
+          if (!isCurrent()) return;
+          _buildingMarkerImages[imageKey] = image;
+        }
+        layout.addAll([building.id, position, imageKey, offset]);
         options.add(
           SymbolOptions(
-            geometry: LatLng(building.latitude!, building.longitude!),
-            iconImage: building.id == _routeDestination?.id
-                ? 'wayflo-destination-pin'
-                : 'wayflo-building-pin',
-            iconAnchor: building.id == _routeDestination?.id
-                ? 'center'
-                : 'bottom',
-            iconSize: building.id == _routeDestination?.id ? 1.7 : 2.2,
-            iconOffset: Offset(horizontalOffset, 0),
+            geometry: position,
+            iconImage: image,
+            iconAnchor: label == null ? 'center' : 'bottom',
+            iconSize: isDestination
+                ? 1.7
+                : kIsWeb
+                ? 1 / pixelRatio
+                : 1,
+            iconOffset: Offset(offset * (android ? pixelRatio : 1), 0),
           ),
         );
-        data.add({'buildingId': building.id});
+        buildings.add(count == null ? building : null);
       }
 
-      final symbols = await controller.addSymbols(options, data);
-      for (var index = 0; index < symbols.length; index++) {
-        _buildingsBySymbolId[symbols[index].id] = located[index];
+      if (!listEquals(_markerLayout, layout)) {
+        await controller.clearSymbols();
+        if (!isCurrent()) return;
+        _buildingsBySymbolId.clear();
+        _clustersBySymbolId.clear();
+        final symbols = options.isEmpty
+            ? <Symbol>[]
+            : await controller.addSymbols(options);
+        if (!isCurrent()) return;
+        for (var i = 0; i < symbols.length; i++) {
+          final building = buildings[i];
+          if (building != null) {
+            _buildingsBySymbolId[symbols[i].id] = building;
+          } else {
+            _clustersBySymbolId[symbols[i].id] = options[i].geometry!;
+          }
+        }
+        _markerLayout = layout;
       }
-
-      if (_locationTarget == null) await _fitBuildingsInView();
+      if (!_initialMarkerFit &&
+          located.isNotEmpty &&
+          _locationTarget == null &&
+          !_isSearchPreview) {
+        _initialMarkerFit = true;
+        await _fitBuildingsInView();
+      }
     } catch (_) {
-      if (mounted) {
+      if (mounted && styleRevision == _markerStyleRevision) {
         AppTopNotification.showError(
           context,
           'Không thể hiển thị marker tòa nhà trên bản đồ.',
@@ -790,11 +1005,17 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       }
     } finally {
       _isRenderingMarkers = false;
+      if (_markerRenderPending && mounted) {
+        _markerRenderPending = false;
+        unawaited(_renderBuildingMarkers());
+      }
     }
   }
 
-  String _coordinateKey(BuildingModel building) =>
-      '${building.latitude!.toStringAsFixed(6)},${building.longitude!.toStringAsFixed(6)}';
+  void _setSelectedBuilding(BuildingModel? building) {
+    setState(() => _selectedBuilding = building);
+    unawaited(_renderBuildingMarkers());
+  }
 
   void _onBuildingSymbolTapped(Symbol symbol) {
     if (_activeRouteInfo != null ||
@@ -803,8 +1024,24 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         _focusingBuildingMarker) {
       return;
     }
+    final cluster = _clustersBySymbolId[symbol.id];
+    final controller = _mapController;
+    if (cluster != null && controller != null) {
+      final zoom = controller.cameraPosition?.zoom ?? _initialPosition.zoom;
+      unawaited(
+        controller.animateCamera(
+          CameraUpdate.newLatLngZoom(cluster, min(zoom + 2, 17)),
+        ),
+      );
+      return;
+    }
     final building = _buildingsBySymbolId[symbol.id];
     if (building == null || !mounted) return;
+    if (_showNearbyBuildingsOnly) {
+      _selectNearbyBuilding(building);
+      unawaited(_revealNearbyCard(building.id));
+      return;
+    }
     unawaited(_focusMarkerAndShowDetails(building));
   }
 
@@ -842,7 +1079,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           // A camera failure must not prevent opening the selected building.
         }
       }
-      if (mounted) setState(() => _selectedBuilding = building);
+      if (mounted) _setSelectedBuilding(building);
     } finally {
       _focusingBuildingMarker = false;
     }
@@ -953,6 +1190,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     return PopScope(
       canPop:
           !_inBuildingFlow &&
+          !_showNearbyBuildingsOnly &&
           _selectedNavigationIndex == 0 &&
           _selectedBuilding == null,
       onPopInvokedWithResult: (didPop, result) {
@@ -963,8 +1201,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         }
         if (_selectedNavigationIndex != 0) {
           _selectTab(0);
+        } else if (_showNearbyBuildingsOnly) {
+          _closeNearby();
         } else {
-          setState(() => _selectedBuilding = null);
+          _setSelectedBuilding(null);
         }
       },
       child: DashVisitorTheme(
@@ -1012,6 +1252,17 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                                 _activeRouteInfo == null
                                     ? _mapBuildingSheetVisible
                                           ? _markerMapInsets(box.maxHeight)
+                                          : _showNearbyBuildingsOnly
+                                          ? EdgeInsets.only(
+                                              top:
+                                                  MediaQuery.paddingOf(
+                                                    context,
+                                                  ).top +
+                                                  128,
+                                              bottom:
+                                                  navigationHeight +
+                                                  _nearbySheetHeight,
+                                            )
                                           : EdgeInsets.zero
                                     : EdgeInsets.fromLTRB(
                                         box.maxWidth > box.maxHeight
@@ -1049,6 +1300,13 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                             !widget.startDirections)
                           _buildTopContent(),
                         if (!_mapBuildingSheetVisible) _buildMapControls(),
+                        if (_showNearbyBuildingsOnly &&
+                            _activeRouteInfo == null &&
+                            !keyboardOpen)
+                          Positioned.fill(
+                            bottom: navigationHeight,
+                            child: _buildNearbySheet(),
+                          ),
                         if (_mapBuildingSheetVisible)
                           Positioned.fill(
                             child: BuildingDetailsSheet(
@@ -1065,8 +1323,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                                 _selectedBuilding!,
                                 autoStart: true,
                               ),
-                              onClose: () =>
-                                  setState(() => _selectedBuilding = null),
+                              onClose: () => _setSelectedBuilding(null),
                             ),
                           ),
                         if (_activeRouteInfo != null)
@@ -1180,6 +1437,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               zoom: 17,
             )
           : _initialPosition,
+      trackCameraPosition: true,
+      onCameraIdle: () => unawaited(_renderBuildingMarkers()),
       onMapCreated: _onMapCreated,
       onStyleLoadedCallback: _onMapStyleLoaded,
       myLocationEnabled: _locationPermissionGranted,
@@ -1250,7 +1509,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           HomeMapToolbar(
             onSearch: _openBuildingSearch,
             onVoice: () => _showComingSoon('Tìm kiếm bằng giọng nói'),
-            onNearby: () => _moveToCurrentArea(showNearby: true),
+            onNearby: () => _showNearbyBuildingsOnly
+                ? _closeNearby()
+                : unawaited(_moveToCurrentArea(showNearby: true)),
             onEvents: () => Navigator.of(context).push<void>(
               MaterialPageRoute(
                 builder: (_) =>
@@ -1289,6 +1550,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         builder: (context, box) {
           final bottom = _activeRouteInfo != null
               ? _outdoorPanelHeight(context, box.maxHeight) + 16
+              : _showNearbyBuildingsOnly
+              ? _nearbySheetHeight +
+                    visitorTabBarHeight(context) +
+                    MediaQuery.paddingOf(context).bottom +
+                    WayFloTokens.space8
               : 100 + MediaQuery.paddingOf(context).bottom;
           return Stack(
             children: [
@@ -1816,6 +2082,205 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     }
   }
 
+  void _selectNearbyBuilding(BuildingModel building) {
+    setState(() => _nearbySelectedId = building.id);
+    unawaited(_renderBuildingMarkers());
+  }
+
+  double get _nearbySheetHeight =>
+      (MediaQuery.sizeOf(context).height -
+          visitorTabBarHeight(context) -
+          MediaQuery.paddingOf(context).bottom) *
+      _nearbyRestingExtent;
+
+  Future<void> _revealNearbyCard(String buildingId) async {
+    if (_nearbySheetController.isAttached &&
+        _nearbySheetController.size < _nearbyExpandedExtent) {
+      await _nearbySheetController.animateTo(
+        _nearbyExpandedExtent,
+        duration: WayFloTokens.motionFast,
+        curve: Curves.easeOut,
+      );
+    }
+    if (!mounted ||
+        !_showNearbyBuildingsOnly ||
+        _nearbySelectedId != buildingId) {
+      return;
+    }
+    final card = _nearbyCardKeys[buildingId]?.currentContext;
+    if (card != null && card.mounted) {
+      await Scrollable.ensureVisible(card, duration: WayFloTokens.motionFast);
+    }
+  }
+
+  Widget _buildNearbySheet() {
+    final buildings = _visibleBuildings;
+    final selectedId = _nearbySelectedId ?? buildings.firstOrNull?.id;
+    return DraggableScrollableSheet(
+      controller: _nearbySheetController,
+      expand: false,
+      initialChildSize: _nearbyRestingExtent,
+      minChildSize: _nearbyRestingExtent,
+      maxChildSize: _nearbyExpandedExtent,
+      snap: true,
+      builder: (context, scrollController) => Material(
+        color: WayFloTokens.bgPrimary,
+        borderRadius: WayFloTokens.radiusSheet,
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onVerticalDragStart: (_) => _nearbyHeaderDrag = 0,
+              onVerticalDragUpdate: (details) {
+                _nearbyHeaderDrag += details.delta.dy;
+              },
+              onVerticalDragEnd: (details) {
+                final velocity = details.primaryVelocity ?? 0;
+                if (_nearbyHeaderDrag > 24 || velocity > 350) {
+                  _closeNearby();
+                } else if ((_nearbyHeaderDrag < -24 || velocity < -350) &&
+                    _nearbySheetController.isAttached) {
+                  unawaited(
+                    _nearbySheetController.animateTo(
+                      _nearbyExpandedExtent,
+                      duration: WayFloTokens.motionFast,
+                      curve: Curves.easeOut,
+                    ),
+                  );
+                }
+              },
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const AppSheetHandle(),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                    child: Semantics(
+                      header: true,
+                      onDismiss: _closeNearby,
+                      child: const Text(
+                        'Gần tôi',
+                        style: WayFloTypography.title1,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: CustomScrollView(
+                controller: scrollController,
+                cacheExtent: double.infinity,
+                physics: const AlwaysScrollableScrollPhysics(),
+                slivers: [
+                  if (buildings.isEmpty &&
+                      !_isLoadingBuildings &&
+                      !_isLoadingNearbyBuildings)
+                    const SliverToBoxAdapter(
+                      child: Padding(
+                        padding: EdgeInsets.all(WayFloTokens.space16),
+                        child: Text(
+                          'Không có tòa nhà WayFlo nào ở gần bạn.',
+                          style: WayFloTypography.body,
+                        ),
+                      ),
+                    ),
+                  SliverPadding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: WayFloTokens.space16,
+                    ),
+                    sliver: SliverList.list(
+                      children: [
+                        for (final (index, building) in buildings.indexed)
+                          _buildNearbyCard(
+                            building,
+                            index + 1,
+                            building.id == selectedId,
+                          ),
+                      ],
+                    ),
+                  ),
+                  if (_isLoadingBuildings || _isLoadingNearbyBuildings)
+                    const SliverToBoxAdapter(
+                      child: WayFloLoading(label: 'Đang tải địa điểm gần bạn…'),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildNearbyCard(BuildingModel building, int rank, bool selected) {
+    final meters = _calculateDistanceTo(building);
+    final opening = building.openingTime;
+    final closing = building.closingTime;
+    String shortTime(String value) => value.split(':').take(2).join(':');
+    final distance = meters == null
+        ? null
+        : meters < 1000
+        ? '${meters.round()} m'
+        : '${(meters / 1000).toStringAsFixed(1)} km';
+    return Padding(
+      key: _nearbyCardKeys.putIfAbsent(building.id, GlobalKey.new),
+      padding: const EdgeInsets.only(bottom: WayFloTokens.space12),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: WayFloTokens.radiusCard,
+          border: Border.all(
+            color: selected
+                ? WayFloTokens.selectedFill
+                : WayFloTokens.borderSubtle,
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(WayFloTokens.space12),
+          child: MapBuildingPreview(
+            name: building.name,
+            rank: rank,
+            rankSelected: selected,
+            address: building.address,
+            imageUrl: building.images.firstOrNull ?? building.logoUrl,
+            hours: opening == null || closing == null
+                ? null
+                : '${shortTime(opening)} – ${shortTime(closing)}',
+            distance: distance,
+            saved: _nearbySavedIds?.contains(building.id),
+            onSaved:
+                _nearbySavedIds == null || _nearbySaving.contains(building.id)
+                ? null
+                : () => _toggleNearbyFavorite(building),
+            onDetails: () {
+              _selectNearbyBuilding(building);
+              final controller = _mapController;
+              if (controller != null) {
+                unawaited(
+                  controller.animateCamera(
+                    CameraUpdate.newLatLng(
+                      LatLng(building.latitude!, building.longitude!),
+                    ),
+                  ),
+                );
+              }
+            },
+            onDirections: () => _openOutdoorRoute(building),
+            on3d: () => Navigator.of(context).push<void>(
+              MaterialPageRoute(
+                builder: (_) => Building3DPage(building: building),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildBottomNavigation() {
     const items = [
       AppNavItem(Icons.map_outlined, 'Bản đồ', activeIcon: Icons.map_rounded),
@@ -1880,43 +2345,6 @@ class _MissingMapKeyBackground extends StatelessWidget {
       ),
     );
   }
-}
-
-Future<Uint8List> _createBuildingMarkerImage() async {
-  const width = 64.0;
-  const height = 82.0;
-  final recorder = ui.PictureRecorder();
-  final canvas = ui.Canvas(recorder);
-  final circle = ui.Path()..addOval(const ui.Rect.fromLTWH(7, 8, 50, 50));
-  canvas.drawShadow(circle, WayFloTokens.shadowFloating, 4, true);
-  canvas.drawPath(circle, ui.Paint()..color = WayFloTokens.bgPrimary);
-  final blue = ui.Paint()..color = WfDashColors.primary;
-  canvas.drawRRect(
-    ui.RRect.fromRectAndRadius(
-      const ui.Rect.fromLTWH(21, 29, 22, 22),
-      const ui.Radius.circular(4),
-    ),
-    blue,
-  );
-  canvas.drawArc(
-    const ui.Rect.fromLTWH(26, 20, 12, 19),
-    pi,
-    pi,
-    false,
-    ui.Paint()
-      ..color = WfDashColors.primary
-      ..style = ui.PaintingStyle.stroke
-      ..strokeWidth = 3,
-  );
-
-  final picture = recorder.endRecording();
-  final image = await picture.toImage(width.toInt(), height.toInt());
-  final png = await image.toByteData(format: ui.ImageByteFormat.png);
-  image.dispose();
-  picture.dispose();
-
-  if (png == null) throw StateError('Could not render building marker image.');
-  return png.buffer.asUint8List(png.offsetInBytes, png.lengthInBytes);
 }
 
 Future<Uint8List> _createDestinationMarkerImage() async {

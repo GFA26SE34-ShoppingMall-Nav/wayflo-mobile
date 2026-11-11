@@ -1,5 +1,5 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/core/widgets/dash_entry.dart';
 import 'package:wayflo_mobile/core/widgets/approved_entry_background.dart';
@@ -96,10 +96,9 @@ class SkyAuthButton extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         if (loading) ...[
-          CupertinoActivityIndicator(
+          WayFloActivityIndicator(
             radius: 9,
             color: outlined ? WayFloTokens.brandBlue : WayFloTokens.bgPrimary,
-            animating: !MediaQuery.disableAnimationsOf(context),
           ),
           const SizedBox(width: 10),
         ] else if (icon != null) ...[

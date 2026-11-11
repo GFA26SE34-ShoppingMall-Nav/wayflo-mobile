@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/sheet_scroll_content.dart';
 import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
 import 'package:wayflo_mobile/features/navigation/presentation/widgets/route_calculation_panel.dart';
 import 'package:wayflo_mobile/core/widgets/directions_loading_view.dart';
@@ -15,6 +16,7 @@ import 'package:wayflo_mobile/core/widgets/app_sheet_handle.dart';
 import 'package:wayflo_mobile/core/widgets/approved_entry_background.dart';
 import 'package:wayflo_mobile/core/widgets/map_flow_ui.dart';
 import 'package:wayflo_mobile/core/widgets/map_load_state.dart';
+import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:wayflo_mobile/core/widgets/liquid_glass_surface.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
@@ -115,7 +117,6 @@ class _Building3DPageState extends State<Building3DPage> {
   static const _blue = WfDashColors.primary;
   static const _ink = WfDashColors.text;
   static const _muted = WfDashColors.textSecondary;
-  static const _bgLight = WfDashColors.background;
 
   final _catalogSearchFocus = FocusNode();
   StartPoint? _confirmedQrStart;
@@ -337,7 +338,8 @@ class _Building3DPageState extends State<Building3DPage> {
 
   Future<void> _onMapTap(String? spaceId) async {
     if (_routeActive) return;
-    await _controller.selectSpace(spaceId);
+    await _controller.selectSpace(spaceId, fly: _controller.view2D);
+    if (!mounted) return;
     final space = _controller.selectedSpace;
     if (space != null && space.hasKiosk) {
       if (_controller.detailPoiId != null) _controller.closePoi();
@@ -772,7 +774,7 @@ class _Building3DPageState extends State<Building3DPage> {
         },
         child: DashVisitorTheme(
           child: Scaffold(
-            backgroundColor: _bgLight,
+            backgroundColor: WayFloTokens.mapCanvas,
             extendBodyBehindAppBar: true,
             appBar:
                 _routeActive ||
@@ -907,10 +909,12 @@ class _Building3DPageState extends State<Building3DPage> {
   Widget _buildCanvas(BuildContext context, {required double headerInset}) {
     switch (_controller.status) {
       case Building3DStatus.loading:
-        return const MapLoadState(
-          icon: null,
-          title: 'Đang tải bản đồ 3D',
-          message: 'Đang tải mặt bằng tòa nhà…',
+        return const ColoredBox(
+          color: WayFloTokens.mapCanvas,
+          child: WayFloLoading(
+            label: 'Đang tải bản đồ 3D…',
+            icon: Icons.layers_outlined,
+          ),
         );
       case Building3DStatus.unavailable:
         return const MapLoadState(
@@ -940,6 +944,10 @@ class _Building3DPageState extends State<Building3DPage> {
                       controller: _controller,
                       building: widget.building,
                       onSpaceTap: _onMapTap,
+                      routeStart: _routeActive ? _route?.start?.endpoint : null,
+                      routeDestination: _routeActive
+                          ? _route?.destination.endpoint
+                          : null,
                       onPresentationChanged: !_preparingDirections
                           ? null
                           : (ready) {
@@ -1232,39 +1240,37 @@ class _Building3DPageState extends State<Building3DPage> {
         isScrollControlled: true,
         backgroundColor: WayFloTokens.bgTint,
         builder: (c) => SafeArea(
-          child: SingleChildScrollView(
+          child: SheetScrollContent(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const Icon(
-                  Icons.qr_code_scanner_rounded,
-                  size: 28,
-                  color: WayFloTokens.brandBlue,
-                ),
-                const SizedBox(height: 12),
-                const Text(
-                  'Xác định lại vị trí',
-                  textAlign: TextAlign.center,
-                  style: WayFloTypography.title2,
-                ),
-                const SizedBox(height: 8),
-                const Text(
-                  'Quét mã QR gần bạn để cập nhật điểm bắt đầu.',
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 20),
-                FilledButton(
-                  onPressed: () => Navigator.pop(c, true),
-                  child: const Text('Quét mã QR'),
-                ),
-                TextButton(
-                  onPressed: () => Navigator.pop(c, false),
-                  child: const Text('Tiếp tục lộ trình'),
-                ),
-              ],
-            ),
+            header: [
+              const Icon(
+                Icons.qr_code_scanner_rounded,
+                size: 28,
+                color: WayFloTokens.brandBlue,
+              ),
+              const SizedBox(height: 12),
+              const Text(
+                'Xác định lại vị trí',
+                textAlign: TextAlign.center,
+                style: WayFloTypography.title2,
+              ),
+              const SizedBox(height: 8),
+            ],
+            children: [
+              const Text(
+                'Quét mã QR gần bạn để cập nhật điểm bắt đầu.',
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 20),
+              FilledButton(
+                onPressed: () => Navigator.pop(c, true),
+                child: const Text('Quét mã QR'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(c, false),
+                child: const Text('Tiếp tục lộ trình'),
+              ),
+            ],
           ),
         ),
       );
@@ -1537,6 +1543,7 @@ class _Building3DPageState extends State<Building3DPage> {
     final id = _controller.detailPoiId!;
     final detail = _controller.poiDetail;
     final space = _controller.detailSpace;
+    final brand = _controller.poiBrand(id);
     return VisitorPoi(
       id: id,
       name: detail?.name ?? space?.title ?? '',
@@ -1551,8 +1558,8 @@ class _Building3DPageState extends State<Building3DPage> {
       categoryName: detail?.categoryName,
       description: detail?.description ?? '',
       metadata: PoiMetadata(
-        logoUrl: detail?.logoUrl,
-        brandId: detail?.brandId,
+        logoUrl: detail?.logoUrl ?? brand.url,
+        brandId: detail?.brandId ?? brand.brandId,
         images: detail?.images ?? const [],
         rating: detail?.googleRating,
         reviewCount: detail?.googleReviewCount,

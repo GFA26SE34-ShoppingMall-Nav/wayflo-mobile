@@ -56,15 +56,24 @@ class _SkyPressState extends State<SkyPress> {
     onPointerDown: widget.enabled ? (_) => _set(true) : null,
     onPointerUp: (_) => _set(false),
     onPointerCancel: (_) => _set(false),
-    child: AnimatedScale(
-      scale:
-          widget.enabled && _pressed && !MediaQuery.disableAnimationsOf(context)
-          ? WfDashButtons.pressedScale
-          : 1,
+    child: TweenAnimationBuilder<double>(
+      tween: Tween(
+        begin: 1,
+        end:
+            widget.enabled &&
+                _pressed &&
+                !MediaQuery.disableAnimationsOf(context)
+            ? WfDashButtons.pressedScale
+            : 1,
+      ),
       duration: MediaQuery.disableAnimationsOf(context)
           ? Duration.zero
+          : _pressed
+          ? const Duration(milliseconds: 65)
           : WfDashMotion.fast,
       curve: WfDashMotion.easeOut,
+      builder: (_, scale, child) =>
+          Transform.scale(scale: scale, transformHitTests: false, child: child),
       child: widget.child,
     ),
   );

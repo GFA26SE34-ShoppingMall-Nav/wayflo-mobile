@@ -1,3 +1,7 @@
+import 'building_events_section_test.dart' show Events;
+import 'package:wayflo_mobile/core/widgets/approved_entry_background.dart';
+import 'package:wayflo_mobile/features/building/data/models/building_review.dart';
+import 'support/fake_recommendation_source.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -37,6 +41,7 @@ void main() {
                 if (visible)
                   Positioned.fill(
                     child: BuildingDetailsSheet(
+                      eventSource: Events(),
                       building: const BuildingModel(
                         id: 'long-name',
                         name: 'Trung tâm thương mại WayFlo Demo Mall',
@@ -80,6 +85,12 @@ void main() {
           builder: (context, setState) => Scaffold(
             body: visible
                 ? BuildingDetailsSheet(
+                    eventSource: Events(),
+                    reviews: const BuildingReviewCollection(
+                      items: [],
+                      isMock: false,
+                    ),
+                    recommendationSource: FakeRecommendationSource(),
                     building: building,
                     onClose: () => setState(() => visible = false),
                   )
@@ -89,11 +100,13 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    expect(find.byType(ApprovedEntryBackground), findsNothing);
     final handle = find.bySemanticsLabel(
       'Mở rộng hoặc thu gọn chi tiết tòa nhà',
     );
     await tester.drag(handle, const Offset(0, -700));
     await tester.pumpAndSettle();
+    expect(find.byType(ApprovedEntryBackground), findsOneWidget);
     expect(
       tester
           .getTopLeft(find.byKey(const ValueKey('building-map-sheet-surface')))
@@ -120,6 +133,12 @@ void main() {
             builder: (context, setState) => Scaffold(
               body: visible
                   ? BuildingDetailsSheet(
+                      eventSource: Events(),
+                      reviews: const BuildingReviewCollection(
+                        items: [],
+                        isMock: false,
+                      ),
+                      recommendationSource: FakeRecommendationSource(),
                       building: building,
                       onClose: () {
                         closes++;

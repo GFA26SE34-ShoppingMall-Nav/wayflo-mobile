@@ -195,6 +195,10 @@ class DashVisitorTheme extends StatelessWidget {
         );
 
     return base.copyWith(
+      highlightColor: WayFloTokens.brandBlue.withValues(
+        alpha: dark ? .24 : .14,
+      ),
+      hoverColor: WayFloTokens.brandBlue.withValues(alpha: dark ? .16 : .08),
       materialTapTargetSize: MaterialTapTargetSize.padded,
       visualDensity: VisualDensity.standard,
       textTheme: text,
@@ -374,6 +378,7 @@ class DashVisitorTheme extends StatelessWidget {
         contentTextStyle: WayFloTypography.body.copyWith(color: label),
       ),
       bottomSheetTheme: BottomSheetThemeData(
+        modalBarrierColor: WayFloTokens.scrim,
         shape: const RoundedRectangleBorder(
           borderRadius: WayFloTokens.radiusSheet,
         ),

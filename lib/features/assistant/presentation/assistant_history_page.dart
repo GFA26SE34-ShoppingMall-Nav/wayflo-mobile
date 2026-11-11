@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_flow_ui.dart';
 import 'package:flutter/material.dart';
@@ -55,7 +56,9 @@ class _AssistantHistoryPageState extends State<AssistantHistoryPage> {
           future: _list,
           builder: (context, snapshot) {
             if (snapshot.connectionState != ConnectionState.done) {
-              return const Center(child: CircularProgressIndicator());
+              return const Center(
+                child: WayFloLoading(label: 'Đang tải lịch sử…'),
+              );
             }
             if (snapshot.hasError) {
               final error = snapshot.error;

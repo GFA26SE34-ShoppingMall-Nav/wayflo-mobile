@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:wayflo_mobile/core/errors/app_exception.dart';
 import 'package:wayflo_mobile/features/building/data/datasources/building_map_remote_data_source.dart';
@@ -72,16 +74,34 @@ class Building3DController extends ChangeNotifier {
   final _spaces = <String, List<MapSpace>>{};
   final _structures = <String, FloorStructure>{};
   Map<String, String> _poiColors = const {};
+  Map<String, String> _poiLogoUrls = const {};
+  Map<String, String> _poiBrands = const {};
 
-  Future<void> _loadColors(int generation) async {
+  String? get logoFloorId => selectedFloorId ?? floors.firstOrNull?.floorId;
+
+  Map<String, ({String? url, String? brandId})> get visiblePoiLogos => {
+    for (final space in _spaces[logoFloorId] ?? const <MapSpace>[])
+      if (space.poiId case final id?)
+        if (_poiLogoUrls.containsKey(id) || _poiBrands.containsKey(id))
+          id: poiBrand(id),
+  };
+
+  ({String? url, String? brandId}) poiBrand(String poiId) =>
+      (url: _poiLogoUrls[poiId], brandId: _poiBrands[poiId]);
+
+  Future<String?> getBrandLogo(String brandId) =>
+      _dataSource.getBrandLogo(brandId);
+
+  Future<void> _loadPoiPaint(int generation) async {
     try {
-      final colors = await _dataSource
-          .getPoiColors(buildingId)
-          .timeout(const Duration(seconds: 4));
-      if (!_disposed && generation == _generation) {
-        _poiColors = colors;
+      final paint = await _dataSource.getPoiPaint(buildingId);
+      if (!_disposed && generation == _loadGeneration) {
+        _poiColors = paint.colors;
+        _poiLogoUrls = paint.logos;
+        _poiBrands = paint.brands;
         _geoCache = null;
         _ownerModelsCache = null;
+        if (status == Building3DStatus.ready) _notify();
       }
     } catch (_) {
       // A missing category API must not hide an otherwise valid published map.
@@ -176,6 +196,16 @@ class Building3DController extends ChangeNotifier {
 
   bool _disposed = false;
   int _generation = 0;
+  int _loadGeneration = 0;
+
+  Future<void> _loadKiosks(int generation) async {
+    try {
+      final found = await _dataSource.getKiosks(buildingId);
+      if (!_disposed && generation == _loadGeneration) kiosks = found;
+    } on Object {
+      // Kiosk notes are optional; the map spaces already include kiosk markers.
+    }
+  }
 
   @override
   void dispose() {
@@ -189,6 +219,7 @@ class Building3DController extends ChangeNotifier {
 
   Future<void> load() async {
     final generation = ++_generation;
+    final loadGeneration = ++_loadGeneration;
     status = Building3DStatus.loading;
     errorMessage = null;
     _notify();
@@ -204,23 +235,22 @@ class Building3DController extends ChangeNotifier {
         _notify();
         return;
       }
-      // Rooms of every floor, for search; walls are read only for what is shown.
-      final loaded = await Future.wait(
-        floors.map((floor) => _dataSource.getSpaces(buildingId, floor)),
+      final mapFloors = floors;
+      final rooms = Future.wait(
+        mapFloors.map((floor) => _dataSource.getSpaces(buildingId, floor)),
       );
+      // Fetch rooms and walls together before starting optional metadata requests.
+      await Future.wait([rooms, _loadStructures(_shownFloors)]);
       if (generation != _generation) return;
-      for (var i = 0; i < floors.length; i++) {
-        _spaces[floors[i].floorId] = loaded[i];
+      final loaded = await rooms;
+      for (var i = 0; i < mapFloors.length; i++) {
+        _spaces[mapFloors[i].floorId] = loaded[i];
       }
       _ownerModelsCache = null;
-      await Future.wait([
-        _loadStructures(_shownFloors),
-        _loadColors(generation),
-        _dataSource.getKiosks(buildingId).then((found) => kiosks = found),
-      ]);
-      if (generation != _generation) return;
       status = Building3DStatus.ready;
       fitCount++;
+      unawaited(_loadPoiPaint(loadGeneration));
+      unawaited(_loadKiosks(loadGeneration));
     } on AppException catch (error) {
       if (generation != _generation) return;
       status = Building3DStatus.error;
@@ -364,13 +394,13 @@ class Building3DController extends ChangeNotifier {
   Future<void> selectSpace(String? spaceId, {bool fly = true}) async {
     selectedSpaceId = spaceId;
     final space = selectedSpace;
-    if (space == null) {
+    if (space == null || !fly) {
       _notify();
       return;
     }
     await selectFloor(space.floorId);
     final floor = floorOf(space);
-    if (fly && floor != null) {
+    if (floor != null) {
       focusTarget = spaceLngLat(space, floor, anchor);
       focusZoom = _roomZoom;
       focusBearing = null;

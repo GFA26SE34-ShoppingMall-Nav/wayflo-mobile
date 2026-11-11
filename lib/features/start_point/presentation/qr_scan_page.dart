@@ -1,3 +1,5 @@
+import 'package:wayflo_mobile/core/widgets/sheet_scroll_content.dart';
+import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:flutter/material.dart';
@@ -116,64 +118,62 @@ class _QrScanPageState extends State<QrScanPage> {
                 20,
                 MediaQuery.viewInsetsOf(context).bottom + 20,
               ),
-              child: SingleChildScrollView(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Row(
-                      children: [
-                        const Expanded(
-                          child: Text(
-                            'Mã điểm bắt đầu',
-                            style: WayFloTypography.title2,
-                          ),
-                        ),
-                        IconButton(
-                          tooltip: 'Đóng',
-                          onPressed: () => Navigator.pop(sheetContext),
-                          icon: const Icon(Icons.close),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    const Text('Nhập mã bên dưới QR tại trung tâm.'),
-                    const SizedBox(height: 20),
-                    TextField(
-                      key: const ValueKey('qr-code-input'),
-                      controller: _typed,
-                      autofocus: true,
-                      textCapitalization: TextCapitalization.characters,
-                      textInputAction: TextInputAction.done,
-                      onSubmitted: (_) => submit(),
-                      decoration: InputDecoration(
-                        labelText: 'Mã điểm bắt đầu',
-                        hintText: 'K7Q2-M9XP',
-                        errorText: problem,
-                        filled: true,
-                        fillColor: WayFloTokens.bgPrimary,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
+              child: SheetScrollContent(
+                header: [
+                  Row(
+                    children: [
+                      const Expanded(
+                        child: Text(
+                          'Mã điểm bắt đầu',
+                          style: WayFloTypography.title2,
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 8),
-                    const Text(
-                      'Ví dụ: K7Q2-M9XP',
-                      style: TextStyle(color: WayFloTokens.textMuted),
-                    ),
-                    const SizedBox(height: 20),
-                    FilledButton(
-                      key: const ValueKey('qr-code-submit'),
-                      onPressed: submit,
-                      style: FilledButton.styleFrom(
-                        minimumSize: const Size.fromHeight(50),
-                        backgroundColor: WayFloTokens.brandBlue,
+                      IconButton(
+                        tooltip: 'Đóng',
+                        onPressed: () => Navigator.pop(sheetContext),
+                        icon: const Icon(Icons.close),
                       ),
-                      child: const Text('Xác nhận'),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                ],
+                children: [
+                  const Text('Nhập mã bên dưới QR tại trung tâm.'),
+                  const SizedBox(height: 20),
+                  TextField(
+                    key: const ValueKey('qr-code-input'),
+                    controller: _typed,
+                    autofocus: true,
+                    textCapitalization: TextCapitalization.characters,
+                    textInputAction: TextInputAction.done,
+                    onSubmitted: (_) => submit(),
+                    decoration: InputDecoration(
+                      labelText: 'Mã điểm bắt đầu',
+                      hintText: 'K7Q2-M9XP',
+                      errorText: problem,
+                      filled: true,
+                      fillColor: WayFloTokens.bgPrimary,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
                     ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Ví dụ: K7Q2-M9XP',
+                    style: TextStyle(color: WayFloTokens.textMuted),
+                  ),
+                  const SizedBox(height: 20),
+                  FilledButton(
+                    key: const ValueKey('qr-code-submit'),
+                    onPressed: submit,
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size.fromHeight(50),
+                      backgroundColor: WayFloTokens.brandBlue,
+                    ),
+                    child: const Text('Xác nhận'),
+                  ),
+                ],
               ),
             ),
           );
@@ -314,7 +314,7 @@ class _QrScanPageState extends State<QrScanPage> {
             ),
             if (_readingImage)
               const Center(
-                child: CircularProgressIndicator(color: WayFloTokens.bgPrimary),
+                child: WayFloActivityIndicator(color: WayFloTokens.bgPrimary),
               ),
           ],
         ),

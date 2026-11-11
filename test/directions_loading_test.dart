@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:dio/dio.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'dart:async';
@@ -21,7 +22,7 @@ class _DelayedMap extends FakeMapSource {
 
 void main() {
   testWidgets(
-    'directions shows skeleton then previews POI before start selection',
+    'directions shows loading then previews POI before start selection',
     (tester) async {
       final reviewsReady = Completer<void>();
       final dio = AppDependencies.dioClient.dio;
@@ -56,7 +57,7 @@ void main() {
       expect(find.byType(DirectionsLoadingView), findsOneWidget);
       expect(find.text('Đang chuẩn bị bản đồ'), findsNothing);
       expect(find.text('Thông tin điểm đến'), findsNothing);
-      expect(find.byType(CircularProgressIndicator), findsWidgets);
+      expect(find.byType(WayFloLoading), findsWidgets);
       expect(find.text('Tìm gian hàng, tiện ích…').hitTestable(), findsNothing);
       source.ready.complete();
       await pumpIndoorTransition(tester);

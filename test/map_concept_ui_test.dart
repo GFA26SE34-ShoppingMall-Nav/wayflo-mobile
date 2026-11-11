@@ -1,3 +1,5 @@
+import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
+import 'package:wayflo_mobile/features/home/presentation/home_building_marker.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -6,34 +8,29 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wayflo_mobile/core/widgets/map_load_state.dart';
-import 'package:wayflo_mobile/core/widgets/map_poi_identity.dart';
 import 'package:wayflo_mobile/features/building/presentation/widgets/map_building_preview.dart';
 import 'package:wayflo_mobile/features/navigation/presentation/widgets/route_panels.dart';
 import 'support/fake_route_source.dart';
 
 void main() {
-  test('web brand aliases are exact and copied assets exist', () {
-    expect(mapBrandAsset('NIKE'), 'assets/images/brands/nike.png');
-    expect(mapBrandAsset('H&M'), 'assets/images/brands/hm.png');
-    expect(mapBrandAsset('Nike Coffee'), isNull);
-    expect(mapBrandAsset('Unknown Shop'), isNull);
-    for (final name in [
-      'Adidas',
-      'Apple',
-      'Coach',
-      'H&M',
-      "Levi's",
-      'Massimo Dutti',
-      'Nike',
-      'The North Face',
-      'Pull&Bear',
-      'Sephora',
-      'Uniqlo',
-      'Zara',
-    ]) {
-      expect(File(mapBrandAsset(name)!).existsSync(), isTrue);
-    }
+  test('marker uses short name while the building keeps its full name', () {
+    final building = BuildingModel.fromJson({
+      'id': 'grand-park',
+      'name': 'Vincom Mega Mall Grand Park',
+      'shortName': 'Vincom Grand Park',
+    });
+    expect(building.name, 'Vincom Mega Mall Grand Park');
+    expect(
+      buildingMarkerName(building.name, building.shortName),
+      'Vincom Grand Park',
+    );
+    expect(
+      buildingMarkerName('Vincom Center Đồng Khởi', null),
+      'Vincom Đồng Khởi',
+    );
+    expect(buildingMarkerName('Vincom Plaza', null), 'Vincom Plaza');
   });
+
   setUpAll(() async {
     final fonts = FontLoader('Geist')
       ..addFont(

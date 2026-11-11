@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_flow_ui.dart';
 import 'package:wayflo_mobile/features/incidents/presentation/visitor_incident_pages.dart';
@@ -499,7 +500,7 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
                         if (_picking)
                           const Padding(
                             padding: EdgeInsets.only(top: 10),
-                            child: LinearProgressIndicator(minHeight: 2),
+                            child: WayFloLoading(label: 'Đang tải ảnh lên…'),
                           ),
                         if (_photoError != null)
                           Padding(
@@ -804,7 +805,7 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
             if (_sending)
               const Padding(
                 padding: EdgeInsets.only(bottom: 8),
-                child: LinearProgressIndicator(minHeight: 2),
+                child: WayFloLoading(label: 'Đang gửi báo cáo…'),
               ),
             AppPrimaryButton(
               text: _sending

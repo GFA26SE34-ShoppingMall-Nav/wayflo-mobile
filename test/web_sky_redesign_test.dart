@@ -61,7 +61,7 @@ void main() {
   );
 
   test(
-    'Map category colours come from real paginated POI metadata, in web sort order',
+    'Map colours and logos come from the same paginated POI metadata',
     () async {
       final dio = Dio(BaseOptions(baseUrl: 'http://localhost:8080'));
       final pages = <int>[];
@@ -69,7 +69,9 @@ void main() {
         InterceptorsWrapper(
           onRequest: (options, handler) {
             Object data;
-            if (options.path.endsWith('/poi-categories')) {
+            if (options.path == '/api/v1/brands/brand-1') {
+              data = {'logoUrl': 'https://example.com/brand.avif'};
+            } else if (options.path.endsWith('/poi-categories')) {
               data = [
                 {'categoryId': 'b', 'name': 'Ẩm thực'},
                 {'categoryId': 'a', 'name': 'Mua sắm'},
@@ -83,6 +85,10 @@ void main() {
                     'poiId': 'p$page',
                     'poiName': 'POI $page',
                     'categoryId': page == 0 ? 'a' : 'b',
+                    'brandId': 'brand-$page',
+                    'logoUrl': page == 0
+                        ? 'https://example.com/poi-logo.png'
+                        : 'file:///invalid.png',
                   },
                 ],
                 'last': page == 1,
@@ -98,10 +104,16 @@ void main() {
           },
         ),
       );
-      expect(await BuildingMapRemoteDataSource(dio).getPoiColors('building'), {
-        'p0': '#fdba8c',
-        'p1': '#93b8f8',
-      });
+      final paint = await BuildingMapRemoteDataSource(
+        dio,
+      ).getPoiPaint('building');
+      expect(paint.colors, {'p0': '#fdba8c', 'p1': '#93b8f8'});
+      expect(paint.logos, {'p0': 'https://example.com/poi-logo.png'});
+      expect(paint.brands, {'p0': 'brand-0', 'p1': 'brand-1'});
+      expect(
+        await BuildingMapRemoteDataSource(dio).getBrandLogo('brand-1'),
+        'https://example.com/brand.avif',
+      );
       expect(pages, [0, 1]);
       dio.close();
     },

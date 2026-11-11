@@ -5,6 +5,7 @@ class BuildingModel {
     required this.address,
     required this.latitude,
     required this.longitude,
+    this.shortName,
     this.description,
     this.openingTime,
     this.closingTime,
@@ -16,6 +17,7 @@ class BuildingModel {
 
   final String id;
   final String name;
+  final String? shortName;
   final String address;
   final double? latitude;
   final double? longitude;
@@ -33,6 +35,7 @@ class BuildingModel {
     return BuildingModel(
       id: _readString(json, const ['building_id', 'buildingId', 'id', '_id']),
       name: _readString(json, const ['building_name', 'buildingName', 'name']),
+      shortName: _readOptionalString(json, const ['shortName', 'short_name']),
       address: _readString(json, const ['address', 'addressLabel']),
       latitude: _readDouble(json, const ['latitude', 'lat']),
       longitude: _readDouble(json, const ['longitude', 'lng', 'lon']),

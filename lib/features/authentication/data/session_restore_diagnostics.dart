@@ -39,6 +39,16 @@ abstract final class SessionRestoreDiagnostics {
   }
 
   static String metadata(Object error) {
+    if (error is FormatException) {
+      final reason = switch (error.message) {
+        'Invalid refresh response' => 'refresh_response',
+        'Incomplete refresh response' => 'refresh_missing_fields',
+        'Invalid account response' => 'account_response',
+        'Missing account email' => 'account_missing_email',
+        _ => 'unknown',
+      };
+      return 'kind=FormatException reason=$reason';
+    }
     if (error is! DioException) return 'kind=${error.runtimeType}';
     final body = ApiResponseDecoder.tryDecodeMap(error.response?.data);
     final rawError = body?['error'];

@@ -29,7 +29,7 @@ class SetupScaffold extends StatelessWidget {
             children: [
               if (title != null)
                 SizedBox(
-                  height: 52,
+                  height: AppBackButton.targetSize,
                   child: Stack(
                     alignment: Alignment.center,
                     children: [

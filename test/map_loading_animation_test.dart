@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'dart:io';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
@@ -51,15 +52,8 @@ void main() {
           ),
         );
         await t.pumpAndSettle();
-        expect(find.byType(CircularProgressIndicator), findsNothing);
-        expect(
-          find.byKey(const ValueKey('map-route-fields-skeleton')),
-          findsOneWidget,
-        );
-        expect(
-          find.byKey(const ValueKey('map-route-skeleton')),
-          findsOneWidget,
-        );
+        expect(find.byType(WayFloActivityIndicator), findsOneWidget);
+        expect(find.text('Đang tìm đường đến tòa nhà'), findsOneWidget);
         expect(t.binding.transientCallbackCount, 0);
         expect(t.takeException(), isNull);
         if (const bool.fromEnvironment('MAP_LOADING_PREVIEW') &&
@@ -83,51 +77,45 @@ void main() {
     }
   }
 
-  testWidgets(
-    'skeleton pulses, respects reduce motion and offstage ticker mode',
-    (t) async {
-      var reduce = false, visible = true;
-      late StateSetter update;
-      await t.pumpWidget(
-        MaterialApp(
-          home: StatefulBuilder(
-            builder: (context, setState) {
-              update = setState;
-              return MediaQuery(
-                data: MediaQuery.of(
-                  context,
-                ).copyWith(disableAnimations: reduce),
-                child: TickerMode(
-                  enabled: visible,
-                  child: const Scaffold(body: loading),
-                ),
-              );
-            },
-          ),
+  testWidgets('indicator respects reduced motion and offstage ticker mode', (
+    t,
+  ) async {
+    var reduce = false, visible = true;
+    late StateSetter update;
+    await t.pumpWidget(
+      MaterialApp(
+        home: StatefulBuilder(
+          builder: (context, setState) {
+            update = setState;
+            return MediaQuery(
+              data: MediaQuery.of(context).copyWith(disableAnimations: reduce),
+              child: TickerMode(
+                enabled: visible,
+                child: const Scaffold(body: loading),
+              ),
+            );
+          },
         ),
-      );
-      final mapPaint = find.byKey(const ValueKey('map-loading-skeleton-map'));
-      final first = t.widget<CustomPaint>(mapPaint).painter;
-      await t.pump(const Duration(milliseconds: 900));
-      expect(t.widget<CustomPaint>(mapPaint).painter, isNot(same(first)));
-      expect(t.binding.transientCallbackCount, greaterThan(0));
-      update(() => reduce = true);
-      await t.pumpAndSettle();
-      expect(t.binding.transientCallbackCount, 0);
-      update(() {
-        reduce = false;
-        visible = false;
-      });
-      await t.pumpAndSettle();
-      expect(t.binding.transientCallbackCount, 0);
-      update(() => visible = true);
-      await t.pump();
-      expect(t.binding.transientCallbackCount, greaterThan(0));
-      await t.pumpWidget(const SizedBox.shrink());
-      await t.pumpAndSettle();
-      expect(t.takeException(), isNull);
-    },
-  );
+      ),
+    );
+    await t.pump(const Duration(milliseconds: 150));
+    expect(t.binding.transientCallbackCount, greaterThan(0));
+    update(() => reduce = true);
+    await t.pumpAndSettle();
+    expect(t.binding.transientCallbackCount, 0);
+    update(() {
+      reduce = false;
+      visible = false;
+    });
+    await t.pumpAndSettle();
+    expect(t.binding.transientCallbackCount, 0);
+    update(() => visible = true);
+    await t.pump();
+    expect(t.binding.transientCallbackCount, greaterThan(0));
+    await t.pumpWidget(const SizedBox.shrink());
+    await t.pumpAndSettle();
+    expect(t.takeException(), isNull);
+  });
 
   testWidgets('loading stops in background and resumes on foreground', (
     t,
@@ -135,9 +123,13 @@ void main() {
     await t.pumpWidget(const MaterialApp(home: Scaffold(body: loading)));
     await t.pump(const Duration(milliseconds: 50));
     expect(t.binding.transientCallbackCount, greaterThan(0));
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
     t.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
     await t.pump();
     expect(t.binding.transientCallbackCount, 0);
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
     t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await t.pump();
     expect(t.binding.transientCallbackCount, greaterThan(0));
@@ -162,11 +154,7 @@ void main() {
       ),
     );
     await t.pumpAndSettle();
-    expect(
-      find.byKey(const ValueKey('map-route-fields-skeleton')),
-      findsNothing,
-    );
-    expect(find.byKey(const ValueKey('map-route-skeleton')), findsNothing);
+    expect(find.byType(WayFloLoading), findsNothing);
     expect(find.text('Vui lòng bật GPS.'), findsOneWidget);
     await t.tap(find.text('Thử lại'));
     await t.pumpAndSettle();

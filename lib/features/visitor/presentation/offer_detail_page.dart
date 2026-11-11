@@ -77,6 +77,7 @@ class _OfferDetailPageState extends State<OfferDetailPage> {
               : 56,
           title: const Text('Chi tiết ưu đãi', style: WayFloTypography.title1),
           centerTitle: false,
+          leadingWidth: AppBackButton.targetSize + 8,
           leading: Padding(
             padding: const EdgeInsetsDirectional.only(start: 8),
             child: Center(

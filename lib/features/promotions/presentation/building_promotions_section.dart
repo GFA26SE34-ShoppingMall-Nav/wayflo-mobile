@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/core/widgets/app_design_widgets.dart';
@@ -86,13 +87,7 @@ class _BuildingPromotionsSectionState extends State<BuildingPromotionsSection> {
           ] else if (!snapshot.hasData)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 12),
-              child: Row(
-                children: [
-                  Expanded(child: _OfferSkeleton()),
-                  SizedBox(width: 12),
-                  Expanded(child: _OfferSkeleton()),
-                ],
-              ),
+              child: WayFloLoading(label: 'Đang tải ưu đãi…'),
             )
           else ...[
             const SizedBox(height: 8),
@@ -200,29 +195,6 @@ class _PromotionCard extends StatelessWidget {
             ),
           ),
         ],
-      ],
-    ),
-  );
-}
-
-class _OfferSkeleton extends StatelessWidget {
-  const _OfferSkeleton();
-  @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          height: 110,
-          decoration: BoxDecoration(
-            color: WayFloTokens.bgSecondary,
-            borderRadius: BorderRadius.circular(20),
-          ),
-        ),
-        const SizedBox(height: 10),
-        Container(height: 14, color: WayFloTokens.bgSecondary),
-        const SizedBox(height: 8),
-        Container(height: 12, width: 100, color: WayFloTokens.bgSecondary),
       ],
     ),
   );
