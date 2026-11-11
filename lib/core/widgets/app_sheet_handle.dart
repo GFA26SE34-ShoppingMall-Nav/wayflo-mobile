@@ -3,8 +3,13 @@ import 'package:flutter/material.dart';
 
 /// Visual only. The parent retains its drag/scroll/close behaviour.
 class AppSheetHandle extends StatelessWidget {
-  const AppSheetHandle({super.key, this.height = 28});
+  const AppSheetHandle({
+    super.key,
+    this.height = 28,
+    this.color = WfDashColors.cardBorder,
+  });
   final double height;
+  final Color color;
 
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
@@ -15,7 +20,7 @@ class AppSheetHandle extends StatelessWidget {
           width: WayFloTokens.sheetHandleWidth,
           height: WayFloTokens.space4,
           decoration: BoxDecoration(
-            color: WfDashColors.cardBorder,
+            color: color,
             borderRadius: WfDashRadius.all,
           ),
         ),

@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import '../widgets/sky_auth_ui.dart';
 import 'package:wayflo_mobile/core/widgets/dash_entry.dart';
 import 'package:wayflo_mobile/core/widgets/dash_auth.dart';
@@ -343,7 +344,7 @@ class _OtpVerificationPageState extends State<OtpVerificationPage> {
                     child: SizedBox(
                       width: 20,
                       height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
+                      child: WayFloActivityIndicator(radius: 8),
                     ),
                   )
                 : _remainingSeconds > 0 || _isResendLocked

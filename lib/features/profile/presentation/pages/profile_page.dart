@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'visitor_password_change_page.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_flow_ui.dart';
 import 'package:flutter/material.dart';
@@ -169,7 +170,7 @@ class _ProfilePageState extends State<ProfilePage> {
     title: 'Tôi',
     largeHeader: true,
     calm: true,
-    child: RefreshIndicator(
+    child: WayFloRefreshIndicator(
       onRefresh: _loadProfileData,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -177,7 +178,7 @@ class _ProfilePageState extends State<ProfilePage> {
         children: [
           if (_isLoading && _account == null)
             const DashProfileCard(
-              child: Center(child: CircularProgressIndicator()),
+              child: Center(child: WayFloLoading(label: 'Đang tải hồ sơ…')),
             )
           else if (_account != null)
             DashProfileCard(
@@ -341,7 +342,7 @@ class _ProfilePageState extends State<ProfilePage> {
                       if (_loggingOut)
                         const SizedBox.square(
                           dimension: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
+                          child: WayFloActivityIndicator(radius: 8),
                         )
                       else
                         const Icon(

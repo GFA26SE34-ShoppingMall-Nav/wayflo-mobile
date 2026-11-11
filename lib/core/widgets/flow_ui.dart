@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:wayflo_mobile/app/theme/sky_visuals.dart';
 import 'continuous_page_background.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:wayflo_mobile/core/widgets/app_design_widgets.dart';
-import 'package:wayflo_mobile/core/widgets/map_poi_identity.dart';
 
 /// Shared compact identity row. Never substitutes another tenant's photograph.
 class FlowPoiRow extends StatelessWidget {
@@ -12,23 +12,31 @@ class FlowPoiRow extends StatelessWidget {
     required this.subtitle,
     required this.onTap,
     this.imageUrl,
+    this.logoUrl,
     this.badge,
     this.badgeColor,
     this.icon = Icons.storefront_outlined,
     this.catalog = false,
     this.floorLabel,
+    this.photoHeroTag,
   });
   final String title, subtitle;
-  final String? imageUrl, badge;
+  final String? imageUrl, logoUrl, badge;
   final Color? badgeColor;
   final IconData icon;
 
   /// Continuous store directory layout; other discovery rows keep their style.
   final bool catalog;
   final String? floorLabel;
+  final Object? photoHeroTag;
   final VoidCallback onTap;
   @override
-  Widget build(BuildContext context) => Padding(
+  Widget build(BuildContext context) {
+    final row = _buildRow(context);
+    return SkyPress(child: row);
+  }
+
+  Widget _buildRow(BuildContext context) => Padding(
     padding: EdgeInsets.only(bottom: catalog ? 0 : 1),
     child: Material(
       color: floorLabel == null
@@ -52,12 +60,12 @@ class FlowPoiRow extends StatelessWidget {
                 _CatalogIdentity(
                   name: title,
                   imageUrl: imageUrl,
+                  logoUrl: logoUrl,
                   compact: floorLabel != null,
+                  photoHeroTag: photoHeroTag,
                 )
               else if (imageUrl?.trim().isNotEmpty == true)
                 AppImageThumbnail(url: imageUrl, width: 56, height: 56)
-              else if (mapBrandAsset(title) != null)
-                MapPoiIdentity(name: title, size: 56)
               else
                 Container(
                   width: 56,
@@ -151,13 +159,15 @@ class _CatalogIdentity extends StatelessWidget {
     required this.name,
     this.imageUrl,
     this.compact = false,
+    this.logoUrl,
+    this.photoHeroTag,
   });
   final bool compact;
   final String name;
-  final String? imageUrl;
+  final String? imageUrl, logoUrl;
+  final Object? photoHeroTag;
 
   String get _initials {
-    if (name.trim().toLowerCase() == '% arabica') return '%';
     final words = name
         .trim()
         .split(RegExp(r'\s+'))
@@ -173,7 +183,6 @@ class _CatalogIdentity extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final asset = mapBrandAsset(name);
     final fallback = Center(
       child: compact
           ? const Icon(
@@ -188,7 +197,7 @@ class _CatalogIdentity extends StatelessWidget {
               ),
             ),
     );
-    return ExcludeSemantics(
+    final thumbnail = ExcludeSemantics(
       child: Container(
         width: compact ? WayFloTokens.space40 + WayFloTokens.space16 : 64,
         height: compact ? WayFloTokens.space40 + WayFloTokens.space16 : 64,
@@ -199,7 +208,17 @@ class _CatalogIdentity extends StatelessWidget {
               : BorderRadius.circular(10),
         ),
         clipBehavior: Clip.antiAlias,
-        child: imageUrl?.trim().isNotEmpty == true
+        child: logoUrl != null
+            ? Padding(
+                padding: const EdgeInsets.all(5),
+                child: Image.network(
+                  logoUrl!,
+                  fit: BoxFit.contain,
+                  cacheWidth: 132,
+                  errorBuilder: (_, _, _) => fallback,
+                ),
+              )
+            : imageUrl?.trim().isNotEmpty == true
             ? AppImageThumbnail(
                 url: imageUrl,
                 width: 64,
@@ -207,19 +226,13 @@ class _CatalogIdentity extends StatelessWidget {
                 radius: compact ? WayFloTokens.radiusCardValue : 10,
                 decodeWidth: 192,
               )
-            : asset != null
-            ? Padding(
-                padding: const EdgeInsets.all(5),
-                child: Image.asset(
-                  asset,
-                  fit: BoxFit.contain,
-                  cacheWidth: 132,
-                  errorBuilder: (_, _, _) => fallback,
-                ),
-              )
             : fallback,
       ),
     );
+    final tag = photoHeroTag;
+    return tag != null && !MediaQuery.disableAnimationsOf(context)
+        ? Hero(tag: tag, child: thumbnail)
+        : thumbnail;
   }
 }
 
@@ -313,60 +326,6 @@ class FlowActionBar extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
         child: child,
       ),
-    ),
-  );
-}
-
-/// Lightweight skeleton: no shader, ticker or image decoding while waiting on API.
-class FlowListSkeleton extends StatelessWidget {
-  const FlowListSkeleton({super.key, this.count = 4});
-  final int count;
-  @override
-  Widget build(BuildContext context) => Semantics(
-    label: 'Đang tải danh sách',
-    child: ExcludeSemantics(
-      child: Column(
-        children: [
-          for (var i = 0; i < count; i++)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: WayFloTokens.bgPrimary,
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Row(
-                  children: [
-                    _bone(52, 52),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _bone(double.infinity, 14),
-                          const SizedBox(height: 10),
-                          FractionallySizedBox(
-                            widthFactor: .65,
-                            child: _bone(double.infinity, 10),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-        ],
-      ),
-    ),
-  );
-  Widget _bone(double width, double height) => Container(
-    width: width,
-    height: height,
-    decoration: BoxDecoration(
-      color: WayFloTokens.surfaceBorder,
-      borderRadius: BorderRadius.circular(8),
     ),
   );
 }

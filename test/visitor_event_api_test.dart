@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'dart:async';
 
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
@@ -75,9 +76,7 @@ void main() {
   tearDown(
     () => AppDependencies.dioClient.dio.interceptors.remove(supplemental),
   );
-  testWidgets('Live events show skeleton instead of a spinner while loading', (
-    tester,
-  ) async {
+  testWidgets('Live events show shared loading while loading', (tester) async {
     final pending = Completer<List<BuildingModel>>();
     await tester.pumpWidget(
       MaterialApp(
@@ -90,10 +89,10 @@ void main() {
     );
     await tester.pump();
     expect(
-      find.byKey(const ValueKey('visitor-events-skeleton')),
+      find.byKey(const ValueKey('visitor-events-loading')),
       findsOneWidget,
     );
-    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.byType(WayFloActivityIndicator), findsOneWidget);
 
     pending.complete(const []);
     await tester.pumpAndSettle();

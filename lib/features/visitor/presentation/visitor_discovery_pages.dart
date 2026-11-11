@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'visitor_editorial_ui.dart';
 import 'visitor_flow_ui.dart';
 import 'package:flutter/material.dart';
@@ -10,7 +11,6 @@ import '../data/visitor_offer_source.dart';
 import '../data/visitor_event.dart';
 import 'offer_detail_page.dart';
 import 'visitor_widgets.dart';
-import 'package:wayflo_mobile/core/widgets/flow_ui.dart';
 import 'package:wayflo_mobile/core/widgets/visitor_tab_ui.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_components.dart';
@@ -147,7 +147,7 @@ class _VisitorOffersPageState extends State<VisitorOffersPage> {
           : null,
       child: Material(
         type: MaterialType.transparency,
-        child: RefreshIndicator(
+        child: WayFloRefreshIndicator(
           onRefresh: _live ? _load : () async {},
           child: CustomScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
@@ -215,7 +215,7 @@ class _VisitorOffersPageState extends State<VisitorOffersPage> {
                 const SliverToBoxAdapter(
                   child: Padding(
                     padding: EdgeInsets.symmetric(horizontal: 16),
-                    child: FlowListSkeleton(),
+                    child: WayFloLoading(label: 'Đang tải gợi ý…'),
                   ),
                 )
               else if (_error != null)
@@ -276,7 +276,7 @@ class _VisitorOffersPageState extends State<VisitorOffersPage> {
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
                     child: _loadingMore
                         ? const Center(
-                            child: CircularProgressIndicator.adaptive(),
+                            child: WayFloLoading(label: 'Đang tải thêm…'),
                           )
                         : _moreError != null
                         ? VisitorConnectionNotice(

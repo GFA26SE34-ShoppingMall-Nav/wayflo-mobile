@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -232,7 +233,7 @@ class _VisitorPasswordChangePageState extends State<VisitorPasswordChangePage> {
                         ? const SizedBox(
                             width: 22,
                             height: 22,
-                            child: CircularProgressIndicator.adaptive(),
+                            child: WayFloActivityIndicator(radius: 8),
                           )
                         : Text(
                             _changed ? 'Hoàn tất đăng xuất' : 'Đổi mật khẩu',

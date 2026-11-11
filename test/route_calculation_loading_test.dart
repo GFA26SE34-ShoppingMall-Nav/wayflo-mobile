@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'dart:io';
 import 'dart:ui' as ui;
 import 'package:flutter/rendering.dart';
@@ -5,7 +6,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wayflo_mobile/core/errors/app_exception.dart';
-import 'package:wayflo_mobile/core/widgets/wayflo_components.dart';
 import 'package:wayflo_mobile/features/building/presentation/pages/building_3d_page.dart';
 import 'package:wayflo_mobile/features/navigation/data/models/route_models.dart';
 import 'package:wayflo_mobile/features/navigation/presentation/controllers/route_controller.dart';
@@ -109,7 +109,7 @@ void main() {
         await pumpIndoorTransition(t);
         expect(find.byType(RouteSetupPage), findsNothing);
         expect(find.byType(RouteCalculationPanel), findsOneWidget);
-        expect(find.byType(WayFloSkeleton), findsWidgets);
+        expect(find.byType(WayFloLoading), findsWidgets);
         expect(find.byType(CircularProgressIndicator), findsNothing);
         expect(find.text('test-map'), findsOneWidget);
         if (scenario == 'success') {
@@ -147,7 +147,7 @@ void main() {
           routes.pending = Completer<RouteResult>();
           await t.tap(find.text('Thử lại'));
           await pumpIndoorTransition(t);
-          expect(find.byType(WayFloSkeleton), findsWidgets);
+          expect(find.byType(WayFloLoading), findsWidgets);
         }
         routes.pending!.complete(twoFloorRoute());
         await pumpIndoorTransition(t);

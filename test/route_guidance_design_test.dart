@@ -63,6 +63,16 @@ void main() {
       );
       await t.ensureVisible(find.byKey(const ValueKey('route-next-step')));
       await t.tap(find.byKey(const ValueKey('route-next-step')));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 80));
+      expect(
+        t
+            .widget<LinearProgressIndicator>(
+              find.byType(LinearProgressIndicator),
+            )
+            .value,
+        allOf(greaterThan(.25), lessThan(.5)),
+      );
       await t.pumpAndSettle();
       expect(controller.stepIndex, 1);
       expect(

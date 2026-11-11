@@ -1,6 +1,9 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
 import 'package:flutter/material.dart';
+import 'wayflo_favorite_icon.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
+import 'package:wayflo_mobile/app/theme/sky_visuals.dart';
 
 enum WayFloStatusTone { neutral, info, success, warning, danger }
 
@@ -66,14 +69,19 @@ class WayFloCard extends StatelessWidget {
     return Semantics(
       button: onTap != null,
       label: semanticLabel,
-      child: Material(
-        color: colors.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: WayFloTokens.radiusCard,
-          side: BorderSide(color: colors.outlineVariant),
+      child: SkyPress(
+        enabled: onTap != null,
+        child: Material(
+          color: colors.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: WayFloTokens.radiusCard,
+            side: BorderSide(color: colors.outlineVariant),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: onTap == null
+              ? content
+              : InkWell(onTap: onTap, child: content),
         ),
-        clipBehavior: Clip.antiAlias,
-        child: onTap == null ? content : InkWell(onTap: onTap, child: content),
       ),
     );
   }
@@ -190,63 +198,28 @@ class WayFloStatusBadge extends StatelessWidget {
   }
 }
 
-class WayFloSkeleton extends StatefulWidget {
-  const WayFloSkeleton({
+/// Neutral image placeholder that keeps its dimensions while media decodes.
+class WayFloMediaPlaceholder extends StatelessWidget {
+  const WayFloMediaPlaceholder({
     super.key,
     required this.height,
-    this.width = double.infinity,
     this.borderRadius = WayFloTokens.radiusControl,
   });
 
   final double height;
-  final double width;
   final BorderRadius borderRadius;
 
   @override
-  State<WayFloSkeleton> createState() => _WayFloSkeletonState();
-}
-
-class _WayFloSkeletonState extends State<WayFloSkeleton>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 900),
-      lowerBound: .45,
-      upperBound: .85,
-    )..repeat(reverse: true, count: 3);
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    final color = Theme.of(context).colorScheme.surfaceContainerHighest;
-    return ExcludeSemantics(
-      child: FadeTransition(
-        opacity: reduceMotion
-            ? const AlwaysStoppedAnimation<double>(.65)
-            : _controller,
-        child: Container(
-          width: widget.width,
-          height: widget.height,
-          decoration: BoxDecoration(
-            color: color,
-            borderRadius: widget.borderRadius,
-          ),
-        ),
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: Container(
+      width: double.infinity,
+      height: height,
+      decoration: BoxDecoration(
+        color: WayFloTokens.loadingFill,
+        borderRadius: borderRadius,
       ),
-    );
-  }
+    ),
+  );
 }
 
 class WayFloMapControl extends StatelessWidget {
@@ -297,8 +270,8 @@ class WayFloMapControl extends StatelessWidget {
           icon: loading
               ? SizedBox.square(
                   dimension: 20,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
+                  child: WayFloActivityIndicator(
+                    radius: 8,
                     color: selected ? colors.onPrimary : colors.primary,
                   ),
                 )
@@ -355,10 +328,7 @@ class WayFloButton extends StatelessWidget {
           ? SizedBox.square(
               key: const ValueKey('loading'),
               dimension: 20,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                color: foreground,
-              ),
+              child: WayFloActivityIndicator(radius: 8, color: foreground),
             )
           : LayoutBuilder(
               key: const ValueKey('content'),
@@ -430,39 +400,48 @@ class WayFloButton extends StatelessWidget {
       ),
       child: child,
     );
-    return expand ? SizedBox(width: double.infinity, child: button) : button;
+    final control = SkyPress(
+      enabled: !loading && onPressed != null,
+      child: button,
+    );
+    return expand ? SizedBox(width: double.infinity, child: control) : control;
   }
 }
 
 class WayFloIconButton extends StatelessWidget {
   const WayFloIconButton({
     super.key,
-    required this.icon,
+    this.icon,
+    this.favoriteIcon,
     required this.label,
     required this.onPressed,
     this.filled = false,
-  });
+  }) : assert(icon != null || favoriteIcon != null);
 
-  final IconData icon;
+  final IconData? icon;
+  final WayFloFavoriteIcon? favoriteIcon;
   final String label;
   final VoidCallback? onPressed;
   final bool filled;
 
   @override
-  Widget build(BuildContext context) => IconButton(
-    tooltip: label,
-    onPressed: onPressed,
-    style: IconButton.styleFrom(
-      minimumSize: const Size.square(WayFloTokens.minimumTouchTarget),
-      foregroundColor: Theme.of(context).colorScheme.primary,
-      backgroundColor: filled
-          ? Theme.of(context).colorScheme.primaryContainer
-          : WayFloTokens.transparent,
-      shape: const RoundedRectangleBorder(
-        borderRadius: WayFloTokens.radiusControl,
+  Widget build(BuildContext context) => SkyPress(
+    enabled: onPressed != null,
+    child: IconButton(
+      tooltip: label,
+      onPressed: onPressed,
+      style: IconButton.styleFrom(
+        minimumSize: const Size.square(WayFloTokens.minimumTouchTarget),
+        foregroundColor: Theme.of(context).colorScheme.primary,
+        backgroundColor: filled
+            ? Theme.of(context).colorScheme.primaryContainer
+            : WayFloTokens.transparent,
+        shape: const RoundedRectangleBorder(
+          borderRadius: WayFloTokens.radiusControl,
+        ),
       ),
+      icon: favoriteIcon ?? Icon(icon, size: 22),
     ),
-    icon: Icon(icon, size: 22),
   );
 }
 
@@ -762,6 +741,7 @@ class WayFloFilterDropdown<T> extends StatelessWidget {
     required this.onChanged,
     this.semanticLabel,
     this.leading,
+    this.filtered,
   });
 
   final T value;
@@ -769,51 +749,68 @@ class WayFloFilterDropdown<T> extends StatelessWidget {
   final ValueChanged<T?>? onChanged;
   final String? semanticLabel;
   final IconData? leading;
+  final bool? filtered;
 
   @override
   Widget build(BuildContext context) => Semantics(
     label: semanticLabel,
     button: true,
-    child: DropdownButtonFormField<T>(
-      key: ValueKey(value),
-      menuMaxHeight: 300,
-      initialValue: value,
-      isExpanded: true,
-      onChanged: onChanged,
-      icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 20),
-      decoration: InputDecoration(
-        isDense: true,
-        prefixIcon: leading == null ? null : Icon(leading, size: 20),
-        filled: true,
-        fillColor: WayFloTokens.bgTint,
-        constraints: const BoxConstraints(
-          minHeight: WayFloTokens.minimumTouchTarget,
-        ),
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: WayFloTokens.space12,
-        ),
-        border: const OutlineInputBorder(
-          borderRadius: WayFloTokens.radiusControl,
-          borderSide: BorderSide.none,
-        ),
-        enabledBorder: const OutlineInputBorder(
-          borderRadius: WayFloTokens.radiusControl,
-          borderSide: BorderSide.none,
-        ),
+    child: AnimatedContainer(
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : WayFloTokens.motionStandard,
+      decoration: BoxDecoration(
+        color: filtered == true
+            ? WayFloTokens.selectedFill
+            : WayFloTokens.bgTint,
+        borderRadius: WayFloTokens.radiusControl,
       ),
-      items: items.entries
-          .map(
-            (entry) => DropdownMenuItem<T>(
-              value: entry.key,
-              child: Text(
-                entry.value,
-                style: WayFloTypography.body,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+      child: DropdownButtonFormField<T>(
+        key: ValueKey(value),
+        menuMaxHeight: 300,
+        initialValue: value,
+        isExpanded: true,
+        onChanged: onChanged,
+        icon: filtered == null
+            ? const Icon(Icons.keyboard_arrow_down_rounded, size: 20)
+            : WayFloFilterIndicator(
+                selected: filtered!,
+                icon: Icons.keyboard_arrow_down_rounded,
               ),
-            ),
-          )
-          .toList(growable: false),
+        decoration: InputDecoration(
+          isDense: true,
+          prefixIcon: leading == null ? null : Icon(leading, size: 20),
+          filled: true,
+          fillColor: WayFloTokens.transparent,
+          constraints: const BoxConstraints(
+            minHeight: WayFloTokens.minimumTouchTarget,
+          ),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: WayFloTokens.space12,
+          ),
+          border: const OutlineInputBorder(
+            borderRadius: WayFloTokens.radiusControl,
+            borderSide: BorderSide.none,
+          ),
+          enabledBorder: const OutlineInputBorder(
+            borderRadius: WayFloTokens.radiusControl,
+            borderSide: BorderSide.none,
+          ),
+        ),
+        items: items.entries
+            .map(
+              (entry) => DropdownMenuItem<T>(
+                value: entry.key,
+                child: Text(
+                  entry.value,
+                  style: WayFloTypography.body,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            )
+            .toList(growable: false),
+      ),
     ),
   );
 }
@@ -852,7 +849,7 @@ class WayFloStateView extends StatelessWidget {
             if (loading)
               const SizedBox.square(
                 dimension: 28,
-                child: CircularProgressIndicator(strokeWidth: 3),
+                child: WayFloActivityIndicator(radius: 8),
               )
             else
               Container(
@@ -903,6 +900,34 @@ class WayFloStateView extends StatelessWidget {
   }
 }
 
+class WayFloFilterIndicator extends StatelessWidget {
+  const WayFloFilterIndicator({
+    super.key,
+    required this.selected,
+    required this.icon,
+    this.color = WayFloTokens.brandBlue,
+  });
+
+  final bool selected;
+  final IconData icon;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: AnimatedSwitcher(
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : WayFloTokens.motionFast,
+      child: Icon(
+        selected ? Icons.check_rounded : icon,
+        key: ValueKey(selected),
+        size: 18,
+        color: color,
+      ),
+    ),
+  );
+}
+
 class WayFloFilterChip extends StatelessWidget {
   const WayFloFilterChip({
     super.key,
@@ -925,7 +950,14 @@ class WayFloFilterChip extends StatelessWidget {
       child: FilterChip(
         selected: selected,
         onSelected: onSelected,
-        showCheckmark: false,
+        showCheckmark: true,
+        checkmarkColor: colors.onPrimary,
+        chipAnimationStyle: MediaQuery.disableAnimationsOf(context)
+            ? ChipAnimationStyle(
+                selectAnimation: AnimationStyle.noAnimation,
+                avatarDrawerAnimation: AnimationStyle.noAnimation,
+              )
+            : null,
         avatar: icon != null
             ? Icon(
                 icon,
@@ -1092,10 +1124,14 @@ class WayFloAppBar extends StatelessWidget implements PreferredSizeWidget {
   final PreferredSizeWidget? bottom;
   final bool showBottomDivider;
 
+  double get _toolbarHeight =>
+      (leading == null && showBack) || leading is AppBackButton
+      ? AppBackButton.targetSize + WayFloTokens.space8
+      : WayFloTokens.controlHeight;
+
   @override
-  Size get preferredSize => Size.fromHeight(
-    WayFloTokens.controlHeight + (bottom?.preferredSize.height ?? 0.0),
-  );
+  Size get preferredSize =>
+      Size.fromHeight(_toolbarHeight + (bottom?.preferredSize.height ?? 0.0));
 
   @override
   Widget build(BuildContext context) {
@@ -1114,9 +1150,12 @@ class WayFloAppBar extends StatelessWidget implements PreferredSizeWidget {
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: centerTitle,
-      toolbarHeight: WayFloTokens.controlHeight,
+      toolbarHeight: _toolbarHeight,
       backgroundColor: backgroundColor,
       leading: effectiveLeading,
+      leadingWidth: effectiveLeading is AppBackButton
+          ? AppBackButton.targetSize + 2 * WayFloTokens.pageInset
+          : null,
       title:
           titleWidget ??
           (title != null
@@ -1206,6 +1245,14 @@ class WayFloSegmentedControl<T> extends StatelessWidget {
   }
 }
 
+AnimationStyle wayFloSheetAnimationStyle(BuildContext context) =>
+    MediaQuery.disableAnimationsOf(context)
+    ? AnimationStyle.noAnimation
+    : const AnimationStyle(
+        duration: WayFloTokens.motionStandard,
+        reverseDuration: WayFloTokens.motionStandard,
+      );
+
 Future<T?> showWayFloSheet<T>({
   required BuildContext context,
   required WidgetBuilder builder,
@@ -1213,6 +1260,7 @@ Future<T?> showWayFloSheet<T>({
 }) => showModalBottomSheet<T>(
   context: context,
   isScrollControlled: isScrollControlled,
+  sheetAnimationStyle: wayFloSheetAnimationStyle(context),
   showDragHandle: true,
   useSafeArea: true,
   builder: builder,

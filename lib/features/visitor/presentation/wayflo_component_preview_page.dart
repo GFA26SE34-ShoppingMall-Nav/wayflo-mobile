@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_components.dart';
@@ -188,9 +189,9 @@ class _WayFloComponentPreviewPageState
                   const SizedBox(height: WayFloTokens.space16),
                   const Row(
                     children: [
-                      Expanded(child: WayFloSkeleton(height: 96)),
+                      Expanded(child: WayFloLoading()),
                       SizedBox(width: WayFloTokens.space12),
-                      Expanded(child: WayFloSkeleton(height: 96)),
+                      Expanded(child: WayFloLoading()),
                     ],
                   ),
                   const SizedBox(height: WayFloTokens.space16),

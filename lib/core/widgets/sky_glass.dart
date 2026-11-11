@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
 import 'dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
@@ -254,8 +255,8 @@ class SkyButton extends StatelessWidget {
             child: SizedBox(
               width: 22,
               height: 22,
-              child: CircularProgressIndicator(
-                strokeWidth: 2.5,
+              child: WayFloActivityIndicator(
+                radius: 8,
                 color: outlined ? WfDashColors.primary : WayFloTokens.bgPrimary,
               ),
             ),

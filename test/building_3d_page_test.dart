@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'support/indoor_directory_action.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:wayflo_mobile/core/errors/app_exception.dart';
+import 'package:wayflo_mobile/features/building/data/models/building_map_models.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
 import 'package:wayflo_mobile/features/building/presentation/pages/building_3d_page.dart';
 import 'package:wayflo_mobile/features/building/presentation/widgets/building_details_sheet.dart';
@@ -17,6 +21,13 @@ const building = BuildingModel(
   latitude: 10.8,
   longitude: 106.7,
 );
+
+class _PendingMapSource extends FakeMapSource {
+  final _map = Completer<BuildingMap>();
+
+  @override
+  Future<BuildingMap> getMap(String buildingId) => _map.future;
+}
 
 Widget _app(FakeMapSource source, {FakeSearchSource? search}) => MaterialApp(
   home: Building3DPage(
@@ -38,6 +49,47 @@ Future<void> _selectDisplayFloor(WidgetTester tester, String label) async {
 }
 
 void main() {
+  for (final (tab, size) in [
+    (0, const Size(320, 740)),
+    (1, const Size(412, 915)),
+  ]) {
+    testWidgets('catalog tab $tab opens with a full blue map loader', (
+      tester,
+    ) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Building3DPage(
+            building: building,
+            initialCatalogTab: tab,
+            dataSource: _PendingMapSource(),
+          ),
+        ),
+      );
+
+      final label = find.text('Đang tải bản đồ 3D…');
+      final blueSurface = find.ancestor(
+        of: label,
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is ColoredBox && widget.color == WayFloTokens.mapCanvas,
+        ),
+      );
+      expect(blueSurface, findsOneWidget);
+      expect(tester.getRect(blueSurface), Offset.zero & size);
+      expect(tester.getCenter(label).dx, size.width / 2);
+      expect(
+        find.text('Tìm gian hàng, tiện ích…').hitTestable(),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets('map has no left camera buttons and keeps reset and floors', (
     tester,
   ) async {

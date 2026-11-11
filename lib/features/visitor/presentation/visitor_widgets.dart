@@ -1,5 +1,6 @@
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
+import 'package:wayflo_mobile/app/theme/sky_visuals.dart';
 import 'package:wayflo_mobile/core/widgets/app_feedback.dart';
 import 'package:wayflo_mobile/core/widgets/discovery_ui.dart';
 import 'package:wayflo_mobile/core/widgets/app_design_widgets.dart';
@@ -99,93 +100,95 @@ class VisitorPlaceTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     margin: const EdgeInsets.only(bottom: 10),
-    child: Material(
-      color: Theme.of(context).colorScheme.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: WayFloTokens.radiusCard,
-        side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: WayFloTokens.radiusCard,
-        child: Padding(
-          padding: const EdgeInsets.all(WayFloTokens.space16),
-          child: Row(
-            children: [
-              if (showThumbnail) ...[
-                AppImageThumbnail(
-                  url: imageUrl,
-                  width: 64,
-                  height: 64,
-                  icon: icon,
-                ),
-                const SizedBox(width: 12),
-              ],
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: WayFloTypography.headline,
-                    ),
-                    const SizedBox(height: 5),
-                    Text(
-                      subtitle,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: WayFloTypography.footnote,
-                    ),
-                    if (badge != null) ...[
-                      const SizedBox(height: 6),
+    child: SkyPress(
+      child: Material(
+        color: Theme.of(context).colorScheme.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: WayFloTokens.radiusCard,
+          side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: WayFloTokens.radiusCard,
+          child: Padding(
+            padding: const EdgeInsets.all(WayFloTokens.space16),
+            child: Row(
+              children: [
+                if (showThumbnail) ...[
+                  AppImageThumbnail(
+                    url: imageUrl,
+                    width: 64,
+                    height: 64,
+                    icon: icon,
+                  ),
+                  const SizedBox(width: 12),
+                ],
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                       Text(
-                        badge!,
-                        style: WayFloTypography.caption.copyWith(
-                          color: WayFloTokens.brandBlue,
-                        ),
+                        title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: WayFloTypography.headline,
                       ),
-                    ],
-                    if (promotionTitle != null) ...[
-                      const SizedBox(height: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: WayFloTokens.bgTint,
-                          borderRadius: WayFloTokens.radiusControl,
-                        ),
-                        child: Text(
-                          'Có ưu đãi',
+                      const SizedBox(height: 5),
+                      Text(
+                        subtitle,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: WayFloTypography.footnote,
+                      ),
+                      if (badge != null) ...[
+                        const SizedBox(height: 6),
+                        Text(
+                          badge!,
                           style: WayFloTypography.caption.copyWith(
                             color: WayFloTokens.brandBlue,
                           ),
                         ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        promotionTitle!,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: WayFloTypography.body.copyWith(
-                          color: WayFloTokens.brandBlue,
+                      ],
+                      if (promotionTitle != null) ...[
+                        const SizedBox(height: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: WayFloTokens.bgTint,
+                            borderRadius: WayFloTokens.radiusControl,
+                          ),
+                          child: Text(
+                            'Có ưu đãi',
+                            style: WayFloTypography.caption.copyWith(
+                              color: WayFloTokens.brandBlue,
+                            ),
+                          ),
                         ),
-                      ),
+                        const SizedBox(height: 4),
+                        Text(
+                          promotionTitle!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: WayFloTypography.body.copyWith(
+                            color: WayFloTokens.brandBlue,
+                          ),
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              const Icon(
-                Icons.chevron_right_rounded,
-                color: WayFloTokens.brandBlue,
-                size: 20,
-              ),
-            ],
+                const SizedBox(width: 8),
+                const Icon(
+                  Icons.chevron_right_rounded,
+                  color: WayFloTokens.brandBlue,
+                  size: 20,
+                ),
+              ],
+            ),
           ),
         ),
       ),

@@ -6,6 +6,7 @@ import { useThree, useFrame } from "@react-three/fiber";
 import { Line } from "@react-three/drei";
 import * as THREE from "three";
 import BuildingView3D from "./WebBuildingView3D";
+import { addPoiLogos } from "./PoiLabels";
 import { supportsWebGL } from "./webgl";
 import { BUILDING_SPREAD } from "./scene-framing.mjs";
 import { nativeRoutes } from "./native-routes.mjs";
@@ -139,7 +140,7 @@ function NativeCamera({ data, elevation }: { data: any; elevation: number }) {
     camera.lookAt(orbit.target); orbit.update();
     if (t === 1) animation.current = null;
     else invalidate();
-  });
+  }, -1);
   return null;
 }
 
@@ -199,8 +200,9 @@ function App() {
     <BuildingView3D models={models} selectedFloorId={data.selectedFloorId} hidden={hidden}
       selectedSpaceId={data.selectedSpaceId} onlySelected={data.onlySelected}
       spaceColors={spaceColors}
-      showPois={!data.milestone}
       followingMilestone={Boolean(data.milestone)}
+      routeEndpoints={data.routeEndpoints}
+      labelFocus={data.milestone ?? routes[data.selectedFloorId]?.[0]?.[0]}
       events={events}
       onSelectEvents={(ids) => send("events", ids)}
       dragMode={data.dragMode ?? 'rotate'}
@@ -319,6 +321,7 @@ function NativePlan({ data, models, routes, colors }: any) {
 
 (window as any).WayFloMap = {
   setState: (data: any) => update?.(data),
+  addPoiLogos,
   dispose: () => root.unmount(),
 };
 window.addEventListener("error", () => send("error"));

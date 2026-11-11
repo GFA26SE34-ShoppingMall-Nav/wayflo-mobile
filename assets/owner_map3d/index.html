@@ -10,6 +10,13 @@
 html,body,#root,.canvas-unzoom{margin:0;width:100%;height:100%;overflow:hidden;touch-action:none}
 html{background:radial-gradient(ellipse at 85% 12%,#cce5ff 0,transparent 55%),linear-gradient(145deg,#f8fcff,#e6f2ff 55%,#f3f9ff)}
 canvas{display:block;touch-action:none}
+.canvas-unzoom{position:relative}
+.wayflo-poi-label-layer{position:absolute;inset:0;z-index:1;overflow:hidden;pointer-events:none}
+.wayflo-poi-label{position:absolute;top:0;left:0;display:flex;align-items:center;gap:5px;box-sizing:border-box;height:25px;max-width:160px;padding:0 8px 0 5px;border:1px solid #d8e0eb;border-radius:13px;background:#fff;color:#334155;font:600 11.5px system-ui,sans-serif;white-space:nowrap}
+.wayflo-poi-label.selected{border-color:#1d4ed8;background:#2563eb;color:#fff;z-index:1}
+.wayflo-poi-badge{display:grid;place-items:center;flex:none;width:23px;height:17px;border-radius:5px;color:#101c33;font-size:9px;overflow:hidden}
+.wayflo-poi-badge img{width:100%;height:100%;object-fit:contain;background:#fff}
+.wayflo-poi-name{min-width:0;overflow:hidden;text-overflow:ellipsis}
 [role=alert]{padding:24px;box-sizing:border-box;font:14px system-ui}
 </style>
 </head>

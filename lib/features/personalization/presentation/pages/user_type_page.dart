@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import '../widgets/preference_icons.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:wayflo_mobile/features/personalization/presentation/widgets/dash_setup_ui.dart';
@@ -100,7 +101,7 @@ class _UserTypePageState extends State<UserTypePage> {
 
   Widget _buildOptions() {
     if (_isLoading) {
-      return const Center(child: CircularProgressIndicator(strokeWidth: 2.5));
+      return const Center(child: WayFloLoading(label: 'Đang tải lựa chọn…'));
     }
 
     if (_errorMessage != null) {

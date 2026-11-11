@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
 import 'package:wayflo_mobile/features/building/presentation/widgets/building_sky_background.dart';
 import 'package:flutter/material.dart';
@@ -65,7 +66,7 @@ class _VisitorOfferPoiPageState extends State<VisitorOfferPoiPage> {
                     action: 'Thử lại',
                     onAction: () => setState(() => _poi = _read()),
                   )
-                : const CircularProgressIndicator(),
+                : const WayFloLoading(label: 'Đang tải địa điểm…'),
           ),
         ),
       );

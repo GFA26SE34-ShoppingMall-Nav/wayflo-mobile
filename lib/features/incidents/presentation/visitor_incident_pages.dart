@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_review.dart';
 import 'package:wayflo_mobile/features/building/presentation/widgets/building_photo_gallery.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_flow_ui.dart';
@@ -162,7 +163,7 @@ class _VisitorIncidentListPageState extends State<VisitorIncidentListPage> {
         ),
       ],
     ),
-    body: RefreshIndicator(
+    body: WayFloRefreshIndicator(
       onRefresh: () => _load(reset: true),
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -245,7 +246,7 @@ class _VisitorIncidentListPageState extends State<VisitorIncidentListPage> {
             const Center(
               child: Padding(
                 padding: EdgeInsets.all(16),
-                child: CircularProgressIndicator(),
+                child: WayFloLoading(label: 'Đang tải báo cáo…'),
               ),
             ),
           const SizedBox(height: 24),
@@ -585,7 +586,8 @@ class _VisitorIncidentDetailPageState extends State<VisitorIncidentDetailPage> {
         body: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            if (_loading) const Center(child: CircularProgressIndicator()),
+            if (_loading)
+              const Center(child: WayFloLoading(label: 'Đang tải báo cáo…')),
             if (_loadError != null) ...[
               Semantics(liveRegion: true, child: Text(_loadError!)),
               TextButton(

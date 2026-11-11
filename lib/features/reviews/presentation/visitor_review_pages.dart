@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
 import 'package:wayflo_mobile/core/widgets/continuous_page_background.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_components.dart';
@@ -303,7 +304,7 @@ class _VisitorReviewComposerPageState extends State<VisitorReviewComposerPage> {
               child: _sending
                   ? const SizedBox.square(
                       dimension: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
+                      child: WayFloActivityIndicator(radius: 8),
                     )
                   : Text(
                       _existingReviewId == null
@@ -372,7 +373,8 @@ class _VisitorReviewComposerPageState extends State<VisitorReviewComposerPage> {
             ],
           ),
           const SizedBox(height: WayFloTokens.space32),
-          if (_loadingExisting) const LinearProgressIndicator(),
+          if (_loadingExisting)
+            const WayFloLoading(label: 'Đang tải đánh giá…'),
           const Text(
             'Trải nghiệm của bạn thế nào?',
             style: WayFloTypography.headline,
@@ -682,7 +684,7 @@ class _VisitorMyReviewsPageState extends State<VisitorMyReviewsPage> {
 
     return _MyReviewPage(
       title: 'Đánh giá của tôi',
-      child: RefreshIndicator(
+      child: WayFloRefreshIndicator(
         onRefresh: _load,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -708,7 +710,7 @@ class _VisitorMyReviewsPageState extends State<VisitorMyReviewsPage> {
               const SizedBox(height: WayFloTokens.space8),
             ],
             if (_loading)
-              const Center(child: CircularProgressIndicator())
+              const Center(child: WayFloLoading(label: 'Đang tải đánh giá…'))
             else if (_error != null)
               _ReviewState(
                 icon: Icons.cloud_off_outlined,
@@ -752,7 +754,7 @@ class _VisitorMyReviewsPageState extends State<VisitorMyReviewsPage> {
                   },
                 ),
             if (_loadingMore)
-              const Center(child: CircularProgressIndicator.adaptive()),
+              const Center(child: WayFloLoading(label: 'Đang tải đánh giá…')),
             if (_moreError != null)
               _ReviewState(
                 icon: Icons.cloud_off_outlined,
@@ -908,14 +910,14 @@ class _VisitorReviewDetailPageState extends State<VisitorReviewDetailPage> {
               ],
             )
           : null,
-      child: RefreshIndicator(
+      child: WayFloRefreshIndicator(
         onRefresh: _load,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
           children: [
             if (_loading && review == null)
-              const Center(child: CircularProgressIndicator.adaptive()),
+              const Center(child: WayFloLoading(label: 'Đang tải đánh giá…')),
             if (_error != null)
               _ReviewState(
                 icon: Icons.error_outline,

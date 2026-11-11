@@ -1,5 +1,5 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import '../widgets/dash_setup_ui.dart' show DashSetupButton;
-import 'package:flutter/cupertino.dart';
 import '../widgets/mall_setup_background.dart';
 import 'package:wayflo_mobile/core/widgets/dash_entry.dart';
 import 'dart:ui' as ui;
@@ -93,16 +93,9 @@ class _ProfileReadyPageState extends State<ProfileReadyPage> {
             ),
           ),
           Center(
-            child: Semantics(
-              key: const ValueKey('profile-saving-status'),
-              liveRegion: true,
-              label: 'Đang lưu lựa chọn của bạn',
-              child: const ExcludeSemantics(
-                child: CupertinoActivityIndicator(
-                  radius: 15,
-                  color: WfDashColors.primary,
-                ),
-              ),
+            child: const WayFloLoading(
+              key: ValueKey('profile-saving-status'),
+              label: 'Đang lưu lựa chọn của bạn…',
             ),
           ),
         ],

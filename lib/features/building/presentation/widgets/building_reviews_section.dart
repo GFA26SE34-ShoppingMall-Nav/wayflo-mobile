@@ -2,6 +2,7 @@ import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_flow_ui.dart';
 import 'package:wayflo_mobile/features/reviews/presentation/review_report_sheet.dart';
 import 'package:flutter/material.dart';
+import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:wayflo_mobile/core/widgets/dash_profile.dart';
 import 'package:wayflo_mobile/core/widgets/map_flow_ui.dart';
 import '../../data/models/building_review.dart';
@@ -894,7 +895,9 @@ class _BuildingReviewsPageState extends State<_BuildingReviewsPage> {
               if (reviews.loadNext != null)
                 TextButton(
                   onPressed: _loadingMore ? null : _loadMore,
-                  child: Text(_loadingMore ? 'Đang tải…' : 'Xem thêm đánh giá'),
+                  child: _loadingMore
+                      ? const WayFloActivityIndicator(radius: 8)
+                      : const Text('Xem thêm đánh giá'),
                 ),
               if (onWriteReview != null) ...[
                 const SizedBox(height: 8),

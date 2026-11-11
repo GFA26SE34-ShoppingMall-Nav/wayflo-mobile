@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
-import 'package:wayflo_mobile/core/widgets/wayflo_components.dart';
 
 abstract final class BuildingContentShelf {
   static const double gap = 12;
@@ -121,29 +120,6 @@ class BuildingShelfCard extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    ),
-  );
-}
-
-class BuildingShelfSkeleton extends StatelessWidget {
-  const BuildingShelfSkeleton({super.key});
-
-  @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) => SizedBox(
-      height: BuildingContentShelf.height(context),
-      child: ListView.separated(
-        physics: const NeverScrollableScrollPhysics(),
-        scrollDirection: Axis.horizontal,
-        itemCount: 2,
-        separatorBuilder: (_, _) =>
-            const SizedBox(width: BuildingContentShelf.gap),
-        itemBuilder: (context, index) => WayFloSkeleton(
-          width: BuildingContentShelf.cardWidth(constraints.maxWidth),
-          height: BuildingContentShelf.height(context),
-          borderRadius: BuildingContentShelf.cardRadius,
-        ),
       ),
     ),
   );

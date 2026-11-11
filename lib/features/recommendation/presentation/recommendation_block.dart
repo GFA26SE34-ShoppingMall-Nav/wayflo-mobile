@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_editorial_ui.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'dart:async';
@@ -172,7 +173,7 @@ class _RecommendationBlockState extends State<RecommendationBlock> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (_controller.status == RecommendationStatus.loading)
-                  const CircularProgressIndicator()
+                  const WayFloLoading(label: 'Đang tải gợi ý…')
                 else ...[
                   Text(
                     _controller.status == RecommendationStatus.failed

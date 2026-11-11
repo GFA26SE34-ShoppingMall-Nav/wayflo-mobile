@@ -1,3 +1,5 @@
+import 'building_events_section_test.dart' show Events;
+import 'package:wayflo_mobile/core/widgets/approved_entry_background.dart';
 import 'dart:io';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
@@ -29,9 +31,10 @@ void main() {
             latitude: 10,
             longitude: 106,
           ),
-          reviews: const BuildingReviewCollection(items: [], isMock: false),
           favorites: FakeFavoritesSource(),
           recommendationSource: FakeRecommendationSource(),
+          eventSource: Events(),
+          reviews: const BuildingReviewCollection(items: [], isMock: false),
           profileLoader: () async => const Success(
             UserAccount(
               id: 'visitor',
@@ -44,6 +47,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    expect(find.byType(ApprovedEntryBackground), findsOneWidget);
     final avatar = tester.widget<DashProfileAvatar>(
       find.byType(DashProfileAvatar),
     );
@@ -96,6 +100,11 @@ void main() {
                 distanceMeters: 131800,
                 favorites: FakeFavoritesSource(),
                 recommendationSource: FakeRecommendationSource(),
+                eventSource: Events(),
+                reviews: const BuildingReviewCollection(
+                  items: [],
+                  isMock: false,
+                ),
                 onStartDirections: () => directions++,
               ),
             ),
@@ -245,6 +254,8 @@ void main() {
           ),
           favorites: FakeFavoritesSource(),
           recommendationSource: FakeRecommendationSource(),
+          eventSource: Events(),
+          reviews: const BuildingReviewCollection(items: [], isMock: false),
         ),
       ),
     );
@@ -294,6 +305,8 @@ void main() {
               ),
               favorites: favorites,
               recommendationSource: FakeRecommendationSource(),
+              eventSource: Events(),
+              reviews: const BuildingReviewCollection(items: [], isMock: false),
             ),
           ),
         );
@@ -356,6 +369,11 @@ void main() {
                           building: building,
                           favorites: favorites,
                           recommendationSource: FakeRecommendationSource(),
+                          eventSource: Events(),
+                          reviews: const BuildingReviewCollection(
+                            items: [],
+                            isMock: false,
+                          ),
                         ),
                       ),
                     ),

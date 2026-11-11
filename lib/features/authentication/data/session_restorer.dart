@@ -47,7 +47,7 @@ class SessionRestorer {
         ApiConstants.refresh,
         data: {'refreshToken': currentRefresh},
       );
-      final data = _data(response.data);
+      final data = _data(response.data, refresh: true);
       final newAccess = data['accessToken'];
       final newRefresh = data['refreshToken'];
       if (newAccess is! String ||
@@ -118,10 +118,12 @@ class SessionRestorer {
     return user;
   }
 
-  Map<String, dynamic> _data(Object? body) {
+  Map<String, dynamic> _data(Object? body, {bool refresh = false}) {
     final decoded = ApiResponseDecoder.tryDecodeMap(body);
     if (decoded?['success'] != true || decoded?['data'] is! Map) {
-      throw const FormatException('Invalid session response');
+      throw FormatException(
+        refresh ? 'Invalid refresh response' : 'Invalid account response',
+      );
     }
     return Map<String, dynamic>.from(decoded!['data'] as Map);
   }

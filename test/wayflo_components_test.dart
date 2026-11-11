@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'dart:ui' show SemanticsFlag;
 
 import 'package:flutter/material.dart';
@@ -99,7 +100,7 @@ void main() {
     );
 
     expect(tester.getSize(find.byType(IconButton)), const Size(48, 48));
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(WayFloActivityIndicator), findsOneWidget);
     await tester.tap(find.byType(IconButton));
     expect(taps, 0);
   });

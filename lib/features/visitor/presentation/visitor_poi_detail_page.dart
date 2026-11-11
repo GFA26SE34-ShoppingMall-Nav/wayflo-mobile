@@ -1,8 +1,13 @@
+import 'dart:async';
+import 'package:flutter/foundation.dart';
+
+import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
 import 'package:wayflo_mobile/core/widgets/approved_entry_background.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_components.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
+import 'package:wayflo_mobile/core/widgets/wayflo_favorite_icon.dart';
 import 'package:wayflo_mobile/core/widgets/app_sheet_handle.dart';
 import 'package:flutter/services.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
@@ -37,6 +42,7 @@ class VisitorPoiDetailPage extends StatefulWidget {
     this.hours,
     this.categoryName,
     this.imageUrl,
+    this.photoHeroTag,
     this.previewPhoto,
     this.detailLoader,
     this.initialReviews,
@@ -55,6 +61,7 @@ class VisitorPoiDetailPage extends StatefulWidget {
   final VisitorPoi poi;
   final BuildingModel? building;
   final String? hours, categoryName, imageUrl;
+  final Object? photoHeroTag;
   final Future<String?>? previewPhoto;
   final Future<VisitorPoi> Function(VisitorPoi)? detailLoader;
   final BuildingReviewCollection? initialReviews;
@@ -114,9 +121,8 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
     super.initState();
     _scroll.addListener(_updateHeader);
     if (widget.initialReviews != null) _reviews = widget.initialReviews!;
-    _readSaved();
     _loadCurrentAccount();
-    final pending = <Future<void>>[];
+    final pending = <Future<void>>[_readSaved()];
     if (widget.sheetScrollController == null &&
         (widget.detailLoader != null ||
             widget.poi.buildingId?.isNotEmpty == true)) {
@@ -132,21 +138,25 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
       _events = ApiVisitorEventSource(
         AppDependencies.dioClient.dio,
       ).live(_building, poiId: widget.poi.id);
-      pending.add(_settle(_promotions!));
-      pending.add(_settle(_events!));
+      pending.add(_settle(_promotions!, (feed) => _promotions = feed));
+      pending.add(_settle(_events!, (feed) => _events = feed));
     }
     _initialData = Future.wait(pending);
   }
 
   // Failed sections retain their existing error/retry UI after preparation.
-  Future<void> _settle(Future<Object?> future) async {
+  Future<void> _settle<T>(
+    Future<T> future,
+    void Function(Future<T>) onReady,
+  ) async {
     try {
-      await future;
+      onReady(SynchronousFuture(await future));
     } catch (_) {}
   }
 
   bool _preparingSheet = false;
   String? _logoUrl;
+  Future<String?>? _readyPreviewPhoto;
 
   @override
   void didChangeDependencies() {
@@ -183,6 +193,7 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
     if (widget.previewPhoto != null) {
       try {
         final photo = await widget.previewPhoto!;
+        _readyPreviewPhoto = SynchronousFuture(photo);
         if (photo != null) photos.add(photo);
       } catch (_) {}
     }
@@ -206,6 +217,17 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
       if (mounted) widget.onSheetReady?.call();
     });
     WidgetsBinding.instance.scheduleFrame();
+  }
+
+  Future<void> _loadPageLogo() async {
+    final poi = _poi;
+    if (poi.metadata.logoUrl != null || poi.metadata.brandId == null) return;
+    final logo = await VisitorPoiSource(
+      AppDependencies.dioClient.dio,
+    ).logoFor(poi);
+    if (mounted && identical(_poi, poi) && logo != null) {
+      setState(() => _logoUrl = logo);
+    }
   }
 
   void _updateHeader() {
@@ -409,7 +431,10 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
         );
       }
     } finally {
-      if (mounted) setState(() => _detailLoading = false);
+      if (mounted) {
+        setState(() => _detailLoading = false);
+        if (_contentReady) unawaited(_loadPageLogo());
+      }
     }
   }
 
@@ -541,49 +566,50 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
 
   Widget _buildDetail(BuildContext context, BoxConstraints bounds) {
     if (!_contentReady || widget.sheetLoading) {
-      final embedded = widget.sheetScrollController != null;
-      final skeleton = Material(
-        color: embedded ? WayFloTokens.bgPrimary : WayFloTokens.transparent,
-        child: SafeArea(
-          top: !embedded,
-          child: Column(
+      if (widget.sheetScrollController == null) {
+        return Material(
+          color: WayFloTokens.bgTint,
+          child: Stack(
+            fit: StackFit.expand,
             children: [
-              if (!embedded)
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: AppBackButton(
-                    tooltip: 'Quay lại',
-                    onPressed: () => Navigator.maybePop(context),
-                  ),
-                ),
-              Expanded(
-                child: ListView(
-                  key: const ValueKey('poi-detail-loading'),
-                  controller: widget.sheetScrollController,
-                  padding: const EdgeInsets.all(WayFloTokens.pageInset),
-                  children: const [
-                    Center(child: AppSheetHandle()),
-                    SizedBox(height: WayFloTokens.space12),
-                    WayFloSkeleton(height: 72),
-                    SizedBox(height: WayFloTokens.space12),
-                    WayFloSkeleton(height: 22),
-                    SizedBox(height: WayFloTokens.space12),
-                    WayFloSkeleton(height: 22),
-                    SizedBox(height: WayFloTokens.space12),
-                    WayFloSkeleton(height: WayFloTokens.controlHeight),
+              const ApprovedEntryBackground(),
+              SafeArea(
+                child: Stack(
+                  children: [
+                    PositionedDirectional(
+                      top: WayFloTokens.space8,
+                      start: WayFloTokens.pageInset,
+                      child: AppBackButton(
+                        onPressed: () => Navigator.maybePop(context),
+                      ),
+                    ),
+                    const Center(
+                      key: ValueKey('poi-detail-loading'),
+                      child: WayFloLoading(label: 'Đang tải địa điểm…'),
+                    ),
                   ],
                 ),
               ),
             ],
           ),
+        );
+      }
+      return Material(
+        color: WayFloTokens.bgPrimary,
+        child: SafeArea(
+          top: false,
+          child: ListView(
+            key: const ValueKey('poi-detail-loading'),
+            controller: widget.sheetScrollController,
+            padding: const EdgeInsets.all(WayFloTokens.pageInset),
+            children: const [
+              Center(child: AppSheetHandle(color: WayFloTokens.textSecondary)),
+              SizedBox(height: WayFloTokens.space24),
+              WayFloLoading(label: 'Đang tải địa điểm…'),
+            ],
+          ),
         ),
       );
-      return embedded
-          ? skeleton
-          : Stack(
-              fit: StackFit.expand,
-              children: [const ApprovedEntryBackground(), skeleton],
-            );
     }
     final poi = _poi;
     final location = [
@@ -598,6 +624,9 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
           widget.imageUrl?.trim().isNotEmpty == true)
         widget.imageUrl!.trim(),
     }.toList();
+    final catalogPhoto = widget.photoHeroTag == null
+        ? null
+        : widget.poi.metadata.images.firstOrNull?.trim();
     final canOpen =
         !_detailLoading &&
         _detailError == null &&
@@ -619,9 +648,8 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
             },
     );
     final pendingDetail = !embedded && _detailLoading;
-    final textScaler = MediaQuery.textScalerOf(context);
     final gallery = FutureBuilder<String?>(
-      future: widget.previewPhoto,
+      future: _readyPreviewPhoto,
       builder: (context, preview) {
         final heroImages = images.isNotEmpty
             ? images
@@ -631,34 +659,37 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
               ];
         return _PoiGallery(
           images: heroImages,
+          photoHeroTag: widget.photoHeroTag,
+          heroPhoto: catalogPhoto,
           loading:
               pendingDetail ||
               preview.connectionState == ConnectionState.waiting,
         );
       },
     );
+    final titleRow = Row(
+      children: [
+        _PoiLogo(url: poi.metadata.logoUrl ?? _logoUrl),
+        const SizedBox(width: WayFloTokens.space12),
+        Expanded(child: Text(poi.name, style: WayFloTypography.title1)),
+        if (embedded) ...[
+          _placeMenu(),
+          IconButton(
+            tooltip: _saved ? 'Bỏ lưu địa điểm' : 'Lưu địa điểm',
+            onPressed: _ready && !_saving ? _save : null,
+            icon: WayFloFavoriteIcon(
+              saved: _ready ? _saved : null,
+              color: WayFloTokens.brandBlue,
+            ),
+          ),
+        ],
+      ],
+    );
     final identity = Column(
       key: const ValueKey('poi-identity-header'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            _PoiLogo(url: _logoUrl ?? poi.metadata.logoUrl),
-            const SizedBox(width: WayFloTokens.space12),
-            Expanded(child: Text(poi.name, style: WayFloTypography.title1)),
-            if (embedded) ...[
-              _placeMenu(),
-              IconButton(
-                tooltip: _saved ? 'Bỏ lưu địa điểm' : 'Lưu địa điểm',
-                onPressed: _ready && !_saving ? _save : null,
-                icon: Icon(
-                  _saved ? Icons.favorite : Icons.favorite_border,
-                  color: WayFloTokens.brandBlue,
-                ),
-              ),
-            ],
-          ],
-        ),
+        if (!embedded || compact) titleRow,
         const SizedBox(height: 10),
         _PoiMetaItem(
           icon: Icons.location_on_outlined,
@@ -666,20 +697,14 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
         ),
         const SizedBox(height: WayFloTokens.space12),
         if (pendingDetail && poi.openingHours.isEmpty)
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: WayFloSkeleton(width: 144, height: textScaler.scale(18)),
-          )
+          const WayFloLoading(label: 'Đang tải giờ mở cửa…')
         else
           _PoiMetaItem(icon: Icons.schedule_outlined, text: _todayHoursLabel()),
         const SizedBox(height: 8),
         if (_reviews.count > 0)
           PoiDetailRating(rating: _reviews.average, count: _reviews.count)
         else if (!embedded && _reviewsLoading)
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: WayFloSkeleton(width: 128, height: textScaler.scale(18)),
-          )
+          const WayFloLoading(label: 'Đang tải đánh giá…')
         else
           const _PoiMetaItem(
             icon: Icons.star_border_rounded,
@@ -687,145 +712,153 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
           ),
       ],
     );
-    final content = ListView(
+    final content = CustomScrollView(
       controller: widget.sheetScrollController ?? _scroll,
       physics: embedded ? const AlwaysScrollableScrollPhysics() : null,
       key: ValueKey(embedded ? 'poi-details-scroll' : 'poi-detail-scroll'),
-      padding: EdgeInsets.zero,
-      children: [
+      slivers: [
         if (embedded)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: WayFloTokens.space12),
-            child: Center(child: AppSheetHandle()),
-          ),
-
-        Transform.translate(
-          offset: Offset.zero,
-          child: Container(
-            padding: embedded
-                ? const EdgeInsets.fromLTRB(16, 0, 16, 24)
-                : const EdgeInsets.fromLTRB(16, 16, 16, 24),
-            decoration: BoxDecoration(
-              color: WayFloTokens.transparent,
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(WayFloTokens.radiusSheetValue),
+          PinnedHeaderSliver(
+            child: ColoredBox(
+              color: WayFloTokens.bgTint,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const AppSheetHandle(color: WayFloTokens.textSecondary),
+                    titleRow,
+                  ],
+                ),
               ),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                identity,
-                ...[const SizedBox(height: 20), gallery],
-                const Divider(height: 32, color: WayFloTokens.borderSubtle),
-                if (embedded && widget.sheetLoading)
-                  const LinearProgressIndicator(),
-                if (embedded && widget.sheetError != null) ...[
-                  Text(widget.sheetError!),
-                  TextButton(
-                    onPressed: widget.onSheetRetry,
-                    child: const Text('Thử lại'),
-                  ),
-                ] else if (_detailError != null)
-                  TextButton(
-                    onPressed: _loadDetail,
-                    child: Text(_detailError!),
-                  ),
-                if (pendingDetail && poi.description.trim().isEmpty) ...[
-                  const PlaceDetailSectionHeader(title: 'Giới thiệu'),
-                  const SizedBox(height: 4),
-                  WayFloSkeleton(height: textScaler.scale(18)),
-                  const SizedBox(height: 4),
-                  FractionallySizedBox(
-                    alignment: AlignmentDirectional.centerStart,
-                    widthFactor: .72,
-                    child: WayFloSkeleton(height: textScaler.scale(18)),
-                  ),
-                ] else
-                  PlaceDetailExpandableIntro(
-                    description: poi.description.trim().isNotEmpty
-                        ? poi.description
-                        : 'Chưa có mô tả địa điểm.',
-                    expanded: _expandedDescription,
-                    actionBelow: true,
-                    onToggle: () => setState(
-                      () => _expandedDescription = !_expandedDescription,
+          ),
+        SliverToBoxAdapter(
+          child: Transform.translate(
+            offset: Offset.zero,
+            child: Container(
+              padding: embedded
+                  ? const EdgeInsets.fromLTRB(16, 0, 16, 24)
+                  : const EdgeInsets.fromLTRB(16, 16, 16, 24),
+              decoration: BoxDecoration(
+                color: WayFloTokens.transparent,
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(WayFloTokens.radiusSheetValue),
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  identity,
+                  ...[const SizedBox(height: 20), gallery],
+                  const Divider(height: 32, color: WayFloTokens.borderSubtle),
+                  if (embedded && widget.sheetLoading)
+                    const WayFloLoading(label: 'Đang tải địa điểm…'),
+                  if (embedded && widget.sheetError != null) ...[
+                    Text(widget.sheetError!),
+                    TextButton(
+                      onPressed: widget.onSheetRetry,
+                      child: const Text('Thử lại'),
                     ),
-                  ),
-                if (widget.mapsUrl?.isNotEmpty == true &&
-                    widget.onOpenMaps != null)
-                  TextButton.icon(
-                    onPressed: () => widget.onOpenMaps!(widget.mapsUrl!),
-                    icon: const Icon(Icons.open_in_new_rounded),
-                    label: const Text('Mở trên Google Maps'),
-                  ),
-                const Divider(height: 32, color: WayFloTokens.borderSubtle),
-                if (poi.buildingId?.isNotEmpty == true) ...[
-                  PoiPromotionsSection(
-                    buildingId: poi.buildingId!,
-                    poiId: poi.id,
-                    poiName: poi.name,
-                    initialFeed: _promotions,
-                  ),
-                  PoiEventsSection(
-                    initialFeed: _events,
-                    building:
-                        widget.building ??
-                        BuildingModel(
-                          id: poi.buildingId!,
-                          name: poi.buildingName ?? '',
-                          address: '',
-                          latitude: null,
-                          longitude: null,
-                        ),
-                    poiId: poi.id,
-                  ),
-                  const Divider(color: WayFloTokens.selectedFill),
+                  ] else if (_detailError != null)
+                    TextButton(
+                      onPressed: _loadDetail,
+                      child: Text(_detailError!),
+                    ),
+                  if (pendingDetail && poi.description.trim().isEmpty) ...[
+                    const PlaceDetailSectionHeader(title: 'Giới thiệu'),
+                    const SizedBox(height: 4),
+                    const WayFloLoading(label: 'Đang tải mô tả…'),
+                  ] else
+                    PlaceDetailExpandableIntro(
+                      description: poi.description.trim().isNotEmpty
+                          ? poi.description
+                          : 'Chưa có mô tả địa điểm.',
+                      expanded: _expandedDescription,
+                      actionBelow: true,
+                      onToggle: () => setState(
+                        () => _expandedDescription = !_expandedDescription,
+                      ),
+                    ),
+                  if (widget.mapsUrl?.isNotEmpty == true &&
+                      widget.onOpenMaps != null)
+                    TextButton.icon(
+                      onPressed: () => widget.onOpenMaps!(widget.mapsUrl!),
+                      icon: const Icon(Icons.open_in_new_rounded),
+                      label: const Text('Mở trên Google Maps'),
+                    ),
+                  const Divider(height: 32, color: WayFloTokens.borderSubtle),
+                  if (poi.buildingId?.isNotEmpty == true) ...[
+                    PoiPromotionsSection(
+                      buildingId: poi.buildingId!,
+                      poiId: poi.id,
+                      poiName: poi.name,
+                      initialFeed: _promotions,
+                    ),
+                    PoiEventsSection(
+                      initialFeed: _events,
+                      building:
+                          widget.building ??
+                          BuildingModel(
+                            id: poi.buildingId!,
+                            name: poi.buildingName ?? '',
+                            address: '',
+                            latitude: null,
+                            longitude: null,
+                          ),
+                      poiId: poi.id,
+                    ),
+                    const Divider(color: WayFloTokens.selectedFill),
+                  ],
+                  if (poi.buildingId?.isNotEmpty == true ||
+                      widget.initialReviews != null)
+                    BuildingReviewsSection(
+                      buildingName: poi.name,
+                      reviews: _reviews,
+                      myReviewId: _myReviewId,
+                      onWriteReview:
+                          poi.buildingId?.isNotEmpty == true && !_reviewsLoading
+                          ? _myReviewId == null
+                                ? () => _writeReview()
+                                : _editMyReview
+                          : null,
+                      onRate:
+                          poi.buildingId?.isNotEmpty == true && !_reviewsLoading
+                          ? _writeReview
+                          : null,
+                      poiStyle: !embedded,
+                      reviewPromptTitle: 'Đánh giá địa điểm này',
+                      hasOwnReview: _myReviewId != null,
+                      previewLimit: 5,
+                      emptyMessage: _reviewsLoading
+                          ? 'Đang tải đánh giá…'
+                          : _reviewsError ??
+                                'Chưa có đánh giá cho địa điểm này.',
+                      reviewPromptImageUrl: _currentAccount?.avatarUrl,
+                      reviewPromptInitials:
+                          _currentAccount?.fullName.trim().isNotEmpty == true
+                          ? _currentAccount!.fullName
+                                .trim()
+                                .split(RegExp(r'\s+'))
+                                .map((part) => part[0])
+                                .take(2)
+                                .join()
+                                .toUpperCase()
+                          : 'WF',
+                      onEditMyReview: _myReviewId == null
+                          ? null
+                          : _editMyReview,
+                      onDeleteMyReview: _myReviewId == null
+                          ? null
+                          : _deleteMyReview,
+                    ),
+                  if (_reviewsError != null)
+                    TextButton(
+                      onPressed: _loadReviews,
+                      child: const Text('Thử lại đánh giá'),
+                    ),
                 ],
-                if (poi.buildingId?.isNotEmpty == true ||
-                    widget.initialReviews != null)
-                  BuildingReviewsSection(
-                    buildingName: poi.name,
-                    reviews: _reviews,
-                    myReviewId: _myReviewId,
-                    onWriteReview:
-                        poi.buildingId?.isNotEmpty == true && !_reviewsLoading
-                        ? _myReviewId == null
-                              ? () => _writeReview()
-                              : _editMyReview
-                        : null,
-                    onRate:
-                        poi.buildingId?.isNotEmpty == true && !_reviewsLoading
-                        ? _writeReview
-                        : null,
-                    poiStyle: !embedded,
-                    reviewPromptTitle: 'Đánh giá địa điểm này',
-                    hasOwnReview: _myReviewId != null,
-                    previewLimit: 5,
-                    emptyMessage: _reviewsLoading
-                        ? 'Đang tải đánh giá…'
-                        : _reviewsError ?? 'Chưa có đánh giá cho địa điểm này.',
-                    reviewPromptImageUrl: _currentAccount?.avatarUrl,
-                    reviewPromptInitials:
-                        _currentAccount?.fullName.trim().isNotEmpty == true
-                        ? _currentAccount!.fullName
-                              .trim()
-                              .split(RegExp(r'\s+'))
-                              .map((part) => part[0])
-                              .take(2)
-                              .join()
-                              .toUpperCase()
-                        : 'WF',
-                    onEditMyReview: _myReviewId == null ? null : _editMyReview,
-                    onDeleteMyReview: _myReviewId == null
-                        ? null
-                        : _deleteMyReview,
-                  ),
-                if (_reviewsError != null)
-                  TextButton(
-                    onPressed: _loadReviews,
-                    child: const Text('Thử lại đánh giá'),
-                  ),
-              ],
+              ),
             ),
           ),
         ),
@@ -833,55 +866,53 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
     );
     if (embedded) {
       return Material(
-        color: WayFloTokens.bgPrimary,
+        color: WayFloTokens.bgTint,
         borderRadius: WayFloTokens.radiusSheet,
         clipBehavior: Clip.antiAlias,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            const ApprovedEntryBackground(),
-            LayoutBuilder(
-              builder: (context, constraints) => Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(
-                    child: compact
-                        ? ListView(
-                            key: const ValueKey('poi-details-scroll'),
-                            controller: widget.sheetScrollController,
-                            physics: const AlwaysScrollableScrollPhysics(),
-                            padding: const EdgeInsets.fromLTRB(
-                              WayFloTokens.pageInset,
-                              WayFloTokens.space12,
-                              WayFloTokens.pageInset,
-                              0,
+        child: LayoutBuilder(
+          builder: (context, constraints) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: compact
+                    ? ListView(
+                        key: const ValueKey('poi-details-scroll'),
+                        controller: widget.sheetScrollController,
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: const EdgeInsets.fromLTRB(
+                          WayFloTokens.pageInset,
+                          WayFloTokens.space12,
+                          WayFloTokens.pageInset,
+                          0,
+                        ),
+                        children: [
+                          const Center(
+                            child: AppSheetHandle(
+                              color: WayFloTokens.textSecondary,
                             ),
-                            children: [
-                              const Center(child: AppSheetHandle()),
-                              const SizedBox(height: WayFloTokens.space12),
-                              identity,
-                              const SizedBox(height: WayFloTokens.space12),
-                              SafeArea(
-                                top: false,
-                                minimum: const EdgeInsets.only(
-                                  bottom: WayFloTokens.space12,
-                                ),
-                                child: actions,
-                              ),
-                            ],
-                          )
-                        : content,
-                  ),
-                  if (!compact && constraints.maxHeight >= 160)
-                    SafeArea(
-                      top: false,
-                      minimum: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                      child: actions,
-                    ),
-                ],
+                          ),
+                          const SizedBox(height: WayFloTokens.space12),
+                          identity,
+                          const SizedBox(height: WayFloTokens.space12),
+                          SafeArea(
+                            top: false,
+                            minimum: const EdgeInsets.only(
+                              bottom: WayFloTokens.space12,
+                            ),
+                            child: actions,
+                          ),
+                        ],
+                      )
+                    : content,
               ),
-            ),
-          ],
+              if (!compact && constraints.maxHeight >= 160)
+                SafeArea(
+                  top: false,
+                  minimum: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                  child: actions,
+                ),
+            ],
+          ),
         ),
       );
     }
@@ -911,6 +942,7 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
                           }
                         },
                   saved: _saved,
+                  savedReady: _ready,
                   saving: _saving,
                   onSave: _ready && !_saving ? _save : null,
                   onShare: _sharePlace,
@@ -984,10 +1016,17 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
 enum _PoiPlaceAction { report, share }
 
 class _PoiGallery extends StatelessWidget {
-  const _PoiGallery({required this.images, required this.loading});
+  const _PoiGallery({
+    required this.images,
+    required this.loading,
+    this.photoHeroTag,
+    this.heroPhoto,
+  });
 
   final List<String> images;
   final bool loading;
+  final Object? photoHeroTag;
+  final String? heroPhoto;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -998,7 +1037,10 @@ class _PoiGallery extends StatelessWidget {
       const height = 144.0;
       const skeleton = ColoredBox(
         color: WayFloTokens.bgTint,
-        child: WayFloSkeleton(height: height, borderRadius: BorderRadius.zero),
+        child: WayFloMediaPlaceholder(
+          height: height,
+          borderRadius: BorderRadius.zero,
+        ),
       );
       const fallback = ColoredBox(
         color: WayFloTokens.selectedFill,
@@ -1025,9 +1067,8 @@ class _PoiGallery extends StatelessWidget {
           scrollDirection: Axis.horizontal,
           itemCount: images.isEmpty ? 1 : images.length,
           separatorBuilder: (_, _) => const SizedBox(width: 8),
-          itemBuilder: (context, index) => SizedBox(
-            width: imageWidth,
-            child: ClipRRect(
+          itemBuilder: (context, index) {
+            final photo = ClipRRect(
               borderRadius: WayFloTokens.radiusCard,
               child: images.isEmpty
                   ? (loading ? skeleton : fallback)
@@ -1038,8 +1079,19 @@ class _PoiGallery extends StatelessWidget {
                           synchronous || frame != null ? child : skeleton,
                       errorBuilder: (_, _, _) => fallback,
                     ),
-            ),
-          ),
+            );
+            final tag = photoHeroTag;
+            return SizedBox(
+              width: imageWidth,
+              child:
+                  tag != null &&
+                      images.isNotEmpty &&
+                      images[index] == heroPhoto &&
+                      !MediaQuery.disableAnimationsOf(context)
+                  ? Hero(tag: tag, child: photo)
+                  : photo,
+            );
+          },
         ),
       );
     },
@@ -1084,12 +1136,13 @@ class _PoiActions extends StatelessWidget {
     required this.directionsLabel,
     required this.onDirections,
     required this.saved,
+    required this.savedReady,
     required this.saving,
     required this.onSave,
     required this.onShare,
   });
 
-  final bool loading, saved, saving;
+  final bool loading, saved, savedReady, saving;
   final String directionsLabel;
   final VoidCallback? onDirections, onSave;
   final VoidCallback onShare;
@@ -1138,14 +1191,15 @@ class _PoiActions extends StatelessWidget {
         tooltip: saved ? 'Bỏ lưu địa điểm' : 'Lưu địa điểm',
         label: saved ? 'Đã lưu' : 'Lưu',
         onPressed: onSave,
-        icon: saving
-            ? const SizedBox.square(
-                dimension: 20,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              )
-            : Icon(
-                saved ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-              ),
+        icon: WayFloFavoriteIcon(
+          saved: savedReady ? saved : null,
+          placeholder: saving
+              ? const SizedBox.square(
+                  dimension: 20,
+                  child: WayFloActivityIndicator(radius: 8),
+                )
+              : null,
+        ),
       );
       final share = secondaryAction(
         tooltip: 'Chia sẻ địa điểm',
@@ -1203,16 +1257,16 @@ class _PoiLogo extends StatelessWidget {
       borderRadius: WayFloTokens.radiusControl,
       child: SizedBox.square(
         dimension: WayFloTokens.space40,
-        child: url == null
-            ? fallback
-            : ColoredBox(
-                color: WayFloTokens.bgPrimary,
-                child: Image.network(
+        child: ColoredBox(
+          color: WayFloTokens.bgPrimary,
+          child: url == null
+              ? fallback
+              : Image.network(
                   url!,
                   fit: BoxFit.contain,
                   errorBuilder: (_, _, _) => fallback,
                 ),
-              ),
+        ),
       ),
     );
   }

@@ -119,23 +119,54 @@ void main() {
         await t.pumpAndSettle();
         expect(find.text('Địa điểm'), findsOneWidget);
         expect(find.text('6 địa điểm'), findsOneWidget);
-        await t.scrollUntilVisible(
-          find.byTooltip('Lọc theo tầng'),
-          100,
-          scrollable: find.byType(Scrollable).first,
-        );
-        await t.pumpAndSettle();
+        if (scale == 1) {
+          final header = find.text('Địa điểm');
+          final headerTop = t.getTopLeft(header);
+          final scrollable = find.byType(Scrollable).first;
+          await t.dragFrom(
+            t.getBottomLeft(scrollable) + const Offset(100, -20),
+            const Offset(0, -60),
+          );
+          await t.pumpAndSettle();
+          expect(
+            t.state<ScrollableState>(scrollable).position.pixels,
+            greaterThan(0),
+          );
+          expect(t.getTopLeft(header).dy, lessThan(headerTop.dy));
+          t.state<ScrollableState>(scrollable).position.jumpTo(0);
+          await t.pumpAndSettle();
+        } else {
+          await t.scrollUntilVisible(
+            find.byTooltip('Lọc theo tầng'),
+            100,
+            scrollable: find.byType(Scrollable).first,
+          );
+          await t.pumpAndSettle();
+        }
         expect(find.byTooltip('Lọc theo tầng').hitTestable(), findsOneWidget);
         await t.tap(find.byTooltip('Lọc theo tầng'));
         await t.pumpAndSettle();
         expect(find.text('Tầng G'), findsWidgets);
         await t.tapAt(const Offset(8, 8));
         await t.pumpAndSettle();
-        await t.scrollUntilVisible(
-          find.text('Sổ Ta Bút'),
-          180,
-          scrollable: find.byType(Scrollable).first,
-        );
+        if (scale != 1) {
+          await t.scrollUntilVisible(
+            find.text('Sổ Ta Bút'),
+            180,
+            scrollable: find.byType(Scrollable).first,
+          );
+        }
+        if (scale == 1 &&
+            find.text('Sổ Ta Bút').hitTestable().evaluate().isEmpty) {
+          final scrollable = find.byType(Scrollable).first;
+          await t.timedDragFrom(
+            t.getBottomLeft(scrollable) + const Offset(100, -12),
+            const Offset(0, -48),
+            const Duration(milliseconds: 400),
+          );
+          await t.pumpAndSettle();
+        }
+        expect(find.text('Sổ Ta Bút').hitTestable(), findsOneWidget);
         await t.tap(find.text('Sổ Ta Bút'));
         await t.pumpAndSettle();
         expect(selected, '2');

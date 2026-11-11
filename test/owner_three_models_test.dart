@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_map_models.dart';
@@ -6,7 +7,65 @@ import 'package:wayflo_mobile/features/building/presentation/map3d/indoor_geojso
 import 'support/fake_map_source.dart';
 import 'support/fake_route_source.dart';
 
+class _PendingMetadataSource extends FakeMapSource {
+  final paint =
+      Completer<
+        ({
+          Map<String, String> colors,
+          Map<String, String> logos,
+          Map<String, String> brands,
+        })
+      >();
+  final kioskNotes = Completer<Map<String, MapKiosk>>();
+
+  @override
+  Future<
+    ({
+      Map<String, String> colors,
+      Map<String, String> logos,
+      Map<String, String> brands,
+    })
+  >
+  getPoiPaint(String buildingId) => paint.future;
+
+  @override
+  Future<Map<String, MapKiosk>> getKiosks(String buildingId) =>
+      kioskNotes.future;
+}
+
 void main() {
+  test(
+    'map is ready before optional data and applies logos after a floor switch',
+    () async {
+      final source = _PendingMetadataSource();
+      final controller = Building3DController(
+        buildingId: 'b',
+        anchor: const GeoAnchor(10, 106),
+        dataSource: source,
+      );
+      addTearDown(controller.dispose);
+      await controller.load().timeout(const Duration(seconds: 1));
+      expect(controller.status, Building3DStatus.ready);
+      expect(controller.ownerFloorModels, hasLength(2));
+      await controller.selectFloor('f2');
+
+      final updated = Completer<void>();
+      controller.addListener(() {
+        if (controller.visiblePoiLogos.isNotEmpty && !updated.isCompleted) {
+          updated.complete();
+        }
+      });
+      source.paint.complete((
+        colors: <String, String>{},
+        logos: <String, String>{},
+        brands: {'Haidilao': 'brand'},
+      ));
+      source.kioskNotes.complete({});
+      await updated.future.timeout(const Duration(seconds: 1));
+      expect(controller.visiblePoiLogos['Haidilao']?.brandId, 'brand');
+    },
+  );
+
   test(
     'milestones focus the elevator departure and arrival on their floors',
     () async {

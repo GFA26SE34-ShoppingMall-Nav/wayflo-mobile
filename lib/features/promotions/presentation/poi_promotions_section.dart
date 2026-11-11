@@ -1,6 +1,6 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
 import 'package:wayflo_mobile/core/widgets/app_design_widgets.dart';
-import 'package:wayflo_mobile/core/widgets/wayflo_components.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/core/widgets/place_detail_primitives.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
@@ -123,10 +123,7 @@ class _PoiPromotionsSectionState extends State<PoiPromotionsSection> {
             ] else
               const Padding(
                 padding: EdgeInsets.only(top: 10),
-                child: WayFloSkeleton(
-                  height: 100,
-                  borderRadius: WayFloTokens.radiusCard,
-                ),
+                child: WayFloLoading(label: 'Đang tải ưu đãi…'),
               ),
           ],
         ),

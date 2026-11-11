@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/core/widgets/place_detail_primitives.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
@@ -97,14 +98,14 @@ class _PoiEventsSectionState extends State<PoiEventsSection> {
             )
           else if (snapshot.hasData)
             SizedBox(
-              height: PoiMediaShelfSkeleton.cardHeight,
+              height: PoiMediaShelfLayout.cardHeight,
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 itemCount: events.length,
                 separatorBuilder: (_, _) =>
-                    const SizedBox(width: PoiMediaShelfSkeleton.gap),
+                    const SizedBox(width: PoiMediaShelfLayout.gap),
                 itemBuilder: (context, index) => SizedBox(
-                  width: PoiMediaShelfSkeleton.cardWidth,
+                  width: PoiMediaShelfLayout.cardWidth,
                   child: _EventCard(event: events[index]),
                 ),
               ),
@@ -116,7 +117,7 @@ class _PoiEventsSectionState extends State<PoiEventsSection> {
               label: const Text('Chưa tải được sự kiện. Thử lại'),
             )
           else
-            const PoiMediaShelfSkeleton(),
+            const WayFloLoading(label: 'Đang tải sự kiện…'),
         ],
       );
     },
@@ -130,7 +131,7 @@ class _EventCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
     color: WayFloTokens.surfaceBorder,
-    borderRadius: PoiMediaShelfSkeleton.radius,
+    borderRadius: PoiMediaShelfLayout.radius,
     clipBehavior: Clip.antiAlias,
     child: InkWell(
       onTap: () => showVisitorEventDetails(context, event),

@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_flow_ui.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
@@ -383,7 +384,7 @@ class _VisitorPreviewSettingsPageState
               },
             ),
             if (_loading)
-              const Center(child: CircularProgressIndicator())
+              const Center(child: WayFloLoading(label: 'Đang tải cài đặt…'))
             else if (_inbox.isEmpty && _loadError == null)
               const VisitorStateCard(
                 icon: Icons.notifications_none_outlined,
@@ -434,7 +435,7 @@ class _VisitorPreviewSettingsPageState
             if (_loadingMore)
               const Padding(
                 padding: EdgeInsets.all(16),
-                child: Center(child: CircularProgressIndicator.adaptive()),
+                child: Center(child: WayFloLoading(label: 'Đang tải cài đặt…')),
               ),
             if (_moreError != null)
               VisitorConnectionNotice(

@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:wayflo_mobile/features/personalization/presentation/widgets/preference_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/features/navigation/data/models/route_models.dart';
@@ -211,7 +212,7 @@ class _EditPreferencesPageState extends State<EditPreferencesPage> {
             ),
           ),
     child: _isLoading
-        ? const Center(child: CircularProgressIndicator())
+        ? const Center(child: WayFloLoading(label: 'Đang tải sở thích…'))
         : _errorMessage != null
         ? ListView(
             padding: const EdgeInsets.all(16),
@@ -223,7 +224,7 @@ class _EditPreferencesPageState extends State<EditPreferencesPage> {
               ),
             ],
           )
-        : RefreshIndicator(
+        : WayFloRefreshIndicator(
             onRefresh: _loadData,
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),

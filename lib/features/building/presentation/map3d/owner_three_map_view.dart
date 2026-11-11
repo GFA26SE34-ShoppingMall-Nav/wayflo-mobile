@@ -1,13 +1,17 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
+import 'dart:io';
+import 'dart:typed_data' show BytesBuilder;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
+import 'package:wayflo_mobile/features/navigation/data/models/route_models.dart';
 import 'package:wayflo_mobile/features/visitor/data/visitor_event_source.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_event_details_page.dart';
 import 'package:webview_flutter/webview_flutter.dart';
@@ -23,11 +27,15 @@ class OwnerThreeMapView extends StatefulWidget {
     required this.building,
     required this.onSpaceTap,
     this.onPresentationChanged,
+    this.routeStart,
+    this.routeDestination,
   });
   final Building3DController controller;
   final BuildingModel building;
   final ValueChanged<String?> onSpaceTap;
   final ValueChanged<bool>? onPresentationChanged;
+  final RouteEndpoint? routeStart;
+  final RouteEndpoint? routeDestination;
   @override
   State<OwnerThreeMapView> createState() => _OwnerThreeMapViewState();
 }
@@ -43,6 +51,11 @@ class _OwnerThreeMapViewState extends State<OwnerThreeMapView> {
   Timer? _loadTimeout;
   List<VisitorEvent> _events = const [];
   int _eventsGeneration = 0;
+  int _logoGeneration = 0;
+  Map<String, ({String? url, String? brandId})>? _logoTargets;
+  final _logoImages = <String, Future<String?>>{};
+  late final _logoClient = HttpClient()
+    ..connectionTimeout = const Duration(seconds: 5);
   Building3DController get _c => widget.controller;
 
   @override
@@ -91,6 +104,87 @@ class _OwnerThreeMapViewState extends State<OwnerThreeMapView> {
         }
       });
     }
+  }
+
+  Future<String?> _loadLogoImage(String? url, String? brandId) async {
+    try {
+      url ??= await _c
+          .getBrandLogo(brandId!)
+          .timeout(const Duration(seconds: 5));
+      if (url == null || !mounted) return null;
+      final request = await _logoClient.getUrl(Uri.parse(url));
+      final response = await request.close().timeout(
+        const Duration(seconds: 5),
+      );
+      final mime = response.headers.contentType?.mimeType;
+      const allowed = {
+        'image/png',
+        'image/jpeg',
+        'image/webp',
+        'image/avif',
+        'image/gif',
+      };
+      const maxBytes = 128 * 1024;
+      if (response.statusCode != 200 ||
+          !allowed.contains(mime) ||
+          response.contentLength > maxBytes) {
+        request.abort();
+        return null;
+      }
+      final bytes = BytesBuilder(copy: false);
+      await for (final chunk in response.timeout(const Duration(seconds: 5))) {
+        bytes.add(chunk);
+        if (bytes.length > maxBytes) {
+          request.abort();
+          return null;
+        }
+      }
+      return bytes.isEmpty
+          ? null
+          : 'data:$mime;base64,${base64Encode(bytes.takeBytes())}';
+    } on Object {
+      return null;
+    }
+  }
+
+  Future<void> _loadPoiLogos() async {
+    if (_c.view2D) return;
+    final targets = _c.visiblePoiLogos;
+    if (mapEquals(targets, _logoTargets)) return;
+    _logoTargets = targets;
+    final generation = ++_logoGeneration;
+    final entries = targets.entries.toList();
+    var sent = 0;
+    // Keep image downloads out of the initial scene and limit concurrent requests.
+    for (var start = 0; start < entries.length; start += 6) {
+      if (!mounted || _failed || generation != _logoGeneration) return;
+      final thumbnails = await Future.wait(
+        entries.skip(start).take(6).map((entry) async {
+          final logo = entry.value;
+          final key = logo.url ?? 'brand:${logo.brandId}';
+          final image = await _logoImages.putIfAbsent(
+            key,
+            () => _loadLogoImage(logo.url, logo.brandId),
+          );
+          return MapEntry(entry.key, image);
+        }),
+      );
+      if (!mounted || _failed || generation != _logoGeneration) return;
+      final logos = {
+        for (final entry in thumbnails)
+          if (entry.value != null) entry.key: entry.value,
+      };
+      if (logos.isEmpty) continue;
+      try {
+        await _web!.runJavaScript(
+          'window.WayFloMap?.addPoiLogos(${jsonEncode(logos)});',
+        );
+        sent += logos.length;
+      } on Object {
+        return;
+      }
+    }
+    _log('poi-logos sent=$sent available=${entries.length}');
   }
 
   Future<void> _loadEvents(BuildingModel building) async {
@@ -155,6 +249,7 @@ class _OwnerThreeMapViewState extends State<OwnerThreeMapView> {
           _sentModels = null;
           _ready = true;
           setState(() {});
+          _logoTargets = null;
           _sync();
         case 'space':
           final id = data['id'];
@@ -233,7 +328,12 @@ class _OwnerThreeMapViewState extends State<OwnerThreeMapView> {
       _c.addListener(_sync);
       _sentKey = null;
       _sentModels = null;
+      _logoTargets = null;
       _sync();
+    }
+    if (oldWidget.routeStart != widget.routeStart ||
+        oldWidget.routeDestination != widget.routeDestination) {
+      unawaited(_sync());
     }
   }
 
@@ -252,6 +352,7 @@ class _OwnerThreeMapViewState extends State<OwnerThreeMapView> {
       '${_c.selectedFloorId}|${_c.selectedSpaceId}|'
       '${identityHashCode(_c.geoJson)}|${identityHashCode(_c.routeGeoJson)}|${identityHashCode(_c.route)}|'
       '${identityHashCode(_events)}|'
+      '${jsonEncode(widget.routeStart?.toJson())}|${jsonEncode(widget.routeDestination?.toJson())}|'
       '${_c.fitCount}|${_c.focusCount}|${_c.cameraCount}|${_c.routeTourSignal}';
 
   Future<void> _sync() async {
@@ -301,6 +402,10 @@ class _OwnerThreeMapViewState extends State<OwnerThreeMapView> {
         ],
         'selectedFloorId': _c.selectedFloorId,
         'selectedSpaceId': _c.selectedSpaceId,
+        'routeEndpoints': [
+          if (widget.routeStart case final endpoint?) endpoint.toJson(),
+          if (widget.routeDestination case final endpoint?) endpoint.toJson(),
+        ],
         'onlySelected': _c.selectedFloorId != null,
         'dragMode': 'rotate',
         'viewMode': _c.view2D ? '2d' : '3d',
@@ -364,6 +469,7 @@ class _OwnerThreeMapViewState extends State<OwnerThreeMapView> {
       );
       _sentKey = key;
       _sentModels = models;
+      unawaited(_loadPoiLogos());
     } on Object catch (error) {
       _log('sync-error ${error.runtimeType}');
       _fail('data');
@@ -375,6 +481,7 @@ class _OwnerThreeMapViewState extends State<OwnerThreeMapView> {
 
   @override
   void dispose() {
+    _logoClient.close(force: true);
     _loadTimeout?.cancel();
     _c.removeListener(_sync);
     _web
@@ -426,11 +533,13 @@ class _OwnerThreeMapViewState extends State<OwnerThreeMapView> {
           ),
         ),
         if (!_ready)
-          const Center(
-            child: SizedBox(
-              width: 22,
-              height: 22,
-              child: CircularProgressIndicator(strokeWidth: 2),
+          const Positioned.fill(
+            child: ColoredBox(
+              color: WayFloTokens.mapCanvas,
+              child: WayFloLoading(
+                label: 'Đang tải bản đồ 3D…',
+                icon: Icons.layers_outlined,
+              ),
             ),
           ),
       ],

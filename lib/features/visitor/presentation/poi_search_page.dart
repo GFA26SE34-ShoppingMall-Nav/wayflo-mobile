@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
 import 'package:wayflo_mobile/features/building/presentation/widgets/building_sky_background.dart';
 import 'package:wayflo_mobile/features/search/presentation/search_discovery_ui.dart';
@@ -189,7 +190,7 @@ class _PoiSearchPageState extends State<PoiSearchPage> {
         ),
       ),
       const SizedBox(height: 18),
-      if (_loading) const LinearProgressIndicator(minHeight: 2),
+      if (_loading) const WayFloLoading(label: 'Đang tìm địa điểm…'),
       Expanded(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),

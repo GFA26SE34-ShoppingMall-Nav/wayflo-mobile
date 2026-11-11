@@ -1,3 +1,5 @@
+import 'package:wayflo_mobile/core/widgets/continuous_page_background.dart';
+import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
 import 'building_opening_status.dart';
 import 'building_share.dart';
@@ -13,6 +15,7 @@ import 'building_featured_pois.dart';
 import 'package:wayflo_mobile/features/visitor/data/visitor_event_source.dart';
 
 import 'package:flutter/material.dart';
+import 'package:wayflo_mobile/core/widgets/wayflo_favorite_icon.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/features/favorites/data/favorites_source.dart';
@@ -57,22 +60,25 @@ class BuildingDetailsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DashVisitorTheme(
-    child: Scaffold(
-      backgroundColor: WayFloTokens.transparent,
-      body: BuildingDetailsSheet(
-        building: building,
-        distanceMeters: distanceMeters,
-        onStartDirections: onStartDirections,
-        onStartNavigation: onStartNavigation,
-        favorites: favorites,
-        recommendationSource: recommendationSource,
-        fullPage: true,
-        backLabel: backLabel,
-        reviews: reviews,
-        reviewSource: reviewSource,
-        eventSource: eventSource,
-        profileLoader: profileLoader,
-        onClose: () => Navigator.of(context).pop(),
+    child: ContinuousPageBackground(
+      force: true,
+      child: Scaffold(
+        backgroundColor: WayFloTokens.transparent,
+        body: BuildingDetailsSheet(
+          building: building,
+          distanceMeters: distanceMeters,
+          onStartDirections: onStartDirections,
+          onStartNavigation: onStartNavigation,
+          favorites: favorites,
+          recommendationSource: recommendationSource,
+          fullPage: true,
+          backLabel: backLabel,
+          reviews: reviews,
+          reviewSource: reviewSource,
+          eventSource: eventSource,
+          profileLoader: profileLoader,
+          onClose: () => Navigator.of(context).pop(),
+        ),
       ),
     ),
   );
@@ -469,9 +475,7 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
                   animation: _controller,
                   builder: (context, child) => Material(
                     key: const ValueKey('building-map-sheet-surface'),
-                    color: widget.fullPage
-                        ? WayFloTokens.transparent
-                        : WayFloTokens.bgPrimary,
+                    color: WayFloTokens.bgPrimary,
                     elevation: 0,
                     borderRadius: BorderRadius.vertical(
                       top: Radius.circular(
@@ -505,7 +509,7 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
                                 ? null
                                 : () => _open(_directions!)),
                         routing: widget.isRouting,
-                        saved: _saved,
+                        saved: _savedReady ? _saved : null,
                         onSaved: _savedReady && !_saving ? _toggleSaved : null,
                         onDetails: () => _setSheetExtent(
                           scroll,
@@ -514,93 +518,138 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
                         expanded: expanded,
                         onPhotos: building.images.isEmpty ? null : _showPhotos,
                       );
-                      return ColoredBox(
-                        color: widget.fullPage
-                            ? WayFloTokens.transparent
-                            : WayFloTokens.bgPrimary,
-                        child: Column(
-                          children: [
-                            _SheetHandle(
-                              onExpand: () => _setSheetExtent(
-                                scroll,
-                                expanded ? resting : expandedSize,
+                      return Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          if (expanded)
+                            const Positioned.fill(
+                              child: ContinuousPageBackground(
+                                force: true,
+                                child: SizedBox.expand(),
                               ),
-                              onDrag: (details) {
-                                if (!_controller.isAttached) return;
-                                if (details.delta.dy > 0) {
-                                  _handleDraggedDown = true;
-                                }
-                                _controller.jumpTo(
-                                  (_controller.size -
-                                          details.delta.dy / box.maxHeight)
-                                      .clamp(
-                                        widget.dismissible ? 0.0 : resting,
-                                        1.0,
-                                      ),
-                                );
-                              },
-                              onDragEnd: (details) {
-                                if (!_controller.isAttached) return;
-                                final size = _controller.size;
-                                final dismiss =
-                                    widget.dismissible &&
-                                    (_handleDraggedDown ||
-                                        (details.primaryVelocity ?? 0) > 0);
-                                _handleDraggedDown = false;
-                                if (dismiss) {
-                                  _handleClose();
-                                  return;
-                                }
-                                final target =
-                                    size < (resting + expandedSize) / 2
-                                    ? resting
-                                    : expandedSize;
-                                _setSheetExtent(scroll, target);
-                              },
                             ),
-                            Expanded(
-                              child:
-                                  NotificationListener<ScrollEndNotification>(
-                                    onNotification: (_) {
-                                      if (widget.dismissible &&
-                                          _sheetDraggedDown &&
-                                          _controller.isAttached &&
-                                          _controller.size < .98) {
-                                        WidgetsBinding.instance
-                                            .addPostFrameCallback((_) {
-                                              if (mounted) _handleClose();
-                                            });
-                                      }
-                                      _sheetDraggedDown = false;
-                                      return false;
-                                    },
-                                    child: CustomScrollView(
-                                      key: const ValueKey(
-                                        'building-details-scroll',
-                                      ),
-                                      controller: scroll,
-                                      slivers: [
-                                        SliverPadding(
-                                          padding: EdgeInsets.fromLTRB(
-                                            16,
-                                            0,
-                                            16,
-                                            20 + widget.bottomInset,
-                                          ),
-                                          sliver: expanded
-                                              ? SliverList.list(
-                                                  children: [..._detailItems()],
-                                                )
-                                              : SliverToBoxAdapter(
-                                                  child: summary,
-                                                ),
+                          Column(
+                            children: [
+                              _SheetHandle(
+                                onExpand: () => _setSheetExtent(
+                                  scroll,
+                                  expanded ? resting : expandedSize,
+                                ),
+                                onDrag: (details) {
+                                  if (!_controller.isAttached) return;
+                                  if (details.delta.dy > 0) {
+                                    _handleDraggedDown = true;
+                                  }
+                                  _controller.jumpTo(
+                                    (_controller.size -
+                                            details.delta.dy / box.maxHeight)
+                                        .clamp(
+                                          widget.dismissible ? 0.0 : resting,
+                                          1.0,
                                         ),
-                                      ],
+                                  );
+                                },
+                                onDragEnd: (details) {
+                                  if (!_controller.isAttached) return;
+                                  final size = _controller.size;
+                                  final dismiss =
+                                      widget.dismissible &&
+                                      (_handleDraggedDown ||
+                                          (details.primaryVelocity ?? 0) > 0);
+                                  _handleDraggedDown = false;
+                                  if (dismiss) {
+                                    _handleClose();
+                                    return;
+                                  }
+                                  final target =
+                                      size < (resting + expandedSize) / 2
+                                      ? resting
+                                      : expandedSize;
+                                  _setSheetExtent(scroll, target);
+                                },
+                              ),
+                              Expanded(
+                                child: NotificationListener<ScrollEndNotification>(
+                                  onNotification: (_) {
+                                    if (widget.dismissible &&
+                                        _sheetDraggedDown &&
+                                        _controller.isAttached &&
+                                        _controller.size < .98) {
+                                      WidgetsBinding.instance
+                                          .addPostFrameCallback((_) {
+                                            if (mounted) _handleClose();
+                                          });
+                                    }
+                                    _sheetDraggedDown = false;
+                                    return false;
+                                  },
+                                  child: CustomScrollView(
+                                    key: const ValueKey(
+                                      'building-details-scroll',
                                     ),
+                                    controller: scroll,
+                                    slivers: [
+                                      if (expanded)
+                                        SliverLayoutBuilder(
+                                          builder: (context, viewport) {
+                                            final header = Padding(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal:
+                                                        WayFloTokens.pageInset,
+                                                  ),
+                                              child: Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.stretch,
+                                                children: _detailHeader(),
+                                              ),
+                                            );
+                                            final scale =
+                                                MediaQuery.textScalerOf(
+                                                  context,
+                                                ).scale(16) /
+                                                16;
+                                            return viewport
+                                                        .viewportMainAxisExtent >=
+                                                    240 * scale
+                                                ? PinnedHeaderSliver(
+                                                    child: ColoredBox(
+                                                      color:
+                                                          WayFloTokens.bgTint,
+                                                      child: header,
+                                                    ),
+                                                  )
+                                                : SliverToBoxAdapter(
+                                                    child: header,
+                                                  );
+                                          },
+                                        ),
+                                      SliverPadding(
+                                        padding: EdgeInsets.fromLTRB(
+                                          16,
+                                          0,
+                                          16,
+                                          20 + widget.bottomInset,
+                                        ),
+                                        sliver: expanded
+                                            ? SliverList.list(
+                                                children: [
+                                                  ..._detailItems(
+                                                    includeHeader: false,
+                                                  ),
+                                                ],
+                                              )
+                                            : SliverToBoxAdapter(
+                                                child: summary,
+                                              ),
+                                      ),
+                                    ],
                                   ),
-                            ),
-                          ],
-                        ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                       );
                     },
                   ),
@@ -636,35 +685,40 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
     ];
   }
 
-  List<Widget> _detailItems() {
+  List<Widget> _detailHeader() => [
+    Row(
+      children: [
+        AppBackButton(tooltip: widget.backLabel, onPressed: _handleClose),
+        const Spacer(),
+        WayFloIconButton(
+          label: _saved ? 'Bỏ lưu tòa nhà' : 'Lưu tòa nhà',
+          onPressed: _savedReady && !_saving ? _toggleSaved : null,
+          favoriteIcon: WayFloFavoriteIcon(
+            saved: _savedReady ? _saved : null,
+            size: 22,
+          ),
+        ),
+      ],
+    ),
+    const SizedBox(height: 4),
+    Text(
+      widget.building.name,
+      style: widget.fullPage
+          ? WayFloTypography.title1
+          : Theme.of(context).textTheme.headlineLarge?.copyWith(
+              fontWeight: WayFloTypography.extraBold,
+              color: WayFloTokens.ink,
+            ),
+    ),
+    const SizedBox(height: 8),
+  ];
+
+  List<Widget> _detailItems({bool includeHeader = true}) {
     final building = widget.building;
     final description = building.description?.trim();
     final hotline = building.hotline?.trim();
     return [
-      Row(
-        children: [
-          AppBackButton(tooltip: widget.backLabel, onPressed: _handleClose),
-          const Spacer(),
-          WayFloIconButton(
-            label: _saved ? 'Bỏ lưu tòa nhà' : 'Lưu tòa nhà',
-            onPressed: _savedReady && !_saving ? _toggleSaved : null,
-            icon: _saved
-                ? Icons.favorite_rounded
-                : Icons.favorite_border_rounded,
-          ),
-        ],
-      ),
-      const SizedBox(height: 4),
-      Text(
-        building.name,
-        style: widget.fullPage
-            ? WayFloTypography.title1
-            : Theme.of(context).textTheme.headlineLarge?.copyWith(
-                fontWeight: WayFloTypography.extraBold,
-                color: WayFloTokens.ink,
-              ),
-      ),
-      const SizedBox(height: 8),
+      if (includeHeader) ..._detailHeader(),
       BuildingRatingSummary(
         buildingName: building.name,
         reviews: _reviews,
@@ -733,7 +787,7 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
       if (_reviewsLoading)
         const Padding(
           padding: EdgeInsets.symmetric(vertical: 12),
-          child: Text('Đang tải đánh giá…'),
+          child: WayFloLoading(label: 'Đang tải đánh giá…'),
         ),
       if (_reviewsError != null) ...[
         Text(

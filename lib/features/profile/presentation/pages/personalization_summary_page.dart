@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/core/widgets/dash_profile.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
@@ -76,8 +77,10 @@ class _PersonalizationSummaryPageState
   Widget build(BuildContext context) => DashProfilePage(
     title: 'Dữ liệu cá nhân hóa',
     child: _loading
-        ? const Center(child: CircularProgressIndicator())
-        : RefreshIndicator(
+        ? const Center(
+            child: WayFloLoading(label: 'Đang tải dữ liệu cá nhân hóa…'),
+          )
+        : WayFloRefreshIndicator(
             onRefresh: _load,
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
