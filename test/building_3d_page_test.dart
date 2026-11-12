@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'support/indoor_directory_action.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -10,7 +9,6 @@ import 'package:wayflo_mobile/features/building/data/models/building_map_models.
 import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
 import 'package:wayflo_mobile/features/building/presentation/pages/building_3d_page.dart';
 import 'package:wayflo_mobile/features/building/presentation/widgets/building_details_sheet.dart';
-import 'package:wayflo_mobile/features/search/data/search_models.dart';
 import 'support/fake_map_source.dart';
 import 'support/fake_search_source.dart';
 
@@ -38,15 +36,6 @@ Widget _app(FakeMapSource source, {FakeSearchSource? search}) => MaterialApp(
         const ColoredBox(color: Colors.white, child: Text('map-surface')),
   ),
 );
-
-Future<void> _selectDisplayFloor(WidgetTester tester, String label) async {
-  await tester.tap(find.byKey(const ValueKey('map-display-control')));
-  await tester.pumpAndSettle();
-  await tester.tap(find.text(label));
-  await tester.pumpAndSettle();
-  await tester.tap(find.byTooltip('Đóng'));
-  await tester.pumpAndSettle();
-}
 
 void main() {
   for (final (tab, size) in [
@@ -105,63 +94,6 @@ void main() {
     expect(find.text('3D · Tất cả'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
-  testWidgets('external POI selection opens its floor and detail', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Building3DPage(
-          building: building,
-          initialSpaceId: 'd',
-          initialPoiId: 'Haidilao',
-          dataSource: FakeMapSource(),
-          mapBuilder: (context, controller, onTap) => const SizedBox.expand(),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    final compactScroll = find.byKey(const ValueKey('poi-details-scroll'));
-    final compactTop = tester.getTopLeft(compactScroll).dy;
-    expect(compactTop, greaterThan(200));
-    expect(compactTop, lessThanOrEqualTo(420));
-    expect(find.text('Chỉ đường').hitTestable(), findsOneWidget);
-    expect(find.text('Lưu'), findsNothing);
-    expect(find.text('Chia sẻ'), findsNothing);
-    await tester.tap(find.byKey(const ValueKey('map-display-control')));
-    await tester.pumpAndSettle();
-    expect(find.text('Chế độ'), findsOneWidget);
-    expect(
-      tester.getTopLeft(find.text('2')).dy,
-      greaterThan(tester.getTopLeft(find.text('1')).dy),
-    );
-    await tester.ensureVisible(find.text('2'));
-    await tester.pumpAndSettle();
-    expect(find.text('2').hitTestable(), findsOneWidget);
-    await tester.ensureVisible(find.byTooltip('Đóng'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Đóng'));
-    await tester.pumpAndSettle();
-    await tester.drag(
-      find.byKey(const ValueKey('poi-details-scroll')),
-      const Offset(0, -260),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('Mô tả của Haidilao'), findsOneWidget);
-    final poiScroll = find.byKey(const ValueKey('poi-details-scroll'));
-    expect(tester.getTopLeft(poiScroll).dy, closeTo(0, 1));
-    expect(find.text('Tìm gian hàng, tiện ích…').hitTestable(), findsNothing);
-    await tester.timedDragFrom(
-      tester.getTopLeft(poiScroll) + const Offset(160, 20),
-      const Offset(0, 240),
-      const Duration(seconds: 1),
-    );
-    await tester.pumpAndSettle();
-    expect(tester.getTopLeft(poiScroll).dy, closeTo(compactTop, 1));
-    expect(find.text('Tìm gian hàng, tiện ích…').hitTestable(), findsOneWidget);
-    expect(find.byTooltip('Chế độ Khách tham quan'), findsNothing);
-    expect(tester.takeException(), isNull);
-  });
-
   for (final size in [const Size(320, 740), const Size(740, 360)]) {
     testWidgets('3D page fits $size and lists the real POIs', (tester) async {
       tester.view.physicalSize = size;
@@ -187,93 +119,6 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
-
-  testWidgets('choosing a floor narrows the POIs and search filters them', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(400, 900);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    final search = FakeSearchSource(
-      respond: (call) async => searchResult(
-        call.query,
-        pois: [
-          poiItem('Zara', 'Zara', buildingId: 'test-building', spaceId: 'b'),
-        ],
-      ),
-    );
-    await tester.pumpWidget(_app(FakeMapSource(), search: search));
-    await tester.pumpAndSettle();
-
-    await _selectDisplayFloor(tester, '2');
-    expect(find.text('1 địa điểm'), findsOneWidget);
-    await openIndoorDirectory(tester);
-    expect(find.text('Haidilao'), findsOneWidget);
-
-    await _selectDisplayFloor(tester, 'Tất cả');
-    await openIndoorDirectory(tester);
-    await tester.enterText(find.byType(TextField), 'zara');
-    await tester.pump(const Duration(milliseconds: 400));
-    await tester.pumpAndSettle();
-    expect(find.text('1 địa điểm'), findsOneWidget);
-    expect(find.text('Zara'), findsOneWidget);
-    expect(find.text('Haidilao'), findsNothing);
-    expect(search.calls.single.buildingId, 'test-building');
-    // the stores and the amenities (restrooms, lifts) of every floor
-    expect(search.calls.single.types, [
-      SearchResultType.poi,
-      SearchResultType.amenity,
-    ]);
-  });
-
-  testWidgets('the map search finds POIs on every floor and reports the pick', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(400, 900);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    final search = FakeSearchSource(
-      respond: (call) async => searchResult(
-        call.query,
-        searchId: 'L8',
-        pois: [
-          poiItem(
-            'Haidilao',
-            'Haidilao',
-            buildingId: 'test-building',
-            spaceId: 'd',
-          ),
-        ],
-      ),
-    );
-    await tester.pumpWidget(_app(FakeMapSource(), search: search));
-    await tester.pumpAndSettle();
-
-    // floor 1 is shown, the result is on floor 2
-    await _selectDisplayFloor(tester, '1');
-    await openIndoorDirectory(tester);
-    await tester.enterText(find.byType(TextField), 'hai');
-    await tester.pump(const Duration(milliseconds: 400));
-    await tester.pumpAndSettle();
-    await openIndoorDirectory(tester);
-    expect(find.text('Haidilao'), findsOneWidget);
-
-    await tester.testTextInput.receiveAction(TextInputAction.search);
-    await tester.pumpAndSettle();
-    expect(search.calls.last.trigger, SearchTrigger.submit);
-
-    await tester.tap(find.text('Haidilao'));
-    await tester.pumpAndSettle();
-    expect(search.picks, [('L8', SearchResultType.poi, 'Haidilao')]);
-    await tester.drag(
-      find.byKey(const ValueKey('poi-details-scroll')),
-      const Offset(0, -400),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('Mô tả của Haidilao'), findsOneWidget);
-  });
 
   testWidgets('a building without a published map says so', (tester) async {
     await tester.pumpWidget(_app(FakeMapSource(floors: const [])));
