@@ -3,6 +3,10 @@ import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_components.dart';
 import 'package:wayflo_mobile/core/widgets/discovery_ui.dart'
     show DiscoveryNotice;
+import 'package:wayflo_mobile/features/search/data/search_models.dart';
+import 'package:wayflo_mobile/features/search/data/search_source.dart';
+import 'package:wayflo_mobile/features/search/presentation/amenity_icon.dart';
+import 'package:wayflo_mobile/features/search/presentation/map_search_controller.dart';
 import 'package:wayflo_mobile/features/search/presentation/search_discovery_ui.dart';
 import 'package:wayflo_mobile/features/promotions/data/promotion_source.dart';
 import 'package:wayflo_mobile/core/widgets/flow_ui.dart';
@@ -50,6 +54,8 @@ class BuildingPoiListPage extends StatefulWidget {
     this.embedded = false,
     this.onSelectOnMap,
     this.searchFocusNode,
+    this.amenitySource,
+    this.onSelectAmenity,
   });
   final BuildingModel building;
   final BuildingPoiSource? source;
@@ -58,6 +64,12 @@ class BuildingPoiListPage extends StatefulWidget {
   final bool embedded;
   final Future<bool> Function(String poiId)? onSelectOnMap;
   final FocusNode? searchFocusNode;
+
+  /// With [onSelectAmenity] (the map's catalog): from two characters the
+  /// building search also lists restrooms, baby care rooms, info desks and
+  /// lifts above the stores; a picked one opens its sheet on the map.
+  final SearchSource? amenitySource;
+  final ValueChanged<SearchItem>? onSelectAmenity;
   @override
   State<BuildingPoiListPage> createState() => _BuildingPoiListPageState();
 }
@@ -95,6 +107,26 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
   String? _loadedQuery;
   String get _queryKey => '${_text.text}|$_floor|$_category';
   final _scrolls = List.generate(3, (_) => ScrollController());
+  late final MapSearchController? _amenitySearch =
+      widget.amenitySource != null && widget.onSelectAmenity != null
+      ? (MapSearchController(
+          buildingId: widget.building.id,
+          source: widget.amenitySource!,
+        )..addListener(_amenitiesChanged))
+      : null;
+  List<SearchItem> get _amenities => _tab == 0
+      ? _amenitySearch?.amenities ?? const <SearchItem>[]
+      : const <SearchItem>[];
+
+  void _amenitiesChanged() {
+    if (mounted) setState(() {});
+  }
+
+  void _openAmenity(SearchItem item) {
+    _amenitySearch?.picked(item);
+    widget.onSelectAmenity?.call(item);
+  }
+
   @override
   void initState() {
     super.initState();
@@ -131,6 +163,7 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
   void dispose() {
     _generation++;
     _debounce?.cancel();
+    _amenitySearch?.dispose();
     _text.dispose();
     for (final controller in _recommendationControllers.values) {
       controller.dispose();
@@ -232,6 +265,7 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
 
   void _search() {
     setState(() {});
+    _amenitySearch?.changed(_text.text);
     _debounce?.cancel();
     if (_tab != 0) return;
     _generation++;
@@ -401,6 +435,7 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
       _floor = _category = null;
       _text.clear();
     });
+    _amenitySearch?.changed('');
     _load();
   }
 
@@ -463,6 +498,7 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
               onChanged: (_) => _search(),
               onSubmitted: (_) {
                 _debounce?.cancel();
+                _amenitySearch?.submit();
                 if (_tab == 0) _load();
               },
               trailing: _text.text.isEmpty
@@ -485,6 +521,7 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
               onChanged: (_) => _search(),
               onSubmitted: (_) {
                 _debounce?.cancel();
+                _amenitySearch?.submit();
                 if (_tab == 0) _load();
               },
               onClear: _text.text.isEmpty
@@ -641,6 +678,39 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
               ),
               sliver: SliverMainAxisGroup(
                 slivers: [
+                  if (_tab == 0 && _amenities.isNotEmpty)
+                    SliverToBoxAdapter(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Padding(
+                            key: const ValueKey('catalog-amenity-section'),
+                            padding: const EdgeInsets.symmetric(
+                              vertical: WayFloTokens.space8,
+                            ),
+                            child: Text(
+                              'Tiện ích',
+                              style: WayFloTypography.headline,
+                            ),
+                          ),
+                          for (final item in _amenities)
+                            FlowPoiRow(
+                              key: ValueKey('amenity-row:${item.id}'),
+                              catalog: true,
+                              icon: amenityIcon(item.amenity),
+                              title: item.name,
+                              subtitle: [
+                                if ((item.floorName ?? '').isNotEmpty)
+                                  catalogFloorLabel(item.floorName!),
+                                if (item.isLift && !item.routable)
+                                  'Thang nội bộ',
+                              ].join(' · '),
+                              onTap: () => _openAmenity(item),
+                            ),
+                          const SizedBox(height: WayFloTokens.space12),
+                        ],
+                      ),
+                    ),
                   if (_tab != 0) ...[
                     SliverToBoxAdapter(
                       child: Padding(
@@ -728,7 +798,9 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
                             child: const Text('Thử lại'),
                           ),
                         ],
-                        if (visible.isEmpty && _error == null)
+                        if (visible.isEmpty &&
+                            _error == null &&
+                            _amenities.isEmpty)
                           const VisitorStateCard(
                             icon: Icons.storefront_outlined,
                             title: 'Chưa có địa điểm phù hợp',

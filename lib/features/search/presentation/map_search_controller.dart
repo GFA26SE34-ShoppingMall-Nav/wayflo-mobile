@@ -32,6 +32,10 @@ class MapSearchController extends ChangeNotifier {
   List<SearchItem> get pois =>
       _result?.items(SearchResultType.poi) ?? const <SearchItem>[];
 
+  /// Restrooms, baby care rooms, info desks, and lifts per floor they stop at.
+  List<SearchItem> get amenities =>
+      _result?.items(SearchResultType.amenity) ?? const <SearchItem>[];
+
   void changed(String text) {
     query = text;
     _generation++;
@@ -54,7 +58,7 @@ class MapSearchController extends ChangeNotifier {
   void picked(SearchItem item) {
     final searchId = _result?.searchId;
     if (searchId != null) {
-      unawaited(_source.select(searchId, SearchResultType.poi, item.id));
+      unawaited(_source.select(searchId, item.type, item.id));
     }
   }
 
@@ -71,7 +75,7 @@ class MapSearchController extends ChangeNotifier {
         query.trim(),
         trigger: trigger,
         buildingId: buildingId,
-        types: const [SearchResultType.poi],
+        types: const [SearchResultType.poi, SearchResultType.amenity],
         cancelToken: cancel,
       );
       if (_disposed || generation != _generation) return;

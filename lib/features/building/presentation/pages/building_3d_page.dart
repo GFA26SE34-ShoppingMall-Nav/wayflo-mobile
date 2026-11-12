@@ -35,6 +35,7 @@ import 'package:wayflo_mobile/features/navigation/presentation/controllers/route
 import 'package:wayflo_mobile/features/navigation/presentation/pages/route_setup_page.dart';
 import 'package:wayflo_mobile/features/navigation/presentation/start_point_source.dart';
 import 'package:wayflo_mobile/features/navigation/presentation/widgets/poi_detail_sheet.dart';
+import 'package:wayflo_mobile/features/navigation/presentation/widgets/amenity_sheet.dart';
 import 'package:wayflo_mobile/features/navigation/presentation/widgets/kiosk_sheet.dart';
 import 'package:wayflo_mobile/features/start_point/data/start_point_remote_data_source.dart';
 import 'package:wayflo_mobile/features/start_point/presentation/qr_scan_page.dart';
@@ -43,6 +44,7 @@ import 'package:wayflo_mobile/features/personalization/domain/models/user_prefer
 import 'package:wayflo_mobile/features/recommendation/data/recommendation_models.dart';
 import 'package:wayflo_mobile/features/recommendation/data/recommendation_source.dart';
 import 'package:wayflo_mobile/features/recommendation/presentation/recommendation_block.dart';
+import 'package:wayflo_mobile/features/search/data/search_models.dart';
 import 'package:wayflo_mobile/features/search/data/search_source.dart';
 
 /// Builds the map surface; a test hands in a plain widget.
@@ -70,6 +72,7 @@ class Building3DPage extends StatefulWidget {
     this.journeyTitle,
     this.onJourneyCompleted,
     this.preparedRoute,
+    this.initialRouteDestination,
     this.onBack,
     this.searchSource,
     this.initialCatalogTab,
@@ -88,6 +91,9 @@ class Building3DPage extends StatefulWidget {
 
   /// A route already worked out (the assistant knows where the visitor stands): the map opens showing it.
   final PreparedRoute? preparedRoute;
+
+  /// A destination without an asserted current position: opens the start-point picker.
+  final RouteDestination? initialRouteDestination;
   final VoidCallback? onBack;
   final BuildingMapRemoteDataSource? dataSource;
   final IndoorMapBuilder? mapBuilder;
@@ -152,6 +158,7 @@ class _Building3DPageState extends State<Building3DPage> {
       _exploreVisible &&
       !_routeActive &&
       _controller.detailPoiId == null &&
+      _amenity == null &&
       _controller.status == Building3DStatus.ready;
   double get _panelHeight => (_exploreHeight ?? _collapsedHeight).clamp(
     _collapsedHeight,
@@ -268,6 +275,21 @@ class _Building3DPageState extends State<Building3DPage> {
       await _startPrepared(prepared);
       return;
     }
+    final destination = widget.initialRouteDestination;
+    if (mounted &&
+        destination != null &&
+        _controller.status == Building3DStatus.ready) {
+      final route = _newRoute(
+        destination,
+        widget.defaultRouteMode ?? RouteMode.fastest,
+      );
+      setState(() => _attachRoute(route));
+      if (widget.defaultRouteMode == null) {
+        unawaited(_applyPreferredMode(route));
+      }
+      await _openSetup(route);
+      return;
+    }
     if (!mounted ||
         (widget.initialSpaceId == null && widget.initialPoiId == null) ||
         _controller.status != Building3DStatus.ready) {
@@ -316,6 +338,12 @@ class _Building3DPageState extends State<Building3DPage> {
       setState(() => _kioskSpace = space);
       return;
     }
+    if (space.isAmenity) {
+      setState(
+        () => _amenity = _Amenity.ofSpace(space, _floorTitle(space.floorId)),
+      );
+      return;
+    }
     unawaited(_controller.openPoi(space));
   }
 
@@ -331,6 +359,74 @@ class _Building3DPageState extends State<Building3DPage> {
 
   MapSpace? _kioskSpace;
 
+  /// The restroom, baby care room, info desk or lift picked in the search or
+  /// tapped on the map: shown in its sheet, with the way there.
+  _Amenity? _amenity;
+
+  String _floorTitle(String? floorId) =>
+      _controller.floors
+          .where((f) => f.floorId == floorId)
+          .firstOrNull
+          ?.title ??
+      '';
+
+  Future<void> _openAmenity(SearchItem item) async {
+    FocusScope.of(context).unfocus();
+    if (_controller.detailPoiId != null) _controller.closePoi();
+    setState(() {
+      _kioskSpace = null;
+      _amenity = _Amenity.ofItem(item, _floorTitle(item.floorId));
+    });
+    if (_controller.spaceById(item.spaceId) != null) {
+      await _controller.selectSpace(item.spaceId);
+    } else if (item.floorId != null) {
+      await _controller.selectFloor(item.floorId);
+    }
+  }
+
+  Widget? _buildAmenitySheet() {
+    final amenity = _amenity;
+    if (_controller.status != Building3DStatus.ready ||
+        amenity == null ||
+        _routeActive) {
+      return null;
+    }
+    return Positioned.fill(
+      child: AmenitySheet(
+        key: ValueKey('amenity:${amenity.key}'),
+        kind: amenity.kind,
+        name: amenity.name,
+        floorTitle: amenity.floorTitle,
+        note: amenity.note,
+        internalLift: amenity.internalLift,
+        onClose: () {
+          setState(() => _amenity = null);
+          unawaited(_controller.selectSpace(null, fly: false));
+        },
+        onDirections: _startAmenityDirections,
+      ),
+    );
+  }
+
+  Future<void> _startAmenityDirections() async {
+    final amenity = _amenity;
+    if (amenity == null) return;
+    final route = _newRoute(
+      RouteDestination(
+        name: amenity.name,
+        floorTitle: amenity.floorTitle,
+        to: amenity.to,
+      ),
+      widget.defaultRouteMode ?? RouteMode.fastest,
+    );
+    setState(() {
+      _amenity = null;
+      _attachRoute(route);
+    });
+    if (widget.defaultRouteMode == null) unawaited(_applyPreferredMode(route));
+    await _openSetup(route);
+  }
+
   bool _routePreviewRequested = false;
   bool get _routeActive =>
       (_routePreviewRequested && _route != null) ||
@@ -343,10 +439,26 @@ class _Building3DPageState extends State<Building3DPage> {
     final space = _controller.selectedSpace;
     if (space != null && space.hasKiosk) {
       if (_controller.detailPoiId != null) _controller.closePoi();
-      setState(() => _kioskSpace = space);
+      setState(() {
+        _amenity = null;
+        _kioskSpace = space;
+      });
       return;
     }
-    if (_kioskSpace != null) setState(() => _kioskSpace = null);
+    if (space != null && space.isAmenity) {
+      if (_controller.detailPoiId != null) _controller.closePoi();
+      setState(() {
+        _kioskSpace = null;
+        _amenity = _Amenity.ofSpace(space, _floorTitle(space.floorId));
+      });
+      return;
+    }
+    if (_kioskSpace != null || _amenity != null) {
+      setState(() {
+        _kioskSpace = null;
+        _amenity = null;
+      });
+    }
     if (space != null && space.hasPoi) {
       unawaited(_controller.openPoi(space));
     } else if (_controller.detailPoiId != null) {
@@ -821,6 +933,7 @@ class _Building3DPageState extends State<Building3DPage> {
                         ),
                       ?_buildPoiSheet(),
                       ?_buildKioskSheet(),
+                      ?_buildAmenitySheet(),
                       if (_preparingDirections)
                         const Positioned.fill(child: DirectionsLoadingView()),
                     ],
@@ -1704,6 +1817,9 @@ class _Building3DPageState extends State<Building3DPage> {
                     building: building,
                     embedded: true,
                     onSelectOnMap: _selectCatalogPoi,
+                    amenitySource:
+                        widget.searchSource ?? AppDependencies.searchSource,
+                    onSelectAmenity: (item) => unawaited(_openAmenity(item)),
                     searchFocusNode: _catalogSearchFocus,
                     initialTab: widget.initialCatalogTab ?? 0,
                     recommendationSource: widget.recommendationSource,
@@ -1716,6 +1832,49 @@ class _Building3DPageState extends State<Building3DPage> {
       ),
     );
   }
+}
+
+/// What the amenity sheet shows and where a route to it ends.
+class _Amenity {
+  const _Amenity({
+    required this.key,
+    required this.kind,
+    required this.name,
+    required this.floorTitle,
+    required this.to,
+    this.note,
+    this.internalLift = false,
+  });
+
+  /// The search result's id or the room's.
+  final String key;
+  final String? kind;
+  final String name;
+  final String floorTitle;
+  final String? note;
+  final bool internalLift;
+  final RouteEndpoint to;
+
+  factory _Amenity.ofItem(SearchItem item, String floorTitle) => _Amenity(
+    key: item.id,
+    kind: item.amenity,
+    name: item.name,
+    floorTitle: floorTitle.isNotEmpty ? floorTitle : (item.floorName ?? ''),
+    note: item.note,
+    internalLift: item.isLift && !item.routable,
+    to: item.connectorStopId != null
+        ? ConnectorStopEndpoint(item.connectorStopId!)
+        : SpaceEndpoint(item.spaceId ?? item.id),
+  );
+
+  factory _Amenity.ofSpace(MapSpace space, String floorTitle) => _Amenity(
+    key: space.spaceId,
+    kind: space.amenityKind,
+    name: space.title,
+    floorTitle: floorTitle,
+    note: space.amenityNote,
+    to: SpaceEndpoint(space.spaceId),
+  );
 }
 
 class ContainerBadge extends StatelessWidget {

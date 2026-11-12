@@ -286,6 +286,9 @@ abstract final class RouteKind {
   static const ride = 'ride';
 
   static const step = 'step';
+
+  /// An area closed for now (a zone block): a polygon under the route.
+  static const blocked = 'blocked';
 }
 
 List<double> _planLngLat(
@@ -311,6 +314,20 @@ Map<String, dynamic> buildRouteGeoJson({
   int? stepIndex,
 }) {
   final features = <Map<String, dynamic>>[];
+  for (final area in route.blockedAreas) {
+    if (area.floorId != floor.floorId || area.rings.isEmpty) continue;
+    features.add(
+      _routeFeature(RouteKind.blocked, 'Polygon', [
+        for (final ring in area.rings)
+          [
+            for (final p in ring) _planLngLat(p, floor, anchor),
+            // GeoJSON rings end where they start
+            if (ring.first[0] != ring.last[0] || ring.first[1] != ring.last[1])
+              _planLngLat(ring.first, floor, anchor),
+          ],
+      ]),
+    );
+  }
   final legs = route.legs;
   for (var i = 0; i < legs.length; i++) {
     final leg = legs[i];

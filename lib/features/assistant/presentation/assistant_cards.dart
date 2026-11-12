@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/theme/app_colors.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:wayflo_mobile/features/assistant/data/assistant_models.dart';
+import 'package:wayflo_mobile/features/search/presentation/amenity_icon.dart';
 
 /// Height of the row that holds the cards under an assistant answer.
 const assistantCardRowHeight = 216.0;
@@ -92,20 +93,9 @@ class AssistantCardTile extends StatelessWidget {
     ),
   };
 
-  static const _amenityIcons = {
-    'RESTROOM': Icons.wc_rounded,
-    'ELEVATOR': Icons.elevator_rounded,
-    'ESCALATOR': Icons.escalator_rounded,
-    'STAIRS': Icons.stairs_rounded,
-  };
-
   Widget _amenity(AssistantAmenityCard amenity) => _Shell(
     onTap: onTap,
-    image: _Cover(
-      url: null,
-      icon: _amenityIcons[amenity.kind] ?? Icons.place_rounded,
-      child: null,
-    ),
+    image: _Cover(url: null, icon: amenityIcon(amenity.kind), child: null),
     title: amenity.title,
     lines: [
       if (amenity.floorName != null)

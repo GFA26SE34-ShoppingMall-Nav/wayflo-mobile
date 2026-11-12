@@ -14,6 +14,7 @@ import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
 import 'package:wayflo_mobile/features/assistant/data/assistant_models.dart';
 import 'package:wayflo_mobile/features/assistant/data/assistant_source.dart';
 import 'package:wayflo_mobile/features/assistant/presentation/assistant_cards.dart';
+import 'package:wayflo_mobile/features/assistant/presentation/assistant_feedback.dart';
 import 'package:wayflo_mobile/features/assistant/presentation/assistant_history_page.dart';
 import 'package:wayflo_mobile/features/assistant/presentation/markdown_text.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
@@ -26,8 +27,12 @@ import '../data/visitor_poi_source.dart';
 import 'assistant_event_navigation.dart';
 import 'visitor_event_details_page.dart';
 import 'visitor_poi_detail_page.dart';
+import 'package:wayflo_mobile/features/visit_plan/presentation/visit_plan_page.dart';
+import 'package:wayflo_mobile/features/visit_plan/presentation/visit_plan_entry.dart';
+import 'package:wayflo_mobile/features/visit_plan/data/visit_plan_source.dart';
+import 'package:wayflo_mobile/features/visit_plan/data/visit_plan_models.dart';
 
-enum _ChatChoice { fresh, earlier }
+enum _ChatChoice { fresh, earlier, visits }
 
 Widget assistantBuildingDetailsDestination(BuildingModel building) =>
     BuildingDetailsPage(building: building, backLabel: 'Quay lại trợ lý');
@@ -73,6 +78,7 @@ class VisitorAssistantPage extends StatefulWidget {
     super.key,
     this.sender,
     this.source,
+    this.visitPlans,
     this.buildingId,
     this.locationRequester,
     this.buildingLoader,
@@ -81,6 +87,7 @@ class VisitorAssistantPage extends StatefulWidget {
   });
   final Future<AssistantDeviceLocation?> Function()? locationRequester;
   final Future<BuildingModel> Function(String buildingId)? buildingLoader;
+  final VisitPlanSource? visitPlans;
   final VisitorChatSender? sender;
   final AssistantSource? source;
   final QrPhotoPicker qrPhotoPicker;
@@ -107,6 +114,7 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
   final _scroll = ScrollController();
   final List<VisitorChatMessage> _messages = [_welcome];
   bool _sending = false;
+  String? _visitRouteMode;
   bool _typingCode = false;
   bool _locationBusy = false;
   String? _locationNotice;
@@ -116,6 +124,10 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
   String? _pickedFor;
   String? _error, _conversationId;
   int _generation = 0;
+
+  /// The visitor's rating of each answer (by its messageId) and the ones being sent.
+  final Map<String, AssistantFeedback> _ratings = {};
+  final Set<String> _rating = {};
 
   AssistantSource get _source => widget.source ?? AppDependencies.assistant;
 
@@ -163,6 +175,7 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
       conversationId: _conversationId,
       context: AssistantContext(
         buildingId: widget.buildingId?.call(),
+        routeMode: _visitRouteMode,
         location: location,
         capabilities: const [AssistantContext.qrStart, 'LOCATION'],
       ),
@@ -215,6 +228,7 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
       if (answer.text.trim().isEmpty) throw StateError('empty response');
       setState(() {
         _messages.add(answer);
+        unawaited(_refreshVisits());
         _sending = false;
       });
     } catch (error) {
@@ -351,6 +365,7 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
       if (answer.text.trim().isEmpty) throw StateError('empty response');
       setState(() {
         _messages.add(answer);
+        unawaited(_refreshVisits());
         _sending = false;
       });
     } catch (_) {
@@ -489,19 +504,65 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
   void _newChat() {
     _generation++;
     setState(() {
+      _canonicalVisits.clear();
       _messages
         ..clear()
         ..add(_welcome);
       _sending = false;
       _error = null;
       _conversationId = null;
+      _visitRouteMode = null;
       _replyTo = null;
       _event = null;
       _typingCode = false;
       _locationBusy = false;
       _locationNotice = null;
+      _ratings.clear();
+      _rating.clear();
       _text.clear();
     });
+  }
+
+  /// Tap on a thumb: the same one again takes the rating back; thumbs down asks why first.
+  Future<void> _rate(String messageId, AssistantRating tapped) async {
+    final conversationId = _conversationId;
+    if (conversationId == null || _rating.contains(messageId)) return;
+    final before = _ratings[messageId];
+    AssistantFeedback? next;
+    if (before?.rating == tapped) {
+      next = null;
+    } else if (tapped == AssistantRating.like) {
+      next = const AssistantFeedback(AssistantRating.like);
+    } else {
+      next = await askWhatWentWrong(context);
+      if (!mounted || conversationId != _conversationId) return;
+    }
+    // Lit at once, then sent; put back as it was when sending fails.
+    setState(() {
+      if (next == null) {
+        _ratings.remove(messageId);
+      } else {
+        _ratings[messageId] = next;
+      }
+      _rating.add(messageId);
+    });
+    try {
+      await _source.sendFeedback(conversationId, messageId, next);
+      if (!mounted) return;
+      setState(() => _rating.remove(messageId));
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _rating.remove(messageId);
+        if (conversationId != _conversationId) return;
+        if (before == null) {
+          _ratings.remove(messageId);
+        } else {
+          _ratings[messageId] = before;
+        }
+      });
+      AppTopNotification.showError(context, 'Chưa gửi được đánh giá');
+    }
   }
 
   /// Lists the earlier conversations; the one picked comes back into the chat, to carry on with it.
@@ -522,6 +583,7 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
       final conversation = await _source.conversation(picked.conversationId);
       if (!mounted || generation != _generation) return;
       setState(() {
+        _canonicalVisits.clear();
         _messages
           ..clear()
           ..add(_welcome)
@@ -530,9 +592,18 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
               VisitorChatMessage(m.text, isUser: m.fromVisitor, reply: m.reply),
           ]);
         _conversationId = conversation.conversationId;
+        _ratings
+          ..clear()
+          ..addAll({
+            for (final m in conversation.messages)
+              if (m.reply?.messageId case final id? when m.feedback != null)
+                id: m.feedback!,
+          });
+        _rating.clear();
         _sending = false;
         _text.clear();
       });
+      unawaited(_refreshVisits());
       _scrollDown();
     } catch (error) {
       if (!mounted || generation != _generation) return;
@@ -575,7 +646,7 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
       case AssistantAmenityCard():
         await _openMap(card.buildingId!, spaceId: card.spaceId);
       case AssistantItineraryCard():
-        await _openMap(card.buildingId!, poiId: card.stops.first.poiId);
+        await _openVisit(card);
       case AssistantRouteCard():
         await _openMap(
           card.buildingId!,
@@ -655,6 +726,84 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
         ),
       ),
     );
+  }
+
+  final Map<String, VisitPlan> _canonicalVisits = {};
+
+  Future<void> _refreshVisits() async {
+    if (!_messages.any(
+      (m) =>
+          m.reply?.cards.whereType<AssistantItineraryCard>().any(
+            (c) => c.planId != null,
+          ) ??
+          false,
+    )) {
+      return;
+    }
+    try {
+      final generation = _generation;
+      final plans =
+          await (widget.visitPlans ??
+                  ApiVisitPlanSource(AppDependencies.dioClient.dio))
+              .list();
+      if (mounted && generation == _generation) {
+        setState(() {
+          _canonicalVisits.clear();
+          _canonicalVisits.addEntries(plans.map((p) => MapEntry(p.id, p)));
+        });
+      }
+    } catch (_) {
+      /* A failed refresh never replaces a visible plan with stale data. */
+    }
+  }
+
+  AssistantItineraryCard _currentVisit(AssistantItineraryCard card) {
+    final plan = _canonicalVisits[card.planId];
+    if (plan == null) return card;
+    return AssistantCard.fromJson({
+          ...plan.json,
+          'type': 'ITINERARY',
+          'title': 'Lộ trình hiện tại',
+          'subtitle': 'Đã đồng bộ · bản ${plan.version}',
+          'planVersion': plan.version,
+          if (card.planVersion == plan.version && card.proposalId != null)
+            'proposalId': card.proposalId,
+        })!
+        as AssistantItineraryCard;
+  }
+
+  bool _olderVisit(AssistantItineraryCard card) {
+    final same = _messages
+        .expand((m) => m.reply?.cards ?? <AssistantCard>[])
+        .whereType<AssistantItineraryCard>()
+        .where(
+          (c) =>
+              (c.planId ?? c.itineraryId) == (card.planId ?? card.itineraryId),
+        );
+    return same.isNotEmpty && !identical(same.last, card);
+  }
+
+  Future<void> _openVisit(AssistantItineraryCard card) async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => VisitPlanPage(
+          planId: card.planId ?? card.itineraryId,
+          proposalId: card.proposalId,
+          assistant: _source,
+          source: widget.visitPlans,
+        ),
+      ),
+    );
+    await _refreshVisits();
+  }
+
+  Future<void> _createVisit() async {
+    if (_sending || _locationBusy) return;
+    final brief = await showVisitBrief(context);
+    if (brief != null && mounted) {
+      _visitRouteMode = brief.routeMode;
+      await _send(suggestion: brief.message);
+    }
   }
 
   /// Opens the building's map, centred on a place when there is one, or showing a route worked out in chat.
@@ -744,8 +893,23 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
                     onSelected: (choice) => switch (choice) {
                       _ChatChoice.fresh => _newChat(),
                       _ChatChoice.earlier => unawaited(_openHistory()),
+                      _ChatChoice.visits => unawaited(
+                        Navigator.of(context).push<void>(
+                          MaterialPageRoute(
+                            builder: (_) => const SavedVisitPlansPage(),
+                          ),
+                        ),
+                      ),
                     },
                     itemBuilder: (_) => const [
+                      PopupMenuItem(
+                        value: _ChatChoice.visits,
+                        child: ListTile(
+                          leading: Icon(Icons.route_outlined),
+                          title: Text('Buổi đi đã lưu'),
+                          contentPadding: EdgeInsets.zero,
+                        ),
+                      ),
                       PopupMenuItem(
                         value: _ChatChoice.fresh,
                         child: ListTile(
@@ -931,6 +1095,15 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
         child: Text('Gợi ý để bắt đầu', style: WayFloTypography.headline),
       ),
       const SizedBox(height: 12),
+      SizedBox(
+        width: double.infinity,
+        child: FilledButton.icon(
+          onPressed: _sending ? null : _createVisit,
+          icon: const Icon(Icons.route_outlined),
+          label: const Text('Lên lộ trình'),
+        ),
+      ),
+      const SizedBox(height: 12),
       for (final (index, icon, label) in [
         (0, Icons.local_cafe_outlined, 'Tìm quán cà phê'),
         (2, Icons.restaurant_rounded, 'Gợi ý chỗ ăn uống'),
@@ -1080,19 +1253,26 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
                       in reply.cards.whereType<AssistantItineraryCard>())
                     Padding(
                       padding: const EdgeInsets.only(top: 8),
-                      child: AssistantItineraryTile(
-                        card: visit,
-                        onOpenStop: (stop) => unawaited(
-                          _openMap(visit.buildingId!, poiId: stop.poiId),
-                        ),
-                        // Only the latest card changes the plan; an older one shows how it was.
-                        onAction: latest && !_sending
-                            ? (action) => _send(
-                                suggestion: action.label,
-                                event: AssistantVisitAction(action.value),
-                              )
-                            : null,
-                      ),
+                      child: visit.planId != null
+                          ? VisitPlanSummary(
+                              card: _currentVisit(visit),
+                              compact: _olderVisit(visit),
+                              onOpen: () =>
+                                  unawaited(_openVisit(_currentVisit(visit))),
+                            )
+                          : AssistantItineraryTile(
+                              card: visit,
+                              onOpenStop: (stop) => unawaited(
+                                _openMap(visit.buildingId!, poiId: stop.poiId),
+                              ),
+                              // Only the latest card changes the plan; an older one shows how it was.
+                              onAction: latest && !_sending
+                                  ? (action) => _send(
+                                      suggestion: action.label,
+                                      event: AssistantVisitAction(action.value),
+                                    )
+                                  : null,
+                            ),
                     ),
                   if (places.isNotEmpty)
                     Padding(
@@ -1101,6 +1281,13 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
                         cards: places,
                         onTap: (card) => unawaited(_openCard(card)),
                       ),
+                    ),
+                  if (reply.messageId case final id?
+                      when _conversationId != null)
+                    AssistantFeedbackBar(
+                      value: _ratings[id],
+                      busy: _rating.contains(id),
+                      onTap: (rating) => unawaited(_rate(id, rating)),
                     ),
                   if (clarify != null && clarify.multi && options.isNotEmpty)
                     Padding(
@@ -1166,7 +1353,7 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
     );
   }
 
-  /// A question that takes several answers (what the visitor wants from a visit, how long): chips, then "Xong".
+  /// Keep activity, company and time choices separate; the CTA says what will happen.
   Widget _multiChoice(AssistantClarify clarify) {
     if (_pickedFor != clarify.id) {
       _pickedFor = clarify.id;
@@ -1187,18 +1374,32 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final option in clarify.options)
-              FilterChip(
-                label: Text(option.label),
-                selected: _picked.contains(option.value),
-                onSelected: (_) => toggle(option),
-              ),
-          ],
-        ),
+        for (final group in clarify.options.map((o) => o.group).toSet()) ...[
+          Padding(
+            padding: const EdgeInsets.only(top: 12, bottom: 6),
+            child: Text(switch (group) {
+              'want' => 'Bạn muốn làm gì?',
+              'budget' || 'time' => 'Bạn có bao lâu?',
+              'company' => 'Bạn đi cùng ai?',
+              'accessibility' => 'Nhu cầu di chuyển',
+              _ => 'Tùy chọn cho lộ trình',
+            }, style: WayFloTypography.headline),
+          ),
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              for (final option in clarify.options.where(
+                (o) => o.group == group,
+              ))
+                FilterChip(
+                  label: Text(option.label),
+                  selected: _picked.contains(option.value),
+                  onSelected: (_) => toggle(option),
+                ),
+            ],
+          ),
+        ],
         const SizedBox(height: 8),
         FilledButton(
           onPressed: _picked.isEmpty
@@ -1216,7 +1417,7 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
                     ),
                   );
                 },
-          child: const Text('Xong'),
+          child: const Text('Lên lộ trình'),
         ),
       ],
     );

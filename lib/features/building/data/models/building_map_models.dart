@@ -1,5 +1,6 @@
 import 'package:wayflo_mobile/core/errors/route_notice.dart';
 import 'package:wayflo_mobile/features/building/data/models/poi_metadata.dart';
+import 'package:wayflo_mobile/features/search/data/amenity_kind.dart';
 
 /// The published map of a building as served to visitors.
 class BuildingMap {
@@ -137,6 +138,10 @@ class MapSpace {
     this.poiName,
     this.kioskId,
     this.kioskName,
+    this.amenityKind,
+    this.amenityName,
+    this.amenityNote,
+    this.routable = true,
   });
 
   final String spaceId;
@@ -156,12 +161,28 @@ class MapSpace {
   final String? kioskId;
   final String? kioskName;
 
+  /// What the room is for visitors (RESTROOM, BABY_CARE...); null when none.
+  final String? amenityKind;
+  final String? amenityName;
+  final String? amenityNote;
+
+  /// False: no way-finding to the room (a staff restroom).
+  final bool routable;
+
   bool get hasPoi => poiId != null && (poiName ?? '').isNotEmpty;
   bool get hasKiosk => kioskId != null && (kioskName ?? '').isNotEmpty;
+
+  /// An amenity visitors can be routed to (not a store, not a kiosk).
+  bool get isAmenity => amenityKind != null && routable && !hasPoi && !hasKiosk;
 
   String get title {
     if (hasPoi) return poiName!;
     if (hasKiosk) return kioskName!;
+    if (amenityKind != null) {
+      return (amenityName ?? '').isNotEmpty
+          ? amenityName!
+          : amenityLabel(amenityKind!);
+    }
     if ((name ?? '').isNotEmpty) return name!;
     return 'Phòng ${engineKey.split(':').last}';
   }
@@ -183,6 +204,10 @@ class MapSpace {
       poiName: json['poiName']?.toString(),
       kioskId: json['kioskId']?.toString(),
       kioskName: json['kioskName']?.toString(),
+      amenityKind: json['amenityKind']?.toString(),
+      amenityName: json['amenityName']?.toString(),
+      amenityNote: json['amenityNote']?.toString(),
+      routable: json['routable'] != false,
     );
   }
 }

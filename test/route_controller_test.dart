@@ -218,4 +218,25 @@ void main() {
     controller.begin();
     expect(controller.phase, RoutePhase.guidance);
   });
+
+  test('a route to a lift asks for its stop on that floor', () async {
+    final source = FakeRouteSource();
+    final controller =
+        RouteController(
+          buildingId: 'b1',
+          destination: const RouteDestination(
+            name: 'Thang máy A',
+            floorTitle: 'Tầng 2',
+            to: ConnectorStopEndpoint('stop-2'),
+          ),
+          dataSource: source,
+        )..setStart(
+          const StartPoint(endpoint: PoiEndpoint('katinat'), title: 'Katinat'),
+        );
+
+    expect(await controller.findRoute(), isTrue);
+    final to = source.asked.single.to;
+    expect(to, isA<ConnectorStopEndpoint>());
+    expect(to.toJson(), {'connectorStopId': 'stop-2'});
+  });
 }

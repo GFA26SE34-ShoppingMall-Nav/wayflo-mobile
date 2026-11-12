@@ -51,6 +51,16 @@ final class SpaceEndpoint extends RouteEndpoint {
   Map<String, dynamic> toJson() => {'spaceId': spaceId};
 }
 
+/// The foot of a lift, escalator or stairs on one floor (its stop there).
+final class ConnectorStopEndpoint extends RouteEndpoint {
+  const ConnectorStopEndpoint(this.connectorStopId);
+
+  final String connectorStopId;
+
+  @override
+  Map<String, dynamic> toJson() => {'connectorStopId': connectorStopId};
+}
+
 final class KioskEndpoint extends RouteEndpoint {
   const KioskEndpoint(this.kioskId);
 
@@ -195,6 +205,47 @@ class RouteStep {
   }
 }
 
+/// An area closed for now (a zone block) on a floor the route goes over, to be drawn on the map.
+/// [rings]: outline first, then holes; [x, y] in the floor's plan frame, like the legs.
+class RouteBlockedArea {
+  const RouteBlockedArea({
+    required this.blockId,
+    required this.floorId,
+    required this.rings,
+    this.label,
+    this.reason,
+  });
+
+  final String blockId;
+  final String floorId;
+  final String? label;
+  final String? reason;
+  final List<List<List<double>>> rings;
+
+  factory RouteBlockedArea.fromJson(Map<String, dynamic> json) {
+    final rings = <List<List<double>>>[];
+    final raw = json['rings'];
+    if (raw is List) {
+      for (final ring in raw) {
+        if (ring is! List) continue;
+        final points = <List<double>>[
+          for (final p in ring)
+            if (p is List && p.length >= 2)
+              [(p[0] as num).toDouble(), (p[1] as num).toDouble()],
+        ];
+        if (points.length >= 3) rings.add(points);
+      }
+    }
+    return RouteBlockedArea(
+      blockId: json['blockId']?.toString() ?? '',
+      floorId: json['floorId']?.toString() ?? '',
+      label: json['label']?.toString(),
+      reason: json['reason']?.toString(),
+      rings: rings,
+    );
+  }
+}
+
 /// A walking route over the published map, as `POST .../map/routes` answers.
 class RouteResult {
   const RouteResult({
@@ -207,6 +258,7 @@ class RouteResult {
     required this.transitions,
     required this.steps,
     this.notices = const [],
+    this.blockedAreas = const [],
   });
 
   final String from;
@@ -222,6 +274,9 @@ class RouteResult {
 
   /// Blocks the route goes around (it is longer than without them); empty when nothing is in the way.
   final List<RouteNotice> notices;
+
+  /// Areas closed for now on the floors the route goes over (whether it passes them or not); drawn on the map.
+  final List<RouteBlockedArea> blockedAreas;
 
   bool get endsBeside => arrival == 'beside';
 
@@ -370,6 +425,7 @@ class RouteResult {
       transitions: list('transitions', RouteTransition.fromJson),
       steps: list('steps', RouteStep.fromJson),
       notices: list('notices', RouteNotice.fromJson),
+      blockedAreas: list('blockedAreas', RouteBlockedArea.fromJson),
     );
   }
 }

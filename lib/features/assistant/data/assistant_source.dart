@@ -22,6 +22,13 @@ abstract class AssistantSource {
   /// One earlier conversation with its messages.
   Future<AssistantConversation> conversation(String conversationId);
 
+  /// The visitor's thumbs up / down on one answer; null [feedback] takes it back.
+  Future<void> sendFeedback(
+    String conversationId,
+    String messageId,
+    AssistantFeedback? feedback,
+  ) => throw UnsupportedError('Rating answers is not supported.');
+
   Future<List<Map<String, dynamic>>> visitedPlaces({
     String? buildingId,
     int limit = 5,
@@ -73,6 +80,7 @@ class ApiAssistantSource implements AssistantSource {
           'context': {
             'buildingId': ?context.buildingId,
             'floorId': ?context.floorId,
+            'routeMode': ?context.routeMode,
             if (context.location?.usable == true)
               'location': context.location!.toJson(),
             'localTime': localTime(_now()),
@@ -96,13 +104,28 @@ class ApiAssistantSource implements AssistantSource {
       }
       return AssistantReply.fromJson(data);
     } on DioException catch (error) {
-      throw ApiErrorResponseMapper.toException(
+      final failure = ApiErrorResponseMapper.toException(
         error.response?.data,
         statusCode: error.response?.statusCode,
         fallbackMessage: 'Trợ lý chưa trả lời được. Bạn thử lại nhé.',
       );
+      // The backend's daily limit of the visitor's chat (never named in tokens to the visitor).
+      if (failure is RateLimitedException &&
+          failure.reason == dailyLimitReason) {
+        throw RateLimitedException(
+          retryAfterSeconds: failure.retryAfterSeconds,
+          reason: failure.reason,
+          message: dailyLimitMessage,
+        );
+      }
+      throw failure;
     }
   }
+
+  static const dailyLimitReason = 'CHAT_TOKENS_PER_DAY';
+  static const dailyLimitMessage =
+      'Bạn đã dùng hết lượt hỏi trợ lý hôm nay. Trợ lý mở lại lúc 0 giờ, '
+      'trong lúc chờ bạn vẫn dùng được tìm kiếm.';
 
   @override
   Future<List<AssistantConversationSummary>> conversations({
@@ -162,6 +185,35 @@ class ApiAssistantSource implements AssistantSource {
   );
 
   static const _conversations = '/api/v1/assistant/conversations';
+
+  @override
+  Future<void> sendFeedback(
+    String conversationId,
+    String messageId,
+    AssistantFeedback? feedback,
+  ) async {
+    final comment = feedback?.comment?.trim();
+    try {
+      final response = await _dio.put<Object?>(
+        '$_conversations/${Uri.encodeComponent(conversationId)}'
+        '/messages/${Uri.encodeComponent(messageId)}/feedback',
+        data: {
+          'rating': feedback?.rating.code ?? 'NONE',
+          if (comment != null && comment.isNotEmpty) 'comment': comment,
+        },
+      );
+      final body = ApiResponseDecoder.tryDecodeMap(response.data);
+      if (body?['success'] == false) {
+        throw const ServerException('Chưa gửi được đánh giá.');
+      }
+    } on DioException catch (error) {
+      throw ApiErrorResponseMapper.toException(
+        error.response?.data,
+        statusCode: error.response?.statusCode,
+        fallbackMessage: 'Chưa gửi được đánh giá.',
+      );
+    }
+  }
 
   Future<Object?> _get(
     String path, {
