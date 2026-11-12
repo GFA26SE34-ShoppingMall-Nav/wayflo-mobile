@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
 import 'package:wayflo_mobile/core/widgets/sheet_scroll_content.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:geolocator/geolocator.dart';
@@ -31,8 +32,6 @@ import 'package:wayflo_mobile/features/visit_plan/presentation/visit_plan_page.d
 import 'package:wayflo_mobile/features/visit_plan/presentation/visit_plan_entry.dart';
 import 'package:wayflo_mobile/features/visit_plan/data/visit_plan_source.dart';
 import 'package:wayflo_mobile/features/visit_plan/data/visit_plan_models.dart';
-
-enum _ChatChoice { fresh, earlier, visits }
 
 Widget assistantBuildingDetailsDestination(BuildingModel building) =>
     BuildingDetailsPage(building: building, backLabel: 'Quay lại trợ lý');
@@ -115,6 +114,7 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
   final List<VisitorChatMessage> _messages = [_welcome];
   bool _sending = false;
   String? _visitRouteMode;
+  bool _openedFromHistory = false;
   bool _typingCode = false;
   bool _locationBusy = false;
   String? _locationNotice;
@@ -182,7 +182,6 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
       replyTo: replyTo,
       event: event,
     );
-    _conversationId = answer.conversationId ?? _conversationId;
     return VisitorChatMessage(answer.reply, isUser: false, reply: answer);
   }
 
@@ -227,6 +226,7 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
       if (!mounted || generation != _generation) return;
       if (answer.text.trim().isEmpty) throw StateError('empty response');
       setState(() {
+        _conversationId = answer.reply?.conversationId ?? _conversationId;
         _messages.add(answer);
         unawaited(_refreshVisits());
         _sending = false;
@@ -364,6 +364,7 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
       if (!mounted || request != _generation) return;
       if (answer.text.trim().isEmpty) throw StateError('empty response');
       setState(() {
+        _conversationId = answer.reply?.conversationId ?? _conversationId;
         _messages.add(answer);
         unawaited(_refreshVisits());
         _sending = false;
@@ -387,7 +388,10 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
-      backgroundColor: WayFloTokens.bgTint,
+      backgroundColor: WayFloTokens.glassTint,
+      shape: const RoundedRectangleBorder(
+        borderRadius: WayFloTokens.radiusSheet,
+      ),
       builder: (context) => SafeArea(
         child: SheetScrollContent(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
@@ -408,7 +412,7 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
               ],
             ),
             const Text(
-              'Dùng mã QR tại trung tâm',
+              'Dùng mã QR để xác định vị trí',
               style: TextStyle(color: WayFloTokens.textMuted),
             ),
             const SizedBox(height: 18),
@@ -416,7 +420,7 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
           children: [
             Material(
               color: WayFloTokens.bgPrimary,
-              borderRadius: BorderRadius.circular(18),
+              borderRadius: WayFloTokens.radiusCard,
               clipBehavior: Clip.antiAlias,
               child: Column(
                 children: [
@@ -426,8 +430,14 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
                       color: WayFloTokens.brandBlue,
                       size: 22,
                     ),
-                    title: const Text('Chụp ảnh mã QR'),
-                    subtitle: const Text('Dùng camera'),
+                    title: const Text(
+                      'Quét mã QR',
+                      style: WayFloTypography.headline,
+                    ),
+                    subtitle: const Text(
+                      'Dùng camera',
+                      style: WayFloTypography.caption,
+                    ),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => Navigator.pop(context, _QrWay.camera),
                   ),
@@ -438,8 +448,14 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
                       color: WayFloTokens.brandBlue,
                       size: 22,
                     ),
-                    title: const Text('Chọn ảnh có sẵn'),
-                    subtitle: const Text('Từ thư viện ảnh'),
+                    title: const Text(
+                      'Chọn ảnh có sẵn',
+                      style: WayFloTypography.headline,
+                    ),
+                    subtitle: const Text(
+                      'Từ thư viện ảnh',
+                      style: WayFloTypography.caption,
+                    ),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => Navigator.pop(context, _QrWay.gallery),
                   ),
@@ -450,8 +466,14 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
                       color: WayFloTokens.brandBlue,
                       size: 22,
                     ),
-                    title: const Text('Nhập mã in dưới tem'),
-                    subtitle: const Text('Ví dụ: K7Q2-M9XP'),
+                    title: const Text(
+                      'Nhập mã dưới tem',
+                      style: WayFloTypography.headline,
+                    ),
+                    subtitle: const Text(
+                      'Ví dụ: K7Q2-M9XP',
+                      style: WayFloTypography.caption,
+                    ),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => Navigator.pop(context, _QrWay.typed),
                   ),
@@ -502,6 +524,7 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
   }
 
   void _newChat() {
+    _openedFromHistory = false;
     _generation++;
     setState(() {
       _canonicalVisits.clear();
@@ -567,13 +590,16 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
 
   /// Lists the earlier conversations; the one picked comes back into the chat, to carry on with it.
   Future<void> _openHistory() async {
-    final picked = await Navigator.of(context)
-        .push<AssistantConversationSummary>(
-          MaterialPageRoute(
-            builder: (_) => AssistantHistoryPage(source: _source),
-          ),
-        );
+    final picked = await Navigator.of(context).push<Object>(
+      MaterialPageRoute(builder: (_) => AssistantHistoryPage(source: _source)),
+    );
     if (picked == null || !mounted) return;
+    if (picked == true) {
+      _newChat();
+      return;
+    }
+    if (picked is! AssistantConversationSummary) return;
+    _openedFromHistory = true;
     final generation = ++_generation;
     setState(() {
       _sending = true;
@@ -838,229 +864,239 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
     }
   }
 
+  bool get _hasConversation => _messages.length > 1 || _sending || _typingCode;
+
+  void _backToAssistant() {
+    FocusScope.of(context).unfocus();
+    final returnToHistory = _openedFromHistory;
+    _newChat();
+    if (returnToHistory) unawaited(_openHistory());
+  }
+
   @override
-  Widget build(BuildContext context) => ColoredBox(
-    color: Colors.transparent,
-    child: Material(
-      color: WayFloTokens.transparent,
-      child: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
-              child: Row(
-                children: [
-                  Container(
-                    width: 36,
-                    height: 36,
-                    decoration: const BoxDecoration(
-                      color: WayFloTokens.bgTint,
-                      shape: BoxShape.circle,
+  Widget build(BuildContext context) => PopScope(
+    canPop: !_hasConversation,
+    onPopInvokedWithResult: (didPop, result) {
+      if (!didPop && _hasConversation) _backToAssistant();
+    },
+    child: Scaffold(
+      backgroundColor: WayFloTokens.bgPrimary,
+      body: DecoratedBox(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              WayFloTokens.selectedFill,
+              WayFloTokens.glassTint,
+              WayFloTokens.bgPrimary,
+            ],
+          ),
+        ),
+        child: SafeArea(
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: WayFloTokens.pageInset,
+                  vertical: WayFloTokens.space8,
+                ),
+                child: Row(
+                  children: [
+                    AppBackButton(
+                      onPressed: _hasConversation
+                          ? _backToAssistant
+                          : () => Navigator.maybePop(context),
                     ),
-                    child: const Icon(
-                      Icons.auto_awesome_rounded,
-                      color: WayFloTokens.brandBlue,
-                      size: 19,
+                    const Expanded(
+                      child: Text(
+                        'Trợ lý WayFlo',
+                        textAlign: TextAlign.center,
+                        style: WayFloTypography.headline,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Trợ lý WayFlo',
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: WayFloTypography.title1,
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          'Tìm địa điểm, sự kiện và đường đi',
-                          style: WayFloTypography.caption,
-                        ),
-                      ],
-                    ),
-                  ),
-                  PopupMenuButton<_ChatChoice>(
-                    tooltip: 'Cuộc trò chuyện',
-                    icon: const Icon(
-                      Icons.edit_square,
-                      size: 22,
-                      color: WayFloTokens.brandBlue,
-                    ),
-                    onSelected: (choice) => switch (choice) {
-                      _ChatChoice.fresh => _newChat(),
-                      _ChatChoice.earlier => unawaited(_openHistory()),
-                      _ChatChoice.visits => unawaited(
-                        Navigator.of(context).push<void>(
-                          MaterialPageRoute(
-                            builder: (_) => const SavedVisitPlansPage(),
-                          ),
+                    IconButton(
+                      tooltip: 'Buổi đi đã lưu',
+                      onPressed: () => Navigator.of(context).push<void>(
+                        MaterialPageRoute(
+                          builder: (_) => const SavedVisitPlansPage(),
                         ),
                       ),
-                    },
-                    itemBuilder: (_) => const [
-                      PopupMenuItem(
-                        value: _ChatChoice.visits,
-                        child: ListTile(
-                          leading: Icon(Icons.route_outlined),
-                          title: Text('Buổi đi đã lưu'),
-                          contentPadding: EdgeInsets.zero,
-                        ),
+                      icon: const Icon(
+                        Icons.route_outlined,
+                        color: WayFloTokens.brandBlue,
                       ),
-                      PopupMenuItem(
-                        value: _ChatChoice.fresh,
-                        child: ListTile(
-                          leading: Icon(Icons.add_comment_outlined),
-                          title: Text('Cuộc trò chuyện mới'),
-                          contentPadding: EdgeInsets.zero,
-                        ),
+                    ),
+                    IconButton(
+                      tooltip: 'Lịch sử trò chuyện',
+                      onPressed: _openHistory,
+                      constraints: const BoxConstraints.tightFor(
+                        width: WayFloTokens.mapControlSize,
+                        height: WayFloTokens.mapControlSize,
                       ),
-                      PopupMenuItem(
-                        value: _ChatChoice.earlier,
-                        child: ListTile(
-                          leading: Icon(Icons.history_rounded),
-                          title: Text('Cuộc trò chuyện cũ'),
-                          contentPadding: EdgeInsets.zero,
-                        ),
+                      icon: const Icon(
+                        Icons.history_rounded,
+                        color: WayFloTokens.brandBlue,
                       ),
-                    ],
-                  ),
-                ],
+                    ),
+                  ],
+                ),
               ),
-            ),
-            Expanded(
-              child: ListView(
-                controller: _scroll,
-                keyboardDismissBehavior:
-                    ScrollViewKeyboardDismissBehavior.onDrag,
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                children: [
-                  if (_messages.length == 1 &&
-                      identical(_messages.first, _welcome) &&
-                      !_sending)
-                    _welcomePanel(),
-                  for (var i = 0; i < _messages.length; i++)
-                    if (!identical(_messages[i], _welcome))
-                      _bubble(_messages[i], latest: i == _messages.length - 1),
-                  if (_locationBusy)
-                    const Padding(
-                      padding: EdgeInsets.all(12),
-                      child: Center(child: WayFloLoading(label: 'Đang xử lý…')),
-                    ),
-                  if (_locationNotice != null)
-                    Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Column(
+              Expanded(
+                child: ListView(
+                  controller: _scroll,
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                  children: [
+                    if (_messages.length == 1 &&
+                        identical(_messages.first, _welcome) &&
+                        !_sending)
+                      _welcomePanel(),
+                    for (var i = 0; i < _messages.length; i++)
+                      if (!identical(_messages[i], _welcome))
+                        _bubble(
+                          _messages[i],
+                          latest: i == _messages.length - 1,
+                        ),
+                    if (_locationBusy)
+                      const Padding(
+                        padding: EdgeInsets.all(12),
+                        child: Center(
+                          child: WayFloLoading(label: 'Đang xử lý…'),
+                        ),
+                      ),
+                    if (_locationNotice != null)
+                      Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(_locationNotice!),
+                            Wrap(
+                              children: [
+                                TextButton(
+                                  onPressed: _enterArea,
+                                  child: const Text('Nhập khu vực'),
+                                ),
+                                TextButton(
+                                  onPressed: () => Geolocator.openAppSettings(),
+                                  child: const Text('Mở cài đặt'),
+                                ),
+                                TextButton(
+                                  onPressed: _requestAssistantLocation,
+                                  child: const Text('Thử lại'),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    if (_sending)
+                      const Align(
+                        alignment: Alignment.centerLeft,
+                        child: VisitorTypingIndicator(),
+                      ),
+                    if (_error != null)
+                      Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(_locationNotice!),
-                          Wrap(
-                            children: [
-                              TextButton(
-                                onPressed: _enterArea,
-                                child: const Text('Nhập khu vực'),
-                              ),
-                              TextButton(
-                                onPressed: () => Geolocator.openAppSettings(),
-                                child: const Text('Mở cài đặt'),
-                              ),
-                              TextButton(
-                                onPressed: _requestAssistantLocation,
-                                child: const Text('Thử lại'),
-                              ),
-                            ],
+                          Text(_error!, style: WayFloTypography.footnote),
+                          TextButton.icon(
+                            onPressed: () => _send(retry: true),
+                            icon: const Icon(Icons.refresh, size: 16),
+                            label: const Text('Gửi lại'),
                           ),
                         ],
                       ),
-                    ),
-                  if (_sending)
-                    const Align(
-                      alignment: Alignment.centerLeft,
-                      child: VisitorTypingIndicator(),
-                    ),
-                  if (_error != null)
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(_error!, style: WayFloTypography.footnote),
-                        TextButton.icon(
-                          onPressed: () => _send(retry: true),
-                          icon: const Icon(Icons.refresh, size: 16),
-                          label: const Text('Gửi lại'),
-                        ),
-                      ],
-                    ),
-                ],
-              ),
-            ),
-            SafeArea(
-              top: false,
-              minimum: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-              child: Material(
-                color: WayFloTokens.transparent,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.surface,
-                    borderRadius: WayFloTokens.radiusCard,
-                    border: Border.all(
-                      color: Theme.of(context).colorScheme.outlineVariant,
-                    ),
-                    boxShadow: WayFloTokens.shadowSoft,
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(6, 4, 6, 4),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        WayFloIconButton(
-                          label: 'Gửi ảnh mã QR',
-                          onPressed: _sending ? null : _openQrSheet,
-                          icon: Icons.qr_code_scanner_rounded,
-                        ),
-                        Expanded(
-                          child: TextField(
-                            controller: _text,
-                            focusNode: _focus,
-                            minLines: 1,
-                            maxLines: 4,
-                            maxLength: 2000,
-                            textInputAction: TextInputAction.send,
-                            onSubmitted: (_) => _send(),
-                            style: WayFloTypography.body,
-                            decoration: InputDecoration(
-                              hintText: _typingCode
-                                  ? 'Gõ mã in dưới tem, ví dụ K7Q2-M9XP'
-                                  : 'Bạn muốn tìm gì?',
-                              hintMaxLines: 1,
-                              border: InputBorder.none,
-                              enabledBorder: InputBorder.none,
-                              focusedBorder: InputBorder.none,
-                              filled: false,
-                              counterText: '',
-                            ),
-                          ),
-                        ),
-                        IconButton.filled(
-                          tooltip: 'Gửi tin nhắn',
-                          style: IconButton.styleFrom(
-                            backgroundColor: WayFloTokens.actionBlue,
-                            foregroundColor: WayFloTokens.bgPrimary,
-                            minimumSize: const Size(48, 48),
-                            shape: const CircleBorder(),
-                          ),
-                          onPressed: _sending ? null : () => _send(),
-                          icon: const Icon(Icons.arrow_upward_rounded),
-                        ),
-                      ],
-                    ),
-                  ),
+                  ],
                 ),
               ),
-            ),
-          ],
+              Padding(
+                padding: const EdgeInsets.all(WayFloTokens.space12),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Container(
+                      width: WayFloTokens.mapControlSize,
+                      height: WayFloTokens.mapControlSize,
+                      decoration: BoxDecoration(
+                        color: WayFloTokens.glassSurface,
+                        borderRadius: WayFloTokens.radiusControl,
+                        border: Border.all(color: WayFloTokens.borderSubtle),
+                        boxShadow: WayFloTokens.shadowSoft,
+                      ),
+                      child: WayFloIconButton(
+                        label: 'Gửi ảnh mã QR',
+                        onPressed: _sending || _locationBusy
+                            ? null
+                            : _openQrSheet,
+                        icon: Icons.qr_code_scanner_rounded,
+                      ),
+                    ),
+                    const SizedBox(width: WayFloTokens.space8),
+                    Expanded(
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: WayFloTokens.glassSurface,
+                          borderRadius: WayFloTokens.radiusCard,
+                          border: Border.all(color: WayFloTokens.borderSubtle),
+                          boxShadow: WayFloTokens.shadowSoft,
+                        ),
+                        padding: const EdgeInsets.all(WayFloTokens.space4),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Expanded(
+                              child: TextField(
+                                controller: _text,
+                                focusNode: _focus,
+                                minLines: 1,
+                                maxLines: 4,
+                                maxLength: 2000,
+                                textInputAction: TextInputAction.send,
+                                onSubmitted: (_) => _send(),
+                                style: WayFloTypography.body,
+                                decoration: InputDecoration(
+                                  hintText: _typingCode
+                                      ? 'Gõ mã in dưới tem, ví dụ K7Q2-M9XP'
+                                      : 'Hỏi Trợ lý WayFlo…',
+                                  hintMaxLines: 1,
+                                  contentPadding: const EdgeInsets.all(
+                                    WayFloTokens.space12,
+                                  ),
+                                  border: InputBorder.none,
+                                  enabledBorder: InputBorder.none,
+                                  focusedBorder: InputBorder.none,
+                                  filled: false,
+                                  counterText: '',
+                                ),
+                              ),
+                            ),
+                            IconButton.filled(
+                              tooltip: 'Gửi tin nhắn',
+                              style: IconButton.styleFrom(
+                                backgroundColor: WayFloTokens.actionBlue,
+                                foregroundColor: WayFloTokens.bgPrimary,
+                                minimumSize: const Size.square(
+                                  WayFloTokens.mapControlSize,
+                                ),
+                                shape: const CircleBorder(),
+                              ),
+                              onPressed: _sending || _locationBusy
+                                  ? null
+                                  : () => _send(),
+                              icon: const Icon(Icons.arrow_upward_rounded),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     ),
@@ -1068,33 +1104,25 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
 
   Widget _welcomePanel() => Column(
     children: [
-      const SizedBox(height: 28),
+      const SizedBox(height: WayFloTokens.space40),
       const Icon(
-        Icons.auto_awesome_outlined,
-        size: 28,
+        Icons.auto_awesome_rounded,
+        size: WayFloTokens.space32,
         color: WayFloTokens.brandBlue,
       ),
-      const SizedBox(height: 20),
+      const SizedBox(height: WayFloTokens.space24),
       const Text(
         'Bạn muốn khám phá gì?',
         textAlign: TextAlign.center,
         style: WayFloTypography.title2,
       ),
-      const SizedBox(height: 10),
-      ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 290),
-        child: const Text(
-          'Mình giúp bạn tìm địa điểm và đường đi trong tòa nhà.',
-          textAlign: TextAlign.center,
-          style: WayFloTypography.subheadline,
-        ),
+      const SizedBox(height: WayFloTokens.space8),
+      const Text(
+        'Tìm địa điểm, sự kiện và đường đi',
+        textAlign: TextAlign.center,
+        style: WayFloTypography.subheadline,
       ),
-      const SizedBox(height: 28),
-      const Align(
-        alignment: Alignment.centerLeft,
-        child: Text('Gợi ý để bắt đầu', style: WayFloTypography.headline),
-      ),
-      const SizedBox(height: 12),
+      const SizedBox(height: WayFloTokens.space24),
       SizedBox(
         width: double.infinity,
         child: FilledButton.icon(
@@ -1103,43 +1131,21 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
           label: const Text('Lên lộ trình'),
         ),
       ),
-      const SizedBox(height: 12),
-      for (final (index, icon, label) in [
-        (0, Icons.local_cafe_outlined, 'Tìm quán cà phê'),
-        (2, Icons.restaurant_rounded, 'Gợi ý chỗ ăn uống'),
-        (1, Icons.calendar_month_outlined, 'Hôm nay có sự kiện gì?'),
-      ])
-        Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: Material(
-            color: WayFloTokens.bgPrimary,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-              side: const BorderSide(color: WayFloTokens.borderSubtle),
-            ),
-            child: ListTile(
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 12,
-                vertical: 2,
-              ),
-              leading: Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: WayFloTokens.bgTint,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(icon, color: WayFloTokens.brandBlue, size: 23),
-              ),
-              title: Text(label, style: WayFloTypography.body),
-              trailing: const Icon(
-                Icons.chevron_right,
-                color: WayFloTokens.textTertiary,
-              ),
+      const SizedBox(height: WayFloTokens.space32),
+      WayFloGroupedSection(
+        children: [
+          for (final (index, icon, label) in [
+            (0, Icons.local_cafe_outlined, 'Tìm quán cà phê'),
+            (2, Icons.restaurant_rounded, 'Gợi ý chỗ ăn uống'),
+            (1, Icons.calendar_month_outlined, 'Hôm nay có sự kiện gì?'),
+          ])
+            WayFloListRow(
+              icon: icon,
+              title: label,
               onTap: () => _send(suggestion: _starters[index]),
             ),
-          ),
-        ),
+        ],
+      ),
     ],
   );
 

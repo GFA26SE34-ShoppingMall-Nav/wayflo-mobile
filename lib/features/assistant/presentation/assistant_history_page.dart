@@ -1,6 +1,5 @@
 import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
-import 'package:wayflo_mobile/features/visitor/presentation/visitor_flow_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:wayflo_mobile/core/errors/app_exception.dart';
@@ -36,80 +35,187 @@ class AssistantHistoryPage extends StatefulWidget {
 
 class _AssistantHistoryPageState extends State<AssistantHistoryPage> {
   late Future<List<AssistantConversationSummary>> _list = _load();
+  String _query = '';
 
   Future<List<AssistantConversationSummary>> _load() =>
       widget.source.conversations();
 
   void _retry() => setState(() => _list = _load());
 
+  String _dayLabel(DateTime? when, DateTime now) {
+    if (when == null) return 'Trước đây';
+    final local = when.toLocal();
+    if (DateUtils.isSameDay(local, now)) return 'Hôm nay';
+    if (DateUtils.isSameDay(
+      local,
+      DateTime(now.year, now.month, now.day - 1),
+    )) {
+      return 'Hôm qua';
+    }
+    return '${local.day}/${local.month}/${local.year}';
+  }
+
   @override
   Widget build(BuildContext context) {
-    final now = (widget.now ?? DateTime.now)();
-    return VisitorFlowScaffold(
-      appBar: AppBar(
-        leading: Navigator.canPop(context) ? const AppBackButton() : null,
-        title: const Text('Lịch sử trò chuyện'),
-      ),
-      body: ColoredBox(
-        color: Colors.transparent,
-        child: FutureBuilder<List<AssistantConversationSummary>>(
-          future: _list,
-          builder: (context, snapshot) {
-            if (snapshot.connectionState != ConnectionState.done) {
-              return const Center(
-                child: WayFloLoading(label: 'Đang tải lịch sử…'),
-              );
-            }
-            if (snapshot.hasError) {
-              final error = snapshot.error;
-              return _Message(
-                icon: Icons.cloud_off_rounded,
-                text: error is AppException
-                    ? error.message
-                    : 'Chưa tải được các cuộc trò chuyện. Bạn thử lại nhé.',
-                action: TextButton(
-                  onPressed: _retry,
-                  child: const Text('Thử lại'),
+    final now = (widget.now ?? DateTime.now)().toLocal();
+    return Scaffold(
+      backgroundColor: WayFloTokens.bgPrimary,
+      body: DecoratedBox(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              WayFloTokens.selectedFill,
+              WayFloTokens.glassTint,
+              WayFloTokens.bgPrimary,
+            ],
+          ),
+        ),
+        child: SafeArea(
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: WayFloTokens.pageInset,
+                  vertical: WayFloTokens.space8,
                 ),
-              );
-            }
-            final conversations = snapshot.data ?? const [];
-            if (conversations.isEmpty) {
-              return const _Message(
-                icon: Icons.forum_outlined,
-                text: 'Bạn chưa có cuộc trò chuyện nào với trợ lý.',
-              );
-            }
-            return ListView(
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              children: [
-                WayFloGroupedSection(
-                  title: 'Gần đây',
+                child: Row(
                   children: [
-                    for (final conversation in conversations)
-                      WayFloListRow(
-                        icon: Icons.chat_bubble_outline_rounded,
-                        title: conversation.title,
-                        subtitle: conversation.preview.isEmpty
-                            ? null
-                            : conversation.preview,
-                        trailing: conversation.updatedAt == null
-                            ? null
-                            : Text(
-                                conversationTimeText(
-                                  conversation.updatedAt!,
-                                  now,
-                                ),
-                                style: WayFloTypography.caption,
-                                textAlign: TextAlign.end,
-                              ),
-                        onTap: () => Navigator.of(context).pop(conversation),
+                    const AppBackButton(),
+                    const Expanded(
+                      child: Text(
+                        'Lịch sử trò chuyện',
+                        textAlign: TextAlign.center,
+                        style: WayFloTypography.headline,
                       ),
+                    ),
+                    const SizedBox(width: WayFloTokens.mapControlSize),
                   ],
                 ),
-              ],
-            );
-          },
+              ),
+              Padding(
+                padding: const EdgeInsets.all(WayFloTokens.pageInset),
+                child: WayFloSearchField(
+                  hint: 'Tìm cuộc trò chuyện',
+                  onChanged: (value) =>
+                      setState(() => _query = value.trim().toLowerCase()),
+                ),
+              ),
+              Expanded(
+                child: FutureBuilder<List<AssistantConversationSummary>>(
+                  future: _list,
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState != ConnectionState.done) {
+                      return const Center(
+                        child: WayFloLoading(label: 'Đang tải lịch sử…'),
+                      );
+                    }
+                    if (snapshot.hasError) {
+                      final error = snapshot.error;
+                      return _Message(
+                        icon: Icons.cloud_off_rounded,
+                        text: error is AppException
+                            ? error.message
+                            : 'Chưa tải được các cuộc trò chuyện. Bạn thử lại nhé.',
+                        action: TextButton(
+                          onPressed: _retry,
+                          child: const Text('Thử lại'),
+                        ),
+                      );
+                    }
+                    final conversations =
+                        (snapshot.data ??
+                                const <AssistantConversationSummary>[])
+                            .where(
+                              (item) => '${item.title} ${item.preview}'
+                                  .toLowerCase()
+                                  .contains(_query),
+                            )
+                            .toList()
+                          ..sort(
+                            (a, b) => (b.updatedAt ?? DateTime(1970)).compareTo(
+                              a.updatedAt ?? DateTime(1970),
+                            ),
+                          );
+                    if (conversations.isEmpty) {
+                      return _Message(
+                        icon: Icons.forum_outlined,
+                        text: _query.isEmpty
+                            ? 'Bạn chưa có cuộc trò chuyện nào với trợ lý.'
+                            : 'Không tìm thấy cuộc trò chuyện phù hợp.',
+                      );
+                    }
+                    final groups =
+                        <String, List<AssistantConversationSummary>>{};
+                    for (final item in conversations) {
+                      (groups[_dayLabel(item.updatedAt, now)] ??= []).add(item);
+                    }
+                    return ListView(
+                      padding: const EdgeInsets.symmetric(
+                        vertical: WayFloTokens.space8,
+                      ),
+                      children: [
+                        for (final entry in groups.entries) ...[
+                          Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: WayFloTokens.space20,
+                              vertical: WayFloTokens.space12,
+                            ),
+                            child: Text(
+                              entry.key,
+                              style: WayFloTypography.headline,
+                            ),
+                          ),
+                          WayFloGroupedSection(
+                            children: [
+                              for (final item in entry.value)
+                                WayFloListRow(
+                                  icon: Icons.chat_bubble_outline_rounded,
+                                  title: item.title,
+                                  subtitle: item.preview.isEmpty
+                                      ? null
+                                      : item.preview,
+                                  trailing: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      if (item.updatedAt != null)
+                                        Text(
+                                          conversationTimeText(
+                                            item.updatedAt!,
+                                            now,
+                                          ).split(' ').last,
+                                          style: WayFloTypography.caption,
+                                        ),
+                                      const SizedBox(
+                                        width: WayFloTokens.space8,
+                                      ),
+                                      const Icon(
+                                        Icons.chevron_right,
+                                        color: WayFloTokens.brandBlue,
+                                      ),
+                                    ],
+                                  ),
+                                  onTap: () => Navigator.of(context).pop(item),
+                                ),
+                            ],
+                          ),
+                        ],
+                      ],
+                    );
+                  },
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(WayFloTokens.pageInset),
+                child: WayFloButton(
+                  label: 'Cuộc trò chuyện mới',
+                  icon: Icons.add_comment_outlined,
+                  onPressed: () => Navigator.of(context).pop(true),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

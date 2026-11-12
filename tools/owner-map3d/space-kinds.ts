@@ -2,15 +2,16 @@ import type { Space } from "@/lib/api/floor-maps";
 
 // Phân loại phòng để tô màu và ghi chú.
 
-export type SpaceKind = "room" | "restroom" | "core" | "circulation" | "other";
+export type SpaceKind = "room" | "restroom" | "core" | "circulation" | "fixture" | "other";
 
-export const kindOrder: SpaceKind[] = ["room", "circulation", "restroom", "core", "other"];
+export const kindOrder: SpaceKind[] = ["room", "circulation", "restroom", "core", "fixture", "other"];
 
 export const kindLabels: Record<SpaceKind, string> = {
   room: "Phòng",
   circulation: "Lối đi",
   restroom: "Vệ sinh",
   core: "Thang",
+  fixture: "Quầy, cột",
   other: "Khác",
 };
 
@@ -22,6 +23,9 @@ const kinds: Record<string, SpaceKind> = {
   stair: "core",
   lift_shaft: "core",
   escalator: "core",
+  // Vật cản cố định trên sàn: vẽ đặc như cột, không phải phòng.
+  counter: "fixture",
+  column: "fixture",
 };
 
 /** Tên loại hiển thị cho từng `spaceType` của AI. */
@@ -36,6 +40,7 @@ const typeLabels: Record<string, string> = {
   duct: "Hộp kỹ thuật",
   void: "Khoảng trống",
   column: "Cột",
+  counter: "Quầy",
   unknown: "Chưa rõ",
 };
 
@@ -47,10 +52,11 @@ export const spaceTypeLabel = (space: Pick<Space, "spaceType">) => (space.spaceT
 export const spaceTitle = (space: Pick<Space, "name" | "engineKey">) => space.name ?? `Phòng ${space.engineKey.split(":").pop()}`;
 
 const categoryKinds: Record<string, SpaceKind> = {
-  room: "room", shop: "room", storage: "room", office: "room", kitchen: "room",
+  room: "room", shop: "room", storage: "room", office: "room", kitchen: "room", nonpublic: "room",
   restroom: "restroom",
   corridor: "circulation", lobby: "circulation",
   elevator: "core", stair: "core", escalator: "core",
+  counter: "fixture", column: "fixture",
 };
 
 export const kindOfCategory = (category: string): SpaceKind => categoryKinds[category] ?? "other";
@@ -58,6 +64,7 @@ export const kindOfCategory = (category: string): SpaceKind => categoryKinds[cat
 /** Tên loại phòng hiển thị khi sửa. */
 export const categoryLabels: Record<string, string> = {
   room: "Phòng", shop: "Cửa hàng", restroom: "Nhà vệ sinh", storage: "Kho", office: "Văn phòng", kitchen: "Bếp",
+  nonpublic: "Phòng nhân viên",
   corridor: "Hành lang", lobby: "Sảnh", elevator: "Thang máy", stair: "Cầu thang", escalator: "Thang cuốn",
   void: "Khoảng trống", atrium: "Giếng trời", unknown: "Chưa rõ",
 };

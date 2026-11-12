@@ -11,5 +11,4 @@ export function categoryColors(categoryIds: string[]): Record<string, string> {
  * Màu sàn của bản đồ, dùng chung cho mặt bằng 2D và cảnh 3D để hai chế độ xem trông như một: gian hàng tô theo danh mục
  * (bảng màu ở trên), còn lại theo loại phòng. `room` là gian hàng không rõ danh mục, `vacant` là phòng chưa có gian hàng.
  */
-export const floorColors = { room: "#93b8f8", vacant: "#dbe1ea", circulation: "#f6f2e9", restroom: "#c4b5fd", core: "#f7cdd6", other: "#c4cbd6" } as const;
-
+export const floorColors = { room: "#93b8f8", vacant: "#dbe1ea", circulation: "#f6f2e9", restroom: "#c4b5fd", core: "#f7cdd6", fixture: "#9aa3af", other: "#c4cbd6" } as const;

@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { PerspectiveCamera, TOUCH } from 'three';
+import { PerspectiveCamera, TOUCH, Plane, Raycaster, Vector2, Vector3 } from 'three';
+import { cameraLimits } from './camera-limits.mjs';
+import { sceneFrame } from './scene-framing.mjs';
 import { createRequire } from 'node:module';
 import { TouchOrbitControls, touchTwistDelta } from './touch-controls.mjs';
 const require = createRequire(import.meta.url);
@@ -15,6 +17,7 @@ class Surface {
   getRootNode() { return this.ownerDocument; }
   setPointerCapture() {}
   releasePointerCapture() {}
+  getBoundingClientRect() { return { left:0, top:0, width:this.clientWidth, height:this.clientHeight }; }
   addEventListener(type, callback) {
     if (!this.listeners.has(type)) this.listeners.set(type, new Set());
     this.listeners.get(type).add(callback);
@@ -257,4 +260,81 @@ test('pan/rotate switch preserves camera; one-finger pan does not change bearing
   doc.emit('pointerup', 2);
   assert.ok(Math.abs(controls.getAzimuthalAngle() - bearing) > 0.1);
   controls.dispose();
+});
+
+test('portrait rotation uses viewport width and queued moves preserve a full turn', () => {
+  const {doc,canvas,camera,controls}=fixture();
+  controls.deferPointerUpdates=true;
+  const start=camera.position.clone();
+  let angle=controls.getAzimuthalAngle(),turn=0;
+  canvas.emit('pointerdown',1,0,300);
+  for(let x=10;x<=400;x+=10){
+    doc.emit('pointermove',1,x,300);
+    if(x===10)assert.ok(camera.position.distanceTo(start)<1e-9,'pointer burst waits for render');
+    controls.update();
+    const next=controls.getAzimuthalAngle();
+    turn+=Math.atan2(Math.sin(next-angle),Math.cos(next-angle));angle=next;
+  }
+  assert.ok(Math.abs(Math.abs(turn)-2*Math.PI)<1e-7);
+  doc.emit('pointerup',1);controls.dispose();
+});
+
+test('off-centre pinch keeps the world point under the fingers instead of the building centre', () => {
+  const {doc,canvas,camera,controls}=fixture();
+  controls.zoomToCursor=true;controls.deferPointerUpdates=true;controls.enablePan=false;
+  camera.lookAt(controls.target);camera.updateMatrixWorld();
+  const ray=new Raycaster();ray.setFromCamera(new Vector2(.5,0),camera);
+  const anchor=ray.ray.intersectPlane(new Plane(new Vector3(0,1,0),0),new Vector3());
+  assert.ok(anchor);
+  canvas.emit('pointerdown',1,270,350);canvas.emit('pointerdown',2,330,350);
+  doc.emit('pointermove',1,240,350);doc.emit('pointermove',2,360,350);controls.update();
+  camera.updateMatrixWorld();
+  const after=anchor.clone().project(camera);
+  assert.ok(Math.abs(after.x-.5)<1e-6,`anchor drifted to ${after.x}`);
+  assert.ok(Math.abs(after.y)<1e-6);
+  assert.ok(controls.target.length()>0,'focus follows the pinched area');
+  doc.emit('pointerup',2);doc.emit('pointerup',1);controls.dispose();
+});
+
+test('repeated extreme zooms stay finite and within building-scaled camera bounds', () => {
+  const {camera,controls}=fixture();
+  const frame=sceneFrame([{bounds:[100,200,200,250],elevation:0}]);
+  const limits=cameraLimits(frame,400/700);
+  controls.minDistance=limits.minDistance;controls.maxDistance=limits.maxDistance;
+  controls.cursor.fromArray(limits.center);controls.maxTargetRadius=limits.maxTargetRadius;
+  controls.target.copy(controls.cursor);camera.position.copy(controls.target).add(new Vector3(20,30,40));controls.update();
+  for(let i=0;i<100;i++){controls._dollyOut(.01);controls.update();}
+  assert.ok(Math.abs(camera.position.distanceTo(controls.target)-limits.maxDistance)<1e-6);
+  for(let i=0;i<100;i++){controls._dollyIn(.01);controls.update();}
+  assert.ok(Math.abs(camera.position.distanceTo(controls.target)-limits.minDistance)<1e-6);
+  controls.target.addScalar(1e6);controls.update();
+  assert.ok(controls.target.distanceTo(controls.cursor)<=limits.maxTargetRadius+1e-6);
+  assert.ok(camera.position.toArray().every(Number.isFinite));controls.dispose();
+});
+
+test('collapsed pinch does not send the camera to infinity or snap on re-separation', () => {
+  const {doc,canvas,camera,controls}=fixture();
+  controls.enablePan=false;controls.enableRotate=false;
+  const start=camera.position.distanceTo(controls.target);
+  canvas.emit('pointerdown',1,200,300);canvas.emit('pointerdown',2,201,300);
+  doc.emit('pointermove',2,200,300);doc.emit('pointermove',2,300,300);
+  assert.ok(Math.abs(camera.position.distanceTo(controls.target)-start)<1e-6);
+  assert.ok(camera.position.toArray().every(Number.isFinite));
+  doc.emit('pointerup',2);doc.emit('pointerup',1);controls.dispose();
+});
+
+test('low-angle view-plane pinch keeps an off-centre point anchored near the horizon', () => {
+  const {doc,canvas,camera,controls}=fixture();
+  controls.zoomToCursor=true;controls.screenSpacePanning=true;
+  controls.deferPointerUpdates=true;controls.enablePan=false;
+  camera.position.set(20,1,50);camera.lookAt(controls.target);camera.updateMatrixWorld();controls.update();
+  const ray=new Raycaster();ray.setFromCamera(new Vector2(.5,.25),camera);
+  const plane=new Plane().setFromNormalAndCoplanarPoint(camera.getWorldDirection(new Vector3()),controls.target);
+  const anchor=ray.ray.intersectPlane(plane,new Vector3());
+  canvas.emit('pointerdown',1,270,262.5);canvas.emit('pointerdown',2,330,262.5);
+  doc.emit('pointermove',1,240,262.5);doc.emit('pointermove',2,360,262.5);controls.update();camera.updateMatrixWorld();
+  const after=anchor.clone().project(camera);
+  assert.ok(Math.abs(after.x-.5)<1e-6);assert.ok(Math.abs(after.y-.25)<1e-6);
+  assert.ok(controls.target.length()>0,'zoom focus leaves the old building centre');
+  doc.emit('pointerup',2);doc.emit('pointerup',1);controls.dispose();
 });

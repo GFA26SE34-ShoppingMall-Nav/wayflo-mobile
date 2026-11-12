@@ -1,4 +1,5 @@
 import type { Space } from "@/lib/api/floor-maps";
+import { mergeEscalatorFixtures } from "./escalator-layout";
 
 export type FixtureKind = "lift" | "escalator" | "stair";
 export type Fixture = { id: string; kind: FixtureKind; x: number; y: number; angle: number; length: number; width: number };
@@ -40,7 +41,7 @@ export function orientedBox(ring: number[][]) {
 }
 
 export function fixturesOf(spaces: Space[]): Fixture[] {
-  return spaces.flatMap((space): Fixture[] => {
+  return mergeEscalatorFixtures(spaces.flatMap((space): Fixture[] => {
     const kind = fixtureKind(space);
     if (!kind) return [];
     const ring = space.geometry.type === "Polygon" ? space.geometry.coordinates[0] : space.geometry.type === "MultiPolygon" ? space.geometry.coordinates[0]?.[0] : undefined;
@@ -51,7 +52,7 @@ export function fixturesOf(spaces: Space[]): Fixture[] {
     const heading = ((box.angle % Math.PI) + Math.PI) % Math.PI;
     const angle = kind === "escalator" ? (heading > Math.PI - 1e-6 ? 0 : heading) : box.angle;
     return [{ id: space.spaceId, kind, x: box.x, y: box.y, angle, length: box.length, width: box.width }];
-  });
+  }));
 }
 
 /**

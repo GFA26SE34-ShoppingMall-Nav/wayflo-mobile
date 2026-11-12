@@ -26,7 +26,7 @@ const SAMPLE_FRAMES = 40;
 export type SceneBounds = { cx: number; cz: number; reach: number; bottomY: number; topY: number };
 
 /** Ánh sáng chính, có bóng đổ; bóng tính lại chỉ khi `shadowKey` đổi. */
-function KeyLight({ bounds, shadowKey }: { bounds: SceneBounds; shadowKey: string }) {
+function KeyLight({ bounds, shadowKey, shadows }: { bounds: SceneBounds; shadowKey: string; shadows: boolean }) {
   const light = useRef<THREE.DirectionalLight>(null);
   const get = useThree((state) => state.get);
   const { cx, cz, reach, topY } = bounds;
@@ -49,19 +49,20 @@ function KeyLight({ bounds, shadowKey }: { bounds: SceneBounds; shadowKey: strin
   }, [cx, cz, reach, topY]);
 
   useEffect(() => {
+    if (!shadows) return;
     // Cảnh đứng yên: không tính lại bóng mỗi khung hình, chỉ tính một lần khi nội dung đổi.
     const { gl, invalidate } = get();
     gl.shadowMap.autoUpdate = false;
     gl.shadowMap.needsUpdate = true;
     invalidate();
-  }, [get, shadowKey, cx, cz, reach]);
+  }, [get, shadowKey, cx, cz, reach, shadows]);
 
   return (
     <directionalLight
       ref={light}
       position={[cx + reach * 0.9, topY + reach * 1.5, cz + reach * 0.55]}
       intensity={KEY_INTENSITY}
-      castShadow
+      castShadow={shadows}
       shadow-mapSize={[2048, 2048]}
       shadow-bias={-0.0004}
       shadow-normalBias={0.04}
@@ -87,11 +88,11 @@ function MallLighting() {
 type Controls = THREE.EventDispatcher<{ start: object; end: object }> & object;
 
 /** true trong lúc người xem đang kéo xoay / phóng to camera (sự kiện start / end của OrbitControls). */
-function useCameraMoving() {
+function useCameraMoving(enabled = true) {
   const controls = useThree((state) => state.controls) as Controls | null;
   const [moving, setMoving] = useState(false);
   useEffect(() => {
-    if (!controls) return;
+    if (!controls || !enabled) return;
     const start = () => setMoving(true);
     const end = () => setMoving(false);
     controls.addEventListener("start", start);
@@ -100,7 +101,7 @@ function useCameraMoving() {
       controls.removeEventListener("start", start);
       controls.removeEventListener("end", end);
     };
-  }, [controls]);
+  }, [controls, enabled]);
   return moving;
 }
 
@@ -126,8 +127,8 @@ function InteractionMonitor({ moving, onSlow }: { moving: boolean; onSlow: () =>
   return null;
 }
 
-export default function SceneEffects({ quality, bounds, shadowKey, background, onSlow }: { quality: SceneQuality; bounds: SceneBounds; shadowKey: string; background?: string; onSlow?: () => void }) {
-  const moving = useCameraMoving();
+export default function SceneEffects({ quality, bounds, shadowKey, background, onSlow, shadows = true }: { quality: SceneQuality; bounds: SceneBounds; shadowKey: string; background?: string; onSlow?: () => void; shadows?: boolean }) {
+  const moving = useCameraMoving(shadows || Boolean(onSlow));
   const invalidate = useThree((state) => state.invalidate);
   // Thả tay: vẽ lại một khung để hậu kỳ (AO, SMAA) hiện lên ngay.
   useEffect(() => {
@@ -139,9 +140,9 @@ export default function SceneEffects({ quality, bounds, shadowKey, background, o
     <>
       <MallLighting />
       {onSlow && <InteractionMonitor moving={moving} onSlow={onSlow} />}
-      <KeyLight bounds={bounds} shadowKey={shadowKey} />
+      <KeyLight bounds={bounds} shadowKey={shadowKey} shadows={shadows} />
       {/* Bóng mềm dưới chân toà, vẽ một lần. */}
-      <ContactShadows frames={1} position={[cx, bottomY - 0.05, cz]} scale={reach * 2.6} far={Math.max(topY - bottomY, 6)} blur={2.6} opacity={0.32} resolution={512} color="#1e293b" />
+      {shadows && <ContactShadows frames={1} position={[cx, bottomY - 0.05, cz]} scale={reach * 2.6} far={Math.max(topY - bottomY, 6)} blur={2.6} opacity={0.32} resolution={512} color="#1e293b" />}
       {/* Sương rất nhẹ theo khoảng cách: phần xa nhạt đi, chồng tầng dễ đọc chiều sâu. Chỉ khi có nền màu (khung quản trị). */}
       {background && <fog attach="fog" args={[background, reach * 1.6, reach * 5]} />}
     </>

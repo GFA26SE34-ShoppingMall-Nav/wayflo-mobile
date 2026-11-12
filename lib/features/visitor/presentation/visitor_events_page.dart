@@ -1,3 +1,5 @@
+import 'package:wayflo_mobile/features/personalization/data/models/poi_category_model.dart';
+import 'package:wayflo_mobile/features/search/presentation/search_discovery_ui.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_components.dart';
 import 'visitor_editorial_ui.dart';
@@ -136,7 +138,6 @@ class _VisitorEventPoiPageState extends State<VisitorEventPoiPage> {
 class _VisitorEventsPageState extends State<VisitorEventsPage> {
   int _filter = 0;
   String _query = '';
-  String? _building;
   String? _type;
   bool _loading = false;
   String? _error;
@@ -177,9 +178,6 @@ class _VisitorEventsPageState extends State<VisitorEventsPage> {
       if (mounted) {
         setState(() {
           _loadedEvents = feed.events;
-          if (!feed.events.any((event) => event.buildingId == _building)) {
-            _building = null;
-          }
           if (!feed.events.any((event) => event.type == _type)) {
             _type = null;
           }
@@ -199,26 +197,60 @@ class _VisitorEventsPageState extends State<VisitorEventsPage> {
     }
   }
 
+  Future<void> _openEventTypes() async {
+    FocusScope.of(context).unfocus();
+    final categories = [
+      for (final type in const [
+        'ENTERTAINMENT',
+        'SALE',
+        'EXHIBITION',
+        'WORKSHOP',
+        'STORE_OPENING',
+        'COMMUNITY',
+      ])
+        PoiCategoryModel(categoryId: type, name: _eventTypeLabel(type)),
+    ];
+    final result = await showModalBottomSheet<SearchCategorySelection>(
+      context: context,
+      isScrollControlled: true,
+      sheetAnimationStyle: wayFloSheetAnimationStyle(context),
+      backgroundColor: WayFloTokens.mapCanvas,
+      shape: const RoundedRectangleBorder(
+        borderRadius: WayFloTokens.radiusSheet,
+      ),
+      builder: (_) => DashVisitorTheme(
+        child: Material(
+          type: MaterialType.transparency,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(context).height * .72,
+            ),
+            child: SearchCategorySheet(
+              categories: categories,
+              selectedId: _type,
+              allLabel: 'Mọi loại',
+              iconForCategory: (category) =>
+                  _eventTypeIcon(category.categoryId),
+              loader: () async => categories,
+            ),
+          ),
+        ),
+      ),
+    );
+    if (mounted && result != null) {
+      setState(() => _type = result.category?.categoryId);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final rawList = _isLive
         ? (_loadedEvents ?? const <VisitorEvent>[])
         : widget.events;
-    final buildings = <String, String>{
-      for (final event in rawList)
-        if (event.building.isNotEmpty)
-          (event.buildingId ?? event.building): event.building,
-    };
-    final types = {
-      for (final type in rawList.map((event) => event.type).whereType<String>())
-        if (type.isNotEmpty) type: _eventTypeLabel(type),
-    };
     final query = normalizeEventQuery(_query);
     final events = rawList
         .where(
           (event) =>
-              (_building == null ||
-                  (event.buildingId ?? event.building) == _building) &&
               (_type == null || event.type == _type) &&
               (_filter == 0 ||
                   (_filter == 1 ? event.isOngoing : !event.isOngoing)),
@@ -261,10 +293,17 @@ class _VisitorEventsPageState extends State<VisitorEventsPage> {
                         children: [
                           WayFloSearchField(
                             hint: 'Tìm sự kiện...',
+                            pill: true,
+                            floating: true,
                             onChanged: (value) =>
                                 setState(() => _query = value),
                           ),
                           const SizedBox(height: WayFloTokens.space16),
+                          const Text(
+                            'Tìm theo',
+                            style: WayFloTypography.headline,
+                          ),
+                          const SizedBox(height: WayFloTokens.space12),
                           WayFloSegmentedControl<int>(
                             segments: const {
                               0: 'Tất cả',
@@ -275,26 +314,45 @@ class _VisitorEventsPageState extends State<VisitorEventsPage> {
                             onSelectionChanged: (value) =>
                                 setState(() => _filter = value),
                           ),
+                          const SizedBox(height: WayFloTokens.space24),
+                          const Divider(
+                            color: WayFloTokens.borderSubtle,
+                            height: 1,
+                          ),
+                          const SizedBox(height: WayFloTokens.space16),
+                          const Text(
+                            'Khám phá nhanh',
+                            style: WayFloTypography.headline,
+                          ),
                           const SizedBox(height: WayFloTokens.space12),
                           Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Expanded(
-                                child: _EventFilterMenu(
-                                  label: 'Tòa nhà',
-                                  options: buildings,
-                                  selection: _building,
-                                  onSelected: (value) =>
-                                      setState(() => _building = value),
+                              for (final type in const [
+                                'ENTERTAINMENT',
+                                'SALE',
+                                'EXHIBITION',
+                              ])
+                                Expanded(
+                                  child: SearchCategoryShortcut(
+                                    label: _eventTypeLabel(type),
+                                    icon: _eventTypeIcon(type),
+                                    selected: _type == type,
+                                    onTap: () => setState(() => _type = type),
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(width: WayFloTokens.space8),
                               Expanded(
-                                child: _EventFilterMenu(
-                                  label: 'Loại sự kiện',
-                                  options: types,
-                                  selection: _type,
-                                  onSelected: (value) =>
-                                      setState(() => _type = value),
+                                child: SearchCategoryShortcut(
+                                  label: 'Mọi loại',
+                                  icon: Icons.grid_view_rounded,
+                                  selected:
+                                      _type != null &&
+                                      !const [
+                                        'ENTERTAINMENT',
+                                        'SALE',
+                                        'EXHIBITION',
+                                      ].contains(_type),
+                                  onTap: _openEventTypes,
                                 ),
                               ),
                             ],
@@ -315,10 +373,8 @@ class _VisitorEventsPageState extends State<VisitorEventsPage> {
                     ),
                   ),
                   if (events.isEmpty)
-                    const SliverFillRemaining(
-                      hasScrollBody: false,
-                      child: Align(
-                        alignment: Alignment(0, -.4),
+                    const SliverToBoxAdapter(
+                      child: Center(
                         child: VisitorEventState(
                           title: 'Chưa có sự kiện',
                           message: 'Hãy chọn bộ lọc khác để khám phá thêm.',
@@ -348,7 +404,7 @@ class _VisitorEventsPageState extends State<VisitorEventsPage> {
 
 String _eventTypeLabel(String type) => switch (type) {
   'ENTERTAINMENT' => 'Giải trí',
-  'SALE' => 'Giảm giá',
+  'SALE' => 'Khuyến mãi',
   'EXHIBITION' => 'Triển lãm',
   'WORKSHOP' => 'Workshop',
   'STORE_OPENING' => 'Khai trương',
@@ -356,30 +412,15 @@ String _eventTypeLabel(String type) => switch (type) {
   _ => type,
 };
 
-class _EventFilterMenu extends StatelessWidget {
-  const _EventFilterMenu({
-    required this.label,
-    required this.options,
-    required this.selection,
-    required this.onSelected,
-  });
-
-  final String label;
-  final Map<String, String> options;
-  final String? selection;
-  final ValueChanged<String?> onSelected;
-
-  @override
-  Widget build(BuildContext context) => WayFloFilterDropdown<String>(
-    semanticLabel: label,
-    value: options.containsKey(selection) ? selection! : '',
-    filtered: options.containsKey(selection),
-    items: {'': label, ...options},
-    onChanged: options.isEmpty
-        ? null
-        : (value) => onSelected(value == '' ? null : value),
-  );
-}
+IconData _eventTypeIcon(String? type) => switch (type) {
+  'ENTERTAINMENT' => Icons.confirmation_number_outlined,
+  'SALE' => Icons.local_offer_outlined,
+  'EXHIBITION' => Icons.image_outlined,
+  'WORKSHOP' => Icons.palette_outlined,
+  'STORE_OPENING' => Icons.storefront_outlined,
+  'COMMUNITY' => Icons.groups_outlined,
+  _ => Icons.grid_view_rounded,
+};
 
 class _EventListingCard extends StatelessWidget {
   const _EventListingCard({required this.event});

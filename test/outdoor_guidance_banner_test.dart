@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'dart:io';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
@@ -174,7 +175,7 @@ void main() {
                 find.byKey(const ValueKey('outdoor-guidance-surface')),
               )
               .color,
-          const Color(0xFF063B63),
+          WayFloTokens.ink,
         );
         expect(find.byTooltip('Quay lại chi tiết'), findsNothing);
         expect(backs, 0);

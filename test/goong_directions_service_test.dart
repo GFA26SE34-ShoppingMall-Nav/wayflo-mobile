@@ -5,6 +5,88 @@ import 'package:wayflo_mobile/core/location/goong_directions_service.dart';
 
 void main() {
   test(
+    'live car and bike profiles parse separate demo-mall routes',
+    () async {
+      final service = GoongDirectionsService();
+      final routes = <String, RouteInfo>{};
+      for (final vehicle in ['car', 'bike']) {
+        final route = await service.getDirections(
+          origin: const LatLng(10.7769, 106.7009),
+          destination: const LatLng(10.8433015, 106.8425105),
+          vehicle: vehicle,
+        );
+        expect(route, isNotNull, reason: '$vehicle route unavailable');
+        expect(route!.points.length, greaterThan(1));
+        expect(route.distanceMeters, greaterThan(0));
+        expect(route.durationSeconds, greaterThan(0));
+        expect(
+          route.steps,
+          isNotEmpty,
+          reason: '$vehicle must parse street-level guidance',
+        );
+        routes[vehicle] = route;
+        // Public sample totals only; never print requests, keys or GPS.
+        // ignore: avoid_print
+        print(
+          '$vehicle: ${route.distanceMeters}m, '
+          '${route.durationSeconds}s, ${route.steps.length} steps',
+        );
+      }
+      expect(
+        routes['car']!.distanceMeters,
+        isNot(routes['bike']!.distanceMeters),
+      );
+    },
+    skip: !const bool.fromEnvironment('GOONG_VEHICLE_LIVE_PROBE'),
+  );
+  test('bike profile survives V2 fallback without switching to car', () async {
+    final dio = Dio();
+    final paths = <String>[];
+    dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) {
+          paths.add(options.path);
+          expect(options.queryParameters['vehicle'], 'bike');
+          if (options.path.contains('/v2/')) {
+            handler.reject(
+              DioException(
+                requestOptions: options,
+                type: DioExceptionType.connectionError,
+              ),
+            );
+          } else {
+            handler.resolve(
+              Response(
+                requestOptions: options,
+                data: {
+                  'routes': [
+                    {
+                      'overview_polyline': {'points': '_c`|@_wemSgE?gE?'},
+                      'legs': [
+                        {
+                          'distance': {'value': 220, 'text': '220 m'},
+                          'duration': {'value': 120, 'text': '2 phút'},
+                        },
+                      ],
+                    },
+                  ],
+                },
+              ),
+            );
+          }
+        },
+      ),
+    );
+    final route = await GoongDirectionsService(dio: dio).getDirections(
+      origin: const LatLng(10, 106),
+      destination: const LatLng(10.002, 106),
+      vehicle: 'bike',
+    );
+    expect(paths.length, 2);
+    expect(route, isNotNull);
+    expect(route!.points.length, greaterThan(1));
+  });
+  test(
     'live V2 response parses actual street instructions',
     () async {
       final route = await GoongDirectionsService().getDirections(

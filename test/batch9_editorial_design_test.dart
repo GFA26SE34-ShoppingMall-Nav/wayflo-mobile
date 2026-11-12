@@ -140,7 +140,9 @@ void main() {
       });
     }
   }
-  testWidgets('offer scope never shows another building results', (t) async {
+  testWidgets('offers search matches building without a building dropdown', (
+    t,
+  ) async {
     await t.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -163,9 +165,9 @@ void main() {
       ),
     );
     await t.pumpAndSettle();
-    await t.tap(find.byType(DropdownButtonFormField<String>));
-    await t.pumpAndSettle();
-    await t.tap(find.text('Vincom Grand Park').last);
+    expect(find.byType(DropdownButtonFormField<String>), findsNothing);
+    expect(find.byTooltip('Tải lại ưu đãi'), findsNothing);
+    await t.enterText(find.byType(TextField), 'Vincom Grand Park');
     await t.pumpAndSettle();
     expect(find.text('Other mall offer'), findsNothing);
     expect(find.text(offer.title), findsOneWidget);

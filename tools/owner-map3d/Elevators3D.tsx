@@ -1,10 +1,11 @@
 "use client";
 
 import { useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { elevatorPose, elevatorShafts, prepareElevatorModel, type ElevatorLevel, type ElevatorShaft } from "./elevator-model";
+import { batchStaticModel } from "./static-model.mjs";
 
 const noRaycast = () => null;
 
@@ -16,21 +17,29 @@ function Shaft({ model, shaft, shadows, animate }: { model: GLTF; shaft: Elevato
   const invalidate = useThree((state) => state.invalidate);
   const instances = useMemo(() => {
     const model = prepareElevatorModel(scene);
+    const bakedGeometries: THREE.BufferGeometry[] = [];
+    if (!animate) {
+      const cabin = batchStaticModel(model.car), landing = batchStaticModel(model.landing);
+      model.car = cabin.object; model.landing = landing.object;
+      bakedGeometries.push(...cabin.geometries, ...landing.geometries);
+    }
     const landings = Array.from({ length: shaft.landings.length }, () => model.landing.clone(true));
     const objects = [model.car, ...landings];
-    const mixers = objects.map((object) => {
+    const mixers = objects.flatMap((object) => {
       object.traverse((child) => {
         if (child instanceof THREE.Mesh) { child.castShadow = shadows; child.receiveShadow = shadows; child.raycast = noRaycast; }
       });
+      if (!animate) return [];
       const mixer = new THREE.AnimationMixer(object);
       for (const clip of animations) mixer.clipAction(clip).play();
-      return mixer;
+      return [mixer];
     });
-    return { ...model, landings, mixers };
-  }, [scene, animations, shaft.landings.length, shadows]);
+    return { ...model, landings, mixers, bakedGeometries };
+  }, [scene, animations, shaft.landings.length, shadows, animate]);
   useEffect(() => () => {
     instances.mixers.forEach((mixer) => { mixer.stopAllAction(); mixer.uncacheRoot(mixer.getRoot()); });
     instances.materials.forEach((material) => material.dispose());
+    instances.bakedGeometries.forEach((geometry) => geometry.dispose());
   }, [instances]);
   const lowest = shaft.landings[0].z;
   const highest = shaft.landings[shaft.landings.length - 1].z;
@@ -41,7 +50,14 @@ function Shaft({ model, shaft, shadows, animate }: { model: GLTF; shaft: Elevato
   const scale: [number, number, number] = [length / instances.size.x, width / instances.size.y, carHeight / instances.size.z];
   const height = highest - lowest + carHeight + 0.15;
   const clipDuration = animations[0]?.duration ?? 0;
+  useLayoutEffect(() => {
+    elapsed.current = 0;
+    if (car.current) car.current.position.z = 0;
+    instances.mixers.forEach(mixer => mixer.setTime(0));
+  }, [instances, animate]);
   useFrame((_, delta) => {
+    // Static native cabins must not evaluate every animation track on camera moves.
+    if (!animate || shaft.landings.length < 2) return;
     const moving = animate && shaft.landings.length > 1;
     if (moving) elapsed.current += Math.min(delta, 0.1);
     const pose = elevatorPose(moving ? elapsed.current : 0, shaft.landings);

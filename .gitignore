@@ -46,15 +46,15 @@ app.*.map.json
 /android/app/release
 /android/app/google-services.json
 
-# Local development secrets
-/env/*.json
-
 # Temporary codex backups
 .codex-backup*
 
 # Internal documentation
 WAYFLO_MOBILE_SCREENS.md
 
-# Local env (dart-define-from-file)
-env/*.json
-!env/*.example.json
+# Local env and secrets (keep example files)
+.env
+.env.*
+!.env.example
+/env/*.json
+!/env/*.example.json

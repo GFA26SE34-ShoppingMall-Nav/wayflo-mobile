@@ -278,7 +278,11 @@ class SearchCategorySheet extends StatefulWidget {
     required this.loader,
     this.selectedId,
     this.onLoaded,
+    this.allLabel = 'Tất cả',
+    this.iconForCategory,
   });
+  final String allLabel;
+  final IconData Function(PoiCategoryModel)? iconForCategory;
   final List<PoiCategoryModel> categories;
   final String? selectedId;
   final Future<List<PoiCategoryModel>> Function() loader;
@@ -394,7 +398,7 @@ class _SearchCategorySheetState extends State<SearchCategorySheet> {
                               width: itemWidth,
                               child: SearchCategoryShortcut(
                                 inSheet: true,
-                                label: 'Tất cả',
+                                label: widget.allLabel,
                                 icon: Icons.grid_view_rounded,
                                 selected: widget.selectedId == null,
                                 onTap: () => Navigator.pop(
@@ -409,7 +413,9 @@ class _SearchCategorySheetState extends State<SearchCategorySheet> {
                                 child: SearchCategoryShortcut(
                                   inSheet: true,
                                   label: category.name,
-                                  icon: searchCategoryIcon(category.name),
+                                  icon:
+                                      widget.iconForCategory?.call(category) ??
+                                      searchCategoryIcon(category.name),
                                   selected:
                                       category.categoryId == widget.selectedId,
                                   onTap: () => Navigator.pop(

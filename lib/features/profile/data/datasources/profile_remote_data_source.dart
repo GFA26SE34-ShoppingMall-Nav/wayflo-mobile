@@ -18,7 +18,10 @@ class ProfileRemoteDataSource {
       final body = ApiResponseDecoder.tryDecodeMap(response.data);
 
       if (body == null || body['success'] != true) {
-        throw ServerException(_readErrorMessage(body));
+        throw ApiErrorResponseMapper.toException(
+          body,
+          statusCode: response.statusCode,
+        );
       }
 
       final data = body['data'];
@@ -72,7 +75,10 @@ class ProfileRemoteDataSource {
       final body = ApiResponseDecoder.tryDecodeMap(response.data);
 
       if (body == null || body['success'] != true) {
-        throw ServerException(_readErrorMessage(body));
+        throw ApiErrorResponseMapper.toException(
+          body,
+          statusCode: response.statusCode,
+        );
       }
 
       final data = body['data'];
@@ -132,7 +138,10 @@ class ProfileRemoteDataSource {
       final body = ApiResponseDecoder.tryDecodeMap(response.data);
 
       if (body == null || body['success'] != true) {
-        throw ServerException(_readErrorMessage(body));
+        throw ApiErrorResponseMapper.toException(
+          body,
+          statusCode: response.statusCode,
+        );
       }
 
       final data = body['data'];
@@ -171,7 +180,10 @@ class ProfileRemoteDataSource {
       final body = ApiResponseDecoder.tryDecodeMap(response.data);
 
       if (body == null || body['success'] != true) {
-        throw ServerException(_readErrorMessage(body));
+        throw ApiErrorResponseMapper.toException(
+          body,
+          statusCode: response.statusCode,
+        );
       }
     } on DioException catch (error) {
       if (error.type == DioExceptionType.connectionError ||
@@ -187,15 +199,5 @@ class ProfileRemoteDataSource {
         fallbackMessage: 'Không thể xóa ảnh đại diện.',
       );
     }
-  }
-
-  String _readErrorMessage(Object? body) {
-    if (body is Map<String, dynamic>) {
-      final error = body['error'];
-      if (error is Map<String, dynamic>) {
-        return error['message'] as String? ?? 'Thao tác thất bại.';
-      }
-    }
-    return 'Thao tác thất bại.';
   }
 }

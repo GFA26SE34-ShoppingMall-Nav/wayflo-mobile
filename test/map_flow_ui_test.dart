@@ -108,6 +108,56 @@ void main() {
       );
     }
   }
+  for (final size in [
+    const Size(320, 640),
+    const Size(393, 852),
+    const Size(740, 360),
+  ]) {
+    for (final scale in [1.0, 2.0]) {
+      testWidgets('route preview start stays reachable $size text=$scale', (
+        tester,
+      ) async {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        var starts = 0;
+        await tester.pumpWidget(
+          MaterialApp(
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(
+                context,
+              ).copyWith(textScaler: TextScaler.linear(scale)),
+              child: child!,
+            ),
+            home: Scaffold(
+              body: Builder(
+                builder: (context) => Align(
+                  alignment: Alignment.bottomCenter,
+                  child: SizedBox(
+                    height: outdoorRoutePanelHeight(context, size.height - 100),
+                    child: OutdoorRoutePanel(
+                      destination: 'Wayflo Demo Mall',
+                      distance: '7.00 km',
+                      duration: '24 phút',
+                      onStop: () {},
+                      onStart: () => starts++,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(find.text('Bắt đầu').hitTestable(), findsOneWidget);
+        expect(find.text('Wayflo Demo Mall'), findsNothing);
+        await tester.tap(find.text('Bắt đầu'));
+        expect(starts, 1);
+      });
+    }
+  }
   testWidgets('stop confirmation defaults to keeping the route', (
     tester,
   ) async {

@@ -110,6 +110,123 @@ double outdoorRoutePanelHeight(BuildContext context, double availableHeight) =>
             (MediaQuery.textScalerOf(context).scale(14) / 14 - 1) * 100)
         .clamp(0, availableHeight * .56);
 
+/// Shared route editor. Labels and callbacks always describe the same request.
+class OutdoorRouteEndpointsCard extends StatelessWidget {
+  const OutdoorRouteEndpointsCard({
+    super.key,
+    required this.origin,
+    required this.destination,
+    required this.onOrigin,
+    required this.onDestination,
+    required this.onSwap,
+    this.loading = false,
+  });
+  final String origin, destination;
+  final VoidCallback? onOrigin, onDestination, onSwap;
+  final bool loading;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: const BoxDecoration(
+      color: WayFloTokens.bgPrimary,
+      borderRadius: WayFloTokens.radiusCard,
+      boxShadow: WfDashShadows.card,
+    ),
+    child: Material(
+      color: WayFloTokens.transparent,
+      borderRadius: WayFloTokens.radiusCard,
+      clipBehavior: Clip.antiAlias,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 6, 8, 6),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _endpoint(
+                    origin,
+                    Icons.my_location_rounded,
+                    WayFloTokens.brandBlue,
+                    'Đổi điểm đi',
+                    onOrigin,
+                  ),
+                  const Padding(
+                    padding: EdgeInsets.only(left: 36),
+                    child: Divider(height: 1, color: WayFloTokens.borderSubtle),
+                  ),
+                  _endpoint(
+                    destination,
+                    Icons.location_on_rounded,
+                    WayFloTokens.destructive,
+                    'Đổi điểm đến',
+                    onDestination,
+                  ),
+                ],
+              ),
+            ),
+            IconButton(
+              tooltip: 'Đổi điểm đi và điểm đến',
+              onPressed: onSwap,
+              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+              icon: loading
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(
+                      Icons.swap_vert_rounded,
+                      color: WayFloTokens.brandBlue,
+                      size: 20,
+                    ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+
+  Widget _endpoint(
+    String text,
+    IconData icon,
+    Color color,
+    String tooltip,
+    VoidCallback? onTap,
+  ) => Tooltip(
+    message: tooltip,
+    child: InkWell(
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 44),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: Row(
+            children: [
+              Icon(icon, color: color, size: 20),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  text,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: WayFloTypography.headline,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+double outdoorPreviewPanelHeight(BuildContext context, double available) =>
+    (156 +
+            MediaQuery.paddingOf(context).bottom +
+            (MediaQuery.textScalerOf(context).scale(14) / 14 - 1) * 80)
+        .clamp(0, available * .56);
+
 /// White navigation dock; stop remains reachable even with large text.
 class OutdoorRoutePanel extends StatelessWidget {
   const OutdoorRoutePanel({
@@ -119,6 +236,8 @@ class OutdoorRoutePanel extends StatelessWidget {
     required this.duration,
     required this.onStop,
     this.onStart,
+    this.preview = false,
+    this.loading = false,
     this.rerouting = false,
     this.status,
     this.remaining = false,
@@ -127,7 +246,7 @@ class OutdoorRoutePanel extends StatelessWidget {
   final String destination, distance, duration;
   final VoidCallback onStop;
   final VoidCallback? onStart;
-  final bool rerouting, remaining;
+  final bool rerouting, remaining, preview, loading;
   final String? status;
   final String? arrival;
 
@@ -137,7 +256,7 @@ class OutdoorRoutePanel extends StatelessWidget {
     color: WayFloTokens.bgPrimary,
     elevation: 0,
     shadowColor: WayFloTokens.shadowFloating,
-    borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+    borderRadius: WayFloTokens.radiusSheet,
     clipBehavior: Clip.antiAlias,
     child: SafeArea(
       top: false,
@@ -145,17 +264,14 @@ class OutdoorRoutePanel extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(18, 10, 18, 14),
         child: LayoutBuilder(
           builder: (context, box) {
+            final isPreview = preview || onStart != null;
             final action = Tooltip(
-              message: onStart == null
-                  ? 'Dừng chỉ đường'
-                  : 'Bắt đầu điều hướng',
+              message: !isPreview ? 'Dừng chỉ đường' : 'Bắt đầu điều hướng',
               child: Semantics(
-                label: onStart == null
-                    ? 'Dừng chỉ đường'
-                    : 'Bắt đầu điều hướng',
+                label: !isPreview ? 'Dừng chỉ đường' : 'Bắt đầu điều hướng',
                 button: true,
                 excludeSemantics: true,
-                child: onStart == null
+                child: !isPreview
                     ? TextButton.icon(
                         onPressed: onStop,
                         icon: const Icon(Icons.stop_rounded, size: 20),
@@ -174,7 +290,7 @@ class OutdoorRoutePanel extends StatelessWidget {
                         ),
                       )
                     : FilledButton.icon(
-                        onPressed: onStart,
+                        onPressed: loading ? null : onStart,
                         icon: const Icon(Icons.navigation_rounded, size: 20),
                         label: const Text('Bắt đầu'),
                         style: FilledButton.styleFrom(
@@ -266,6 +382,37 @@ class OutdoorRoutePanel extends StatelessWidget {
                 ),
               ],
             );
+            if (isPreview) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: SingleChildScrollView(
+                      child: Wrap(
+                        spacing: 16,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(
+                            loading ? 'Đang tìm đường…' : duration,
+                            style: WayFloTypography.title1,
+                          ),
+                          if (!loading)
+                            Text(
+                              distance,
+                              style: WayFloTypography.body.copyWith(
+                                color: WayFloTokens.textMuted,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  SizedBox(width: double.infinity, child: action),
+                ],
+              );
+            }
             if (MediaQuery.textScalerOf(context).scale(14) > 19 ||
                 box.maxHeight < 115) {
               return Row(
