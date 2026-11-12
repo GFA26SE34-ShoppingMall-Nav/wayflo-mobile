@@ -2,8 +2,8 @@ import * as THREE from "three";
 import type { Geometry } from "@/lib/api/floor-maps";
 import type { FloorModel } from "./useBuildingModels";
 
-// Bóng tối ở chân tường, tính sẵn MỘT lần cho mỗi tầng: vẽ tường và cột (màu tối) lên ảnh nhìn từ trên xuống theo khung
-// tầng, làm nhoè, rồi dùng làm aoMap của sàn (kênh toạ độ uv1). Sàn sát tường, góc phòng, quanh cột tối nhẹ như thật mà
+// Bóng tối ở chân tường, tính sẵn MỘT lần cho mỗi tầng: vẽ tường (màu tối) lên ảnh nhìn từ trên xuống theo khung
+// tầng, làm nhoè, rồi dùng làm aoMap của sàn (kênh toạ độ uv1). Sàn sát tường và góc phòng tối nhẹ như thật mà
 // không cần hậu kỳ mỗi khung hình (hậu kỳ làm cảnh chớp sáng / tối khi thao tác).
 
 /** Ảnh tối đa bao nhiêu điểm ảnh mỗi chiều, và mỗi điểm ảnh tối thiểu bao nhiêu mét. */
@@ -28,7 +28,7 @@ function trace(context: CanvasRenderingContext2D, geometry: Geometry, toPx: (x: 
   }
 }
 
-export function wallAoOf(model: FloorModel): AoInfo | null {
+export function wallAoOf(model: FloorModel, solids = model.structure.solids.features): AoInfo | null {
   if (typeof document === "undefined") return null;
   const [minX, minY, maxX, maxY] = model.bounds;
   const pad = SPREAD * 2;
@@ -49,7 +49,7 @@ export function wallAoOf(model: FloorModel): AoInfo | null {
   draw.fillRect(0, 0, cw, ch);
   draw.fillStyle = "#000";
   draw.beginPath();
-  for (const feature of [...model.structure.solids.features, ...model.structure.columns.features]) trace(draw, feature.geometry, toPx);
+  for (const feature of solids) trace(draw, feature.geometry, toPx);
   draw.fill("evenodd");
 
   // nhoè để bóng lan ra khỏi chân tường; trình duyệt không hỗ trợ bộ lọc nhoè thì bỏ bóng (không vẽ viền cứng)
@@ -68,4 +68,3 @@ export function wallAoOf(model: FloorModel): AoInfo | null {
   texture.needsUpdate = true;
   return { texture, origin: [x0, y0], size: [w, h] };
 }
-

@@ -1,3 +1,5 @@
+import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
+import '../outdoor_route_endpoint.dart';
 import 'package:wayflo_mobile/core/widgets/app_sheet_handle.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:wayflo_mobile/features/building/presentation/pages/building_3d_page.dart';
@@ -48,6 +50,7 @@ class HomePage extends StatefulWidget {
       journeyTitle = null,
       routeLocationService = null,
       directionsService = null,
+      routeLocationUpdates = null,
       mapBuilder = null;
 
   const HomePage.searchPreview({
@@ -62,6 +65,7 @@ class HomePage extends StatefulWidget {
        journeyTitle = null,
        routeLocationService = null,
        directionsService = null,
+       routeLocationUpdates = null,
        previewBackLabel = 'Về kết quả tìm kiếm',
        searchQuery = query;
 
@@ -76,6 +80,7 @@ class HomePage extends StatefulWidget {
     this.journeyTitle,
     this.routeLocationService,
     this.directionsService,
+    this.routeLocationUpdates,
   }) : searchBuilding = building,
        searchQuery = null;
 
@@ -88,6 +93,10 @@ class HomePage extends StatefulWidget {
   final String? journeyTitle;
   final DeviceLocationService? routeLocationService;
   final GoongDirectionsService? directionsService;
+
+  /// Allows a preview harness to feed the same updates as the native map.
+  @visibleForTesting
+  final Stream<UserLocation>? routeLocationUpdates;
 
   /// Supplies a lightweight map surface for widget tests and visual previews.
   @visibleForTesting
@@ -114,9 +123,18 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   Line? _activeRouteLine;
   RouteInfo? _activeRouteInfo;
   BuildingModel? _routeDestination;
+  OutdoorRouteEndpoint? _routeOriginEndpoint;
+  OutdoorRouteEndpoint? _routeTargetEndpoint;
+  bool get _hasRouteEditor => _routeOriginEndpoint != null;
+  bool get _canContinueJourney =>
+      widget.onBuildingArrived != null &&
+      _routeTargetEndpoint?.building?.id == widget.searchBuilding?.id;
+  String get _routeTargetLabel =>
+      _routeTargetEndpoint?.label ?? _routeDestination?.name ?? 'Tòa nhà';
   final _routeTracking = RouteTracking();
   OutdoorGuidance? _guidance;
   Timer? _guidanceFreshnessTimer;
+  StreamSubscription<UserLocation>? _routeLocationSubscription;
   EdgeInsets _outdoorMapInsets = EdgeInsets.zero;
   int _routeGeneration = 0;
   bool _isRerouting = false;
@@ -207,11 +225,15 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   String? _routeError;
   bool get _isSearchPreview => widget.searchBuilding != null;
   bool get _inBuildingFlow =>
-      _isSearchPreview || _selectedBuilding != null || _activeRouteInfo != null;
+      _isSearchPreview ||
+      _selectedBuilding != null ||
+      _activeRouteInfo != null ||
+      _hasRouteEditor;
   bool get _mapBuildingSheetVisible =>
       !_isSearchPreview &&
       _selectedBuilding != null &&
       _activeRouteInfo == null &&
+      !_hasRouteEditor &&
       !widget.startDirections;
 
   Future<void> _stopOutdoorRoute() async {
@@ -251,7 +273,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         if (widget.startDirections && mounted) Navigator.of(context).pop();
         return;
       }
-      if (_activeRouteInfo != null) {
+      if (_activeRouteInfo != null || _hasRouteEditor) {
         await _stopOutdoorRoute();
         return;
       }
@@ -306,6 +328,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _routeLocationSubscription = widget.routeLocationUpdates?.listen(
+      _onUserLocationUpdated,
+    );
     if (_isSearchPreview) {
       _selectedBuilding = widget.searchBuilding;
       _buildings = [widget.searchBuilding!];
@@ -333,6 +358,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   @override
   void dispose() {
     _nearbySheetController.dispose();
+    unawaited(_routeLocationSubscription?.cancel());
     _guidanceFreshnessTimer?.cancel();
     _routeGeneration++;
     WidgetsBinding.instance.removeObserver(this);
@@ -395,11 +421,13 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       unawaited(_centerMapOn(location.position));
     }
     final route = _activeRouteInfo;
-    final destination = _routeDestination;
-    if (_navigationStarted &&
+    final destination = _routeTargetEndpoint;
+    if ((_navigationStarted ||
+            _routeOriginEndpoint?.isCurrentLocation == true) &&
         route != null &&
         destination != null &&
         !_isRerouting &&
+        !_isCalculatingRoute &&
         _routeTracking.shouldReroute(
           position: location.position,
           accuracy: accuracy,
@@ -407,7 +435,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           now: DateTime.now(),
           route: route.points,
         )) {
-      unawaited(_rerouteFrom(location.position, destination));
+      unawaited(_rerouteFrom(location.position, destination.position));
     }
   }
 
@@ -807,9 +835,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     final viewport = MediaQuery.sizeOf(context);
     try {
       final located = {
-        for (final b in _visibleBuildings)
+        for (final b in _hasRouteEditor ? <BuildingModel>[] : _visibleBuildings)
           if (b.hasCoordinates) b.id: b,
-        if (selected != null && selected.hasCoordinates) selected.id: selected,
+        if (!_hasRouteEditor && selected != null && selected.hasCoordinates)
+          selected.id: selected,
       }.values.toList();
       final coordinates = [
         for (final b in located) LatLng(b.latitude!, b.longitude!),
@@ -884,7 +913,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       if (!_markerImageAdded) {
         await controller.addImage(
           'wayflo-destination-pin',
-          await _createDestinationMarkerImage(),
+          await _createDestinationMarkerImage(pixelRatio),
+        );
+        await controller.addImage(
+          'wayflo-route-origin',
+          await _createRouteOriginMarkerImage(pixelRatio),
         );
         await controller.setSymbolIconAllowOverlap(true);
         if (!isCurrent()) return;
@@ -970,6 +1003,32 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         buildings.add(count == null ? building : null);
       }
 
+      if (_hasRouteEditor) {
+        final origin = _routeOriginEndpoint!;
+        final target = _routeTargetEndpoint!;
+        for (final entry in [(origin, false), (target, true)]) {
+          layout.addAll([entry.$1.position, entry.$2]);
+          options.add(
+            SymbolOptions(
+              geometry: entry.$1.position,
+              iconImage: entry.$2
+                  ? 'wayflo-destination-pin'
+                  : 'wayflo-route-origin',
+              iconAnchor: entry.$2 ? 'bottom' : 'center',
+              iconSize: kIsWeb ? 1 / pixelRatio : 1,
+              textField: entry.$2 ? target.label : null,
+              textSize: 13,
+              textAnchor: 'bottom',
+              textOffset: const Offset(0, -3.5),
+              textColor: '#101C33',
+              textHaloColor: '#FFFFFF',
+              textHaloWidth: 2,
+            ),
+          );
+          buildings.add(null);
+        }
+      }
+
       if (!listEquals(_markerLayout, layout)) {
         await controller.clearSymbols();
         if (!isCurrent()) return;
@@ -983,7 +1042,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           final building = buildings[i];
           if (building != null) {
             _buildingsBySymbolId[symbols[i].id] = building;
-          } else {
+          } else if (!_hasRouteEditor) {
             _clustersBySymbolId[symbols[i].id] = options[i].geometry!;
           }
         }
@@ -1222,9 +1281,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               : WayFloTokens.transparent,
           appBar:
               !_navigationStarted &&
-                  (_activeRouteInfo != null ||
-                      widget.startDirections ||
-                      _isSearchPreview)
+                  !_hasRouteEditor &&
+                  _activeRouteInfo == null &&
+                  !widget.startDirections &&
+                  _isSearchPreview
               ? MapFlowAppBar(
                   height: MapFlowAppBar.heightFor(context),
                   title: _activeRouteInfo != null || widget.startDirections
@@ -1256,7 +1316,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                               // Center the building in the visible map, not behind
                               // the persistent sheet covering the lower viewport.
                               _scheduleOutdoorMapInsets(
-                                _activeRouteInfo == null
+                                _activeRouteInfo == null && !_hasRouteEditor
                                     ? _mapBuildingSheetVisible
                                           ? _markerMapInsets(box.maxHeight)
                                           : _showNearbyBuildingsOnly
@@ -1306,6 +1366,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                         if (_mapLoadFailed)
                           Positioned.fill(child: _buildMapError()),
                         if (!_isSearchPreview &&
+                            !_hasRouteEditor &&
                             _activeRouteInfo == null &&
                             !widget.startDirections)
                           _buildTopContent(),
@@ -1336,16 +1397,16 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                               onClose: () => _setSelectedBuilding(null),
                             ),
                           ),
-                        if (_activeRouteInfo != null)
+                        if (_activeRouteInfo != null || _hasRouteEditor)
                           Positioned.fill(
                             child: LayoutBuilder(
                               builder: (context, box) => Padding(
                                 padding: EdgeInsets.fromLTRB(
-                                  24,
+                                  16,
                                   MediaQuery.paddingOf(context).top + 12,
                                   box.maxWidth > box.maxHeight
                                       ? max(88, box.maxWidth - 372)
-                                      : 24,
+                                      : 16,
                                   0,
                                 ),
                                 child: Align(
@@ -1361,9 +1422,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                                     child: _navigationStarted
                                         ? OutdoorGuidanceBanner(
                                             guidance: _guidance,
-                                            destination:
-                                                _routeDestination?.name ??
-                                                'Tòa nhà',
+                                            destination: _routeTargetLabel,
                                             rerouting: _isRerouting,
                                             onBack: _backToSearch,
                                             backLabel: widget.startDirections
@@ -1379,8 +1438,13 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                           ),
                         if (_activeRouteInfo != null)
                           _buildActiveRouteCard()
-                        else if (widget.startDirections)
+                        else if (widget.startDirections || _hasRouteEditor)
                           Positioned.fill(
+                            top: _hasRouteEditor
+                                ? MediaQuery.paddingOf(context).top +
+                                      12 +
+                                      _routePreviewBannerHeight(context)
+                                : 0,
                             child: MapLoadState(
                               title:
                                   _isCalculatingRoute || !_routeAttemptStarted
@@ -1396,10 +1460,14 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                                   : Icons.route_outlined,
                               onRetry: _isCalculatingRoute
                                   ? null
-                                  : () => _startDirectionsTo(
-                                      widget.searchBuilding!,
-                                    ),
+                                  : _retryOutdoorRoute,
                             ),
+                          ),
+                        if (widget.startDirections && !_hasRouteEditor)
+                          Positioned(
+                            top: MediaQuery.paddingOf(context).top + 12,
+                            left: 16,
+                            child: AppBackButton(onPressed: _backToSearch),
                           ),
                       ],
                     ),
@@ -1419,6 +1487,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 ),
               if (!keyboardOpen &&
                   _activeRouteInfo == null &&
+                  !_hasRouteEditor &&
+                  !widget.startDirections &&
                   !_mapBuildingSheetVisible)
                 _buildBottomNavigation(),
             ],
@@ -1558,7 +1628,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     return Positioned.fill(
       child: LayoutBuilder(
         builder: (context, box) {
-          final bottom = _activeRouteInfo != null
+          final bottom = _activeRouteInfo != null || _hasRouteEditor
               ? _outdoorPanelHeight(context, box.maxHeight) + 16
               : _showNearbyBuildingsOnly
               ? _nearbySheetHeight +
@@ -1579,7 +1649,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    if (_activeRouteInfo != null) ...[
+                    if (_activeRouteInfo != null && _navigationStarted) ...[
                       WayFloMapControl(
                         icon: Icons.route_rounded,
                         label: 'Xem toàn tuyến',
@@ -1593,7 +1663,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                     WayFloMapControl(
                       icon: Icons.my_location_rounded,
                       label: 'Cập nhật vị trí của tôi',
-                      circular: _activeRouteInfo == null,
+                      circular: true,
                       selected: _followLocation,
                       onPressed: _moveToCurrentArea,
                     ),
@@ -1678,6 +1748,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       });
 
       final destination = LatLng(building.latitude!, building.longitude!);
+      setState(() {
+        _routeOriginEndpoint = OutdoorRouteEndpoint.current(origin);
+        _routeTargetEndpoint = OutdoorRouteEndpoint.fromBuilding(building);
+      });
 
       final route =
           await (widget.directionsService ?? AppDependencies.directionsService)
@@ -1732,6 +1806,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     _outdoorMapInsets = EdgeInsets.zero;
     if (updateView) unawaited(_applyOutdoorMapInsets());
     _routeDestination = null;
+    _routeOriginEndpoint = null;
+    _routeTargetEndpoint = null;
     _isRerouting = false;
     _followLocation = false;
     _navigationStarted = false;
@@ -1806,14 +1882,13 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     }
   }
 
-  Future<void> _rerouteFrom(LatLng origin, BuildingModel building) async {
+  Future<void> _rerouteFrom(LatLng origin, LatLng destination) async {
     final generation = _routeGeneration;
     setState(() => _isRerouting = true);
     try {
-      final route = await AppDependencies.directionsService.getDirections(
-        origin: origin,
-        destination: LatLng(building.latitude!, building.longitude!),
-      );
+      final route =
+          await (widget.directionsService ?? AppDependencies.directionsService)
+              .getDirections(origin: origin, destination: destination);
       if (!mounted || generation != _routeGeneration || !_foreground) return;
       if (route == null || route.points.length < 2) {
         AppTopNotification.showInfo(
@@ -1826,8 +1901,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       if (mounted && generation == _routeGeneration) {
         setState(() {
           _activeRouteInfo = route;
-          _setGuidance(route);
+          _routeTracking.reset();
+          _routeOriginEndpoint = OutdoorRouteEndpoint.current(origin);
+          if (_navigationStarted) _setGuidance(route);
         });
+        if (!_navigationStarted) unawaited(_fitOutdoorRoute(route));
       }
     } catch (_) {
       if (mounted && generation == _routeGeneration && _foreground) {
@@ -1844,9 +1922,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   }
 
   double _outdoorPanelHeight(BuildContext context, double available) =>
-      widget.onBuildingArrived == null
+      _canContinueJourney
+      ? available * .42
+      : _navigationStarted
       ? outdoorRoutePanelHeight(context, available)
-      : available * .42;
+      : outdoorPreviewPanelHeight(context, available);
 
   Widget _buildActiveRouteCard() {
     final route = _activeRouteInfo!;
@@ -1854,7 +1934,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     final fresh =
         _guidance?.state == OutdoorFixState.tracking ||
         _guidance?.state == OutdoorFixState.arrived;
-    if (widget.onBuildingArrived != null) {
+    if (_canContinueJourney) {
       final arrived = _guidance?.state == OutdoorFixState.arrived;
       return Positioned(
         left: 0,
@@ -1950,9 +2030,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           alignment: Alignment.bottomCenter,
           child: SizedBox(
             width: double.infinity,
-            height: outdoorRoutePanelHeight(context, box.maxHeight),
+            height: _outdoorPanelHeight(context, box.maxHeight),
             child: OutdoorRoutePanel(
-              destination: _routeDestination?.name ?? 'Tòa nhà',
+              destination: _routeTargetLabel,
               distance: progress != null && fresh
                   ? outdoorDistance(progress.remainingMeters)
                   : route.distanceText,
@@ -1966,7 +2046,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                   : 'Đang chờ vị trí chính xác',
               remaining: progress != null && fresh,
               rerouting: _isRerouting,
-              onStart: _navigationStarted ? null : _beginOutdoorNavigation,
+              preview: !_navigationStarted,
+              loading: _isCalculatingRoute || _isRerouting,
+              onStart: _navigationStarted || _isCalculatingRoute || _isRerouting
+                  ? null
+                  : _beginOutdoorNavigation,
               arrival: _navigationStarted
                   ? _arrivalTime(route.durationSeconds)
                   : null,
@@ -1995,70 +2079,275 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   }
 
   double _routePreviewBannerHeight(BuildContext context) =>
-      92 + (MediaQuery.textScalerOf(context).scale(16) - 16) * 5;
+      (MediaQuery.orientationOf(context) == Orientation.landscape ? 108 : 168) +
+      (MediaQuery.textScalerOf(context).scale(16) - 16) * 4;
 
-  Widget _buildRoutePreviewBanner() => Material(
-    key: const ValueKey('outdoor-route-preview-header'),
-    color: WayFloTokens.bgPrimary,
-    borderRadius: WayFloTokens.radiusCard,
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      child: Row(
+  Widget _buildRoutePreviewBanner() {
+    final endpoints = OutdoorRouteEndpointsCard(
+      key: const ValueKey('outdoor-route-preview-header'),
+      origin: _routeOriginEndpoint?.label ?? 'Vị trí của bạn',
+      destination: _routeTargetLabel,
+      loading: _isCalculatingRoute || _isRerouting,
+      onOrigin: () => _editRouteEndpoint(origin: true),
+      onDestination: () => _editRouteEndpoint(origin: false),
+      onSwap: _swapOutdoorEndpoints,
+    );
+    final back = AppBackButton(
+      tooltip: widget.previewBackLabel ?? 'Quay lại bản đồ',
+      onPressed: _backToSearch,
+    );
+    if (MediaQuery.orientationOf(context) == Orientation.landscape) {
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                Icons.my_location_rounded,
-                color: WayFloTokens.actionBlue,
-                size: 16,
-              ),
-              SizedBox(height: 6),
-              SizedBox(
-                height: 12,
-                child: VerticalDivider(
-                  width: 1,
-                  color: WayFloTokens.separatorOpaque,
-                ),
-              ),
-              SizedBox(height: 6),
-              Icon(
-                Icons.location_on_rounded,
-                color: WayFloTokens.actionBlue,
-                size: 18,
-              ),
-            ],
-          ),
+          back,
           const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Từ vị trí của bạn',
-                  style: WayFloTypography.subheadline.copyWith(
-                    color: WayFloTokens.textMuted,
+          Expanded(child: SingleChildScrollView(child: endpoints)),
+        ],
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        back,
+        const SizedBox(height: 12),
+        Flexible(child: SingleChildScrollView(child: endpoints)),
+      ],
+    );
+  }
+
+  Future<void> _retryOutdoorRoute() async {
+    final origin = _routeOriginEndpoint;
+    final target = _routeTargetEndpoint;
+    if (origin != null && target != null) {
+      await _changeOutdoorEndpoints(origin, target);
+    } else if (widget.searchBuilding != null) {
+      await _startDirectionsTo(widget.searchBuilding!);
+    }
+  }
+
+  Future<void> _swapOutdoorEndpoints() async {
+    final origin = _routeOriginEndpoint;
+    final target = _routeTargetEndpoint;
+    if (origin == null || target == null) return;
+    await _changeOutdoorEndpoints(target, origin);
+  }
+
+  Future<void> _editRouteEndpoint({required bool origin}) async {
+    final endpoint = await showModalBottomSheet<OutdoorRouteEndpoint>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: WayFloTokens.bgPrimary,
+      shape: const RoundedRectangleBorder(
+        borderRadius: WayFloTokens.radiusSheet,
+      ),
+      builder: (sheetContext) => SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                origin ? 'Chọn điểm đi' : 'Chọn điểm đến',
+                style: WayFloTypography.title2,
+              ),
+              const SizedBox(height: 12),
+              ListTile(
+                leading: const Icon(
+                  Icons.my_location_rounded,
+                  color: WayFloTokens.brandBlue,
+                ),
+                title: const Text('Vị trí của bạn'),
+                onTap: () => Navigator.pop(
+                  sheetContext,
+                  OutdoorRouteEndpoint.current(
+                    _locationTarget ?? _routeOriginEndpoint!.position,
                   ),
                 ),
-                const SizedBox(height: 10),
-                Text(
-                  _routeDestination?.name ?? 'Tòa nhà',
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: WayFloTypography.headline,
+              ),
+              ListTile(
+                leading: const Icon(Icons.search_rounded),
+                title: const Text('Tìm tòa nhà'),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () async {
+                  final building = await Navigator.of(sheetContext)
+                      .push<BuildingModel>(
+                        MaterialPageRoute(
+                          builder: (_) => BuildingSearchPage(
+                            initialBuildings: _buildings,
+                            isLoading: false,
+                            hasLoadError: _buildingsLoadFailed,
+                            distanceForBuilding: _calculateDistanceTo,
+                          ),
+                        ),
+                      );
+                  if (sheetContext.mounted && building != null) {
+                    if (!building.hasCoordinates) {
+                      AppTopNotification.showError(
+                        sheetContext,
+                        'Tòa nhà chưa có tọa độ để chỉ đường.',
+                      );
+                      return;
+                    }
+                    Navigator.pop(
+                      sheetContext,
+                      OutdoorRouteEndpoint.fromBuilding(building),
+                    );
+                  }
+                },
+              ),
+              for (final building in _buildings.where((b) => b.hasCoordinates))
+                ListTile(
+                  leading: const Icon(Icons.apartment_rounded),
+                  title: Text(building.name),
+                  subtitle: building.address.isEmpty
+                      ? null
+                      : Text(
+                          building.address,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                  onTap: () => Navigator.pop(
+                    sheetContext,
+                    OutdoorRouteEndpoint.fromBuilding(building),
+                  ),
                 ),
-              ],
-            ),
+            ],
           ),
-        ],
+        ),
       ),
-    ),
-  );
+    );
+    if (!mounted || endpoint == null || !_hasRouteEditor) return;
+    await _changeOutdoorEndpoints(
+      origin ? endpoint : _routeOriginEndpoint!,
+      origin ? _routeTargetEndpoint! : endpoint,
+    );
+  }
+
+  /// Endpoint edits replace the request, never reverse the old geometry.
+  /// A generation guards GPS, HTTP, native drawing and delayed camera updates.
+  Future<void> _changeOutdoorEndpoints(
+    OutdoorRouteEndpoint origin,
+    OutdoorRouteEndpoint target,
+  ) async {
+    final generation = ++_routeGeneration;
+    final previousLine = _activeRouteLine;
+    _activeRouteLine = null;
+    _guidanceFreshnessTimer?.cancel();
+    _guidanceFreshnessTimer = null;
+    _guidance = null;
+    _routeTracking.reset();
+    setState(() {
+      _routeOriginEndpoint = origin;
+      _routeTargetEndpoint = target;
+      _routeDestination = target.building;
+      _activeRouteInfo = null;
+      _isCalculatingRoute = true;
+      _routeAttemptStarted = true;
+      _routeError = null;
+      _navigationStarted = false;
+      _isRerouting = false;
+      _followLocation = false;
+    });
+    try {
+      if (previousLine != null && _mapController != null) {
+        try {
+          await _mapController!.removeLine(previousLine);
+        } catch (_) {}
+      }
+      if (!mounted || generation != _routeGeneration) return;
+      // Refresh current location once per edit. A destination snapshot remains
+      // fixed throughout the subsequent trip; it must not follow the driver.
+      if (origin.isCurrentLocation || target.isCurrentLocation) {
+        final result =
+            await (widget.routeLocationService ??
+                    AppDependencies.locationService)
+                .getCurrentLocation(requestPermission: true, forRouting: true);
+        if (!mounted || generation != _routeGeneration) return;
+        if (result.status != LocationRequestStatus.success ||
+            result.location == null) {
+          _showDirectionsError(
+            'Chưa lấy được vị trí chính xác. Hãy kiểm tra GPS và thử lại.',
+          );
+          return;
+        }
+        final current = LatLng(
+          result.location!.latitude,
+          result.location!.longitude,
+        );
+        origin = origin.isCurrentLocation
+            ? OutdoorRouteEndpoint.current(current)
+            : origin;
+        target = target.isCurrentLocation
+            ? OutdoorRouteEndpoint.current(current)
+            : target;
+        setState(() {
+          _routeOriginEndpoint = origin;
+          _routeTargetEndpoint = target;
+          _locationTarget = current;
+          _locationPermissionGranted = true;
+        });
+      }
+      if (OutdoorGuidance.metersBetween(origin.position, target.position) <
+          10) {
+        _showDirectionsError(
+          'Điểm đi và điểm đến quá gần nhau. Hãy chọn điểm khác.',
+        );
+        return;
+      }
+      unawaited(_renderBuildingMarkers());
+      final route =
+          await (widget.directionsService ?? AppDependencies.directionsService)
+              .getDirections(
+                origin: origin.position,
+                destination: target.position,
+              );
+      if (!mounted || generation != _routeGeneration) return;
+      if (route == null || route.points.length < 2) {
+        _showDirectionsError(
+          'Chưa tìm được tuyến giữa hai điểm này. Vui lòng thử lại.',
+        );
+        return;
+      }
+      await _drawRoute(route);
+      if (!mounted || generation != _routeGeneration) return;
+      setState(() => _activeRouteInfo = route);
+      unawaited(_renderBuildingMarkers());
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && generation == _routeGeneration) {
+          unawaited(_fitOutdoorRoute(route));
+        }
+      });
+    } catch (_) {
+      if (mounted && generation == _routeGeneration) {
+        _showDirectionsError(
+          'Chưa thể cập nhật tuyến đường. Vui lòng thử lại.',
+        );
+      }
+    } finally {
+      if (mounted && generation == _routeGeneration) {
+        setState(() => _isCalculatingRoute = false);
+      }
+    }
+  }
 
   void _beginOutdoorNavigation() {
     final route = _activeRouteInfo;
-    if (route == null || _navigationStarted) return;
+    if (route == null || _navigationStarted || _isCalculatingRoute) return;
+    final origin = _routeOriginEndpoint;
+    final current = _locationTarget;
+    if (origin != null &&
+        !origin.isCurrentLocation &&
+        (current == null ||
+            OutdoorGuidance.metersBetween(current, origin.position) > 100)) {
+      AppTopNotification.showInfo(
+        context,
+        'Bạn chưa ở điểm đi đã chọn. Hãy đổi điểm đi thành vị trí của bạn để bắt đầu.',
+      );
+      return;
+    }
     setState(() {
       _navigationStarted = true;
       _followLocation = true;
@@ -2352,25 +2641,61 @@ class _MissingMapKeyBackground extends StatelessWidget {
   }
 }
 
-Future<Uint8List> _createDestinationMarkerImage() async {
-  const size = 72.0;
+Future<Uint8List> _createDestinationMarkerImage(double pixelRatio) async {
   final recorder = ui.PictureRecorder();
-  final canvas = ui.Canvas(recorder);
-  const center = ui.Offset(size / 2, size / 2);
-  canvas.drawCircle(center, 32, ui.Paint()..color = WayFloTokens.accentOverlay);
-  canvas.drawCircle(center, 24, ui.Paint()..color = WayFloTokens.accentOverlay);
-  final shadow = ui.Path()
-    ..addOval(ui.Rect.fromCircle(center: center, radius: 15));
-  canvas.drawShadow(shadow, WayFloTokens.accentOverlay, 4, true);
-  canvas.drawCircle(center, 15, ui.Paint()..color = WayFloTokens.bgPrimary);
-  canvas.drawCircle(center, 11, ui.Paint()..color = WayFloTokens.brandBlue);
+  final canvas = ui.Canvas(recorder)..scale(pixelRatio * .75);
+  final pin = ui.Path()
+    ..moveTo(24, 54)
+    ..cubicTo(19, 46, 5, 32, 5, 23)
+    ..cubicTo(5, -2, 43, -2, 43, 23)
+    ..cubicTo(43, 32, 29, 46, 24, 54)
+    ..close();
+  canvas.drawShadow(pin, WayFloTokens.shadowFloating, 3, true);
+  canvas.drawPath(pin, ui.Paint()..color = WayFloTokens.destructive);
+  canvas.drawPath(
+    pin,
+    ui.Paint()
+      ..color = WayFloTokens.bgPrimary
+      ..style = ui.PaintingStyle.stroke
+      ..strokeWidth = 3,
+  );
+  canvas.drawCircle(
+    const ui.Offset(24, 22),
+    7,
+    ui.Paint()..color = WayFloTokens.bgPrimary,
+  );
+  return _markerPng(
+    recorder,
+    (36 * pixelRatio).ceil(),
+    (42 * pixelRatio).ceil(),
+  );
+}
 
+Future<Uint8List> _createRouteOriginMarkerImage(double pixelRatio) async {
+  final recorder = ui.PictureRecorder();
+  final canvas = ui.Canvas(recorder)..scale(pixelRatio);
+  const center = ui.Offset(16, 16);
+  canvas.drawCircle(center, 16, ui.Paint()..color = WayFloTokens.accentOverlay);
+  canvas.drawCircle(center, 11, ui.Paint()..color = WayFloTokens.bgPrimary);
+  canvas.drawCircle(center, 8, ui.Paint()..color = WayFloTokens.brandBlue);
+  return _markerPng(
+    recorder,
+    (32 * pixelRatio).ceil(),
+    (32 * pixelRatio).ceil(),
+  );
+}
+
+Future<Uint8List> _markerPng(
+  ui.PictureRecorder recorder,
+  int width,
+  int height,
+) async {
   final picture = recorder.endRecording();
-  final image = await picture.toImage(size.toInt(), size.toInt());
+  final image = await picture.toImage(width, height);
   final png = await image.toByteData(format: ui.ImageByteFormat.png);
   image.dispose();
   picture.dispose();
-  if (png == null) throw StateError('Could not render destination marker.');
+  if (png == null) throw StateError('Could not render route marker.');
   return png.buffer.asUint8List(png.offsetInBytes, png.lengthInBytes);
 }
 

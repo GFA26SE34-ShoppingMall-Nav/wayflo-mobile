@@ -1,0 +1,56 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { buildSync } = require('esbuild');
+const compiled = buildSync({
+  stdin: { contents: 'export { fixturesOf } from "./fixtures"; export { escalatorConnections } from "./escalator-layout";', resolveDir: __dirname },
+  bundle: true, write: false, platform: 'node', format: 'cjs',
+}).outputFiles[0].text;
+const subject = { exports: {} };
+new Function('require', 'module', 'exports', compiled)(require, subject, subject.exports);
+const { fixturesOf, escalatorConnections } = subject.exports;
+const room = (id, x, y0, y1, type = 'escalator') => ({
+  spaceId: id, spaceType: type,
+  geometry: { type: 'Polygon', coordinates: [[[x,y0],[x+2.175,y0],[x+2.175,y1],[x,y1],[x,y0]]] },
+});
+
+test('published CAD split at the middle floor produces four continuous lanes per level', () => {
+  const xs = [33.875, 36.05, 61.775, 63.95];
+  const original = xs.flatMap((x, i) => [room(`mid-${i}-a`,x,17.375,25),room(`mid-${i}-b`,x,25,32.625)]);
+  const before = JSON.stringify(original);
+  const middle = fixturesOf(original);
+  assert.equal(middle.length, 4);
+  assert.equal(JSON.stringify(original), before, 'backend geometry is unchanged');
+  for (const lane of middle) {
+    assert.ok(Math.abs(lane.length - 15.25) < 0.001);
+    assert.ok(Math.abs(lane.y - 25) < 0.001);
+  }
+  const bottom = fixturesOf(xs.map((x,i) => room(`bottom-${i}`,x,17.375,32.5)));
+  const top = fixturesOf(xs.map((x,i) => room(`top-${i}`,x,17.375,32.625)));
+  const links = escalatorConnections([
+    { elevation:10,items:top }, { elevation:0,items:bottom }, { elevation:5,items:middle },
+  ], 2.2);
+  assert.equal(Object.keys(links.rises).length, 8);
+  for (const item of [...bottom,...middle]) assert.equal(links.rises[item.id],11);
+  assert.deepEqual(new Set(links.landings),new Set(top.map(item=>item.id)));
+});
+
+test('parallel lanes, separated pieces and different fixture kinds never merge', () => {
+  assert.equal(fixturesOf([room('a',0,0,8),room('b',2.175,0,8)]).length,2);
+  assert.equal(fixturesOf([room('a',0,0,8),room('b',0,9,17)]).length,2);
+  assert.equal(fixturesOf([room('a',0,0,8),room('b',0,8,16,'lift_shaft')]).length,2);
+  assert.equal(fixturesOf([room('a',0,0,8),room('b',0,0,8)]).length,2);
+});
+
+test('missing upper floors and invalid elevations do not invent a connection', () => {
+  const items = fixturesOf([room('a',0,0,8)]);
+  assert.deepEqual(escalatorConnections([{ elevation:0,items }],2.2),{ rises:{},landings:[] });
+  assert.deepEqual(escalatorConnections([{ elevation:0,items },{ elevation:0,items }],2.2),{ rises:{},landings:[] });
+  assert.deepEqual(escalatorConnections([{ elevation:0,items },{ elevation:5,items:fixturesOf([room('b',20,0,8)]) }],2.2),{ rises:{},landings:[] });
+});
+
+test('terminal landings disappear only after the detailed model is available', async () => {
+  const { fallbackFixtures } = await import('./escalator-visibility.mjs');
+  const items = [{id:'landing',kind:'escalator'},{id:'unlinked',kind:'escalator'}];
+  assert.deepEqual(fallbackFixtures(items,{},false,false,['landing']),items);
+  assert.deepEqual(fallbackFixtures(items,{},false,true,['landing']),[items[1]]);
+});

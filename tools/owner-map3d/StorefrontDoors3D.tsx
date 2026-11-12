@@ -31,7 +31,7 @@ function DoorSign({ door, logo }: { door: StorefrontDoor; logo?: string }) {
   const invalidate = useThree((state) => state.invalidate);
   const [texture] = useState(() => {
     const canvas = document.createElement("canvas");
-    canvas.width = 256; canvas.height = 64;
+    canvas.width = 1024; canvas.height = 256;
     const value = new THREE.CanvasTexture(canvas);
     value.colorSpace = THREE.SRGBColorSpace;
     return value;
@@ -43,14 +43,14 @@ function DoorSign({ door, logo }: { door: StorefrontDoor; logo?: string }) {
     if (!context) return;
     const paint = (image?: HTMLImageElement) => {
       if (!active) return;
-      context.fillStyle = "#ffffff"; context.fillRect(0, 0, 256, 64);
+      context.fillStyle = "#ffffff"; context.fillRect(0, 0, 1024, 256);
       if (image) {
-        const scale = Math.min(230 / image.width, 52 / image.height);
-        context.drawImage(image, (256 - image.width * scale) / 2, (64 - image.height * scale) / 2, image.width * scale, image.height * scale);
+        const scale = Math.min(920 / image.width, 210 / image.height);
+        context.drawImage(image, (1024 - image.width * scale) / 2, (256 - image.height * scale) / 2, image.width * scale, image.height * scale);
       } else {
-        context.fillStyle = "#243044"; context.font = "bold 18px Arial";
+        context.fillStyle = "#243044"; context.font = "bold 72px Arial";
         context.textAlign = "center"; context.textBaseline = "middle";
-        context.fillText(door.name ?? "", 128, 32, 230);
+        context.fillText(door.name ?? "", 512, 128, 920);
       }
       texture.needsUpdate = true; invalidate();
     };
@@ -74,7 +74,7 @@ function DoorSign({ door, logo }: { door: StorefrontDoor; logo?: string }) {
 }
 
 /** Glass Doors by carlcapu9, CC-BY-4.0. Original attribution retained in public/models/glass-doors/license.txt. */
-function LoadedDoors({ asset, doors, shadows, realism, wallScale, logos, showSigns }: Props & { asset: GLTF }) {
+function LoadedDoors({ asset, doors, shadows, realism, wallScale, logos }: Props & { asset: GLTF }) {
   const { scene } = asset;
   const model = useMemo(() => prepareGlassDoorModel(scene), [scene]);
   const matrices = useMemo(() => glassDoorMatrices(doors.map((door) => ({ ...door, height: storefrontHeader(door).doorHeight })), model), [doors, model]);
@@ -93,7 +93,7 @@ function LoadedDoors({ asset, doors, shadows, realism, wallScale, logos, showSig
   return (
     <group ref={registerIn(realism, { role: "wall" })} scale={[1, 1, wallScale]}>
       <DoorPart geometry={lintelGeometry} material={lintelMaterial} matrices={lintels} shadows={shadows} />
-      {showSigns && doors.filter((door) => door.name).map((door) => (
+      {doors.filter((door) => door.name || (door.spaceId && logos?.[door.spaceId])).map((door) => (
         <DoorSign key={door.id} door={door} logo={door.spaceId ? logos?.[door.spaceId] : undefined} />
       ))}
       {model.parts.map((part, index) => <DoorPart key={index} {...part} matrices={matrices} shadows={shadows && !part.transparent} />)}
@@ -128,9 +128,9 @@ function SimpleDoors({ doors, realism, wallScale, shadows }: Props) {
   );
 }
 
-type Props = { doors: StorefrontDoor[]; shadows: boolean; realism: RealismRegistry; wallScale: number; logos?: Record<string, string>; showSigns: boolean; detailed: boolean };
+type Props = { doors: StorefrontDoor[]; shadows: boolean; realism: RealismRegistry; wallScale: number; logos?: Record<string, string> };
 export default function StorefrontDoors3D(props: Props) {
-  const asset = useFixtureModel("glass-doors", props.detailed && props.doors.length > 0);
+  const asset = useFixtureModel("glass-doors", props.doors.length > 0);
   if (!props.doors.length) return null;
   return asset ? <LoadedDoors {...props} asset={asset} /> : <SimpleDoors {...props} />;
 }

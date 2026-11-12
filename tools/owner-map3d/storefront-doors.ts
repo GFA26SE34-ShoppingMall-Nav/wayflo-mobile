@@ -73,7 +73,16 @@ export function prepareGlassDoorModel(scene: THREE.Object3D) {
     const original: THREE.Material[] = Array.isArray(object.material) ? object.material : [object.material];
     const materials = original.map((material) => {
       const copy = material.clone();
-      if (copy.transparent) { copy.depthWrite = false; copy.side = THREE.DoubleSide; }
+      if (copy.transparent) { copy.depthWrite = false; copy.side = THREE.DoubleSide; copy.forceSinglePass = true; }
+      // Physical refraction renders the opaque building again into a separate
+      // buffer. Map glass only needs tinted transparency, not that scene pass.
+      if (copy instanceof THREE.MeshPhysicalMaterial && copy.transmission > 0) {
+        copy.transmission = 0;
+        copy.transparent = true;
+        copy.opacity = Math.min(copy.opacity, 0.38);
+        copy.depthWrite = false;
+        copy.forceSinglePass = true;
+      }
       return copy;
     });
     parts.push({ geometry, material: Array.isArray(object.material) ? materials : materials[0], transparent: materials.every((material) => material.transparent) });

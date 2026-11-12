@@ -1,0 +1,64 @@
+import type { Fixture } from "./fixtures";
+
+/** CAD may split a single lane at its midpoint. Join only contiguous,
+ * collinear pieces of the same width; parallel neighbouring lanes stay separate.
+ * These are display footprints, never navigation spaces or backend edits. */
+export function mergeEscalatorFixtures(items: Fixture[]): Fixture[] {
+  const result: Fixture[] = [];
+  for (const item of items) {
+    if (item.kind !== "escalator") { result.push(item); continue; }
+    let combined = { ...item };
+    let changed = true;
+    while (changed) {
+      changed = false;
+      for (let index = 0; index < result.length; index++) {
+        const other = result[index];
+        if (other.kind !== "escalator" || Math.abs(Math.sin(combined.angle - other.angle)) > 0.02) continue;
+        if (Math.abs(combined.width - other.width) > Math.max(0.12, Math.min(combined.width, other.width) * 0.08)) continue;
+        const cos = Math.cos(other.angle), sin = Math.sin(other.angle);
+        const dx = combined.x - other.x, dy = combined.y - other.y;
+        if (Math.abs(-dx * sin + dy * cos) > Math.min(combined.width, other.width) * 0.15) continue;
+        const along = dx * cos + dy * sin;
+        const a0 = -other.length / 2, a1 = other.length / 2;
+        const b0 = along - combined.length / 2, b1 = along + combined.length / 2;
+        const gap = Math.max(a0, b0) - Math.min(a1, b1);
+        // Touching endpoints are split pieces; overlapping footprints are not.
+        if (gap < -0.15 || gap > 0.25) continue;
+        const low = Math.min(a0, b0), high = Math.max(a1, b1);
+        const center = (low + high) / 2;
+        combined = { ...other, x: other.x + cos * center, y: other.y + sin * center,
+          length: high - low, width: Math.max(other.width, combined.width) };
+        result.splice(index, 1);
+        changed = true;
+        break;
+      }
+    }
+    result.push(combined);
+  }
+  return result;
+}
+
+/** Pair the normalized lanes on adjacent floors, closest first, like the web.
+ * The upper-only footprints are landings, not additional two-metre ramps. */
+export function escalatorConnections(levels: { elevation: number; items: Fixture[] }[], spread: number) {
+  const ordered = [...levels].sort((a, b) => a.elevation - b.elevation);
+  const rises: Record<string, number> = {};
+  const landings = new Set<string>();
+  for (let floor = 0; floor + 1 < ordered.length; floor++) {
+    const lower = ordered[floor], upper = ordered[floor + 1];
+    const rise = (upper.elevation - lower.elevation) * spread;
+    if (!Number.isFinite(rise) || rise <= 0) continue;
+    const candidates = lower.items.filter(item => item.kind === "escalator").flatMap(a =>
+      upper.items.filter(item => item.kind === "escalator").map(b => ({ a, b, gap: Math.hypot(a.x - b.x, a.y - b.y) }))
+    ).filter(({ a, b, gap }) => gap <= 3 && Math.abs(Math.sin(a.angle - b.angle)) < 0.02);
+    candidates.sort((a, b) => a.gap - b.gap);
+    const used = new Set<string>();
+    for (const { a, b } of candidates) {
+      if (used.has(a.id) || used.has(b.id)) continue;
+      used.add(a.id); used.add(b.id);
+      rises[a.id] = rise;
+      landings.add(b.id);
+    }
+  }
+  return { rises, landings: [...landings].filter(id => !(id in rises)) };
+}

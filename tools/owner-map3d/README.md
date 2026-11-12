@@ -32,11 +32,13 @@ Run regression tests: node --test touch-controls.test.mjs.
 The tests reproduce the legacy error, verify rotate/pinch/cancel,
 check incomplete pointers, and verify listener cleanup on floor reset.
 
-The original blue/white palette and lighting are restored by user preference.
+The web's blue/white palette, materials and lighting are shared with mobile.
 An aspect-aware camera fit includes the selected floor's elevation.
 POI labels are width-limited, collision-filtered and texture-cached across
 camera/hover changes. Selected POIs use the WayFlo blue accent. The pixel
-ratio is capped at 1.5; no shadows/postprocessing/GLB downloads are added.
+ratio is fixed at 1.25 on mobile. The local reflection environment and baked
+wall AO are retained; mobile does not allocate GPU shadow maps or contact
+shadow passes. Desktop keeps its 1–1.75 range and high/low quality controls.
 Building geometry, native Flutter UI and route contracts are unchanged.
 Test framing/labels and touch handling together:
 node --test touch-controls.test.mjs scene-polish.test.mjs
@@ -49,8 +51,7 @@ on release, so the camera does not snap home after a gesture. Mobile
 rooms have no desktop hover handlers, avoiding hover hit-testing during
 camera moves. The bridge carries dragMode ('pan' or 'rotate').
 
-Mobile overview uses a presentation-only floor spread: the smallest gap is
-at least 10 metres, scales with the footprint, and is capped at 24 metres.
+Mobile overview uses the web's presentation-only floor spread of 2.2.
 Backend elevations/route coordinates remain unchanged. Camera framing fills
 more of the viewport while retaining safe margins. All-floor route overview
 receives all backend legs; selecting a floor keeps only that floor's guidance.
@@ -99,3 +100,77 @@ To refresh them from the adjacent web checkout, run
 self-contained GLB files so the WebView can load them without file-origin
 fetch access or remote requests. The elevator and escalator retain their
 procedural shapes until their models load.
+
+Transport models load independently of `chrome`: hiding desktop controls on
+mobile must not disable the web elevator/escalator assets. Elevator animation
+uses the web overview conditions (no isolated floor, tour, or active route).
+The same rule applies to storefront doors, signs, wall/glass edges,
+ceiling lights, canopies and baked wall AO. `chrome` controls web overlays and
+pointer hover only; it must not select a different building appearance.
+
+The deployed web screenshots are the visual reference when they differ from
+the adjacent frontend checkout. Do not mount procedural `Decor3D` lobby
+benches in the mobile Owner renderer: those generated seats are absent in the
+user's deployed-web reference. Ceiling lights and baked shadows remain enabled.
+
+Mobile uses the web palette, tile/terrazzo materials (including during
+guidance), lit circulation floors and environment/key/fill lighting. Wall and
+slab emissive overrides are removed. The canvas background/fog uses the
+dashboard background color.
+Door assets remain locally packed; procedural doors are a loading/error
+fallback only. Fixture load/decode failures emit a diagnostic without payloads.
+Verify both overview and an isolated floor after rebuilding the bundle and
+restarting Flutter; hot reload alone may retain the previous WebView assets.
+
+When an escalator has no valid upper-floor connection, keep its procedural
+fixture after the detailed asset loads. Only replace fixtures that have a
+finite positive rise, matching the detailed model's placement requirements.
+Run `node --test escalator-visibility.test.mjs` for this regression.
+
+On the published WayFlo Mall map, middle-floor escalator lanes are split into
+two contiguous CAD polygons. Raw anchor matching misses the 3 m limit although
+the footprints align. `escalator-layout.ts` joins only collinear, adjacent pieces
+of matching width for display, then pairs those footprints across floors. It
+does not change API spaces, selection IDs or backend navigation. Confirmed
+upper-only landings do not create extra short procedural ramps after the asset
+loads; genuinely unconnected fixtures still retain their fallback.
+Run `node --test escalator-layout.test.cjs escalator-visibility.test.mjs`.
+
+Native performance: keep the canvas mounted across gestures instead of
+remounting it after an interaction-triggered quality downgrade. Fixed 1.25 DPR
+draws about 49% fewer pixels than 1.75 without resizing during gestures. Cabins
+stay still on mobile so an idle overview does not invalidate every frame;
+static elevator meshes are baked and batched by material/attribute layout,
+without evaluating animation mixers during camera moves. The original animated
+assets and desktop behavior are preserved. Flat storefront glass uses one
+transparent pass. Verify batching bounds, visibility and UVs with
+`node --test static-model.test.mjs`, and measure rotation on a connected device.
+
+Storefront glass uses tinted alpha transparency instead of physical transmission
+on mobile: transmission otherwise renders the opaque building into an extra
+refraction target. An on-device controlled orbit at the same camera setup went
+from 342 draw calls / 773192 triangles to 179 / 394115; median frame interval
+went from 50 ms to 16.8 ms, with 95th percentile still about 66.7 ms. This is
+one Redmi Note 8 measurement, not a constant-60-FPS guarantee.
+
+Camera gestures: one-finger horizontal rotation is normalized to viewport
+width (portrait screens no longer require a very long swipe); azimuth remains
+unlimited and 3D tilt permits an underside view. Two-finger pinch zooms toward
+the pinch midpoint, and two-finger drag still pans. Camera distance and focus
+radius are bounded using the visible building/floor and aspect-aware fit, so
+extreme zoom-out cannot cross the far clip plane. Collapsed pinches do not
+produce zero/infinite dolly factors. Android pointer bursts accumulate deltas
+until the next render frame instead of updating camera matrices for every
+event. `touch-controls.test.mjs` covers rotation, off-centre pinch and bounds.
+3D pan/zoom uses the view plane so off-centre pinch also stays anchored near
+the horizon; floor-plane zoom in OrbitControls otherwise retains the old pivot
+at low camera angles. The 2D plan retains its own floor controls. The off-centre
+anchor was checked on-device as well as in the low-angle regression test.
+
+`npm run build` generates `glass-doors-mobile.js` offline from the original
+catalog. Only the repeated closed-door metal index buffer is simplified with
+locked borders and relative geometric error <= 0.001 (6076 to 3010 triangles
+on the current source asset); materials, vertex/UV/normal buffers and scene
+transforms stay unchanged. Glass and the original catalog/attribution remain
+packaged. No simplifier/WASM runs in the WebView. Validate with
+`node --test optimize-door-model.test.mjs` after changing model assets.

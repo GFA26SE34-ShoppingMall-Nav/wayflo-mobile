@@ -5,7 +5,7 @@ import * as THREE from "three";
 import type { Space } from "@/lib/api/floor-maps";
 import { distanceToEdge, insideSpace, isOpenSpace } from "./building-shell";
 
-// Vật cảnh trang trí trong trung tâm thương mại: một ít cây trong bồn và ghế băng ở sảnh. Bản vẽ không có dữ liệu vật
+// Vật cảnh trang trí trong trung tâm thương mại: ghế băng ở sảnh. Bản vẽ không có dữ liệu vật
 // cảnh nên vị trí được chọn tự động: lưới thưa trong các lối đi, cách mép (tường, gian hàng) và cột đủ xa, không rơi vào
 // giếng trời; cùng bản vẽ thì cùng vị trí. Dựng bằng các khối cơ bản (không tải mô hình) và vẽ instancing: mỗi tầng 5 lệnh vẽ.
 
@@ -96,9 +96,6 @@ export default function Decor3D({ spaces, shadows }: { spaces: Space[]; shadows:
   const benches = useMemo(() => spots.filter((spot) => spot.bench), [spots]);
   return (
     <group>
-      <Instances part="planter" spots={spots} shadows={shadows} />
-      <Instances part="trunk" spots={spots} shadows={shadows} />
-      <Instances part="canopy" spots={spots} shadows={shadows} />
       <Instances part="seat" spots={benches} shadows={shadows} />
       <Instances part="legs" spots={benches} shadows={shadows} />
     </group>

@@ -66,7 +66,7 @@ const WALL_SCALE = 0.45;
 // Màu 3D theo giao diện (three.js không đọc được biến CSS).
 const palettes = {
   light: {
-    floor: { room: "#93b8f8", circulation: "#f6f2e9", restroom: "#c4b5fd", core: "#f7cdd6", other: "#c4cbd6" } satisfies Record<SpaceKind, string>,
+    floor: { room: "#93b8f8", circulation: "#f6f2e9", restroom: "#c4b5fd", core: "#f7cdd6", fixture: "#9aa3af", other: "#c4cbd6" } satisfies Record<SpaceKind, string>,
     /** Phòng chưa có gian hàng: cùng tông nhưng nhạt, để gian hàng đang hoạt động nổi lên. */
     vacant: "#dbe1ea",
     base: "#8492a8",

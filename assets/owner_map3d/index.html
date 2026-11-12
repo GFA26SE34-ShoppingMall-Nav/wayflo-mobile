@@ -8,7 +8,7 @@
 :root{--wall:#9ca9ba;--stroke-other:#8493a8;--warning:#b7791f;--plan-bg:#f5f8fc;--fg:#172033;--fg2:#526481;--wf-action:#1664ff;--brand-600:#1664ff;--wf-bg-surface:#fff;--room-circulation:#eef2f7;--stroke-circulation:#c2ccda;--stroke-restroom:#92aec1;--stroke-core:#9ba6ba;--stroke-room:#a4b0c0;--plan-grid-minor:#edf1f6;--plan-grid-major:#dfe6ef}
 .pointer-events-none{pointer-events:none}
 html,body,#root,.canvas-unzoom{margin:0;width:100%;height:100%;overflow:hidden;touch-action:none}
-html{background:radial-gradient(ellipse at 85% 12%,#cce5ff 0,transparent 55%),linear-gradient(145deg,#f8fcff,#e6f2ff 55%,#f3f9ff)}
+html{--wf-bg-subtle:#f5f8fc;background:var(--wf-bg-subtle)}
 canvas{display:block;touch-action:none}
 .canvas-unzoom{position:relative}
 .wayflo-poi-label-layer{position:absolute;inset:0;z-index:1;overflow:hidden;pointer-events:none}

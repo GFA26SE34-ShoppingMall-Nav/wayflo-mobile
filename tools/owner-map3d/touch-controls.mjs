@@ -58,7 +58,11 @@ export class TouchOrbitControls extends OrbitControls {
           this.gestureMoved = true;
         }
       }
-      move(event);
+      this._handlingPointerMove = true;
+      try { move(event); } finally { this._handlingPointerMove = false; }
+      // A burst of Android touch events queues one R3F frame, not one camera
+      // matrix update per event. The render loop applies the accumulated deltas.
+      if (this.deferPointerUpdates) this.dispatchEvent({ type: 'change' });
       if (twist && !this.enableZoom && !this.enablePan) this.update();
     };
     this._onPointerUp = (event) => {
@@ -79,6 +83,28 @@ export class TouchOrbitControls extends OrbitControls {
     super.disconnect();
     this._gestureStarts?.clear();
     this._pointerKinds?.clear();
+  }
+
+  update(delta) {
+    if (this.deferPointerUpdates && this._handlingPointerMove) return false;
+    return super.update(delta);
+  }
+
+  _handleTouchMoveRotate(event) {
+    if (this._pointers.length !== 1) return super._handleTouchMoveRotate(event);
+    this._rotateEnd.set(event.pageX, event.pageY);
+    this._rotateDelta.subVectors(this._rotateEnd, this._rotateStart).multiplyScalar(this.rotateSpeed);
+    this._rotateLeft(2 * Math.PI * this._rotateDelta.x / Math.max(this.domElement.clientWidth, 1));
+    this._rotateUp(2 * Math.PI * this._rotateDelta.y / Math.max(this.domElement.clientHeight, 1));
+    this._rotateStart.copy(this._rotateEnd);
+  }
+
+  _handleTouchMoveDolly(event) {
+    const other = this._getSecondPointerPosition(event);
+    const distance = other && Math.hypot(event.pageX-other.x, event.pageY-other.y);
+    if (!Number.isFinite(distance) || distance < 8) { this._dollyStart.y = 0; return; }
+    if (this._dollyStart.y < 8) { this._dollyStart.y = distance; return; }
+    super._handleTouchMoveDolly(event);
   }
 
   setDragMode(mode) {

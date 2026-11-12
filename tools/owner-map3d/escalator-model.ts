@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import type { Fixture } from "./fixtures";
+import { canRenderEscalator } from "./escalator-visibility.mjs";
 
 type ModelPart = { geometry: THREE.BufferGeometry; material: THREE.Material | THREE.Material[]; transparent: boolean };
 export type EscalatorModel = { parts: ModelPart[]; length: number; width: number; rise: number };
@@ -35,7 +36,7 @@ export function prepareEscalatorModel(scene: THREE.Object3D): EscalatorModel {
 
 /** Match the CAD footprint and the connected upper floor, including the building's floor-spread setting. */
 export function escalatorMatrices(items: Fixture[], rises: Record<string, number>, model: Pick<EscalatorModel, "length" | "width" | "rise">): THREE.Matrix4[] {
-  return items.filter((item) => item.kind === "escalator" && Number.isFinite(rises[item.id]) && rises[item.id] > 0).flatMap((item) => {
+  return items.filter((item) => canRenderEscalator(item, rises)).flatMap((item) => {
     const lanes = item.width >= 3.2 ? 2 : 1;
     const width = Math.min(item.width / lanes - 0.3, 1.4);
     const rotation = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), item.angle);
