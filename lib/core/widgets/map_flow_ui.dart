@@ -137,7 +137,7 @@ class OutdoorRoutePanel extends StatelessWidget {
     color: WayFloTokens.bgPrimary,
     elevation: 0,
     shadowColor: WayFloTokens.shadowFloating,
-    borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+    borderRadius: WayFloTokens.radiusSheet,
     clipBehavior: Clip.antiAlias,
     child: SafeArea(
       top: false,
@@ -266,6 +266,60 @@ class OutdoorRoutePanel extends StatelessWidget {
                 ),
               ],
             );
+            if (onStart != null) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: SingleChildScrollView(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              const Icon(
+                                Icons.directions_car_rounded,
+                                size: 18,
+                                color: WayFloTokens.textMuted,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  'Lộ trình ô tô',
+                                  style: WayFloTypography.subheadline.copyWith(
+                                    color: WayFloTokens.textMuted,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Wrap(
+                            spacing: 12,
+                            runSpacing: 4,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              Text(
+                                duration.isEmpty ? 'Đang tính…' : duration,
+                                style: WayFloTypography.title1,
+                              ),
+                              Text(
+                                distance,
+                                style: WayFloTypography.subheadline.copyWith(
+                                  color: WayFloTokens.textMuted,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  SizedBox(width: double.infinity, child: action),
+                ],
+              );
+            }
             if (MediaQuery.textScalerOf(context).scale(14) > 19 ||
                 box.maxHeight < 115) {
               return Row(

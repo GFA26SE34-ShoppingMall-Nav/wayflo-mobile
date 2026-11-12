@@ -4,6 +4,14 @@ enum ApiErrorCode {
     'Dữ liệu không hợp lệ. Vui lòng kiểm tra lại.',
   ),
   unauthenticated('UNAUTHENTICATED', 'Vui lòng đăng nhập để tiếp tục.'),
+  passwordChangeRequired(
+    'PASSWORD_CHANGE_REQUIRED',
+    'Vui lòng đổi mật khẩu trước khi tiếp tục.',
+  ),
+  phoneAlreadyRegistered(
+    'PHONE_ALREADY_REGISTERED',
+    'Số điện thoại này đã được đăng ký.',
+  ),
   forbidden('FORBIDDEN', 'Bạn không có quyền thực hiện thao tác này.'),
   tenantSuspended(
     'TENANT_SUSPENDED',

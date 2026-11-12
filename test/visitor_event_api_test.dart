@@ -198,7 +198,7 @@ void main() {
       expect(find.text('Chưa có sự kiện'), findsOneWidget);
     },
   );
-  testWidgets('Building and type filters combine on the live feed', (
+  testWidgets('Status and category shortcuts combine on the live feed', (
     tester,
   ) async {
     final source = PerBuildingEvents();
@@ -220,23 +220,29 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('2 sự kiện'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Tòa nhà'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Tòa nhà thứ hai').first);
-    await tester.pumpAndSettle();
-    expect(find.text('1 sự kiện'), findsOneWidget);
-
-    await tester.tap(find.byTooltip('Loại sự kiện'));
+    expect(find.byTooltip('Tòa nhà'), findsNothing);
+    await tester.tap(find.text('Đang diễn ra').first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Triển lãm'));
     await tester.pumpAndSettle();
-    expect(find.text('0 sự kiện'), findsOneWidget);
-
-    await tester.tap(find.byTooltip('Tòa nhà'));
+    expect(find.text('1 sự kiện'), findsOneWidget);
+    await tester.tap(find.text('Sắp diễn ra').first);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Tất cả tòa nhà'));
+    expect(find.text('0 sự kiện'), findsOneWidget);
+    await tester.tap(find.text('Mọi loại'));
+    await tester.pumpAndSettle();
+    expect(find.text('Danh mục'), findsOneWidget);
+    await tester.tap(find.text('Workshop'));
     await tester.pumpAndSettle();
     expect(find.text('1 sự kiện'), findsOneWidget);
+    await tester.tap(find.text('Mọi loại'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Bỏ lọc'));
+    await tester.pumpAndSettle();
+    expect(find.text('1 sự kiện'), findsOneWidget);
+    await tester.tap(find.text('Tất cả').first);
+    await tester.pumpAndSettle();
+    expect(find.text('2 sự kiện'), findsOneWidget);
     expect(source.calls, ['b', 'second']);
   });
 

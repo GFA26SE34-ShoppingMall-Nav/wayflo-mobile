@@ -75,6 +75,41 @@ class _FakeAssistant implements AssistantSource {
 }
 
 void main() {
+  testWidgets(
+    'Back returns from conversation to assistant before leaving for map',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) =>
+                        VisitorAssistantPage(sender: (_) async => 'Xin chào'),
+                  ),
+                ),
+                child: const Text('Mở trợ lý'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Mở trợ lý'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'Chào');
+      await tester.tap(find.byTooltip('Gửi tin nhắn'));
+      await tester.pumpAndSettle();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Bạn muốn khám phá gì?'), findsOneWidget);
+      expect(find.text('Mở trợ lý'), findsNothing);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Mở trợ lý'), findsOneWidget);
+    },
+  );
+
   testWidgets('Chat sends a message, shows reply and does not open search', (
     tester,
   ) async {
@@ -97,7 +132,7 @@ void main() {
     expect(sent!.last.text, 'Chào bạn');
     expect(find.text('Phản hồi kiểm thử'), findsOneWidget);
     expect(find.text('Tìm địa điểm'), findsNothing);
-    expect(find.text('Tìm địa điểm, sự kiện và đường đi'), findsOneWidget);
+    expect(find.text('Tìm địa điểm, sự kiện và đường đi'), findsNothing);
   });
 
   testWidgets(
@@ -109,6 +144,7 @@ void main() {
         MaterialApp(
           home: Scaffold(
             body: VisitorAssistantPage(
+              source: _FakeAssistant(const AssistantReply(reply: '')),
               sender: (_) async {
                 if (++calls == 1) throw StateError('unavailable');
                 return pending.future;
@@ -128,7 +164,7 @@ void main() {
       );
       expect(button.onPressed, isNull);
       // A request is still running (its spinner never settles): the menu is given time to open and close.
-      await tester.tap(find.byTooltip('Cuộc trò chuyện'));
+      await tester.tap(find.byTooltip('Lịch sử trò chuyện'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
       await tester.tap(find.text('Cuộc trò chuyện mới'));
@@ -240,12 +276,18 @@ void main() {
           home: Scaffold(body: VisitorAssistantPage(source: assistant)),
         ),
       );
-      await tester.tap(find.byTooltip('Cuộc trò chuyện'));
+      await tester.tap(find.byTooltip('Lịch sử trò chuyện'));
       await tester.pumpAndSettle();
       expect(find.text('Cuộc trò chuyện mới'), findsOneWidget);
-      await tester.tap(find.text('Cuộc trò chuyện cũ'));
-      await tester.pumpAndSettle();
       expect(find.text('Highlands Coffee ở tầng 2.'), findsOneWidget);
+      await tester.enterText(find.byType(TextField), 'không có kết quả');
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Không tìm thấy cuộc trò chuyện phù hợp.'),
+        findsOneWidget,
+      );
+      await tester.enterText(find.byType(TextField), 'Highlands');
+      await tester.pumpAndSettle();
 
       await tester.tap(find.text('Highlands ở đâu?'));
       await tester.pumpAndSettle();
@@ -257,6 +299,14 @@ void main() {
       await tester.testTextInput.receiveAction(TextInputAction.send);
       await tester.pumpAndSettle();
       expect(assistant.conversationId, 'c-1');
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Lịch sử trò chuyện'), findsOneWidget);
+      expect(find.text('Highlands ở đâu?'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Bạn muốn khám phá gì?'), findsOneWidget);
+
       expect(assistant.history!.map((t) => t.text), [
         'Highlands ở đâu?',
         'Highlands Coffee ở tầng 2.',

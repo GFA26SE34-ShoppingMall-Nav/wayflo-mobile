@@ -21,7 +21,6 @@ class AuthRemoteDataSource {
       data: {'email': email.trim(), 'password': password},
       invalidResponseMessage: 'Phản hồi đăng nhập không hợp lệ.',
       fallbackMessage: 'Đăng nhập không thành công.',
-      unauthorizedAsInvalidCredentials: true,
     );
 
     try {
@@ -214,7 +213,6 @@ class AuthRemoteDataSource {
     required Map<String, dynamic> data,
     required String invalidResponseMessage,
     required String fallbackMessage,
-    bool unauthorizedAsInvalidCredentials = false,
   }) async {
     try {
       final response = await _dio.post<Object?>(path, data: data);
@@ -252,11 +250,6 @@ class AuthRemoteDataSource {
           error.type == DioExceptionType.receiveTimeout ||
           error.type == DioExceptionType.sendTimeout) {
         throw const NetworkException();
-      }
-
-      if (unauthorizedAsInvalidCredentials &&
-          error.response?.statusCode == 401) {
-        throw const InvalidCredentialsException();
       }
 
       throw ApiErrorResponseMapper.toException(

@@ -1130,13 +1130,21 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   void _selectTab(int index) {
     FocusScope.of(context).unfocus();
+    if (index == 1) {
+      unawaited(
+        Navigator.of(context).push<void>(
+          MaterialPageRoute(builder: (_) => const VisitorAssistantPage()),
+        ),
+      );
+      return;
+    }
     setState(() {
       _selectedNavigationIndex = index;
       if (index != 0) {
         _tabPages.putIfAbsent(
           index,
           () => switch (index) {
-            1 => VisitorAssistantPage(buildingId: () => _selectedBuilding?.id),
+            1 => const VisitorAssistantPage(),
             2 => const HomeRecommendationsPage(),
             3 => SavedPlacesPage(
               onBuilding: (building) =>
@@ -1222,10 +1230,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                   title: _activeRouteInfo != null || widget.startDirections
                       ? 'Chỉ đường'
                       : 'Tòa nhà',
-                  subtitle:
-                      widget.journeyTitle ??
-                      _routeDestination?.name ??
-                      _selectedBuilding?.name,
+                  subtitle: _activeRouteInfo != null
+                      ? null
+                      : widget.journeyTitle ?? _selectedBuilding?.name,
                   backLabel: _activeRouteInfo != null && !widget.startDirections
                       ? 'Quay lại tòa nhà'
                       : _isSearchPreview
@@ -1277,7 +1284,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                                                     context,
                                                     box.maxHeight,
                                                   )
-                                                : 126),
+                                                : _routePreviewBannerHeight(
+                                                        context,
+                                                      ) +
+                                                      8),
                                         box.maxWidth > box.maxHeight ? 80 : 12,
                                         _outdoorPanelHeight(
                                               context,
@@ -1347,7 +1357,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                                             context,
                                             box.maxHeight,
                                           )
-                                        : 118,
+                                        : _routePreviewBannerHeight(context),
                                     child: _navigationStarted
                                         ? OutdoorGuidanceBanner(
                                             guidance: _guidance,
@@ -1984,66 +1994,61 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     return 'Đến lúc ${arrival.hour.toString().padLeft(2, '0')}:${arrival.minute.toString().padLeft(2, '0')}';
   }
 
+  double _routePreviewBannerHeight(BuildContext context) =>
+      92 + (MediaQuery.textScalerOf(context).scale(16) - 16) * 5;
+
   Widget _buildRoutePreviewBanner() => Material(
     key: const ValueKey('outdoor-route-preview-header'),
     color: WayFloTokens.bgPrimary,
-    elevation: 2,
-    shadowColor: WayFloTokens.shadowFloating,
-    borderRadius: BorderRadius.circular(18),
+    borderRadius: WayFloTokens.radiusCard,
     child: Padding(
-      padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Padding(
-            padding: EdgeInsets.only(top: 3),
-            child: Column(
-              children: [
-                Icon(
-                  Icons.my_location_rounded,
-                  color: WayFloTokens.actionBlue,
-                  size: 19,
+          const Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                Icons.my_location_rounded,
+                color: WayFloTokens.actionBlue,
+                size: 16,
+              ),
+              SizedBox(height: 6),
+              SizedBox(
+                height: 12,
+                child: VerticalDivider(
+                  width: 1,
+                  color: WayFloTokens.separatorOpaque,
                 ),
-                SizedBox(height: 4),
-                SizedBox(
-                  height: 22,
-                  child: VerticalDivider(
-                    width: 1,
-                    thickness: 1.5,
-                    color: WayFloTokens.lightAccent,
-                  ),
-                ),
-                SizedBox(height: 4),
-                Icon(
-                  Icons.location_on_rounded,
-                  color: WayFloTokens.destructive,
-                  size: 21,
-                ),
-              ],
-            ),
+              ),
+              SizedBox(height: 6),
+              Icon(
+                Icons.location_on_rounded,
+                color: WayFloTokens.actionBlue,
+                size: 18,
+              ),
+            ],
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Vị trí của bạn', style: WayFloTypography.headline),
-                const Divider(height: 25, color: WayFloTokens.surfaceBorder),
+                Text(
+                  'Từ vị trí của bạn',
+                  style: WayFloTypography.subheadline.copyWith(
+                    color: WayFloTokens.textMuted,
+                  ),
+                ),
+                const SizedBox(height: 10),
                 Text(
                   _routeDestination?.name ?? 'Tòa nhà',
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: WayFloTypography.headline,
                 ),
               ],
-            ),
-          ),
-          IconButton.filledTonal(
-            tooltip: 'Đổi điểm đi và điểm đến',
-            onPressed: () => _showComingSoon('Đổi điểm đi và điểm đến'),
-            icon: const Icon(Icons.swap_vert_rounded),
-            style: IconButton.styleFrom(
-              backgroundColor: WayFloTokens.bgSecondary,
             ),
           ),
         ],

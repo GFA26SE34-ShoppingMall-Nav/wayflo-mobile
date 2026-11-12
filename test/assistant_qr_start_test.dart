@@ -105,7 +105,7 @@ void main() {
           return _photo;
         },
       );
-      await _useSheet(tester, 'Chụp ảnh mã QR');
+      await _useSheet(tester, 'Quét mã QR');
 
       final turn = assistant.turns.single;
       expect(cameraUsed, isTrue);
@@ -163,7 +163,7 @@ void main() {
     await tester.pumpAndSettle();
     // It opens the sheet, it does not answer the question with its value.
     expect(assistant.turns, hasLength(1));
-    expect(find.text('Chụp ảnh mã QR'), findsOneWidget);
+    expect(find.text('Quét mã QR'), findsOneWidget);
     await tester.tap(find.text('Chọn ảnh có sẵn'));
     await tester.pumpAndSettle();
     expect(assistant.turns, hasLength(2));
@@ -178,7 +178,7 @@ void main() {
   ) async {
     final assistant = _Assistant([_done]);
     await _open(tester, assistant, reader: (_) async => null);
-    await _useSheet(tester, 'Chụp ảnh mã QR');
+    await _useSheet(tester, 'Quét mã QR');
     expect(assistant.turns, isEmpty);
     expect(
       find.textContaining('Không tìm thấy mã QR trong ảnh'),
@@ -195,7 +195,7 @@ void main() {
       assistant,
       reader: (_) async => 'https://wayflo.site/kiosk/go?share=abc',
     );
-    await _useSheet(tester, 'Chụp ảnh mã QR');
+    await _useSheet(tester, 'Quét mã QR');
     expect(assistant.turns, isEmpty);
     expect(
       find.textContaining('không phải mã QR điểm bắt đầu'),
@@ -206,7 +206,7 @@ void main() {
   testWidgets('Backing out of the camera sends nothing', (tester) async {
     final assistant = _Assistant([_done]);
     await _open(tester, assistant, picker: ({required camera}) async => null);
-    await _useSheet(tester, 'Chụp ảnh mã QR');
+    await _useSheet(tester, 'Quét mã QR');
     expect(assistant.turns, isEmpty);
   });
 
@@ -215,7 +215,7 @@ void main() {
   ) async {
     final assistant = _Assistant([_done]);
     await _open(tester, assistant);
-    await _useSheet(tester, 'Nhập mã in dưới tem');
+    await _useSheet(tester, 'Nhập mã dưới tem');
     expect(find.text('Gõ mã in dưới tem, ví dụ K7Q2-M9XP'), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'K7Q2-M9XP');
     await tester.tap(find.byTooltip('Gửi tin nhắn'));

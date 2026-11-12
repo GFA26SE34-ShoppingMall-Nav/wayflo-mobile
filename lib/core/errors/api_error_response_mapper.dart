@@ -8,16 +8,24 @@ abstract final class ApiErrorResponseMapper {
     int? statusCode,
     String fallbackMessage = 'Máy chủ đang gặp sự cố.',
   }) {
+    final body = ApiResponseDecoder.tryDecodeMap(responseBody);
+    final error = body?['error'];
+    final rawCode = error is Map
+        ? error['code']?.toString().trim().toUpperCase()
+        : null;
     final errorCode = _readCode(responseBody);
 
-    final message = _readServerMessage(responseBody);
+    final details = _readDetails(responseBody);
 
     if (errorCode == ApiErrorCode.invalidCredentials) {
-      return const InvalidCredentialsException();
+      return InvalidCredentialsException(
+        errorCode!.userMessage,
+        errorCode.value,
+        details,
+      );
     }
 
     if (errorCode == ApiErrorCode.rateLimited) {
-      final details = _readDetails(responseBody);
       final rawRetryAfter = details?['retryAfterSeconds'];
       final retryAfterSeconds = switch (rawRetryAfter) {
         int value => value,
@@ -27,6 +35,8 @@ abstract final class ApiErrorResponseMapper {
       };
 
       return RateLimitedException(
+        code: errorCode!.value,
+        details: details,
         retryAfterSeconds: retryAfterSeconds,
         reason: details?['reason']?.toString(),
         message: ApiErrorCode.rateLimited.userMessage,
@@ -34,33 +44,52 @@ abstract final class ApiErrorResponseMapper {
     }
 
     if (_isAuthenticationError(errorCode)) {
-      return UnauthorizedException(errorCode!.userMessage);
-    }
-
-    if (errorCode != null) {
-      return ServerException(errorCode.userMessage);
-    }
-
-    if (statusCode == 401) {
       return UnauthorizedException(
-        message ?? 'Vui lòng đăng nhập để tiếp tục.',
+        errorCode!.userMessage,
+        errorCode.value,
+        details,
       );
     }
 
-    return ServerException(message ?? fallbackMessage);
-  }
+    if (errorCode != null) {
+      final detailMessage = errorCode == ApiErrorCode.businessRuleViolation
+          ? switch (details?['code']) {
+              'BLOCK_ALREADY_EXISTS' =>
+                'Chỗ này đã được chặn trong khoảng giờ đó.',
+              'BLOCK_OVER' => 'Chặn lối này đã hết giờ hoặc đã được gỡ.',
+              _ => null,
+            }
+          : null;
+      return ServerException(
+        detailMessage ?? errorCode.userMessage,
+        errorCode.value,
+        details,
+      );
+    }
 
-  static String? _readServerMessage(Object? responseBody) {
-    final body = ApiResponseDecoder.tryDecodeMap(responseBody);
-    if (body == null) return null;
+    if (rawCode != null && rawCode.isNotEmpty) {
+      return ServerException(fallbackMessage, rawCode, details);
+    }
+    if (statusCode == 401) {
+      return UnauthorizedException(
+        ApiErrorCode.unauthenticated.userMessage,
+        ApiErrorCode.unauthenticated.value,
+        details,
+      );
+    }
 
-    final error = body['error'];
-    if (error is! Map) return null;
-
-    final message = error['message'];
-    return message is String && message.trim().isNotEmpty
-        ? message.trim()
-        : null;
+    final fallbackCode = switch (statusCode) {
+      400 => ApiErrorCode.validationFailed,
+      403 => ApiErrorCode.forbidden,
+      404 => ApiErrorCode.resourceNotFound,
+      429 => ApiErrorCode.rateLimited,
+      _ => null,
+    };
+    return ServerException(
+      fallbackCode?.userMessage ?? fallbackMessage,
+      fallbackCode?.value,
+      details,
+    );
   }
 
   static ApiErrorCode? _readCode(Object? responseBody) {

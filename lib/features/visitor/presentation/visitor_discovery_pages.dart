@@ -1,3 +1,5 @@
+import 'visitor_event_ui.dart';
+import 'package:wayflo_mobile/core/widgets/visitor_tab_ui.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'visitor_editorial_ui.dart';
 import 'visitor_flow_ui.dart';
@@ -11,7 +13,6 @@ import '../data/visitor_offer_source.dart';
 import '../data/visitor_event.dart';
 import 'offer_detail_page.dart';
 import 'visitor_widgets.dart';
-import 'package:wayflo_mobile/core/widgets/visitor_tab_ui.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_components.dart';
 
@@ -44,7 +45,6 @@ class _VisitorOffersPageState extends State<VisitorOffersPage> {
   List<VisitorOffer> _offers = const [];
   int _filter = 0;
   String _query = '';
-  String? _buildingId;
   bool get _live =>
       widget.live || widget.source != null || widget.buildings.isNotEmpty;
   @override
@@ -129,82 +129,55 @@ class _VisitorOffersPageState extends State<VisitorOffersPage> {
     final offers = (_live ? _offers : widget.offers)
         .where(
           (o) =>
-              (_buildingId == null || o.buildingId == _buildingId) &&
               (_filter == 0 || (_filter == 1 ? o.isOngoing : !o.isOngoing)) &&
               normalizeEventQuery(
                 '${o.title} ${o.merchantName} ${o.buildingName} ${o.floorName ?? ''}',
               ).contains(normalizeEventQuery(_query)),
         )
         .toList();
-    return VisitorEditorialPage(
+    return VisitorEventScaffold(
       title: 'Ưu đãi',
-      action: _live
-          ? IconButton(
-              tooltip: 'Tải lại ưu đãi',
-              onPressed: _loading ? null : _load,
-              icon: const Icon(Icons.refresh_rounded),
-            )
-          : null,
-      child: Material(
+      largeTitle: true,
+      body: Material(
         type: MaterialType.transparency,
         child: WayFloRefreshIndicator(
           onRefresh: _live ? _load : () async {},
           child: CustomScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             slivers: [
               SliverPadding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
                 sliver: SliverToBoxAdapter(
                   child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      DropdownButtonFormField<String>(
-                        initialValue: _buildingId ?? '',
-                        isExpanded: true,
-                        decoration: InputDecoration(
-                          filled: true,
-                          fillColor: Theme.of(context).colorScheme.surface,
-                          prefixIcon: const Icon(
-                            Icons.location_on_outlined,
-                            size: 22,
-                          ),
-                          border: const OutlineInputBorder(
-                            borderRadius: WayFloTokens.radiusControl,
-                          ),
-                        ),
-                        items: [
-                          const DropdownMenuItem(
-                            value: '',
-                            child: Text('Tất cả trung tâm'),
-                          ),
-                          for (final entry in {
-                            for (final o in (_live ? _offers : widget.offers))
-                              if (o.buildingId?.isNotEmpty == true)
-                                o.buildingId!: o.buildingName,
-                          }.entries)
-                            DropdownMenuItem(
-                              value: entry.key,
-                              child: Text(
-                                entry.value,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                        ],
-                        onChanged: (value) => setState(
-                          () => _buildingId = value == '' ? null : value,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
                       WayFloSearchField(
                         hint: 'Tìm ưu đãi, cửa hàng…',
+                        pill: true,
+                        floating: true,
                         onChanged: (value) => setState(() => _query = value),
                       ),
-                      const SizedBox(height: 12),
-                      VisitorTextTabs(
-                        labels: const ['Tất cả', 'Đang diễn ra', 'Sắp diễn ra'],
+                      const SizedBox(height: WayFloTokens.space16),
+                      const Text('Tìm theo', style: WayFloTypography.headline),
+                      const SizedBox(height: WayFloTokens.space12),
+                      WayFloSegmentedControl<int>(
+                        segments: const {
+                          0: 'Tất cả',
+                          1: 'Đang diễn ra',
+                          2: 'Sắp diễn ra',
+                        },
                         selected: _filter,
-                        onSelected: (index) => setState(() => _filter = index),
+                        onSelectionChanged: (index) =>
+                            setState(() => _filter = index),
                       ),
+                      if (!_loading && _error == null) ...[
+                        const SizedBox(height: WayFloTokens.space16),
+                        Text(
+                          '${offers.length} ưu đãi',
+                          style: WayFloTypography.subheadline,
+                        ),
+                      ],
                       if (_warning != null) DiscoveryNotice(_warning!),
                       const SizedBox(height: 16),
                     ],
@@ -251,6 +224,7 @@ class _VisitorOffersPageState extends State<VisitorOffersPage> {
                       final offer = offers[index];
                       return VisitorEditorialCard(
                         title: offer.title,
+                        raised: true,
                         eyebrow: offer.merchantName,
                         location: offer.buildingName,
                         schedule: offer.validityLabel,

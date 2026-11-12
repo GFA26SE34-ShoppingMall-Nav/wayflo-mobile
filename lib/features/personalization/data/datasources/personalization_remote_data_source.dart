@@ -20,7 +20,10 @@ class PersonalizationRemoteDataSource {
       final body = ApiResponseDecoder.tryDecodeMap(response.data);
 
       if (body == null || body['success'] != true) {
-        throw ServerException(_readErrorMessage(body));
+        throw ApiErrorResponseMapper.toException(
+          body,
+          statusCode: response.statusCode,
+        );
       }
 
       final data = body['data'];
@@ -61,7 +64,10 @@ class PersonalizationRemoteDataSource {
       final body = ApiResponseDecoder.tryDecodeMap(response.data);
 
       if (body == null || body['success'] != true) {
-        throw ServerException(_readErrorMessage(body));
+        throw ApiErrorResponseMapper.toException(
+          body,
+          statusCode: response.statusCode,
+        );
       }
 
       final data = body['data'];
@@ -111,7 +117,10 @@ class PersonalizationRemoteDataSource {
       final body = ApiResponseDecoder.tryDecodeMap(response.data);
 
       if (body == null || body['success'] != true) {
-        throw ServerException(_readErrorMessage(body));
+        throw ApiErrorResponseMapper.toException(
+          body,
+          statusCode: response.statusCode,
+        );
       }
 
       final data = body['data'];
@@ -209,7 +218,10 @@ class PersonalizationRemoteDataSource {
       final body = ApiResponseDecoder.tryDecodeMap(response.data);
 
       if (body == null || body['success'] != true) {
-        throw ServerException(_readErrorMessage(body));
+        throw ApiErrorResponseMapper.toException(
+          body,
+          statusCode: response.statusCode,
+        );
       }
     } on DioException catch (error) {
       if (error.type == DioExceptionType.connectionError ||
@@ -225,15 +237,5 @@ class PersonalizationRemoteDataSource {
         fallbackMessage: 'Không thể lưu sở thích.',
       );
     }
-  }
-
-  String _readErrorMessage(Object? body) {
-    if (body is Map<String, dynamic>) {
-      final error = body['error'];
-      if (error is Map<String, dynamic>) {
-        return error['message'] as String? ?? 'Không thể tải dữ liệu.';
-      }
-    }
-    return 'Không thể tải dữ liệu.';
   }
 }

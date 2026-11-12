@@ -169,7 +169,7 @@ class BuildingMapRemoteDataSource {
       return await _get(path);
     } on _NotFound {
       throw const ServerException(
-        'Bản đồ tòa nhà vừa được cập nhật. Vui lòng mở lại.',
+        'Không tìm thấy dữ liệu bản đồ yêu cầu. Vui lòng mở lại.',
       );
     }
   }
@@ -178,10 +178,21 @@ class BuildingMapRemoteDataSource {
     try {
       final response = await _dio.get<Object?>(path);
       final body = ApiResponseDecoder.tryDecodeMap(response.data);
-      if (body == null || body['success'] == false) throw _badFormat;
+      if (body == null) throw _badFormat;
+      if (body['success'] == false) {
+        throw ApiErrorResponseMapper.toException(
+          body,
+          statusCode: response.statusCode,
+        );
+      }
       return body['data'];
     } on DioException catch (error) {
-      if (error.response?.statusCode == 404) throw const _NotFound();
+      final body = ApiResponseDecoder.tryDecodeMap(error.response?.data);
+      final failure = body?['error'];
+      if (error.response?.statusCode == 404 &&
+          (failure is! Map || failure['code'] == 'RESOURCE_NOT_FOUND')) {
+        throw const _NotFound();
+      }
       if (error.type == DioExceptionType.connectionError ||
           error.type == DioExceptionType.connectionTimeout ||
           error.type == DioExceptionType.receiveTimeout ||

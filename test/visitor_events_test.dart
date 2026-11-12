@@ -31,11 +31,8 @@ void main() {
         ),
       ),
     );
-    final status = tester.getSize(find.byType(WayFloSegmentedControl<int>));
-    final filters = find.byType(WayFloFilterDropdown<String>);
-    expect(filters, findsNWidgets(2));
-    expect(tester.getSize(filters.at(0)).height, status.height);
-    expect(tester.getSize(filters.at(1)).height, status.height);
+    expect(find.byType(WayFloFilterDropdown<String>), findsNothing);
+    expect(find.text('Khám phá nhanh'), findsOneWidget);
     await tester.tap(find.text('Sắp diễn ra'));
     await tester.pumpAndSettle();
     expect(find.text('0 sự kiện'), findsOneWidget);
@@ -73,7 +70,7 @@ void main() {
     expect(find.text('Tải lại sự kiện'), findsNothing);
     expect(
       tester.widget<AppBar>(find.byType(AppBar)).backgroundColor,
-      Colors.white,
+      Colors.transparent,
     );
     await tester.tap(find.text('Đang diễn ra').first);
     await tester.pumpAndSettle();

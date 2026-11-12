@@ -202,9 +202,7 @@ void main() {
         home: Scaffold(body: VisitorAssistantPage(source: assistant)),
       ),
     );
-    await tester.tap(find.byTooltip('Cuộc trò chuyện'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Cuộc trò chuyện cũ'));
+    await tester.tap(find.byTooltip('Lịch sử trò chuyện'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Highlands ở đâu?').last);
     await tester.pumpAndSettle();
