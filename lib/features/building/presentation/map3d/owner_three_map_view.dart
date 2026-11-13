@@ -520,17 +520,28 @@ class _OwnerThreeMapViewState extends State<OwnerThreeMapView> {
         ],
       );
     }
+    PlatformWebViewWidgetCreationParams viewParams =
+        PlatformWebViewWidgetCreationParams(
+          controller: _web!.platform,
+          gestureRecognizers: {
+            Factory<OneSequenceGestureRecognizer>(
+              () => EagerGestureRecognizer(),
+            ),
+          },
+        );
+    if (_web!.platform is AndroidWebViewController) {
+      // WebGL owns an Android surface. Compose it natively instead of routing
+      // every camera frame through a Flutter SurfaceTexture/virtual display.
+      viewParams =
+          AndroidWebViewWidgetCreationParams.fromPlatformWebViewWidgetCreationParams(
+            viewParams,
+            displayWithHybridComposition: true,
+          );
+    }
     return Stack(
       children: [
         Positioned.fill(
-          child: WebViewWidget(
-            controller: _web!,
-            gestureRecognizers: {
-              Factory<OneSequenceGestureRecognizer>(
-                () => EagerGestureRecognizer(),
-              ),
-            },
-          ),
+          child: WebViewWidget.fromPlatformCreationParams(params: viewParams),
         ),
         if (!_ready)
           const Positioned.fill(

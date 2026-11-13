@@ -716,7 +716,7 @@ class _Building3DPageState extends State<Building3DPage> {
     } else if (widget.onBack != null) {
       widget.onBack!();
     } else {
-      Navigator.maybePop(context);
+      Navigator.of(context).pop();
     }
   }
 
@@ -872,73 +872,68 @@ class _Building3DPageState extends State<Building3DPage> {
         MediaQuery.paddingOf(context).top + _headerHeight(context);
     return ListenableBuilder(
       listenable: _controller,
-      builder: (context, _) => PopScope(
-        // Back first leaves the route, then the POI, then the page.
-        canPop:
-            _preparingDirections ||
-            !TickerMode.of(context) ||
-            (widget.onBack == null &&
-                _route == null &&
-                _controller.detailPoiId == null),
-        onPopInvokedWithResult: (didPop, _) {
-          if (didPop || !TickerMode.of(context)) return;
-          _handleMapBack();
-        },
-        child: DashVisitorTheme(
-          child: Scaffold(
-            backgroundColor: WayFloTokens.mapCanvas,
-            extendBodyBehindAppBar: true,
-            appBar:
-                _routeActive ||
-                    _preparingDirections ||
-                    _controller.detailPoiId != null ||
-                    _directoryOverlay
-                ? null
-                : _buildAppBar(context),
-            body: SafeArea(
-              top: _routeActive && _route?.phase != RoutePhase.guidance,
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  _availableHeight =
-                      constraints.maxHeight - MediaQuery.paddingOf(context).top;
-                  return Stack(
-                    children: [
-                      Column(
-                        children: [
-                          Expanded(
-                            child: _buildCanvas(
-                              context,
-                              headerInset: headerInset,
+      builder: (context, _) => LiquidGlassPerformanceScope(
+        allowBackdropBlur: _controller.view2D,
+        child: PopScope(
+          // Edge swipes on the map must not navigate away. Use the visible back control.
+          canPop: !TickerMode.of(context),
+          child: DashVisitorTheme(
+            child: Scaffold(
+              backgroundColor: WayFloTokens.mapCanvas,
+              extendBodyBehindAppBar: true,
+              appBar:
+                  _routeActive ||
+                      _preparingDirections ||
+                      _controller.detailPoiId != null ||
+                      _directoryOverlay
+                  ? null
+                  : _buildAppBar(context),
+              body: SafeArea(
+                top: _routeActive && _route?.phase != RoutePhase.guidance,
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    _availableHeight =
+                        constraints.maxHeight -
+                        MediaQuery.paddingOf(context).top;
+                    return Stack(
+                      children: [
+                        Column(
+                          children: [
+                            Expanded(
+                              child: _buildCanvas(
+                                context,
+                                headerInset: headerInset,
+                              ),
                             ),
+                            _buildBottom(),
+                          ],
+                        ),
+                        if (!_routeActive &&
+                            (_controller.detailPoiId != null ||
+                                _directoryOverlay))
+                          Positioned(
+                            top: 0,
+                            left: 0,
+                            right: 0,
+                            height: headerInset,
+                            child: _buildAppBar(context),
                           ),
-                          _buildBottom(),
-                        ],
-                      ),
-                      if (!_routeActive &&
-                          (_controller.detailPoiId != null ||
-                              _directoryOverlay))
-                        Positioned(
-                          top: 0,
-                          left: 0,
-                          right: 0,
-                          height: headerInset,
-                          child: _buildAppBar(context),
-                        ),
-                      if (_directoryOverlay)
-                        Positioned(
-                          left: 0,
-                          right: 0,
-                          bottom: 0,
-                          child: _buildExplore(),
-                        ),
-                      ?_buildPoiSheet(),
-                      ?_buildKioskSheet(),
-                      ?_buildAmenitySheet(),
-                      if (_preparingDirections)
-                        const Positioned.fill(child: DirectionsLoadingView()),
-                    ],
-                  );
-                },
+                        if (_directoryOverlay)
+                          Positioned(
+                            left: 0,
+                            right: 0,
+                            bottom: 0,
+                            child: _buildExplore(),
+                          ),
+                        ?_buildPoiSheet(),
+                        ?_buildKioskSheet(),
+                        ?_buildAmenitySheet(),
+                        if (_preparingDirections)
+                          const Positioned.fill(child: DirectionsLoadingView()),
+                      ],
+                    );
+                  },
+                ),
               ),
             ),
           ),

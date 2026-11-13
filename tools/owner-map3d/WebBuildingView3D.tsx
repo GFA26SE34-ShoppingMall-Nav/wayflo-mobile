@@ -10,6 +10,8 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 const Icon = (_props: any) => null;
 import { OwnerOrbitControls } from "./OwnerOrbitControls";
 import { SceneFitRig } from "./SceneFitRig";
+import { CameraDepthRig } from "./CameraDepthRig";
+import { NativeFxaa } from "./NativeFxaa";
 import { sceneFrame } from "./scene-framing.mjs";
 import { routePath } from "./route-path.mjs";
 import type { Feature, Geometry, Space } from "@/lib/api/floor-maps";
@@ -850,9 +852,10 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
         frameloop={touring ? "always" : "demand"}
         // Bóng lọc PCF thường: bóng chỉ tính một lần nên đã mịn, lọc mềm (PCFSoft) tốn hơn nhiều ở màn độ phân giải cao.
         shadows={chrome && high}
-        // Fixed mobile budget: half the pixels of 1.75x, without resizing on touch.
+        // Stable mobile budget: native text overlays stay at their own resolution.
         dpr={chrome ? [1, 1.75] : 1.25}
-        gl={{ alpha: true, antialias: true }}
+        // Android's default MSAA uses four samples per pixel on the target phone.
+        gl={{ alpha: true, antialias: chrome }}
         camera={{ position: homePosition, fov: 42, near: 0.1, far: reach * 30 }}
         aria-label="Toà nhà 3D"
         onPointerMissed={() => {
@@ -877,6 +880,8 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
         />
         <OwnerOrbitControls target={followingMilestone ? undefined : baseTarget} frame={sceneFrame(visible, factor)} maxPolarAngle={Math.PI * 0.85} dragMode={viewMode === "2d" ? "pan" : dragMode} flat={viewMode === "2d"} onGestureChange={onGestureChange} />
         <SceneFitRig frame={sceneFrame(visible, factor)} flat={viewMode === "2d"} nonce={`${resetKey}:${homeNonce}`} paused={followingMilestone} />
+        {!chrome && <CameraDepthRig frame={sceneFrame(visible, factor)} />}
+        {!chrome && <NativeFxaa />}
         {/* Lưới nền theo mét dưới chân toà (ô 5 m, ô lớn 25 m), nhạt dần theo khoảng cách. Một mặt phẳng shader, một lệnh vẽ. */}
         {!exterior && (
           <Grid
@@ -902,7 +907,7 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
           {site && <SiteGround site={site} shadows={high} />}
           {liftModel && <Elevators3D model={liftModel} levels={models} spread={factor}
             visibleFloorIds={visible.filter((model) => !touring || onTour(model)).map((model) => model.floorId)}
-            shadows={chrome && high} animate={chrome && !onlySelected && !touring && !hasRoute} />}
+            lightweight={!chrome} shadows={chrome && high} animate={!onlySelected && !touring && !hasRoute} />}
           {built.map(({ model, walls, glass, base, rooms, roofSpaces, roofs, doorways, kiosks, railings, glossy, matte, canopies, ao }) => {
             const selected = model.floorId === selectedFloorId;
             const z = model.elevation * factor;

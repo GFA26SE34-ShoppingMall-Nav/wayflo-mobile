@@ -6,6 +6,7 @@ import * as THREE from "three";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { elevatorPose, elevatorShafts, prepareElevatorModel, type ElevatorLevel, type ElevatorShaft } from "./elevator-model";
 import { batchStaticModel } from "./static-model.mjs";
+import { prepareStaticElevatorStack } from "./static-elevator-model";
 
 const noRaycast = () => null;
 
@@ -91,7 +92,25 @@ function Shaft({ model, shaft, shadows, animate }: { model: GLTF; shaft: Elevato
   );
 }
 
-export default function Elevators3D({ model, levels, visibleFloorIds, spread, shadows, animate }: { model: GLTF; levels: ElevatorLevel[]; visibleFloorIds: string[]; spread: number; shadows: boolean; animate: boolean }) {
+function StaticStack({ model, shafts, animate }: { model: GLTF; shafts: ElevatorShaft[]; animate: boolean }) {
+  const baked = useMemo(() => prepareStaticElevatorStack(model.scene, shafts, animate), [model.scene, shafts, animate]);
+  const elapsed = useRef(0);
+  const invalidate = useThree(state => state.invalidate);
+  useLayoutEffect(() => { elapsed.current = 0; }, [baked]);
+  useFrame((_, delta) => {
+    if (!animate || !baked.cars.some(car => car.shaft.landings.length > 1)) return;
+    elapsed.current += Math.min(delta, 0.1);
+    for (const car of baked.cars) car.object.position.z = elevatorPose(elapsed.current, car.shaft.landings).z;
+    invalidate();
+  });
+  useEffect(() => () => {
+    baked.geometries.forEach((geometry: THREE.BufferGeometry) => geometry.dispose());
+    baked.materials.forEach((material: THREE.Material) => material.dispose());
+  }, [baked]);
+  return <><primitive object={baked.object} dispose={null} />{baked.cars.map(car => <primitive key={car.shaft.id} object={car.object} dispose={null} />)}</>;
+}
+
+export default function Elevators3D({ model, levels, visibleFloorIds, spread, shadows, animate, lightweight = false }: { model: GLTF; levels: ElevatorLevel[]; visibleFloorIds: string[]; spread: number; shadows: boolean; animate: boolean; lightweight?: boolean }) {
   const shafts = useMemo(() => elevatorShafts(levels, spread, new Set(visibleFloorIds)), [levels, spread, visibleFloorIds]);
-  return <>{shafts.map((shaft) => <Shaft key={shaft.id} model={model} shaft={shaft} shadows={shadows} animate={animate} />)}</>;
+  return (!animate && !shadows) || lightweight ? <StaticStack model={model} shafts={shafts} animate={animate} /> : <>{shafts.map((shaft) => <Shaft key={shaft.id} model={model} shaft={shaft} shadows={shadows} animate={animate} />)}</>;
 }
