@@ -33,7 +33,6 @@ class MapFloor {
     required this.name,
     required this.number,
     required this.displayOrder,
-    this.elevation,
     this.offsetX = 0,
     this.offsetY = 0,
     this.frameBounds,
@@ -46,8 +45,6 @@ class MapFloor {
   final String name;
   final String number;
   final int displayOrder;
-
-  final double? elevation;
 
   /// Where the plan sits in the building frame (cadToLocal), metres.
   final double offsetX;
@@ -69,7 +66,6 @@ class MapFloor {
       name: json['floorName']?.toString() ?? '',
       number: json['floorNumber']?.toString() ?? '',
       displayOrder: (json['displayOrder'] as num?)?.toInt() ?? 0,
-      elevation: (json['elevation'] as num?)?.toDouble(),
       offsetX: offset is List && offset.length >= 2
           ? (offset[0] as num).toDouble()
           : 0,
