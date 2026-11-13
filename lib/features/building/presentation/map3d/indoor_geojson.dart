@@ -76,7 +76,7 @@ const _slabM = 0.12;
 const defaultFloorPitchM = 4.0;
 
 /// Gap between floors in the whole-building view: it grows with the plan so floors stay
-/// apart under a tilted camera. Owner elevations are not used (AI-read plans can be out of floor order).
+/// apart under a tilted camera.
 double floorPitch(List<MapFloor> floors) {
   var side = 0.0;
   for (final floor in floors) {

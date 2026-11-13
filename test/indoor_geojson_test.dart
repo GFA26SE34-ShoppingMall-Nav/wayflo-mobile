@@ -83,26 +83,24 @@ void main() {
   });
 
   test('floorBases explodes the floors by a gap that grows with the plan', () {
-    MapFloor floor(int order, {double? elevation, List<double>? bounds}) =>
+    MapFloor floor(int order, {List<double>? bounds}) =>
         MapFloor(
           floorId: 'f$order',
           floorVersionId: 'v$order',
           name: '',
           number: '$order',
           displayOrder: order,
-          elevation: elevation,
           frameBounds: bounds,
         );
     // No frame: the minimum gap.
     expect(floorBases([floor(1), floor(2)]), [0, defaultFloorPitchM]);
     expect(floorBases(const []), isEmpty);
-    // A 140 m plan: 12% of the long side, whatever the elevations say. Real
-    // data had 11.5, 7 and 11.5, which are not even in floor order.
+    // A 140 m plan: 12% of the long side.
     const bounds = [0.0, 0.0, 140.0, 110.0];
     final bases = floorBases([
-      floor(1, elevation: 11.5, bounds: bounds),
-      floor(2, elevation: 7, bounds: bounds),
-      floor(3, elevation: 11.5, bounds: bounds),
+      floor(1, bounds: bounds),
+      floor(2, bounds: bounds),
+      floor(3, bounds: bounds),
     ]);
     expect(bases[0], 0);
     expect(bases[1], closeTo(16.8, 1e-9));

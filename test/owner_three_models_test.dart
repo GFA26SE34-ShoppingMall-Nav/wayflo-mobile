@@ -112,32 +112,4 @@ void main() {
       expect(c.ownerFloorModels.length, 2);
     },
   );
-  test('invalid elevations use the same 4 metre order as the web', () async {
-    const floors = [
-      MapFloor(
-        floorId: 'f1',
-        floorVersionId: 'v1',
-        name: 'L1',
-        number: '1',
-        displayOrder: 1,
-        elevation: 12,
-      ),
-      MapFloor(
-        floorId: 'f2',
-        floorVersionId: 'v2',
-        name: 'L2',
-        number: '2',
-        displayOrder: 2,
-        elevation: 12,
-      ),
-    ];
-    final c = Building3DController(
-      buildingId: 'b',
-      anchor: const GeoAnchor(10, 106),
-      dataSource: FakeMapSource(floors: floors),
-    );
-    addTearDown(c.dispose);
-    await c.load();
-    expect(c.ownerFloorModels.map((m) => m['elevation']), [0.0, 4.0]);
-  });
 }

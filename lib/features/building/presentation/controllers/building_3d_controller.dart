@@ -332,13 +332,8 @@ class Building3DController extends ChangeNotifier {
 
   MapSpace? get selectedSpace => spaceById(selectedSpaceId);
 
-  bool get _ownerElevationsRise => floors.every((floor) {
-    final i = floors.indexOf(floor);
-    return floor.elevation != null &&
-        (i == 0 ||
-            (floors[i - 1].elevation != null &&
-                floor.elevation! > floors[i - 1].elevation!));
-  });
+  /// Floors stack this many metres apart in floor order, as on the web.
+  static const double _floorGapM = 4.0;
 
   /// Local-metre geometry for the bundled Owner Three.js renderer.
   /// No credentials or API URLs enter the WebView.
@@ -349,7 +344,7 @@ class Building3DController extends ChangeNotifier {
         {
           'floorId': floors[i].floorId,
           'label': floors[i].shortLabel,
-          'elevation': _ownerElevationsRise ? floors[i].elevation : i * 4.0,
+          'elevation': i * _floorGapM,
           'bounds': floors[i].frameBounds,
           'offset': [floors[i].offsetX, floors[i].offsetY],
           'structure': _structures[floors[i].floorId]!.toJson(),
