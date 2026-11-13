@@ -36,7 +36,7 @@ The web's blue/white palette, materials and lighting are shared with mobile.
 An aspect-aware camera fit includes the selected floor's elevation.
 POI labels are width-limited, collision-filtered and texture-cached across
 camera/hover changes. Selected POIs use the WayFlo blue accent. The pixel
-ratio is fixed at 1.25 on mobile. The local reflection environment and baked
+ratio is fixed at 1.25 on mobile with a lightweight FXAA output filter. The local reflection environment and baked
 wall AO are retained; mobile does not allocate GPU shadow maps or contact
 shadow passes. Desktop keeps its 1–1.75 range and high/low quality controls.
 Building geometry, native Flutter UI and route contracts are unchanged.
@@ -69,11 +69,11 @@ returns to normal 3d exploration. Endpoint and routing data are shared.
 3D guidance retains the chosen mode and selects the current step's floor.
 NativeCamera eases the target and spherical heading over 420 ms by the shortest
 arc; OrbitControls start pauses follow and native focus/reset resumes it.
-Mobile uses the canvas context antialiasing at a DPR capped to 1.5. The extra
-multisampled framebuffer is intentionally not mounted in the Flutter WebView:
-on Android API 30 it duplicated the full-scene render and could congest the
-SurfaceProducer. Desktop source keeps the optional NativeAntialias component
-for future measured use; mobile does not pay its render-target cost.
+Mobile does not enable context MSAA or the old multisampled NativeAntialias
+component. `NativeFxaa` owns the positive-priority render callback: it renders
+the building once into a non-multisampled target and applies one full-screen
+filter. It does not add a second default building render. The target uses an
+opaque map background, then the final shader converts linear output to sRGB.
 
 Mobile 3D also combines two-finger twist with the existing dolly/pan gesture.
 Twist changes azimuth only, normalizes the +/-180 degree seam per move, and
@@ -138,10 +138,9 @@ Run `node --test escalator-layout.test.cjs escalator-visibility.test.mjs`.
 
 Native performance: keep the canvas mounted across gestures instead of
 remounting it after an interaction-triggered quality downgrade. Fixed 1.25 DPR
-draws about 49% fewer pixels than 1.75 without resizing during gestures. Cabins
-stay still on mobile so an idle overview does not invalidate every frame;
-static elevator meshes are baked and batched by material/attribute layout,
-without evaluating animation mixers during camera moves. The original animated
+draws about 49% fewer pixels than 1.75 without resizing during gestures. Mobile cabins move between floors in overview mode. Fixed landings and rails
+are batched across the building; each cabin has its own baked material batches.
+Only cabin transforms update, without evaluating door animation tracks. The original animated
 assets and desktop behavior are preserved. Flat storefront glass uses one
 transparent pass. Verify batching bounds, visibility and UVs with
 `node --test static-model.test.mjs`, and measure rotation on a connected device.
@@ -166,6 +165,36 @@ event. `touch-controls.test.mjs` covers rotation, off-centre pinch and bounds.
 the horizon; floor-plane zoom in OrbitControls otherwise retains the old pivot
 at low camera angles. The 2D plan retains its own floor controls. The off-centre
 anchor was checked on-device as well as in the low-angle regression test.
+The minimum orbit distance is 0.3 m, not a percentage of building size (the
+previous rule stopped this map at about 4.1 m). At each new pinch, a single
+scene raycast picks the depth beneath the pinch midpoint and rebases the orbit
+target along the existing view direction, without moving/turning the camera.
+This lets repeated pinches approach the chosen details rather than stopping
+at the old building-centre plane. No geometry picking runs on pointer moves.
+
+Android composition: the Owner WebView explicitly uses Hybrid Composition,
+avoiding the SurfaceTexture/virtual-display path for its WebGL surface. The
+3D page scopes `LiquidGlassPerformanceScope` to disable backdrop sampling
+over the changing native view; tint, borders and controls stay in place. 2D
+and other pages retain their existing blur. Context antialiasing is disabled
+on mobile: the target phone otherwise allocates 4x MSAA in its default
+framebuffer. Desktop antialiasing remains enabled. Native text/DOM labels keep
+their own resolution, while 3D edges trade some smoothness for interaction speed.
+
+Surface quality: `CameraDepthRig` tightens near/far clipping around the visible
+building to retain depth-buffer precision in overview. The previous 0.1–3092 m
+range caused broken/stippled seams between close CAD surfaces on the test map.
+Near clipping stays small inside/near the building bounds so detail zoom is
+retained. FXAA smooths remaining raster edges without 4x MSAA. Tests cover
+interior/overview visibility and exactly one building render per output frame:
+`node --test camera-depth.test.mjs native-fxaa.test.mjs`.
+
+Static elevator stacks share one prepared asset/material set across shafts.
+Cabins, landing frames and guide rails are baked into batches for the whole
+visible stack instead of repeating a material batch at every landing. This
+does not reduce their triangles or change placement; animated/shadowed desktop
+views retain their existing component. Validate the complete floor/shaft
+transforms with `node --test static-elevator-model.test.cjs`.
 
 `npm run build` generates `glass-doors-mobile.js` offline from the original
 catalog. Only the repeated closed-door metal index buffer is simplified with

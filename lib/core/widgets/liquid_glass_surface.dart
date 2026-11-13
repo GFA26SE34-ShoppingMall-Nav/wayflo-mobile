@@ -3,6 +3,28 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
+/// Avoid backdrop sampling over a continuously changing platform view.
+/// Tint, borders and control layout remain unchanged.
+class LiquidGlassPerformanceScope extends InheritedWidget {
+  const LiquidGlassPerformanceScope({
+    super.key,
+    required this.allowBackdropBlur,
+    required super.child,
+  });
+
+  final bool allowBackdropBlur;
+
+  static bool allowsBackdropBlur(BuildContext context) =>
+      context
+          .dependOnInheritedWidgetOfExactType<LiquidGlassPerformanceScope>()
+          ?.allowBackdropBlur ??
+      true;
+
+  @override
+  bool updateShouldNotify(LiquidGlassPerformanceScope oldWidget) =>
+      allowBackdropBlur != oldWidget.allowBackdropBlur;
+}
+
 /// Map-safe approximation of Apple's translucent material.
 ///
 /// Android platform views (including native map views) are not guaranteed to
@@ -48,6 +70,7 @@ class LiquidGlassSurface extends StatelessWidget {
       child: ClipRRect(
         borderRadius: borderRadius,
         child: BackdropFilter(
+          enabled: LiquidGlassPerformanceScope.allowsBackdropBlur(context),
           filter: ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
           child: Stack(
             fit: StackFit.passthrough,

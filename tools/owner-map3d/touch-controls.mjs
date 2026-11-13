@@ -1,5 +1,5 @@
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { TOUCH, MOUSE } from 'three';
+import { TOUCH, MOUSE, Vector3 } from 'three';
 
 // Signed screen-space twist, continuous through the atan2 +/- PI seam.
 export function touchTwistDelta(a, b, nextA, nextB) {
@@ -33,6 +33,16 @@ export class TouchOrbitControls extends OrbitControls {
       if (event.pointerType === 'touch' && this._pointers.length > 0) this.gestureMoved = true;
       // Keep coordinates for every active pointer, including mouse/stylus.
       this._trackPointer(event);
+      if (event.pointerType === 'touch' && this._pointers.length === 1 &&
+          this.enableZoom && this.focusDepthAt) {
+        const first = this._pointerPositions[this._pointers[0]];
+        const depth = first && this.focusDepthAt((first.x + event.pageX) / 2, (first.y + event.pageY) / 2);
+        if (Number.isFinite(depth) && depth > 0) {
+          const forward = this.object.getWorldDirection(new Vector3());
+          // Rebase depth without moving or turning the camera at pinch start.
+          this.target.copy(this.object.position).addScaledVector(forward, Math.max(depth, this.minDistance * 2));
+        }
+      }
       down(event);
     };
     this._onPointerMove = (event) => {

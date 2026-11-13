@@ -338,3 +338,26 @@ test('low-angle view-plane pinch keeps an off-centre point anchored near the hor
   assert.ok(controls.target.length()>0,'zoom focus leaves the old building centre');
   doc.emit('pointerup',2);doc.emit('pointerup',1);controls.dispose();
 });
+
+test('new pinches choose geometry depth without moving the camera and can zoom past the old 4m stop', () => {
+  const {doc,canvas,camera,controls}=fixture();
+  controls.minDistance=.3;controls.enablePan=false;controls.enableRotate=false;
+  let calls=0,depth=8,midpoint;
+  controls.focusDepthAt=(x,y)=>{calls++;midpoint=[x,y];return depth;};
+  const start=camera.position.clone(),quaternion=camera.quaternion.clone();
+  canvas.emit('pointerdown',1,270,350);canvas.emit('pointerdown',2,330,350);
+  assert.deepEqual(midpoint,[300,350]);
+  assert.ok(camera.position.distanceTo(start)<1e-9);
+  assert.ok(camera.quaternion.angleTo(quaternion)<1e-7);
+  assert.ok(Math.abs(camera.position.distanceTo(controls.target)-8)<1e-8);
+  doc.emit('pointermove',1,240,350);doc.emit('pointermove',2,360,350);
+  assert.equal(calls,1,'geometry picking runs once per pinch, never per move');
+  doc.emit('pointerup',2);doc.emit('pointerup',1);
+  depth=1;
+  canvas.emit('pointerdown',3,270,350);canvas.emit('pointerdown',4,330,350);
+  doc.emit('pointermove',3,240,350);doc.emit('pointermove',4,360,350);
+  assert.equal(calls,2);
+  assert.ok(camera.position.distanceTo(controls.target)<1);
+  assert.ok(camera.position.distanceTo(controls.target)>=.3-1e-6);
+  doc.emit('pointerup',4);doc.emit('pointerup',3);controls.dispose();
+});

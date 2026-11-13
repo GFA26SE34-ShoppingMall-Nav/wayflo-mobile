@@ -7,7 +7,8 @@ export function cameraLimits(frame, aspect, fov = 42, flat = false) {
   const fitDistance = new Vector3(...pose.position).distanceTo(new Vector3(...pose.target));
   return {
     center: [frame.cx, frame.midY, -frame.cy],
-    minDistance: Math.max(2, Math.min(frame.reach * 0.04, 6)),
+    // A building-scaled minimum stopped zoom several metres before details.
+    minDistance: 0.3,
     maxDistance: fitDistance * 1.35,
     maxTargetRadius: Math.hypot(frame.maxX-frame.minX,frame.maxY-frame.minY,frame.topY-frame.bottom) * 0.65,
   };

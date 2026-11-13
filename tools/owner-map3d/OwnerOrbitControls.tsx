@@ -2,6 +2,7 @@ import { useEffect, useMemo } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { TouchOrbitControls } from './touch-controls.mjs';
 import { cameraLimits } from './camera-limits.mjs';
+import { Raycaster, Vector2, Vector3 } from 'three';
 
 // Use the controller shipped with the same Three.js version as the renderer.
 // The old three-stdlib touch implementation could dereference a missing finger.
@@ -12,7 +13,7 @@ export function OwnerOrbitControls({ target, frame, maxPolarAngle, onGestureChan
   dragMode?: 'pan' | 'rotate';
   flat?: boolean;
 }) {
-  const { camera, gl, get, set, size, invalidate } = useThree();
+  const { camera, scene, gl, get, set, size, invalidate } = useThree();
   const controls = useMemo(() => new TouchOrbitControls(camera), [camera]);
   const [x, y, z] = target ?? [];
   useEffect(() => {
@@ -47,6 +48,23 @@ export function OwnerOrbitControls({ target, frame, maxPolarAngle, onGestureChan
     // even near the horizon, where OrbitControls' floor-plane mode gives up.
     controls.screenSpacePanning = !flat;
   }, [controls, dragMode, flat]);
+  useEffect(() => {
+    const ray = new Raycaster() as Raycaster & { firstHitOnly: boolean };
+    ray.firstHitOnly = true;
+    const point = new Vector2(), forward = new Vector3();
+    controls.focusDepthAt = flat ? undefined : (pageX: number, pageY: number) => {
+      const rect = gl.domElement.getBoundingClientRect();
+      point.set((pageX - window.scrollX - rect.left) / rect.width * 2 - 1,
+        1 - (pageY - window.scrollY - rect.top) / rect.height * 2);
+      camera.updateMatrixWorld();
+      ray.near = (camera as any).near ?? 0.1;
+      ray.far = controls.maxDistance;
+      ray.setFromCamera(point, camera);
+      const hit = ray.intersectObjects(scene.children, true).find(hit => hit.object.visible);
+      return hit ? hit.point.clone().sub(camera.position).dot(camera.getWorldDirection(forward)) : undefined;
+    };
+    return () => { controls.focusDepthAt = undefined; };
+  }, [controls, camera, scene, gl, flat]);
   useEffect(() => {
     const previous = get().controls;
     const onChange = () => {
