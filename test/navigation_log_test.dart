@@ -11,7 +11,6 @@ import 'support/fake_route_source.dart';
 
 const _start = StartPoint(endpoint: PoiEndpoint('zara'), title: 'Zara');
 
-/// Records the way-findings the controller logs; answers [id] to a start.
 class _FakeLog implements NavigationLogSource {
   _FakeLog({this.id = 'N1'});
 
@@ -39,6 +38,7 @@ class _FakeLog implements NavigationLogSource {
     double? distanceM,
     int? durationS,
     String? recommendationId,
+    String? routeToken,
   }) async {
     starts.add((
       buildingId: buildingId,
@@ -74,7 +74,6 @@ Future<RouteController> _onRoute(
   return controller;
 }
 
-/// Walks every step to the last: the visitor has arrived.
 void _walkToTheEnd(RouteController controller) {
   for (var i = 0; i < controller.stepCount; i++) {
     controller.next();
@@ -451,7 +450,6 @@ void main() {
   });
 }
 
-/// A log whose start answers when the test says.
 class _SlowLog extends _FakeLog {
   _SlowLog(this.answer);
   final Future<String?> answer;
@@ -465,5 +463,6 @@ class _SlowLog extends _FakeLog {
     double? distanceM,
     int? durationS,
     String? recommendationId,
+    String? routeToken,
   }) => answer;
 }

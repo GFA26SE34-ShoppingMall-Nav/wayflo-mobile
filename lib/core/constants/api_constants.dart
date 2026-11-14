@@ -14,7 +14,7 @@ abstract final class ApiConstants {
   static const resetPassword = '/api/v1/auth/reset-password';
   static const refresh = '/api/v1/auth/refresh';
   static const logout = '/api/v1/auth/logout';
-  static const changePassword = '/api/v1/accounts/me/change-password';
+  static const changePassword = '/api/v1/auth/change-password';
   static const poiCategories = '/api/v1/poi-categories';
   static const buildings = '/api/v1/buildings';
   static String buildingCurrentMap(String buildingId) =>

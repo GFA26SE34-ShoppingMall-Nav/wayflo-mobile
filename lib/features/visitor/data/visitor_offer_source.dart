@@ -85,15 +85,20 @@ class ApiVisitorOfferSource implements VisitorOfferSource {
   }) async {
     try {
       final response = await dio.get<Object?>(
-        '/api/v1/buildings/${Uri.encodeComponent(building.id)}/promotions/live',
-        queryParameters: {'poiId': ?poiId},
+        '/api/v1/promotions/live',
+        queryParameters: {
+          'buildingId': building.id,
+          'poiId': ?poiId,
+          'size': 100,
+        },
       );
       final body = ApiResponseDecoder.tryDecodeMap(response.data);
-      if (body?['success'] != true || body?['data'] is! List) {
+      final data = ApiResponseDecoder.tryDecodeMap(body?['data']);
+      if (body?['success'] != true || data?['content'] is! List) {
         throw const ServerException('Dữ liệu ưu đãi chưa hợp lệ.');
       }
       final offers = <VisitorOffer>[];
-      for (final raw in body!['data'] as List) {
+      for (final raw in data!['content'] as List) {
         if (raw is! Map) {
           throw const ServerException('Dữ liệu ưu đãi chưa hợp lệ.');
         }
@@ -173,7 +178,6 @@ class VisitorOfferFeed {
   final List<BuildingModel> failedBuildings;
 }
 
-/// Keep successful buildings visible; limit concurrent requests to four.
 Future<VisitorOfferFeed> loadVisitorOfferFeed(
   VisitorOfferSource source,
   List<BuildingModel> buildings,

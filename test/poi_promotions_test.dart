@@ -48,11 +48,14 @@ void main() {
                 requestOptions: o,
                 data: {
                   'success': true,
-                  'data': [
-                    row('ok', 'p', 'ONGOING'),
-                    row('other', 'wrong', 'ONGOING'),
-                    row('old', 'p', 'ENDED'),
-                  ],
+                  'data': {
+                    'content': [
+                      row('ok', 'p', 'ONGOING'),
+                      row('other', 'wrong', 'ONGOING'),
+                      row('old', 'p', 'ENDED'),
+                    ],
+                    'last': true,
+                  },
                 },
               ),
             );
@@ -60,7 +63,8 @@ void main() {
         ),
       );
       final result = await ApiPromotionSource(dio).forPoi('b', 'p');
-      expect(request!.path, '/api/v1/buildings/b/promotions/live');
+      expect(request!.path, '/api/v1/promotions/live');
+      expect(request!.queryParameters['buildingId'], 'b');
       expect(request!.queryParameters['poiId'], 'p');
       expect(result.map((p) => p.id), ['ok']);
       expect(

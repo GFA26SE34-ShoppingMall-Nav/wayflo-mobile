@@ -8,7 +8,6 @@ import 'package:wayflo_mobile/features/building/data/models/building_map_models.
 import 'package:wayflo_mobile/features/building/data/models/poi_metadata.dart';
 import 'building_poi_source.dart';
 
-/// The published indoor map of a building (visitor endpoints under /buildings/{id}/map).
 class BuildingMapRemoteDataSource {
   BuildingMapRemoteDataSource(this._dio, {FloorStructureCache? cache})
     : _cache = cache ?? DiskFloorStructureCache();
@@ -16,11 +15,8 @@ class BuildingMapRemoteDataSource {
   final Dio _dio;
   final FloorStructureCache _cache;
 
-  /// Structures already read in this run.
   final _structures = <String, FloorStructure>{};
 
-  /// Same sorted category palette as FE develop/category-colors.ts.
-  /// Optional presentation metadata; geometry and navigation do not depend on it.
   Future<
     ({
       Map<String, String> colors,
@@ -83,15 +79,48 @@ class BuildingMapRemoteDataSource {
   String _path(String buildingId, [String rest = '']) =>
       '${ApiConstants.buildings}/${Uri.encodeComponent(buildingId)}/map$rest';
 
-  /// Floors with a published map; none is an empty map, not an error.
+  final _bundledSpaces = <String, List<MapSpace>>{};
+  Map<String, MapKiosk>? _bundledKiosks;
+
   Future<BuildingMap> getMap(String buildingId) async {
     try {
-      final data = await _get(_path(buildingId));
+      final data = await _get('${_path(buildingId)}?include=spaces,kiosks');
       if (data is! Map) throw _badFormat;
-      return BuildingMap.fromJson(Map<String, dynamic>.from(data));
+      final json = Map<String, dynamic>.from(data);
+      final map = BuildingMap.fromJson(json);
+      _bundledSpaces.clear();
+      final spaces = json['spaces'];
+      if (spaces is Map) {
+        for (final floor in map.floors) {
+          final rows = spaces[floor.floorVersionId];
+          if (rows is List) {
+            _bundledSpaces[floor.floorVersionId] = _spacesOf(rows, floor);
+          }
+        }
+      }
+      final kiosks = json['kiosks'];
+      _bundledKiosks = kiosks is List ? _kiosksOf(kiosks) : null;
+      return map;
     } on _NotFound {
       return BuildingMap(buildingId: buildingId, floors: const []);
     }
+  }
+
+  static List<MapSpace> _spacesOf(List<Object?> rows, MapFloor floor) => rows
+      .whereType<Map>()
+      .map(
+        (item) =>
+            MapSpace.fromJson(Map<String, dynamic>.from(item), floor.floorId),
+      )
+      .where((space) => space.spaceId.isNotEmpty)
+      .toList(growable: false);
+
+  static Map<String, MapKiosk> _kiosksOf(List<Object?> rows) {
+    final kiosks = [
+      for (final item in rows.whereType<Map>())
+        MapKiosk.fromJson(Map<String, dynamic>.from(item)),
+    ];
+    return {for (final kiosk in kiosks) kiosk.kioskId: kiosk};
   }
 
   Future<FloorStructure> getStructure(String buildingId, MapFloor floor) async {
@@ -116,8 +145,9 @@ class BuildingMapRemoteDataSource {
     return _structures[key] = structure;
   }
 
-  /// Rooms change when the owner places a POI, so they are always asked for.
   Future<List<MapSpace>> getSpaces(String buildingId, MapFloor floor) async {
+    final bundled = _bundledSpaces.remove(floor.floorVersionId);
+    if (bundled != null) return bundled;
     final data = await _getPublished(
       _path(
         buildingId,
@@ -126,31 +156,24 @@ class BuildingMapRemoteDataSource {
       ),
     );
     if (data is! List) throw _badFormat;
-    return data
-        .whereType<Map>()
-        .map(
-          (item) =>
-              MapSpace.fromJson(Map<String, dynamic>.from(item), floor.floorId),
-        )
-        .where((space) => space.spaceId.isNotEmpty)
-        .toList(growable: false);
+    return _spacesOf(data, floor);
   }
 
   Future<Map<String, MapKiosk>> getKiosks(String buildingId) async {
+    final bundled = _bundledKiosks;
+    if (bundled != null) {
+      _bundledKiosks = null;
+      return bundled;
+    }
     try {
       final data = await _get(_path(buildingId, '/kiosks'));
       if (data is! List) return const {};
-      final kiosks = [
-        for (final item in data.whereType<Map>())
-          MapKiosk.fromJson(Map<String, dynamic>.from(item)),
-      ];
-      return {for (final kiosk in kiosks) kiosk.kioskId: kiosk};
+      return _kiosksOf(data);
     } on Object {
       return const {};
     }
   }
 
-  /// A POI of the published map; a 404 means it was hidden, deleted or moved.
   Future<PoiDetail> getPoi(String buildingId, String poiId) async {
     final data = await _getPublished(
       _path(buildingId, '/pois/${Uri.encodeComponent(poiId)}'),
@@ -163,7 +186,6 @@ class BuildingMapRemoteDataSource {
     'Dữ liệu bản đồ từ máy chủ không đúng định dạng.',
   );
 
-  /// A 404 here means the version in hand was replaced after the map was read.
   Future<Object?> _getPublished(String path) async {
     try {
       return await _get(path);
@@ -208,7 +230,6 @@ class BuildingMapRemoteDataSource {
   }
 }
 
-/// A 404 on a map call.
 final class _NotFound implements Exception {
   const _NotFound();
 }

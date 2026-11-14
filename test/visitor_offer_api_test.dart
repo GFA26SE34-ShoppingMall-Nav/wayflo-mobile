@@ -78,10 +78,17 @@ void main() {
                   requestOptions: r,
                   data: {
                     'success': true,
-                    'data': [
-                      payload(),
-                      {...payload(), 'promotionId': 'ended', 'phase': 'ENDED'},
-                    ],
+                    'data': {
+                      'content': [
+                        payload(),
+                        {
+                          ...payload(),
+                          'promotionId': 'ended',
+                          'phase': 'ENDED',
+                        },
+                      ],
+                      'last': true,
+                    },
                   },
                 ),
               );
@@ -91,8 +98,9 @@ void main() {
       final result = await ApiVisitorOfferSource(
         dio,
       ).live(building, poiId: 'p');
-      expect(request!.path, '/api/v1/buildings/b/promotions/live');
-      expect(request!.queryParameters, {'poiId': 'p'});
+      expect(request!.path, '/api/v1/promotions/live');
+      expect(request!.queryParameters['buildingId'], 'b');
+      expect(request!.queryParameters['poiId'], 'p');
       expect(result, hasLength(1));
       final p = result.single;
       expect(p.buildingId, 'b');
@@ -399,7 +407,6 @@ void main() {
           of: find.text('Chỉ đường'),
           matching: find.byWidgetPredicate((widget) => widget is FilledButton),
         );
-        // The map action is pinned below the detail list.
         expect(mapButton.hitTestable(), findsOneWidget);
         expect(
           t.widget<FilledButton>(mapButton).onPressed,

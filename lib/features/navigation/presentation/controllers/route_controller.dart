@@ -16,19 +16,15 @@ class RouteDestination {
     this.to,
   }) : assert(poiId != null || to != null, 'A destination is a POI or a place');
 
-  /// The POI gone to; null for a place that hosts none (a restroom, a lift's stop).
   final String? poiId;
   final String name;
   final String? floorTitle;
 
-  /// Where the route ends when it is not the POI.
   final RouteEndpoint? to;
 
   RouteEndpoint get endpoint => to ?? PoiEndpoint(poiId!);
 }
 
-/// A way-finding the visitor does not have to set up: where they stand and where they go are known already
-/// (the assistant worked the route out in chat). The map opens on the route found.
 class PreparedRoute {
   const PreparedRoute({
     required this.destination,
@@ -41,7 +37,6 @@ class PreparedRoute {
   final RouteMode mode;
 }
 
-/// Where the route starts and how to show it.
 class StartPoint {
   const StartPoint({
     required this.endpoint,
@@ -56,10 +51,8 @@ class StartPoint {
 
 enum RouteStatus { idle, loading, ready, error }
 
-/// Which screen of the way-finding the visitor is on.
 enum RoutePhase { setup, overview, guidance, arrived }
 
-/// One way-finding to one destination: choices, the route found, and progress through it.
 class RouteController extends ChangeNotifier {
   RouteController({
     required this.buildingId,
@@ -78,18 +71,12 @@ class RouteController extends ChangeNotifier {
   RouteDestination get destination => _destination;
   final RouteRemoteDataSource _dataSource;
 
-  /// Tells which temporary blocks are in force (an opaque version that changes with them); null stops the watching.
-  /// While a route is shown it is asked every [blocksPollEvery], and the route is made again when it changes.
   final Future<String?> Function(String buildingId)? blocksVersion;
   final Duration blocksPollEvery;
 
-  /// Logs the way-finding: opened when the guidance begins, closed when the
-  /// visitor arrives or gives up (another start or mode, a route closed, the
-  /// screen left). Null logs nothing.
   final NavigationLogSource? navigationLog;
   final RecommendationAttribution? recommendationAttribution;
 
-  /// The way-finding logged and not yet closed (its id once the server answers).
   Future<String?>? _openLog;
 
   StartPoint? start;
@@ -103,7 +90,6 @@ class RouteController extends ChangeNotifier {
   bool _disposed = false;
   int _generation = 0;
 
-  /// Counts the routes made for this choice, so a view can redraw when a block made the route be made again.
   int revision = 0;
   String? _blocksSeen;
   Timer? _watch;
@@ -122,7 +108,6 @@ class RouteController extends ChangeNotifier {
   void _openLogFor(RouteResult route, StartPoint from) {
     final log = navigationLog;
     final poiId = destination.poiId;
-    // The log is of way-findings to POIs: a walk to a restroom is not one.
     if (log == null || _openLog != null || poiId == null) return;
     _openLog = log.start(
       buildingId,
@@ -132,6 +117,7 @@ class RouteController extends ChangeNotifier {
       distanceM: route.distanceM,
       durationS: route.durationS,
       recommendationId: recommendationAttribution?.take(poiId),
+      routeToken: route.routeToken,
     );
   }
 
@@ -144,13 +130,10 @@ class RouteController extends ChangeNotifier {
       try {
         final id = await pending;
         if (id != null) await log.end(id, how);
-      } on Object {
-        // Telemetry failure must not break guidance or surface an async error.
-      }
+      } on Object catch (_) {}
     }());
   }
 
-  /// What to tell the visitor about a route that changed on its own (once), or null.
   String? takeChangeMessage() {
     final message = _changeMessage;
     _changeMessage = null;
@@ -208,9 +191,7 @@ class RouteController extends ChangeNotifier {
     _notify();
   }
 
-  /// A route belongs to the start and the mode it was found for.
   void _forgetRoute() {
-    // a new start or mode is another way-finding: the one under way was given up
     _closeLog(NavigationEnd.cancelled);
     _generation++;
     _watch?.cancel();
@@ -234,8 +215,6 @@ class RouteController extends ChangeNotifier {
     _blocksSeen = null;
     unawaited(
       _currentBlocks().then((version) {
-        // If the snapshot finishes after the route, the first poll revalidates
-        // the route instead of assuming it used that newer snapshot.
         if (!_disposed &&
             generation == _generation &&
             status == RouteStatus.loading) {
@@ -287,7 +266,6 @@ class RouteController extends ChangeNotifier {
     _watch = Timer.periodic(blocksPollEvery, (_) => unawaited(checkBlocks()));
   }
 
-  /// Makes the route again when the blocks in force changed since it was made: a lift closed, or a way opened.
   Future<void> checkBlocks() async {
     if (_disposed || _refreshing || result == null || start == null) return;
     final version = await _currentBlocks();
@@ -306,7 +284,6 @@ class RouteController extends ChangeNotifier {
       final before = result;
       result = found;
       revision++;
-      // The visitor is shown the new route from its overview: where they are in the old one means nothing in the new.
       phase = RoutePhase.overview;
       stepIndex = 0;
       _changeMessage = found.notices.isNotEmpty
@@ -370,14 +347,12 @@ class RouteController extends ChangeNotifier {
     final route = result;
     final from = start;
     if (route == null) return;
-    // beginning again after looking at the overview is the same way-finding
     if (from != null) _openLogFor(route, from);
     stepIndex = 0;
     phase = RoutePhase.guidance;
     _notify();
   }
 
-  /// The next step; after the last the visitor has arrived.
   void next() {
     if (phase != RoutePhase.guidance) return;
     if (onLastStep) {
