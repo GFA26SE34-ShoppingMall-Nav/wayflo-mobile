@@ -104,7 +104,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
             ClipRRect(
               borderRadius: BorderRadius.circular(6),
               child: Image.asset(
-                'assets/backgrounds/entry/approved-navigation-mark.png',
+                'assets/images/wayflo_mark.png',
                 width: 24,
                 height: 24,
                 excludeFromSemantics: true,

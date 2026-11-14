@@ -1,3 +1,6 @@
+import 'package:wayflo_mobile/core/widgets/liquid_glass_surface.dart';
+import 'package:wayflo_mobile/core/location/native_map_rendering.dart';
+import 'package:wayflo_mobile/core/widgets/reveal_lazy_list_item.dart';
 import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
 import '../outdoor_route_endpoint.dart';
 import 'package:wayflo_mobile/core/widgets/app_sheet_handle.dart';
@@ -145,6 +148,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   int _selectedNavigationIndex = 0;
   Key _mapKey = UniqueKey();
   Timer? _mapLoadTimer;
+  Timer? _markerIdleTimer;
   bool _mapLoadFailed = false;
   bool _locationPermissionGranted = false;
   bool _isLocating = false;
@@ -156,6 +160,23 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   int _markerStyleRevision = 0;
   List<Object?> _markerLayout = [];
   final _buildingMarkerImages = <String, String>{};
+  final _markerLogos = <String, ui.Image?>{};
+
+  void _requestMarkerLogo(String url) {
+    if (_markerLogos.containsKey(url)) return;
+    _markerLogos[url] = null;
+    unawaited(
+      loadBuildingMarkerLogo(url).then((image) {
+        if (!mounted) {
+          image?.dispose();
+          return;
+        }
+        _markerLogos[url] = image;
+        if (image != null) unawaited(_renderBuildingMarkers());
+      }),
+    );
+  }
+
   final _clustersBySymbolId = <String, LatLng>{};
   LatLng? _locationTarget;
   LatLng? _pendingLocationCenter;
@@ -168,6 +189,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   static const _nearbyExpandedExtent = .84;
   final _nearbySheetController = DraggableScrollableController();
   double _nearbyHeaderDrag = 0;
+  ScrollController? _nearbyListScrollController;
   final _nearbyCardKeys = <String, GlobalKey>{};
   Set<String>? _nearbySavedIds;
   final _nearbySaving = <String>{};
@@ -357,6 +379,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _markerIdleTimer?.cancel();
+    for (final image in _markerLogos.values) {
+      image?.dispose();
+    }
     _nearbySheetController.dispose();
     unawaited(_routeLocationSubscription?.cancel());
     _guidanceFreshnessTimer?.cancel();
@@ -677,9 +703,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     _mapStyleReady = false;
     _resetMarkerStyle();
     controller.onSymbolTapped.add(_onBuildingSymbolTapped);
-    // The native renderer otherwise follows the display refresh rate (often
-    // 90/120 Hz), which is unnecessary for a navigation map and heats devices.
-    unawaited(controller.setMaximumFps(30));
+    // Allow smooth camera gestures while bounding high-refresh GPU work.
+    unawaited(controller.setMaximumFps(nativeMapMaximumFps));
     final target = _locationTarget;
     if (_locationPermissionGranted && target != null && !_isSearchPreview) {
       unawaited(_centerMapOn(target));
@@ -817,14 +842,22 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   Future<void> _renderBuildingMarkers() async {
     final controller = _mapController;
     if (!_mapStyleReady || controller == null || !mounted) return;
+    if (controller.isCameraMoving) {
+      _markerRenderPending = true;
+      return;
+    }
     if (_isRenderingMarkers) {
       _markerRenderPending = true;
       return;
     }
 
+    _markerRenderPending = false;
     _isRenderingMarkers = true;
     final styleRevision = _markerStyleRevision;
-    bool isCurrent() => mounted && styleRevision == _markerStyleRevision;
+    bool isCurrent() =>
+        mounted &&
+        styleRevision == _markerStyleRevision &&
+        !controller.isCameraMoving;
     final camera = controller.cameraPosition ?? _initialPosition;
     final nearby = _showNearbyBuildingsOnly && _activeRouteInfo == null;
     final nearbySelectedId = _nearbySelectedId;
@@ -939,10 +972,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         final position = coordinates[i];
         final offset = markerOffsets[i] ?? 0;
         String? label;
-        if (!nearby &&
-            count == null &&
+        if (count == null &&
             !isDestination &&
-            (isSelected || camera.zoom >= 14)) {
+            showBuildingMarkerLabel(camera.zoom)) {
           final name = buildingMarkerName(building.name, building.shortName);
           final labelBounds = Rect.fromCenter(
             center: points[i] + Offset(offset, -buildingMarkerHeight / 2),
@@ -962,13 +994,19 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             occupied[slot] = labelBounds;
           }
         }
+        final logoUrl = building.logoUrl?.trim();
+        if (count == null &&
+            !isDestination &&
+            logoUrl != null &&
+            logoUrl.isNotEmpty) {
+          _requestMarkerLogo(logoUrl);
+        }
+        final logo = _markerLogos[logoUrl];
         final imageKey = isDestination
             ? 'destination'
-            : nearby
-            ? 'nearby:${i + 1}:$isSelected'
             : count != null
             ? 'cluster:${min(count, 100)}'
-            : '${isSelected ? 'selected' : 'building'}:${label ?? ''}';
+            : '${isSelected ? 'selected' : 'building'}:${label ?? ''}:${building.name}:${logoUrl ?? ''}:${logo != null}';
         var image = isDestination
             ? 'wayflo-destination-pin'
             : _buildingMarkerImages[imageKey];
@@ -977,8 +1015,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             pixelRatio: pixelRatio,
             label: label,
             count: count,
-            rank: nearby ? i + 1 : null,
             selected: isSelected,
+            logo: logo,
+            fallbackName: building.name,
           );
           if (!isCurrent()) return;
           image = 'wayflo-marker-${_buildingMarkerImages.length}';
@@ -991,7 +1030,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           SymbolOptions(
             geometry: position,
             iconImage: image,
-            iconAnchor: label == null ? 'center' : 'bottom',
+            iconAnchor: count != null ? 'center' : 'bottom',
             iconSize: isDestination
                 ? 1.7
                 : kIsWeb
@@ -1015,14 +1054,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                   ? 'wayflo-destination-pin'
                   : 'wayflo-route-origin',
               iconAnchor: entry.$2 ? 'bottom' : 'center',
-              iconSize: kIsWeb ? 1 / pixelRatio : 1,
-              textField: entry.$2 ? target.label : null,
-              textSize: 13,
-              textAnchor: 'bottom',
-              textOffset: const Offset(0, -3.5),
-              textColor: '#101C33',
-              textHaloColor: '#FFFFFF',
-              textHaloWidth: 2,
+              iconSize: (kIsWeb ? 1 / pixelRatio : 1) * (entry.$2 ? 1.25 : 1),
+              // Keep the destination pin independent of map label placement.
+              // Its name is already visible in the route editor and summary.
             ),
           );
           buildings.add(null);
@@ -1030,6 +1064,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       }
 
       if (!listEquals(_markerLayout, layout)) {
+        // A camera move can interrupt the update after symbols are cleared.
+        // Invalidate now so the next idle render restores the endpoint pins.
+        _markerLayout = [];
         await controller.clearSymbols();
         if (!isCurrent()) return;
         _buildingsBySymbolId.clear();
@@ -1064,7 +1101,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       }
     } finally {
       _isRenderingMarkers = false;
-      if (_markerRenderPending && mounted) {
+      if (_markerRenderPending && mounted && !controller.isCameraMoving) {
         _markerRenderPending = false;
         unawaited(_renderBuildingMarkers());
       }
@@ -1518,7 +1555,12 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             )
           : _initialPosition,
       trackCameraPosition: true,
-      onCameraIdle: () => unawaited(_renderBuildingMarkers()),
+      onCameraIdle: () {
+        _markerIdleTimer?.cancel();
+        _markerIdleTimer = Timer(const Duration(milliseconds: 120), () {
+          if (mounted) unawaited(_renderBuildingMarkers());
+        });
+      },
       onMapCreated: _onMapCreated,
       onStyleLoadedCallback: _onMapStyleLoaded,
       myLocationEnabled: _locationPermissionGranted,
@@ -1831,8 +1873,13 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     final controller = _mapController;
     if (controller == null || !_mapStyleReady || route.points.isEmpty) return;
     await _applyOutdoorMapInsets();
-    final lat = route.points.map((p) => p.latitude);
-    final lng = route.points.map((p) => p.longitude);
+    final points = [
+      ...route.points,
+      if (_routeOriginEndpoint != null) _routeOriginEndpoint!.position,
+      if (_routeTargetEndpoint != null) _routeTargetEndpoint!.position,
+    ];
+    final lat = points.map((p) => p.latitude);
+    final lng = points.map((p) => p.longitude);
     try {
       await controller.animateCamera(
         CameraUpdate.newLatLngBounds(
@@ -2033,6 +2080,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             height: _outdoorPanelHeight(context, box.maxHeight),
             child: OutdoorRoutePanel(
               destination: _routeTargetLabel,
+              destinationImageUrl:
+                  (_routeTargetEndpoint?.building ?? _routeDestination)
+                      ?.images
+                      .firstOrNull,
               distance: progress != null && fresh
                   ? outdoorDistance(progress.remainingMeters)
                   : route.distanceText,
@@ -2047,6 +2098,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               remaining: progress != null && fresh,
               rerouting: _isRerouting,
               preview: !_navigationStarted,
+              startLabel: _canStartFromCurrentLocation
+                  ? 'Bắt đầu'
+                  : 'Xem lộ trình',
               loading: _isCalculatingRoute || _isRerouting,
               onStart: _navigationStarted || _isCalculatingRoute || _isRerouting
                   ? null
@@ -2079,7 +2133,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   }
 
   double _routePreviewBannerHeight(BuildContext context) =>
-      (MediaQuery.orientationOf(context) == Orientation.landscape ? 108 : 168) +
+      (MediaQuery.orientationOf(context) == Orientation.landscape ? 96 : 152) +
       (MediaQuery.textScalerOf(context).scale(16) - 16) * 4;
 
   Widget _buildRoutePreviewBanner() {
@@ -2110,7 +2164,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         back,
-        const SizedBox(height: 12),
+        const SizedBox(height: 8),
         Flexible(child: SingleChildScrollView(child: endpoints)),
       ],
     );
@@ -2333,19 +2387,110 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     }
   }
 
+  bool get _canStartFromCurrentLocation {
+    final origin = _routeOriginEndpoint;
+    final current = _locationTarget;
+    return origin == null ||
+        origin.isCurrentLocation ||
+        (current != null &&
+            OutdoorGuidance.metersBetween(current, origin.position) <= 100);
+  }
+
+  Future<void> _showOutdoorRouteSteps(RouteInfo route) async {
+    final origin = _routeOriginEndpoint?.label ?? 'Vị trí của bạn';
+    final destination = _routeTargetLabel;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: WayFloTokens.bgPrimary,
+      shape: const RoundedRectangleBorder(
+        borderRadius: WayFloTokens.radiusSheet,
+      ),
+      builder: (context) => SafeArea(
+        top: false,
+        child: SizedBox(
+          height: MediaQuery.sizeOf(context).height * .75,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const AppSheetHandle(),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 8, 8),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Hướng dẫn đường đi',
+                        style: WayFloTypography.title3,
+                      ),
+                    ),
+                    CloseButton(onPressed: () => Navigator.pop(context)),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+                  children: [
+                    Text(
+                      '$origin → $destination',
+                      style: WayFloTypography.button,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      '${route.durationText} · ${route.distanceText}',
+                      style: WayFloTypography.body,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Hướng dẫn từ điểm đi đã chọn',
+                      style: WayFloTypography.caption,
+                    ),
+                    const Divider(height: 24),
+                    if (route.steps.isEmpty)
+                      Text(
+                        'Chưa có hướng dẫn từng chặng cho tuyến này. Bạn vẫn có thể xem tuyến trên bản đồ.',
+                        style: WayFloTypography.body,
+                      ),
+                    for (final step in route.steps)
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: Icon(
+                          OutdoorGuidanceBanner.maneuverIcon(step.maneuver),
+                          color: WayFloTokens.brandBlue,
+                        ),
+                        title: Text(
+                          step.instruction,
+                          style: WayFloTypography.body,
+                        ),
+                        subtitle: Text(
+                          outdoorDistance(step.distanceMeters.toDouble()),
+                        ),
+                      ),
+                    const Divider(height: 24),
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(
+                        Icons.location_on_rounded,
+                        color: WayFloTokens.destructive,
+                      ),
+                      title: Text(destination, style: WayFloTypography.button),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   void _beginOutdoorNavigation() {
     final route = _activeRouteInfo;
     if (route == null || _navigationStarted || _isCalculatingRoute) return;
-    final origin = _routeOriginEndpoint;
-    final current = _locationTarget;
-    if (origin != null &&
-        !origin.isCurrentLocation &&
-        (current == null ||
-            OutdoorGuidance.metersBetween(current, origin.position) > 100)) {
-      AppTopNotification.showInfo(
-        context,
-        'Bạn chưa ở điểm đi đã chọn. Hãy đổi điểm đi thành vị trí của bạn để bắt đầu.',
-      );
+    if (!_canStartFromCurrentLocation) {
+      unawaited(_showOutdoorRouteSteps(route));
       return;
     }
     setState(() {
@@ -2401,10 +2546,22 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         _nearbySelectedId != buildingId) {
       return;
     }
-    final card = _nearbyCardKeys[buildingId]?.currentContext;
-    if (card != null && card.mounted) {
-      await Scrollable.ensureVisible(card, duration: WayFloTokens.motionFast);
-    }
+    final scroll = _nearbyListScrollController;
+    if (scroll == null) return;
+    final buildings = _visibleBuildings;
+    await revealLazyListItem(
+      controller: scroll,
+      keys: [
+        for (final building in buildings)
+          _nearbyCardKeys.putIfAbsent(building.id, GlobalKey.new),
+      ],
+      index: buildings.indexWhere((building) => building.id == buildingId),
+      isCurrent: () =>
+          mounted &&
+          _showNearbyBuildingsOnly &&
+          _nearbySelectedId == buildingId,
+      duration: WayFloTokens.motionFast,
+    );
   }
 
   Widget _buildNearbySheet() {
@@ -2417,101 +2574,106 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       minChildSize: _nearbyRestingExtent,
       maxChildSize: _nearbyExpandedExtent,
       snap: true,
-      builder: (context, scrollController) => Material(
-        color: WayFloTokens.bgPrimary,
-        borderRadius: WayFloTokens.radiusSheet,
-        clipBehavior: Clip.antiAlias,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onVerticalDragStart: (_) => _nearbyHeaderDrag = 0,
-              onVerticalDragUpdate: (details) {
-                _nearbyHeaderDrag += details.delta.dy;
-              },
-              onVerticalDragEnd: (details) {
-                final velocity = details.primaryVelocity ?? 0;
-                if (_nearbyHeaderDrag > 24 || velocity > 350) {
-                  _closeNearby();
-                } else if ((_nearbyHeaderDrag < -24 || velocity < -350) &&
-                    _nearbySheetController.isAttached) {
-                  unawaited(
-                    _nearbySheetController.animateTo(
-                      _nearbyExpandedExtent,
-                      duration: WayFloTokens.motionFast,
-                      curve: Curves.easeOut,
-                    ),
-                  );
-                }
-              },
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const AppSheetHandle(),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                    child: Semantics(
-                      header: true,
-                      onDismiss: _closeNearby,
-                      child: const Text(
-                        'Gần tôi',
-                        style: WayFloTypography.title1,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+      builder: (context, scrollController) {
+        _nearbyListScrollController = scrollController;
+        return Material(
+          color: WayFloTokens.bgPrimary,
+          borderRadius: WayFloTokens.radiusSheet,
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onVerticalDragStart: (_) => _nearbyHeaderDrag = 0,
+                onVerticalDragUpdate: (details) {
+                  _nearbyHeaderDrag += details.delta.dy;
+                },
+                onVerticalDragEnd: (details) {
+                  final velocity = details.primaryVelocity ?? 0;
+                  if (_nearbyHeaderDrag > 24 || velocity > 350) {
+                    _closeNearby();
+                  } else if ((_nearbyHeaderDrag < -24 || velocity < -350) &&
+                      _nearbySheetController.isAttached) {
+                    unawaited(
+                      _nearbySheetController.animateTo(
+                        _nearbyExpandedExtent,
+                        duration: WayFloTokens.motionFast,
+                        curve: Curves.easeOut,
                       ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Expanded(
-              child: CustomScrollView(
-                controller: scrollController,
-                cacheExtent: double.infinity,
-                physics: const AlwaysScrollableScrollPhysics(),
-                slivers: [
-                  if (buildings.isEmpty &&
-                      !_isLoadingBuildings &&
-                      !_isLoadingNearbyBuildings)
-                    const SliverToBoxAdapter(
-                      child: Padding(
-                        padding: EdgeInsets.all(WayFloTokens.space16),
-                        child: Text(
-                          'Không có tòa nhà WayFlo nào ở gần bạn.',
-                          style: WayFloTypography.body,
+                    );
+                  }
+                },
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const AppSheetHandle(),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                      child: Semantics(
+                        header: true,
+                        onDismiss: _closeNearby,
+                        child: const Text(
+                          'Gần tôi',
+                          style: WayFloTypography.title1,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
                     ),
-                  SliverPadding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: WayFloTokens.space16,
-                    ),
-                    sliver: SliverList.list(
-                      children: [
-                        for (final (index, building) in buildings.indexed)
-                          _buildNearbyCard(
-                            building,
-                            index + 1,
-                            building.id == selectedId,
-                          ),
-                      ],
-                    ),
-                  ),
-                  if (_isLoadingBuildings || _isLoadingNearbyBuildings)
-                    const SliverToBoxAdapter(
-                      child: WayFloLoading(label: 'Đang tải địa điểm gần bạn…'),
-                    ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          ],
-        ),
-      ),
+              Expanded(
+                child: CustomScrollView(
+                  controller: scrollController,
+                  cacheExtent: 300,
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  slivers: [
+                    if (buildings.isEmpty &&
+                        !_isLoadingBuildings &&
+                        !_isLoadingNearbyBuildings)
+                      const SliverToBoxAdapter(
+                        child: Padding(
+                          padding: EdgeInsets.all(WayFloTokens.space16),
+                          child: Text(
+                            'Không có tòa nhà WayFlo nào ở gần bạn.',
+                            style: WayFloTypography.body,
+                          ),
+                        ),
+                      ),
+                    SliverPadding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: WayFloTokens.space16,
+                      ),
+                      sliver: SliverList.builder(
+                        itemCount: buildings.length,
+                        itemBuilder: (context, index) {
+                          final building = buildings[index];
+                          return _buildNearbyCard(
+                            building,
+                            building.id == selectedId,
+                          );
+                        },
+                      ),
+                    ),
+                    if (_isLoadingBuildings || _isLoadingNearbyBuildings)
+                      const SliverToBoxAdapter(
+                        child: WayFloLoading(
+                          label: 'Đang tải địa điểm gần bạn…',
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 
-  Widget _buildNearbyCard(BuildingModel building, int rank, bool selected) {
+  Widget _buildNearbyCard(BuildingModel building, bool selected) {
     final meters = _calculateDistanceTo(building);
     final opening = building.openingTime;
     final closing = building.closingTime;
@@ -2537,8 +2699,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           padding: const EdgeInsets.all(WayFloTokens.space12),
           child: MapBuildingPreview(
             name: building.name,
-            rank: rank,
-            rankSelected: selected,
             address: building.address,
             imageUrl: building.images.firstOrNull ?? building.logoUrl,
             hours: opening == null || closing == null
@@ -2604,13 +2764,16 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       left: 0,
       right: 0,
       bottom: 0,
-      child: AppBottomNavigation(
-        visitorStyle: true,
-        highlightBackground: true,
-        mapStyle: true,
-        items: items,
-        selectedIndex: _selectedNavigationIndex,
-        onSelected: _selectTab,
+      child: LiquidGlassPerformanceScope(
+        allowBackdropBlur: _selectedNavigationIndex != 0,
+        child: AppBottomNavigation(
+          visitorStyle: true,
+          highlightBackground: true,
+          mapStyle: true,
+          items: items,
+          selectedIndex: _selectedNavigationIndex,
+          onSelected: _selectTab,
+        ),
       ),
     );
   }

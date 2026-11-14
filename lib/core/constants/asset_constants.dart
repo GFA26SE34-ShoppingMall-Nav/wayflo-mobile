@@ -1,5 +1,5 @@
 abstract final class AssetConstants {
-  static const wayFloLogo = 'assets/images/wayflo_logo.jpg';
+  static const wayFloLogo = 'assets/images/wayflo_mark.png';
   static const googleLogo = 'assets/images/google_logo.png';
 
   static const onboardingFirst = 'assets/images/onboarding_1.png';

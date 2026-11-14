@@ -110,82 +110,111 @@ class BuildingPhotoGallery extends StatefulWidget {
 }
 
 class _BuildingPhotoGalleryState extends State<BuildingPhotoGallery> {
-  final _pages = PageController(viewportFraction: .94);
-  int _index = 0;
-  @override
-  void dispose() {
-    _pages.dispose();
-    super.dispose();
-  }
+  void _open(int index) => openBuildingPhotos(
+    context,
+    widget.photos,
+    initialIndex: index,
+    title: widget.title,
+  );
 
-  @override
-  Widget build(BuildContext context) {
-    if (widget.photos.isEmpty) return const SizedBox.shrink();
-    final index = _index.clamp(0, widget.photos.length - 1);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(
-          height: (MediaQuery.sizeOf(context).width * .43).clamp(136, 210),
-          child: Stack(
-            children: [
-              PageView.builder(
-                key: const ValueKey('building-photo-carousel'),
-                controller: _pages,
-                padEnds: false,
-                itemCount: widget.photos.length,
-                onPageChanged: (i) => setState(() => _index = i),
-                itemBuilder: (context, i) => Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: Semantics(
-                    button: true,
-                    label: 'Xem ảnh tòa nhà ${i + 1}',
-                    child: InkWell(
-                      onTap: () => openBuildingPhotos(
-                        context,
-                        widget.photos,
-                        initialIndex: i,
-                        title: widget.title,
-                      ),
-                      borderRadius: BorderRadius.circular(12),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(12),
-                        child: BuildingPhotoImage(photo: widget.photos[i]),
-                      ),
-                    ),
+  Widget _tile(int index, {String? overlay}) => Semantics(
+    button: true,
+    label: 'Xem ảnh tòa nhà ${index + 1}',
+    child: Material(
+      color: WayFloTokens.bgSecondary,
+      borderRadius: WayFloTokens.radiusControl,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => _open(index),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            BuildingPhotoImage(photo: widget.photos[index]),
+            if (overlay != null) ...[
+              const DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.center,
+                    end: Alignment.bottomCenter,
+                    colors: [Colors.transparent, Color(0x99000000)],
                   ),
                 ),
               ),
               Positioned(
-                right: 24,
+                left: 10,
+                right: 10,
                 bottom: 10,
-                child: IgnorePointer(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: WayFloTokens.textPrimary.withValues(alpha: .65),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
-                      ),
-                      child: Text(
-                        '${index + 1}/${widget.photos.length}',
-                        style: WayFloTypography.caption.copyWith(
-                          color: WayFloTokens.bgPrimary,
-                        ),
-                      ),
-                    ),
+                child: Text(
+                  overlay,
+                  textAlign: TextAlign.center,
+                  style: WayFloTypography.headline.copyWith(
+                    color: WayFloTokens.textInverse,
                   ),
                 ),
               ),
+            ],
+          ],
+        ),
+      ),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.photos.isEmpty) return const SizedBox.shrink();
+    final count = widget.photos.length;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            const Expanded(
+              child: Text('Ảnh tòa nhà', style: WayFloTypography.headline),
+            ),
+            TextButton(
+              onPressed: () => _open(0),
+              child: const Text('Xem tất cả'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        SizedBox(
+          key: const ValueKey('building-photo-mosaic'),
+          height: (MediaQuery.sizeOf(context).width * .58).clamp(176, 240),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                flex: count == 1 ? 1 : 3,
+                child: _tile(0, overlay: count == 1 ? '1 ảnh' : null),
+              ),
+              if (count > 1) ...[
+                const SizedBox(width: 6),
+                Expanded(
+                  flex: 2,
+                  child: count == 2
+                      ? _tile(1)
+                      : Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Expanded(child: _tile(1)),
+                            const SizedBox(height: 6),
+                            Expanded(
+                              child: _tile(
+                                2,
+                                overlay: count > 3 ? '+${count - 3} ảnh' : null,
+                              ),
+                            ),
+                          ],
+                        ),
+                ),
+              ],
             ],
           ),
         ),
         if (widget.photos.any((p) => p.isMock))
           Padding(
-            padding: EdgeInsets.only(top: 6),
+            padding: const EdgeInsets.only(top: 6),
             child: Text(
               'Ảnh minh họa',
               style: WayFloTypography.caption.copyWith(

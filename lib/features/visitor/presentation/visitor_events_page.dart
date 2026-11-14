@@ -136,6 +136,14 @@ class _VisitorEventPoiPageState extends State<VisitorEventPoiPage> {
 }
 
 class _VisitorEventsPageState extends State<VisitorEventsPage> {
+  final _scrollController = ScrollController();
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
   int _filter = 0;
   String _query = '';
   String? _type;
@@ -265,6 +273,13 @@ class _VisitorEventsPageState extends State<VisitorEventsPage> {
     return VisitorEventScaffold(
       title: 'Sự kiện',
       largeTitle: true,
+      scrollController: _scrollController,
+      searchField: WayFloSearchField(
+        hint: 'Tìm sự kiện...',
+        pill: true,
+        floating: true,
+        onChanged: (value) => setState(() => _query = value),
+      ),
       body: _loading
           ? const WayFloLoading(
               key: ValueKey('visitor-events-loading'),
@@ -281,6 +296,7 @@ class _VisitorEventsPageState extends State<VisitorEventsPage> {
           : WayFloRefreshIndicator(
               onRefresh: _isLive ? _load : () async {},
               child: CustomScrollView(
+                controller: _scrollController,
                 physics: const AlwaysScrollableScrollPhysics(),
                 keyboardDismissBehavior:
                     ScrollViewKeyboardDismissBehavior.onDrag,
@@ -291,19 +307,6 @@ class _VisitorEventsPageState extends State<VisitorEventsPage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          WayFloSearchField(
-                            hint: 'Tìm sự kiện...',
-                            pill: true,
-                            floating: true,
-                            onChanged: (value) =>
-                                setState(() => _query = value),
-                          ),
-                          const SizedBox(height: WayFloTokens.space16),
-                          const Text(
-                            'Tìm theo',
-                            style: WayFloTypography.headline,
-                          ),
-                          const SizedBox(height: WayFloTokens.space12),
                           WayFloSegmentedControl<int>(
                             segments: const {
                               0: 'Tất cả',
@@ -314,7 +317,7 @@ class _VisitorEventsPageState extends State<VisitorEventsPage> {
                             onSelectionChanged: (value) =>
                                 setState(() => _filter = value),
                           ),
-                          const SizedBox(height: WayFloTokens.space24),
+                          const SizedBox(height: WayFloTokens.space16),
                           const Divider(
                             color: WayFloTokens.borderSubtle,
                             height: 1,

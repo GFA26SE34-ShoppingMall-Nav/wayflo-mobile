@@ -1,3 +1,6 @@
+import 'building_events_section_test.dart' show Events;
+import 'package:wayflo_mobile/features/building/data/models/building_review.dart';
+import 'package:wayflo_mobile/features/building/presentation/widgets/building_photo_gallery.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -25,6 +28,8 @@ void main() {
       MaterialApp(
         home: Scaffold(
           body: BuildingDetailsSheet(
+            eventSource: Events(),
+            reviews: const BuildingReviewCollection(items: [], isMock: false),
             building: building,
             onClose: () {},
             initiallyExpanded: true,
@@ -38,6 +43,54 @@ void main() {
     );
     expect(sheet.initialChildSize, 1);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('both detail entries hydrate missing building photos', (
+    tester,
+  ) async {
+    for (final fullPage in [false, true]) {
+      var calls = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: BuildingDetailsSheet(
+              eventSource: Events(),
+              reviews: const BuildingReviewCollection(items: [], isMock: false),
+              building: building,
+              fullPage: fullPage,
+              initiallyExpanded: true,
+              favorites: FakeFavoritesSource(),
+              recommendationSource: FakeRecommendationSource(),
+              onClose: () {},
+              buildingLoader: (id) async {
+                calls++;
+                expect(id, building.id);
+                return BuildingModel(
+                  id: id,
+                  name: building.name,
+                  address: building.address,
+                  latitude: 10,
+                  longitude: 106,
+                  images: const ['https://example.com/building-photo.png'],
+                );
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(calls, 1);
+      final gallery = tester.widget<BuildingPhotoGallery>(
+        find.byType(BuildingPhotoGallery),
+      );
+      expect(
+        gallery.photos.single.source,
+        'https://example.com/building-photo.png',
+      );
+      expect(find.byType(PinnedHeaderSliver), findsNothing);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    }
   });
 
   test('Reads contact details and images from the backend DTO', () {
@@ -70,7 +123,16 @@ void main() {
             home: Scaffold(
               body: Padding(
                 padding: const EdgeInsets.only(top: 32, bottom: 72),
-                child: BuildingDetailsSheet(building: building, onClose: () {}),
+                child: BuildingDetailsSheet(
+                  eventSource: Events(),
+                  reviews: const BuildingReviewCollection(
+                    items: [],
+                    isMock: false,
+                  ),
+                  building: building,
+                  recommendationSource: FakeRecommendationSource(),
+                  onClose: () {},
+                ),
               ),
             ),
           ),
@@ -137,6 +199,11 @@ void main() {
               body: Stack(
                 children: [
                   BuildingDetailsSheet(
+                    eventSource: Events(),
+                    reviews: const BuildingReviewCollection(
+                      items: [],
+                      isMock: false,
+                    ),
                     building: building,
                     onClose: () => closed++,
                     bottomInset: 64,
@@ -211,8 +278,11 @@ void main() {
           find.bySemanticsLabel('Mở rộng hoặc thu gọn chi tiết tòa nhà'),
         );
         await tester.pumpAndSettle();
-        await tester.tap(find.byTooltip('Quay lại'));
-        expect(closed, 1);
+        expect(find.byTooltip('Quay lại'), findsNothing);
+        expect(
+          closed,
+          1,
+        ); // A downward sheet gesture keeps its existing dismissal behavior.
         expect(tester.takeException(), isNull);
       },
     );
@@ -226,6 +296,8 @@ void main() {
       MaterialApp(
         home: Scaffold(
           body: BuildingDetailsSheet(
+            eventSource: Events(),
+            reviews: const BuildingReviewCollection(items: [], isMock: false),
             building: building,
             onClose: () {},
             favorites: favorites,
@@ -249,6 +321,8 @@ void main() {
       MaterialApp(
         home: Scaffold(
           body: BuildingDetailsSheet(
+            eventSource: Events(),
+            reviews: const BuildingReviewCollection(items: [], isMock: false),
             building: building,
             onClose: () {},
             favorites: favorites,
@@ -268,6 +342,8 @@ void main() {
       MaterialApp(
         home: Scaffold(
           body: BuildingDetailsSheet(
+            eventSource: Events(),
+            reviews: const BuildingReviewCollection(items: [], isMock: false),
             building: building,
             onClose: () {},
             favorites: favorites,

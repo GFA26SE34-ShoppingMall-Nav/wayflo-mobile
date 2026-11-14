@@ -110,7 +110,12 @@ void main() {
       await tester.scrollUntilVisible(
         find.text('Cuối tuần âm nhạc'),
         100,
-        scrollable: find.byType(Scrollable).first,
+        scrollable: find
+            .descendant(
+              of: find.byType(CustomScrollView),
+              matching: find.byType(Scrollable),
+            )
+            .first,
       );
       await tester.pumpAndSettle();
       await tester.tap(find.text('Cuối tuần âm nhạc'));

@@ -14,10 +14,12 @@ const building = BuildingModel(
 );
 
 class Events implements VisitorEventSource {
+  int calls = 0;
   bool fail = false;
   List<VisitorEvent> items = [];
   @override
   Future<List<VisitorEvent>> live(BuildingModel b) async {
+    calls++;
     if (fail) throw Exception('offline');
     return items;
   }
@@ -35,6 +37,48 @@ VisitorEvent event(int i) => VisitorEvent(
   icon: Icons.event,
 );
 void main() {
+  testWidgets(
+    'empty event feed is not reloaded when scrolling past its sliver',
+    (tester) async {
+      final source = Events();
+      final scroll = ScrollController();
+      addTearDown(scroll.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: CustomScrollView(
+              controller: scroll,
+              cacheExtent: 0,
+              slivers: [
+                SliverList.list(
+                  children: [
+                    const SizedBox(height: 900),
+                    BuildingEventsSection(building: building, source: source),
+                    const SizedBox(height: 2400),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      for (var i = 0; i < 4; i++) {
+        scroll.jumpTo(700);
+        for (var frame = 0; frame < 8; frame++) {
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+        scroll.jumpTo(1900);
+        await tester.pump();
+      }
+      expect(
+        source.calls,
+        1,
+        reason: 'Empty event sliver must retain its loaded state',
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   for (final scale in [1.0, 1.6]) {
     testWidgets('event shelf swipes at 320px and text scale $scale', (t) async {
       t.view.physicalSize = const Size(320, 800);

@@ -17,13 +17,17 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     addTearDown(tester.view.resetPadding);
+    var mapBuilds = 0;
     await tester.pumpWidget(
       MaterialApp(
         home: Building3DPage(
           building: building,
           dataSource: FakeMapSource(),
           searchSource: FakeSearchSource(),
-          mapBuilder: (_, _, _) => const SizedBox.expand(),
+          mapBuilder: (_, _, _) {
+            mapBuilds++;
+            return const SizedBox.expand();
+          },
         ),
       ),
     );
@@ -34,6 +38,26 @@ void main() {
     final mapSearch = find.text('Tìm gian hàng, tiện ích…');
     expect(tester.getTopLeft(panel).dy, closeTo(412, 1));
     expect(mapSearch.hitTestable(), findsOneWidget);
+    mapBuilds = 0;
+    final gesture = await tester.startGesture(tester.getCenter(handle));
+    for (var frame = 0; frame < 24; frame++) {
+      await gesture.moveBy(const Offset(0, -6));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(
+      mapBuilds,
+      0,
+      reason: 'Dragging the directory must not rebuild the map',
+    );
+    await gesture.up();
+    await pumpIndoorTransition(tester);
+    // Reset to half before checking both snap destinations.
+    await tester.tap(handle);
+    await pumpIndoorTransition(tester);
+    if (tester.getTopLeft(panel).dy < 400) {
+      await tester.tap(handle);
+      await pumpIndoorTransition(tester);
+    }
     await tester.timedDrag(
       handle,
       const Offset(0, -340),

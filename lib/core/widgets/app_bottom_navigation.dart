@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/liquid_glass_surface.dart';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
@@ -88,6 +89,7 @@ class _VisitorTabBar extends StatelessWidget {
         child: ClipRRect(
           borderRadius: BorderRadius.circular(32),
           child: BackdropFilter(
+            enabled: LiquidGlassPerformanceScope.allowsBackdropBlur(context),
             filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
             child: DecoratedBox(
               decoration: BoxDecoration(

@@ -56,13 +56,17 @@ class BuildingPreviewActions extends StatelessWidget {
       final stacked =
           box.maxWidth < 280 || MediaQuery.textScalerOf(context).scale(14) > 18;
       final directions = WayFloButton(
+        key: const ValueKey('building-action-directions'),
         label: routing ? 'Đang tìm…' : 'Chỉ đường',
         icon: Icons.near_me_outlined,
         compact: true,
         loading: routing,
         onPressed: routing ? null : onDirections,
       );
-      final view3d = BuildingView3DButton(onPressed: on3d);
+      final view3d = BuildingView3DButton(
+        buttonKey: const ValueKey('building-action-3d'),
+        onPressed: on3d,
+      );
       if (stacked) {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -98,6 +102,7 @@ class MapBuildingPreview extends StatelessWidget {
     this.imageUrl,
     this.routing = false,
     this.hours,
+    this.isOpen,
     this.distance,
     this.onDetails,
     this.onPhotos,
@@ -106,6 +111,7 @@ class MapBuildingPreview extends StatelessWidget {
     this.rankSelected = false,
   });
   final String name, address;
+  final bool? isOpen;
   final String? imageUrl, hours, distance;
   final VoidCallback on3d;
   final VoidCallback? onDirections, onSaved, onDetails, onPhotos;
@@ -209,12 +215,20 @@ class MapBuildingPreview extends StatelessWidget {
           ),
         ],
       ),
-      if (hours != null || distance != null) ...[
+      if (isOpen != null || hours != null || distance != null) ...[
         const SizedBox(height: WayFloTokens.space8),
         Wrap(
           spacing: WayFloTokens.space8,
           runSpacing: WayFloTokens.space4,
           children: [
+            if (isOpen != null)
+              WayFloStatusBadge(
+                label: isOpen! ? 'Đang mở' : 'Đã đóng',
+                tone: isOpen!
+                    ? WayFloStatusTone.success
+                    : WayFloStatusTone.neutral,
+                icon: Icons.circle,
+              ),
             if (hours != null)
               WayFloStatusBadge(
                 label: hours!,

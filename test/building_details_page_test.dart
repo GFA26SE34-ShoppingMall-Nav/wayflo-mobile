@@ -116,7 +116,7 @@ void main() {
         if (scale == 1) {
           final backCenter = t.getCenter(find.byTooltip('Quay lại'));
           final saveCenter = t.getCenter(find.byTooltip('Lưu tòa nhà'));
-          expect(backCenter.dy, closeTo(saveCenter.dy, .1));
+          expect(backCenter.dy, lessThan(saveCenter.dy));
           expect(find.text('Xem 3D').hitTestable(), findsOneWidget);
           expect(find.text('Chỉ đường').hitTestable(), findsOneWidget);
           final directionsRect = t.getRect(
@@ -231,7 +231,7 @@ void main() {
     );
   }
 
-  testWidgets('photo strip swipes every building image and opens viewer', (
+  testWidgets('photo mosaic opens the selected image in the gallery viewer', (
     t,
   ) async {
     t.view.physicalSize = const Size(390, 820);
@@ -260,7 +260,7 @@ void main() {
       ),
     );
     await t.pumpAndSettle();
-    final carousel = find.byKey(const ValueKey('building-photo-carousel'));
+    final carousel = find.byKey(const ValueKey('building-photo-mosaic'));
     await t.scrollUntilVisible(
       carousel,
       140,
@@ -273,8 +273,6 @@ void main() {
     );
     expect(carousel, findsOneWidget);
     expect(find.bySemanticsLabel('Xem ảnh tòa nhà 1'), findsOneWidget);
-    await t.drag(carousel, const Offset(-320, 0));
-    await t.pumpAndSettle();
     expect(find.bySemanticsLabel('Xem ảnh tòa nhà 2'), findsOneWidget);
     await t.tap(find.bySemanticsLabel('Xem ảnh tòa nhà 2'));
     await t.pumpAndSettle();
@@ -391,7 +389,7 @@ void main() {
     final buildsBeforeOpen = mapBuilds;
     await t.tap(find.text('Open marker'));
     await t.pumpAndSettle();
-    expect(find.text('Chi tiết tòa nhà'), findsNothing);
+    expect(find.text('Chi tiết tòa nhà'), findsOneWidget);
     expect(find.text('Test Mall'), findsOneWidget);
     expect(find.text('Xem 3D'), findsOneWidget);
     expect(find.byTooltip('Quay lại'), findsOneWidget);

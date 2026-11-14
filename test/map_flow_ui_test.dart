@@ -152,7 +152,8 @@ void main() {
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
         expect(find.text('Bắt đầu').hitTestable(), findsOneWidget);
-        expect(find.text('Wayflo Demo Mall'), findsNothing);
+        expect(find.text('Wayflo Demo Mall'), findsOneWidget);
+        expect(find.byIcon(Icons.directions_car), findsNothing);
         await tester.tap(find.text('Bắt đầu'));
         expect(starts, 1);
       });

@@ -1,5 +1,4 @@
 import 'visitor_event_ui.dart';
-import 'package:wayflo_mobile/core/widgets/visitor_tab_ui.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'visitor_editorial_ui.dart';
 import 'visitor_flow_ui.dart';
@@ -37,6 +36,14 @@ class VisitorOffersPage extends StatefulWidget {
 }
 
 class _VisitorOffersPageState extends State<VisitorOffersPage> {
+  final _scrollController = ScrollController();
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
   bool _loading = false, _loadingMore = false, _hasMore = false;
   int _page = 0, _request = 0;
   String? _moreError;
@@ -138,11 +145,19 @@ class _VisitorOffersPageState extends State<VisitorOffersPage> {
     return VisitorEventScaffold(
       title: 'Ưu đãi',
       largeTitle: true,
+      scrollController: _scrollController,
+      searchField: WayFloSearchField(
+        hint: 'Tìm ưu đãi, cửa hàng…',
+        pill: true,
+        floating: true,
+        onChanged: (value) => setState(() => _query = value),
+      ),
       body: Material(
         type: MaterialType.transparency,
         child: WayFloRefreshIndicator(
           onRefresh: _live ? _load : () async {},
           child: CustomScrollView(
+            controller: _scrollController,
             physics: const AlwaysScrollableScrollPhysics(),
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             slivers: [
@@ -152,15 +167,6 @@ class _VisitorOffersPageState extends State<VisitorOffersPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      WayFloSearchField(
-                        hint: 'Tìm ưu đãi, cửa hàng…',
-                        pill: true,
-                        floating: true,
-                        onChanged: (value) => setState(() => _query = value),
-                      ),
-                      const SizedBox(height: WayFloTokens.space16),
-                      const Text('Tìm theo', style: WayFloTypography.headline),
-                      const SizedBox(height: WayFloTokens.space12),
                       WayFloSegmentedControl<int>(
                         segments: const {
                           0: 'Tất cả',
@@ -202,17 +208,14 @@ class _VisitorOffersPageState extends State<VisitorOffersPage> {
                   ),
                 )
               else if (offers.isEmpty)
-                VisitorFillSpace(
-                  child: Center(
-                    child: VisitorEmptyState(
-                      kind: VisitorArtworkKind.offers,
-                      title: 'Chưa có ưu đãi',
-                      message: _query.isNotEmpty || _filter != 0
-                          ? 'Thử từ khóa hoặc bộ lọc khác để tìm ưu đãi phù hợp.'
-                          : 'Ưu đãi từ cửa hàng sẽ xuất hiện tại đây.',
-                      action: 'Khám phá tòa nhà',
-                      onAction: widget.onExplore,
-                    ),
+                SliverToBoxAdapter(
+                  child: VisitorEventState(
+                    title: 'Chưa có ưu đãi',
+                    message: _query.isNotEmpty || _filter != 0
+                        ? 'Thử từ khóa hoặc bộ lọc khác để tìm ưu đãi phù hợp.'
+                        : 'Ưu đãi từ cửa hàng sẽ xuất hiện tại đây.',
+                    actionLabel: 'Khám phá tòa nhà',
+                    onAction: widget.onExplore,
                   ),
                 )
               else

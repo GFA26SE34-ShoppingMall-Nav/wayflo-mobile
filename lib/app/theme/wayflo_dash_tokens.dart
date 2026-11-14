@@ -321,6 +321,10 @@ abstract final class WfDashSpace {
 }
 
 abstract final class WfDashSize {
+  // Compact brand artwork when a recommendation has no venue photo.
+  static const double recommendationLogoSize = 64;
+  static const double recommendationLogoFrameSize = 80;
+  static const double recommendationLogoBandHeight = 104;
   static const double touchTarget = 44.0;
   static const double menuItemHeight = 48.0;
   static const double bottomNavigation = 64.0;

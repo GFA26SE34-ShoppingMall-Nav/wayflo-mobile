@@ -147,7 +147,7 @@ class _Building3DPageState extends State<Building3DPage> {
 
   late bool _preparingDirections =
       widget.openDirectionsToInitialPoi || widget.prepareInitialPoi;
-  double? _exploreHeight;
+  final _exploreHeight = ValueNotifier<double?>(null);
   double _availableHeight = 600;
   double _dragDistance = 0;
   bool _dragStartedCollapsed = true;
@@ -160,16 +160,16 @@ class _Building3DPageState extends State<Building3DPage> {
       _controller.detailPoiId == null &&
       _amenity == null &&
       _controller.status == Building3DStatus.ready;
-  double get _panelHeight => (_exploreHeight ?? _collapsedHeight).clamp(
+  double get _panelHeight => (_exploreHeight.value ?? _collapsedHeight).clamp(
     _collapsedHeight,
     _expandedHeight,
   );
 
-  void _toggleExplore() => setState(() {
-    _exploreHeight = _panelHeight > _collapsedHeight + 1
+  void _toggleExplore() {
+    _exploreHeight.value = _panelHeight > _collapsedHeight + 1
         ? _collapsedHeight
         : _expandedHeight;
-  });
+  }
 
   void _showBuildingOverview() {
     FocusManager.instance.primaryFocus?.unfocus();
@@ -180,7 +180,7 @@ class _Building3DPageState extends State<Building3DPage> {
     _controller.resetCamera();
     setState(() {
       _exploreVisible = true;
-      _exploreHeight = null;
+      _exploreHeight.value = null;
     });
   }
 
@@ -191,28 +191,26 @@ class _Building3DPageState extends State<Building3DPage> {
 
   void _updateExploreDrag(DragUpdateDetails details) {
     _dragDistance += details.delta.dy;
-    setState(() {
-      _exploreHeight = (_panelHeight - details.delta.dy).clamp(
-        _collapsedHeight,
-        _expandedHeight,
-      );
-    });
+    _exploreHeight.value = (_panelHeight - details.delta.dy).clamp(
+      _collapsedHeight,
+      _expandedHeight,
+    );
   }
 
   void _endExploreDrag(DragEndDetails details) {
-    setState(() {
-      if (_dragStartedCollapsed && _dragDistance > 60) {
+    if (_dragStartedCollapsed && _dragDistance > 60) {
+      setState(() {
         _exploreVisible = false;
-        _exploreHeight = null;
-      } else {
-        final velocity = details.primaryVelocity ?? 0;
-        final expand =
-            velocity < -300 ||
-            (velocity <= 300 &&
-                _panelHeight > (_collapsedHeight + _expandedHeight) / 2);
-        _exploreHeight = expand ? _expandedHeight : _collapsedHeight;
-      }
-    });
+        _exploreHeight.value = null;
+      });
+      return;
+    }
+    final velocity = details.primaryVelocity ?? 0;
+    final expand =
+        velocity < -300 ||
+        (velocity <= 300 &&
+            _panelHeight > (_collapsedHeight + _expandedHeight) / 2);
+    _exploreHeight.value = expand ? _expandedHeight : _collapsedHeight;
   }
 
   void _startCollapsedExploreDrag(DragStartDetails details) {
@@ -232,7 +230,7 @@ class _Building3DPageState extends State<Building3DPage> {
 
   void _openExploreDirectory() => setState(() {
     _exploreVisible = true;
-    _exploreHeight = null;
+    _exploreHeight.value = null;
   });
 
   /// The way-finding in progress; the panels and the setup page all read it.
@@ -324,6 +322,7 @@ class _Building3DPageState extends State<Building3DPage> {
 
   @override
   void dispose() {
+    _exploreHeight.dispose();
     _route?.removeListener(_onRouteChanged);
     _controller.dispose();
     _catalogSearchFocus.dispose();
@@ -858,7 +857,7 @@ class _Building3DPageState extends State<Building3DPage> {
   void _focusDirectory() {
     setState(() {
       _exploreVisible = true;
-      _exploreHeight = _expandedHeight;
+      _exploreHeight.value = _expandedHeight;
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _catalogSearchFocus.requestFocus();
@@ -1771,17 +1770,26 @@ class _Building3DPageState extends State<Building3DPage> {
         ),
       );
     }
-    return Material(
-      key: const ValueKey('building-3d-explore-sheet'),
-      color: WayFloTokens.bgPrimary,
-      borderRadius: WayFloTokens.radiusSheet,
-      clipBehavior: Clip.antiAlias,
-      child: SizedBox(
-        height: _panelHeight,
+    return ValueListenableBuilder<double?>(
+      valueListenable: _exploreHeight,
+      builder: (context, value, child) =>
+          SizedBox(height: _panelHeight, child: child),
+      child: Material(
+        key: const ValueKey('building-3d-explore-sheet'),
+        color: WayFloTokens.bgPrimary,
+        borderRadius: WayFloTokens.radiusSheet,
+        clipBehavior: Clip.antiAlias,
         child: Stack(
           fit: StackFit.expand,
           children: [
-            const ApprovedEntryBackground(),
+            Positioned.fill(
+              child: OverflowBox(
+                alignment: Alignment.bottomCenter,
+                minHeight: _availableHeight,
+                maxHeight: _availableHeight,
+                child: const RepaintBoundary(child: ApprovedEntryBackground()),
+              ),
+            ),
             ColoredBox(color: WayFloTokens.bgPrimary.withValues(alpha: .8)),
             Column(
               children: [

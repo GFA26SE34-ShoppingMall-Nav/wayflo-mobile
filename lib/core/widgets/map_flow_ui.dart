@@ -137,7 +137,7 @@ class OutdoorRouteEndpointsCard extends StatelessWidget {
       borderRadius: WayFloTokens.radiusCard,
       clipBehavior: Clip.antiAlias,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 6, 8, 6),
+        padding: const EdgeInsets.fromLTRB(12, 0, 4, 0),
         child: Row(
           children: [
             Expanded(
@@ -152,7 +152,7 @@ class OutdoorRouteEndpointsCard extends StatelessWidget {
                     onOrigin,
                   ),
                   const Padding(
-                    padding: EdgeInsets.only(left: 36),
+                    padding: EdgeInsets.only(left: 28),
                     child: Divider(height: 1, color: WayFloTokens.borderSubtle),
                   ),
                   _endpoint(
@@ -168,7 +168,7 @@ class OutdoorRouteEndpointsCard extends StatelessWidget {
             IconButton(
               tooltip: 'Đổi điểm đi và điểm đến',
               onPressed: onSwap,
-              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+              constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
               icon: loading
                   ? const SizedBox(
                       width: 20,
@@ -200,17 +200,17 @@ class OutdoorRouteEndpointsCard extends StatelessWidget {
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 44),
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 10),
+          padding: const EdgeInsets.symmetric(vertical: 6),
           child: Row(
             children: [
-              Icon(icon, color: color, size: 20),
-              const SizedBox(width: 12),
+              Icon(icon, color: color, size: 18),
+              const SizedBox(width: 10),
               Expanded(
                 child: Text(
                   text,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: WayFloTypography.headline,
+                  style: WayFloTypography.button,
                 ),
               ),
             ],
@@ -222,10 +222,10 @@ class OutdoorRouteEndpointsCard extends StatelessWidget {
 }
 
 double outdoorPreviewPanelHeight(BuildContext context, double available) =>
-    (156 +
+    (242 +
             MediaQuery.paddingOf(context).bottom +
             (MediaQuery.textScalerOf(context).scale(14) / 14 - 1) * 80)
-        .clamp(0, available * .56);
+        .clamp(0, available * .46);
 
 /// White navigation dock; stop remains reachable even with large text.
 class OutdoorRoutePanel extends StatelessWidget {
@@ -242,6 +242,8 @@ class OutdoorRoutePanel extends StatelessWidget {
     this.status,
     this.remaining = false,
     this.arrival,
+    this.destinationImageUrl,
+    this.startLabel = 'Bắt đầu',
   });
   final String destination, distance, duration;
   final VoidCallback onStop;
@@ -249,6 +251,8 @@ class OutdoorRoutePanel extends StatelessWidget {
   final bool rerouting, remaining, preview, loading;
   final String? status;
   final String? arrival;
+  final String? destinationImageUrl;
+  final String startLabel;
 
   @override
   Widget build(BuildContext context) => Material(
@@ -266,9 +270,9 @@ class OutdoorRoutePanel extends StatelessWidget {
           builder: (context, box) {
             final isPreview = preview || onStart != null;
             final action = Tooltip(
-              message: !isPreview ? 'Dừng chỉ đường' : 'Bắt đầu điều hướng',
+              message: !isPreview ? 'Dừng chỉ đường' : startLabel,
               child: Semantics(
-                label: !isPreview ? 'Dừng chỉ đường' : 'Bắt đầu điều hướng',
+                label: !isPreview ? 'Dừng chỉ đường' : startLabel,
                 button: true,
                 excludeSemantics: true,
                 child: !isPreview
@@ -292,9 +296,11 @@ class OutdoorRoutePanel extends StatelessWidget {
                     : FilledButton.icon(
                         onPressed: loading ? null : onStart,
                         icon: const Icon(Icons.navigation_rounded, size: 20),
-                        label: const Text('Bắt đầu'),
+                        label: Text(startLabel),
                         style: FilledButton.styleFrom(
                           minimumSize: const Size(132, 56),
+                          backgroundColor: WayFloTokens.brandBlue,
+                          foregroundColor: WayFloTokens.textInverse,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
                           ),
@@ -388,22 +394,99 @@ class OutdoorRoutePanel extends StatelessWidget {
                 children: [
                   Expanded(
                     child: SingleChildScrollView(
-                      child: Wrap(
-                        spacing: 16,
-                        runSpacing: 4,
-                        crossAxisAlignment: WrapCrossAlignment.center,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Text(
-                            loading ? 'Đang tìm đường…' : duration,
-                            style: WayFloTypography.title1,
-                          ),
-                          if (!loading)
-                            Text(
-                              distance,
-                              style: WayFloTypography.body.copyWith(
-                                color: WayFloTokens.textMuted,
+                          Center(
+                            child: Container(
+                              width: 32,
+                              height: 4,
+                              decoration: const BoxDecoration(
+                                color: WayFloTokens.separatorOpaque,
+                                borderRadius: WayFloTokens.radiusControl,
                               ),
                             ),
+                          ),
+                          const SizedBox(height: 12),
+                          Wrap(
+                            spacing: 16,
+                            runSpacing: 4,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              Text(
+                                loading ? 'Đang tìm đường…' : duration,
+                                style: WayFloTypography.largeTitle.copyWith(
+                                  color: WayFloTokens.ink,
+                                ),
+                              ),
+                              if (!loading)
+                                Text(
+                                  distance,
+                                  style: WayFloTypography.body.copyWith(
+                                    color: WayFloTokens.textMuted,
+                                  ),
+                                ),
+                            ],
+                          ),
+                          const Divider(
+                            height: 24,
+                            color: WayFloTokens.borderSubtle,
+                          ),
+                          Row(
+                            children: [
+                              ClipRRect(
+                                borderRadius: WayFloTokens.radiusControl,
+                                child: SizedBox(
+                                  width: 72,
+                                  height: 60,
+                                  child: destinationImageUrl?.isNotEmpty == true
+                                      ? Image.network(
+                                          destinationImageUrl!,
+                                          fit: BoxFit.cover,
+                                          errorBuilder: (_, _, _) =>
+                                              const _RouteBuildingPlaceholder(),
+                                        )
+                                      : const _RouteBuildingPlaceholder(),
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        const Icon(
+                                          Icons.location_on_rounded,
+                                          size: 20,
+                                          color: WayFloTokens.destructive,
+                                        ),
+                                        const SizedBox(width: 4),
+                                        Expanded(
+                                          child: Text(
+                                            destination,
+                                            maxLines: 2,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: WayFloTypography.headline,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      'Điểm đến của bạn',
+                                      style: WayFloTypography.subheadline
+                                          .copyWith(
+                                            color: WayFloTokens.textMuted,
+                                          ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
                         ],
                       ),
                     ),
@@ -468,6 +551,22 @@ class OutdoorRoutePanel extends StatelessWidget {
             );
           },
         ),
+      ),
+    ),
+  );
+}
+
+class _RouteBuildingPlaceholder extends StatelessWidget {
+  const _RouteBuildingPlaceholder();
+
+  @override
+  Widget build(BuildContext context) => const ColoredBox(
+    color: WayFloTokens.accentOverlay,
+    child: Center(
+      child: Icon(
+        Icons.apartment_rounded,
+        color: WayFloTokens.brandBlue,
+        size: 32,
       ),
     ),
   );

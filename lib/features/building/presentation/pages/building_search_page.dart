@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/features/recommendation/presentation/home_recommendations_page.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_components.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
@@ -267,7 +268,6 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
               ].contains(_normalize(_text.text))));
   bool get _canSearch =>
       !_promotionQuery && (_inCategory || _text.text.trim().length >= 2);
-  bool _showAllRecommendations = false;
 
   bool get _showRecent => _text.text.trim().isEmpty && !_inCategory;
   bool get _hasMore =>
@@ -768,6 +768,18 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
     return items;
   }
 
+  void _openAllRecommendations() {
+    FocusScope.of(context).unfocus();
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => HomeRecommendationsPage(
+          source: widget.recommendationSource,
+          onPoiSelected: (item) => _openPoi(item.toVisitorPoi()),
+        ),
+      ),
+    );
+  }
+
   /// The building of a result, with the position known from the full list.
   void _openPoi(VisitorPoi poi) {
     FocusScope.of(context).unfocus();
@@ -892,15 +904,29 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
             top: false,
             child: Column(
               children: [
-                const SizedBox(height: WayFloTokens.space8),
-                const Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 16),
-                    child: Text('Tìm kiếm', style: WayFloTypography.title1),
+                AnimatedBuilder(
+                  animation: _resultsScroll,
+                  child: const Padding(
+                    padding: EdgeInsets.fromLTRB(16, 4, 16, 12),
+                    child: Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Text('Tìm kiếm', style: WayFloTypography.title1),
+                    ),
                   ),
+                  builder: (context, child) {
+                    final offset = _resultsScroll.hasClients
+                        ? _resultsScroll.offset
+                        : 0.0;
+                    final visible = 1 - (offset / 64).clamp(0.0, 1.0);
+                    return ClipRect(
+                      child: Align(
+                        alignment: Alignment.topCenter,
+                        heightFactor: visible,
+                        child: Opacity(opacity: visible, child: child),
+                      ),
+                    );
+                  },
                 ),
-                const SizedBox(height: WayFloTokens.space12),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: DiscoverySearchField(
@@ -929,7 +955,7 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
                       cacheExtent: 600,
                       keyboardDismissBehavior:
                           ScrollViewKeyboardDismissBehavior.onDrag,
-                      padding: const EdgeInsets.fromLTRB(16, 24, 16, 28),
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
                       children: [
                         _quickDestinations(),
                         if (_category != null || _filterCount > 0)
@@ -954,7 +980,7 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
                               ],
                             ),
                           ),
-                        SizedBox(height: _showRecent ? 24 : 12),
+                        SizedBox(height: _showRecent ? 16 : 12),
                         if (_promotionQuery && !_showRecent)
                           SearchPromotionResults(
                             key: ValueKey(
@@ -974,22 +1000,22 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
                             ),
                           ],
                           if (_kind == 3 || _kind == 4) ...[
-                            const SizedBox(height: 16),
+                            const SizedBox(height: 12),
                             _quickDestinationPanel(),
                           ],
-                          const SizedBox(height: 16),
+                          const SizedBox(height: 12),
                           const Divider(
                             height: 1,
                             color: WayFloTokens.separatorOpaque,
                           ),
-                          const SizedBox(height: 16),
+                          const SizedBox(height: 12),
                           _categoryShortcuts(),
-                          const SizedBox(height: 16),
+                          const SizedBox(height: 12),
                           const Divider(
                             height: 1,
                             color: WayFloTokens.separatorOpaque,
                           ),
-                          const SizedBox(height: 16),
+                          const SizedBox(height: 12),
                           Wrap(
                             alignment: WrapAlignment.spaceBetween,
                             crossAxisAlignment: WrapCrossAlignment.center,
@@ -999,15 +1025,8 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
                                 style: WayFloTypography.headline,
                               ),
                               TextButton(
-                                onPressed: () => setState(() {
-                                  _showAllRecommendations =
-                                      !_showAllRecommendations;
-                                }),
-                                child: Text(
-                                  _showAllRecommendations
-                                      ? 'Thu gọn'
-                                      : 'Xem tất cả',
-                                ),
+                                onPressed: _openAllRecommendations,
+                                child: const Text('Xem tất cả'),
                               ),
                             ],
                           ),
@@ -1018,17 +1037,15 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
                             key: ValueKey(_recommendationRefresh),
                             surface: RecommendationSurface.home,
                             source: widget.recommendationSource,
-                            layout: _showAllRecommendations
-                                ? RecommendationLayout.list
-                                : RecommendationLayout.photoStrip,
+                            layout: RecommendationLayout.photoStrip,
                             kinds: const {
                               RecommendationSectionKind.forYou,
                               RecommendationSectionKind.popular,
                               RecommendationSectionKind.recentVisits,
                             },
-                            maxSections: _showAllRecommendations ? null : 1,
+                            maxSections: 1,
                             showStatus: true,
-                            showSectionTitles: _showAllRecommendations,
+                            showSectionTitles: false,
                             padding: EdgeInsets.zero,
                             onQuery: _searchQuery,
                             onPoiSelected: (item) =>
@@ -1225,8 +1242,6 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
   Widget _quickDestinations() => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      const Text('Tìm theo', style: WayFloTypography.headline),
-      const SizedBox(height: 12),
       Row(
         children: [
           _quickDestinationButton(1, 'Tòa nhà', Icons.apartment_rounded),

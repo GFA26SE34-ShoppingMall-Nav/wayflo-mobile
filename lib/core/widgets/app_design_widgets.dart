@@ -16,7 +16,13 @@ class AppBrandHeader extends StatelessWidget {
       const SizedBox(height: 24),
       Row(
         children: [
-          Icon(Icons.layers_outlined, color: WfDashColors.primary, size: 28),
+          Image.asset(
+            'assets/images/wayflo_mark.png',
+            width: 36,
+            height: 36,
+            fit: BoxFit.contain,
+            excludeFromSemantics: true,
+          ),
           SizedBox(width: 8),
           Text(
             'WayFlo',

@@ -14,6 +14,7 @@ class IndoorGlass extends StatelessWidget {
   Widget build(BuildContext context) => ClipRRect(
     borderRadius: BorderRadius.circular(radius),
     child: BackdropFilter(
+      enabled: LiquidGlassPerformanceScope.allowsBackdropBlur(context),
       filter: ui.ImageFilter.blur(sigmaX: 8, sigmaY: 8),
       child: ColoredBox(color: WayFloTokens.glassSurface, child: child),
     ),
