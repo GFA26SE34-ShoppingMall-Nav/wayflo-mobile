@@ -23,7 +23,8 @@ class BuildingEventsSection extends StatefulWidget {
   State<BuildingEventsSection> createState() => _BuildingEventsSectionState();
 }
 
-class _BuildingEventsSectionState extends State<BuildingEventsSection> {
+class _BuildingEventsSectionState extends State<BuildingEventsSection>
+    with AutomaticKeepAliveClientMixin {
   List<VisitorEvent> _events = [];
   bool _loading = true;
   bool _failed = false;
@@ -58,8 +59,14 @@ class _BuildingEventsSectionState extends State<BuildingEventsSection> {
     }
   }
 
+  // These few async sections belong to the open detail session. Recreating
+  // them as sliver children scroll away restarts loading and changes geometry.
+  @override
+  bool get wantKeepAlive => true;
+
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     if (!_loading && !_failed && _events.isEmpty) {
       return const SizedBox.shrink();
     }

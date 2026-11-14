@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:wayflo_mobile/core/widgets/sheet_content_layout.dart';
 import 'package:flutter/foundation.dart';
 
 import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
@@ -560,7 +561,10 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
   }
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
+  Widget build(BuildContext context) => SheetContentLayout(
+    mode: (constraints) =>
+        widget.sheetScrollController != null &&
+        constraints.maxHeight < MediaQuery.sizeOf(context).height * .75,
     builder: (context, constraints) => _buildDetail(context, constraints),
   );
 

@@ -11,6 +11,27 @@ class BuildingRemoteDataSource {
 
   final Dio _dio;
 
+  Future<BuildingModel> getBuilding(String buildingId) async {
+    try {
+      final response = await _dio.get<Object?>(
+        '${ApiConstants.buildings}/$buildingId',
+      );
+      final body = ApiResponseDecoder.tryDecodeMap(response.data);
+      if (body?['success'] == false) {
+        throw _serverError(body, 'Không thể tải thông tin tòa nhà.');
+      }
+      final data = ApiResponseDecoder.tryDecodeMap(
+        body?['data'] ?? response.data,
+      );
+      if (data == null) {
+        throw const ServerException('Thông tin tòa nhà không hợp lệ.');
+      }
+      return BuildingModel.fromJson(data);
+    } on DioException catch (error) {
+      _throwApiException(error, 'Không thể tải thông tin tòa nhà.');
+    }
+  }
+
   /// Exactly one page. Callers decide when to request the next page.
   Future<BuildingPage> getBuildingsPage({int page = 0, int size = 20}) async {
     try {

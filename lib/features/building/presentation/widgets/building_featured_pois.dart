@@ -42,7 +42,8 @@ class BuildingFeaturedPois extends StatefulWidget {
   State<BuildingFeaturedPois> createState() => _BuildingFeaturedPoisState();
 }
 
-class _BuildingFeaturedPoisState extends State<BuildingFeaturedPois> {
+class _BuildingFeaturedPoisState extends State<BuildingFeaturedPois>
+    with AutomaticKeepAliveClientMixin {
   final _photos = <String, String?>{};
   final _requestedPhotos = <String>{};
   var _pendingPhotos = 0;
@@ -156,8 +157,18 @@ class _BuildingFeaturedPoisState extends State<BuildingFeaturedPois> {
     );
   }
 
+  // These few async sections belong to the open detail session. Recreating
+  // them as sliver children scroll away restarts loading and changes geometry.
   @override
-  Widget build(BuildContext context) => AnimatedBuilder(
+  bool get wantKeepAlive => true;
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return _buildContent(context);
+  }
+
+  Widget _buildContent(BuildContext context) => AnimatedBuilder(
     animation: _controller,
     builder: (context, _) {
       if (widget.splitByKind) {

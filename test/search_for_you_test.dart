@@ -1,3 +1,5 @@
+import 'package:wayflo_mobile/features/recommendation/presentation/home_recommendations_page.dart';
+import 'package:wayflo_mobile/features/recommendation/presentation/home_recommendation_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wayflo_mobile/features/building/presentation/pages/building_search_page.dart';
@@ -127,6 +129,24 @@ void main() {
       expect(
         recommendations.fetches.single.surface,
         RecommendationSurface.home,
+      );
+
+      await tester.ensureVisible(find.text('Xem tất cả'));
+      await tester.tap(find.text('Xem tất cả'));
+      await tester.pumpAndSettle();
+      expect(find.text('Tìm kiếm'), findsNothing);
+      expect(find.text('Thu gọn'), findsNothing);
+      expect(find.byType(HomeRecommendationsPage), findsOneWidget);
+      expect(find.byType(HomeRecommendationCard), findsOneWidget);
+      expect(find.text('Gợi ý cho bạn'), findsOneWidget);
+      expect(find.text('Nổi bật'), findsOneWidget);
+      expect(find.text('CGV Cinemas'), findsOneWidget);
+      Navigator.of(tester.element(find.byType(Scaffold).last)).pop();
+      await tester.pumpAndSettle();
+      expect(find.text('Tìm kiếm'), findsOneWidget);
+      expect(
+        tester.widget<RecommendationBlock>(personalizedBlock).layout,
+        RecommendationLayout.photoStrip,
       );
 
       await tester.enterText(find.byType(TextField), 'Vincom');

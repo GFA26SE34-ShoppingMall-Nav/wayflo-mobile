@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/location/native_map_rendering.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
@@ -332,7 +333,7 @@ class _IndoorMapViewState extends State<IndoorMapView> {
 
   void _onMapCreated(MapLibreMapController map) {
     _map = map;
-    unawaited(map.setMaximumFps(30));
+    unawaited(map.setMaximumFps(nativeMapMaximumFps));
   }
 
   @override

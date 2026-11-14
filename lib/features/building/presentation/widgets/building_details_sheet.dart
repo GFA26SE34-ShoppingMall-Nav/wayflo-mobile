@@ -15,13 +15,11 @@ import 'building_featured_pois.dart';
 import 'package:wayflo_mobile/features/visitor/data/visitor_event_source.dart';
 
 import 'package:flutter/material.dart';
-import 'package:wayflo_mobile/core/widgets/wayflo_favorite_icon.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/features/favorites/data/favorites_source.dart';
 import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
 import 'package:wayflo_mobile/core/widgets/place_detail_primitives.dart';
-import 'package:wayflo_mobile/core/widgets/wayflo_components.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
 import 'package:wayflo_mobile/features/building/presentation/pages/building_3d_page.dart';
 import 'package:wayflo_mobile/features/recommendation/data/recommendation_source.dart';
@@ -45,6 +43,7 @@ class BuildingDetailsPage extends StatelessWidget {
     this.reviewSource,
     this.eventSource,
     this.profileLoader,
+    this.buildingLoader,
   });
   final BuildingModel building;
   final double? distanceMeters;
@@ -57,6 +56,7 @@ class BuildingDetailsPage extends StatelessWidget {
   final ReviewSource? reviewSource;
   final VisitorEventSource? eventSource;
   final Future<Result<UserAccount>> Function()? profileLoader;
+  final Future<BuildingModel> Function(String id)? buildingLoader;
 
   @override
   Widget build(BuildContext context) => DashVisitorTheme(
@@ -77,6 +77,7 @@ class BuildingDetailsPage extends StatelessWidget {
           reviewSource: reviewSource,
           eventSource: eventSource,
           profileLoader: profileLoader,
+          buildingLoader: buildingLoader,
           onClose: () => Navigator.of(context).pop(),
         ),
       ),
@@ -128,6 +129,67 @@ class _DetailsViewportState extends State<_DetailsViewport> {
         );
 }
 
+/// The sheet still relayouts on every drag tick. Its expensive content
+/// only rebuilds when presentation changes, not for every fractional extent.
+class _SheetPresentationBuilder extends StatefulWidget {
+  const _SheetPresentationBuilder({
+    required this.controller,
+    required this.restingExtent,
+    required this.initiallyExpanded,
+    required this.builder,
+  });
+  final DraggableScrollableController controller;
+  final double restingExtent;
+  final bool initiallyExpanded;
+  final Widget Function(BuildContext, bool expanded, bool fullscreen) builder;
+  @override
+  State<_SheetPresentationBuilder> createState() =>
+      _SheetPresentationBuilderState();
+}
+
+class _SheetPresentationBuilderState extends State<_SheetPresentationBuilder> {
+  late (bool, bool) _presentation;
+  (bool, bool) _read() {
+    if (!widget.controller.isAttached) {
+      return (widget.initiallyExpanded, widget.initiallyExpanded);
+    }
+    final size = widget.controller.size;
+    return (size > widget.restingExtent + .06, size >= .98);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _presentation = _read();
+    widget.controller.addListener(_changed);
+  }
+
+  void _changed() {
+    final next = _read();
+    if (next != _presentation) setState(() => _presentation = next);
+  }
+
+  @override
+  void didUpdateWidget(covariant _SheetPresentationBuilder oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != widget.controller) {
+      oldWidget.controller.removeListener(_changed);
+      widget.controller.addListener(_changed);
+    }
+    _presentation = _read();
+  }
+
+  @override
+  void dispose() {
+    widget.controller.removeListener(_changed);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      widget.builder(context, _presentation.$1, _presentation.$2);
+}
+
 /// Allows the owning route to collapse details before leaving the map preview.
 class BuildingDetailsSheetController {
   Future<bool> Function()? _collapse;
@@ -157,6 +219,7 @@ class BuildingDetailsSheet extends StatefulWidget {
     this.reviewSource,
     this.eventSource,
     this.profileLoader,
+    this.buildingLoader,
   });
 
   final BuildingModel building;
@@ -164,6 +227,7 @@ class BuildingDetailsSheet extends StatefulWidget {
   final ReviewSource? reviewSource;
   final VisitorEventSource? eventSource;
   final Future<Result<UserAccount>> Function()? profileLoader;
+  final Future<BuildingModel> Function(String id)? buildingLoader;
   final bool fullPage;
   final String backLabel;
   final BuildingDetailsSheetController? navigationController;
@@ -185,6 +249,36 @@ class BuildingDetailsSheet extends StatefulWidget {
 }
 
 class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
+  BuildingModel? _loadedBuilding;
+  BuildingModel get _building => _loadedBuilding ?? widget.building;
+  int _buildingRequest = 0;
+
+  Future<void> _loadBuildingPhotos() async {
+    if (_building.images.isNotEmpty) return;
+    final request = ++_buildingRequest;
+    final id = widget.building.id;
+    try {
+      final detail =
+          await (widget.buildingLoader ??
+              AppDependencies.buildingRemoteDataSource.getBuilding)(id);
+      if (mounted && request == _buildingRequest && detail.id == id) {
+        setState(() => _loadedBuilding = detail);
+      }
+    } catch (_) {
+      // Keep the available details usable if media cannot be refreshed.
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant BuildingDetailsSheet oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.building != widget.building) {
+      _buildingRequest++;
+      _loadedBuilding = null;
+      unawaited(_loadBuildingPhotos());
+    }
+  }
+
   final _controller = DraggableScrollableController();
   bool _saved = false;
   bool _saving = false;
@@ -209,6 +303,7 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
   @override
   void initState() {
     super.initState();
+    unawaited(_loadBuildingPhotos());
     unawaited(_readSaved());
     unawaited(_loadCurrentAccount());
     if (widget.reviews == null) {
@@ -247,7 +342,7 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
     });
     try {
       final reviews = await (widget.reviewSource ?? AppDependencies.reviews)
-          .buildingReviews(widget.building.id);
+          .buildingReviews(_building.id);
       if (mounted) {
         setState(() {
           _reviews = reviews;
@@ -274,11 +369,11 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
     final changed = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (_) => VisitorReviewComposerPage(
-          buildingId: widget.building.id,
-          placeName: widget.building.name,
-          placeImageUrl: widget.building.images.isEmpty
+          buildingId: _building.id,
+          placeName: _building.name,
+          placeImageUrl: _building.images.isEmpty
               ? null
-              : widget.building.images.first,
+              : _building.images.first,
           initialRating: _reviews.myReview?.stars ?? rating,
           source: widget.reviewSource,
         ),
@@ -292,7 +387,7 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
       final ids = await _favorites.ids();
       if (!mounted) return;
       setState(() {
-        _saved = ids.buildingIds.contains(widget.building.id);
+        _saved = ids.buildingIds.contains(_building.id);
         _savedReady = true;
       });
     } catch (_) {
@@ -305,7 +400,7 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
     setState(() => _saving = true);
     try {
       final next = !_saved;
-      await _favorites.setBuilding(widget.building.id, next);
+      await _favorites.setBuilding(_building.id, next);
       if (mounted) {
         setState(() => _saved = next);
         AppTopNotification.showSuccess(
@@ -323,7 +418,7 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
   void _error(String message) => AppTopNotification.showError(context, message);
 
   Uri? get _directions {
-    final building = widget.building;
+    final building = _building;
     if (!building.hasCoordinates) return null;
     return Uri.https('www.google.com', '/maps/dir/', {
       'api': '1',
@@ -332,7 +427,7 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
   }
 
   Uri? get _website {
-    final value = widget.building.website?.trim();
+    final value = _building.website?.trim();
     if (value == null || value.isEmpty) return null;
     final uri = Uri.tryParse(value.contains('://') ? value : 'https://$value');
     if (uri == null ||
@@ -355,7 +450,7 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
   String get _hours {
     String short(String value) =>
         value.length >= 5 ? value.substring(0, 5) : value;
-    final building = widget.building;
+    final building = _building;
     if (building.openingTime == null || building.closingTime == null) {
       return 'Chưa cập nhật giờ mở cửa';
     }
@@ -370,8 +465,8 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
         : '${(meters / 1000).toStringAsFixed(1)} km';
   }
 
-  String get _address => widget.building.address.isNotEmpty
-      ? widget.building.address
+  String get _address => _building.address.isNotEmpty
+      ? _building.address
       : 'Chưa cập nhật địa chỉ';
 
   Future<void> _setSheetExtent(ScrollController scroll, double target) async {
@@ -391,35 +486,33 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
   }
 
   void _showPhotos() {
-    final images = widget.building.images;
+    final images = _building.images;
     if (images.isEmpty) return;
     openBuildingPhotos(
       context,
       [for (final url in images) BuildingPhoto(url)],
       initialIndex: 0,
-      title: widget.building.name,
+      title: _building.name,
     );
   }
 
   Future<void> _share() async {
     try {
-      await BuildingShare.open(widget.building);
+      await BuildingShare.open(_building);
     } catch (_) {
       if (mounted) _error('Chưa mở được chia sẻ. Vui lòng thử lại.');
     }
   }
 
   void _openMap() => Navigator.of(context).push<void>(
-    MaterialPageRoute(
-      builder: (_) => Building3DPage(building: widget.building),
-    ),
+    MaterialPageRoute(builder: (_) => Building3DPage(building: _building)),
   );
 
   void _openShops({int tab = 0}) => Navigator.of(context).push<void>(
     MaterialPageRoute(
       builder: (_) => Building3DPage(
         initialCatalogTab: tab,
-        building: widget.building,
+        building: _building,
         recommendationSource: widget.recommendationSource,
       ),
     ),
@@ -428,7 +521,7 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
   @override
   Widget build(BuildContext context) {
     if (widget.fullPage) return _fullPage(context);
-    final building = widget.building;
+    final building = _building;
     return LayoutBuilder(
       builder: (context, box) {
         final resting =
@@ -471,188 +564,178 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
                 return true;
               };
               return DashVisitorTheme(
-                child: AnimatedBuilder(
-                  animation: _controller,
-                  builder: (context, child) => Material(
-                    key: const ValueKey('building-map-sheet-surface'),
-                    color: WayFloTokens.bgPrimary,
-                    elevation: 0,
-                    borderRadius: BorderRadius.vertical(
-                      top: Radius.circular(
-                        _controller.isAttached && _controller.size >= .98
-                            ? 0
-                            : 28,
+                child: _SheetPresentationBuilder(
+                  controller: _controller,
+                  restingExtent: resting,
+                  initiallyExpanded: widget.initiallyExpanded,
+                  builder: (context, expanded, fullscreen) {
+                    final summary = MapBuildingPreview(
+                      name: building.name,
+                      address: _address,
+                      hours: _hours,
+                      isOpen: buildingIsOpen(
+                        building.openingTime,
+                        building.closingTime,
+                        DateTime.now().toUtc().add(const Duration(hours: 7)),
                       ),
-                    ),
-                    clipBehavior: Clip.antiAlias,
-                    child: child,
-                  ),
-                  child: ListenableBuilder(
-                    listenable: _controller,
-                    builder: (context, _) {
-                      final expanded =
-                          widget.fullPage ||
-                          (_controller.isAttached
-                              ? _controller.size > resting + .06
-                              : widget.initiallyExpanded);
-                      final summary = MapBuildingPreview(
-                        name: building.name,
-                        address: _address,
-                        hours: _hours,
-                        distance: _distance,
-                        imageUrl:
-                            building.images.firstOrNull ?? building.logoUrl,
-                        on3d: _openMap,
-                        onDirections:
-                            widget.onStartDirections ??
-                            (_directions == null
-                                ? null
-                                : () => _open(_directions!)),
-                        routing: widget.isRouting,
-                        saved: _savedReady ? _saved : null,
-                        onSaved: _savedReady && !_saving ? _toggleSaved : null,
-                        onDetails: () => _setSheetExtent(
-                          scroll,
-                          expanded ? resting : expandedSize,
-                        ),
-                        expanded: expanded,
-                        onPhotos: building.images.isEmpty ? null : _showPhotos,
-                      );
-                      return Stack(
+                      distance: _distance,
+                      imageUrl: building.images.firstOrNull ?? building.logoUrl,
+                      on3d: _openMap,
+                      onDirections:
+                          widget.onStartDirections ??
+                          (_directions == null
+                              ? null
+                              : () => _open(_directions!)),
+                      routing: widget.isRouting,
+                      saved: _savedReady ? _saved : null,
+                      onSaved: _savedReady && !_saving ? _toggleSaved : null,
+                      onDetails: () => _setSheetExtent(
+                        scroll,
+                        expanded ? resting : expandedSize,
+                      ),
+                      expanded: expanded,
+                      onPhotos: building.images.isEmpty ? null : _showPhotos,
+                    );
+                    return Material(
+                      key: const ValueKey('building-map-sheet-surface'),
+                      color: WayFloTokens.bgPrimary,
+                      elevation: 0,
+                      borderRadius: BorderRadius.vertical(
+                        top: Radius.circular(fullscreen ? 0 : 28),
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: Stack(
                         fit: StackFit.expand,
                         children: [
                           if (expanded)
-                            const Positioned.fill(
-                              child: ContinuousPageBackground(
-                                force: true,
-                                child: SizedBox.expand(),
+                            Positioned.fill(
+                              child: OverflowBox(
+                                alignment: Alignment.bottomCenter,
+                                minHeight: box.maxHeight,
+                                maxHeight: box.maxHeight,
+                                child: const RepaintBoundary(
+                                  key: ValueKey('building-sheet-background'),
+                                  child: ContinuousPageBackground(
+                                    force: true,
+                                    child: SizedBox.expand(),
+                                  ),
+                                ),
                               ),
                             ),
                           Column(
                             children: [
-                              _SheetHandle(
-                                onExpand: () => _setSheetExtent(
-                                  scroll,
-                                  expanded ? resting : expandedSize,
+                              Padding(
+                                padding: EdgeInsets.only(
+                                  top: fullscreen
+                                      ? MediaQuery.paddingOf(context).top
+                                      : 0,
                                 ),
-                                onDrag: (details) {
-                                  if (!_controller.isAttached) return;
-                                  if (details.delta.dy > 0) {
-                                    _handleDraggedDown = true;
-                                  }
-                                  _controller.jumpTo(
-                                    (_controller.size -
-                                            details.delta.dy / box.maxHeight)
-                                        .clamp(
-                                          widget.dismissible ? 0.0 : resting,
-                                          1.0,
-                                        ),
-                                  );
-                                },
-                                onDragEnd: (details) {
-                                  if (!_controller.isAttached) return;
-                                  final size = _controller.size;
-                                  final dismiss =
-                                      widget.dismissible &&
-                                      (_handleDraggedDown ||
-                                          (details.primaryVelocity ?? 0) > 0);
-                                  _handleDraggedDown = false;
-                                  if (dismiss) {
-                                    _handleClose();
-                                    return;
-                                  }
-                                  final target =
-                                      size < (resting + expandedSize) / 2
-                                      ? resting
-                                      : expandedSize;
-                                  _setSheetExtent(scroll, target);
-                                },
+                                child: _SheetHandle(
+                                  onExpand: () => _setSheetExtent(
+                                    scroll,
+                                    expanded ? resting : expandedSize,
+                                  ),
+                                  onDrag: (details) {
+                                    if (!_controller.isAttached) return;
+                                    if (details.delta.dy > 0) {
+                                      _handleDraggedDown = true;
+                                    }
+                                    _controller.jumpTo(
+                                      (_controller.size -
+                                              details.delta.dy / box.maxHeight)
+                                          .clamp(
+                                            widget.dismissible ? 0.0 : resting,
+                                            1.0,
+                                          ),
+                                    );
+                                  },
+                                  onDragEnd: (details) {
+                                    if (!_controller.isAttached) return;
+                                    final size = _controller.size;
+                                    final dismiss =
+                                        widget.dismissible &&
+                                        (_handleDraggedDown ||
+                                            (details.primaryVelocity ?? 0) > 0);
+                                    _handleDraggedDown = false;
+                                    if (dismiss) {
+                                      _handleClose();
+                                      return;
+                                    }
+                                    final target =
+                                        size < (resting + expandedSize) / 2
+                                        ? resting
+                                        : expandedSize;
+                                    _setSheetExtent(scroll, target);
+                                  },
+                                ),
                               ),
                               Expanded(
-                                child: NotificationListener<ScrollEndNotification>(
-                                  onNotification: (_) {
-                                    if (widget.dismissible &&
-                                        _sheetDraggedDown &&
-                                        _controller.isAttached &&
-                                        _controller.size < .98) {
-                                      WidgetsBinding.instance
-                                          .addPostFrameCallback((_) {
-                                            if (mounted) _handleClose();
-                                          });
-                                    }
-                                    _sheetDraggedDown = false;
-                                    return false;
-                                  },
-                                  child: CustomScrollView(
-                                    key: const ValueKey(
-                                      'building-details-scroll',
-                                    ),
-                                    controller: scroll,
-                                    slivers: [
-                                      if (expanded)
-                                        SliverLayoutBuilder(
-                                          builder: (context, viewport) {
-                                            final header = Padding(
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                    horizontal:
-                                                        WayFloTokens.pageInset,
-                                                  ),
-                                              child: Column(
-                                                crossAxisAlignment:
-                                                    CrossAxisAlignment.stretch,
-                                                children: _detailHeader(),
-                                              ),
-                                            );
-                                            final scale =
-                                                MediaQuery.textScalerOf(
-                                                  context,
-                                                ).scale(16) /
-                                                16;
-                                            return viewport
-                                                        .viewportMainAxisExtent >=
-                                                    240 * scale
-                                                ? PinnedHeaderSliver(
-                                                    child: ColoredBox(
-                                                      color:
-                                                          WayFloTokens.bgTint,
-                                                      child: header,
+                                child:
+                                    NotificationListener<ScrollEndNotification>(
+                                      onNotification: (_) {
+                                        if (widget.dismissible &&
+                                            _sheetDraggedDown &&
+                                            _controller.isAttached &&
+                                            _controller.size < .98) {
+                                          WidgetsBinding.instance
+                                              .addPostFrameCallback((_) {
+                                                if (mounted) _handleClose();
+                                              });
+                                        }
+                                        _sheetDraggedDown = false;
+                                        return false;
+                                      },
+                                      child: CustomScrollView(
+                                        key: const ValueKey(
+                                          'building-details-scroll',
+                                        ),
+                                        controller: scroll,
+                                        slivers: [
+                                          if (expanded)
+                                            SliverToBoxAdapter(
+                                              child: Padding(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                      horizontal: WayFloTokens
+                                                          .pageInset,
                                                     ),
+                                                child: Column(
+                                                  crossAxisAlignment:
+                                                      CrossAxisAlignment
+                                                          .stretch,
+                                                  children: _detailHeader(),
+                                                ),
+                                              ),
+                                            ),
+                                          SliverPadding(
+                                            padding: EdgeInsets.fromLTRB(
+                                              16,
+                                              0,
+                                              16,
+                                              20 + widget.bottomInset,
+                                            ),
+                                            sliver: expanded
+                                                ? SliverList.list(
+                                                    children: [
+                                                      ..._detailItems(
+                                                        includeHeader: false,
+                                                      ),
+                                                    ],
                                                   )
                                                 : SliverToBoxAdapter(
-                                                    child: header,
-                                                  );
-                                          },
-                                        ),
-                                      SliverPadding(
-                                        padding: EdgeInsets.fromLTRB(
-                                          16,
-                                          0,
-                                          16,
-                                          20 + widget.bottomInset,
-                                        ),
-                                        sliver: expanded
-                                            ? SliverList.list(
-                                                children: [
-                                                  ..._detailItems(
-                                                    includeHeader: false,
+                                                    child: summary,
                                                   ),
-                                                ],
-                                              )
-                                            : SliverToBoxAdapter(
-                                                child: summary,
-                                              ),
+                                          ),
+                                        ],
                                       ),
-                                    ],
-                                  ),
-                                ),
+                                    ),
                               ),
                             ],
                           ),
                         ],
-                      );
-                    },
-                  ),
+                      ),
+                    );
+                  },
                 ),
               );
             },
@@ -686,35 +769,55 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
   }
 
   List<Widget> _detailHeader() => [
-    Row(
-      children: [
-        AppBackButton(tooltip: widget.backLabel, onPressed: _handleClose),
-        const Spacer(),
-        WayFloIconButton(
-          label: _saved ? 'Bỏ lưu tòa nhà' : 'Lưu tòa nhà',
-          onPressed: _savedReady && !_saving ? _toggleSaved : null,
-          favoriteIcon: WayFloFavoriteIcon(
-            saved: _savedReady ? _saved : null,
-            size: 22,
-          ),
-        ),
-      ],
-    ),
-    const SizedBox(height: 4),
-    Text(
-      widget.building.name,
-      style: widget.fullPage
-          ? WayFloTypography.title1
-          : Theme.of(context).textTheme.headlineLarge?.copyWith(
-              fontWeight: WayFloTypography.extraBold,
-              color: WayFloTokens.ink,
+    if (widget.fullPage) ...[
+      Row(
+        children: [
+          AppBackButton(tooltip: widget.backLabel, onPressed: _handleClose),
+          const Expanded(
+            child: Text(
+              'Chi tiết tòa nhà',
+              textAlign: TextAlign.center,
+              style: WayFloTypography.headline,
             ),
+          ),
+          IconButton(
+            tooltip: 'Chia sẻ',
+            onPressed: _share,
+            icon: const Icon(
+              Icons.ios_share_outlined,
+              color: WayFloTokens.brandBlue,
+            ),
+          ),
+        ],
+      ),
+      const SizedBox(height: 12),
+    ],
+    MapBuildingPreview(
+      name: _building.name,
+      address: _address,
+      imageUrl: _building.images.firstOrNull ?? _building.logoUrl,
+      hours: _hours,
+      distance: _distance,
+      isOpen: buildingIsOpen(
+        _building.openingTime,
+        _building.closingTime,
+        DateTime.now().toUtc().add(const Duration(hours: 7)),
+      ),
+      on3d: _openMap,
+      onDirections:
+          widget.onStartDirections ??
+          (_directions == null ? null : () => _open(_directions!)),
+      routing: widget.isRouting,
+      saved: _savedReady ? _saved : null,
+      onSaved: _savedReady && !_saving ? _toggleSaved : null,
+      onPhotos: _building.images.isEmpty ? null : _showPhotos,
+      expanded: true,
     ),
-    const SizedBox(height: 8),
+    const SizedBox(height: 12),
   ];
 
   List<Widget> _detailItems({bool includeHeader = true}) {
-    final building = widget.building;
+    final building = _building;
     final description = building.description?.trim();
     final hotline = building.hotline?.trim();
     return [
@@ -724,21 +827,15 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
         reviews: _reviews,
         padding: const EdgeInsets.symmetric(vertical: 4),
       ),
-      const SizedBox(height: 10),
-      PlaceDetailInformationRow(
-        icon: Icons.location_on_outlined,
-        text: _address,
-      ),
-      const SizedBox(height: 14),
-      _buildingInfoStrip(context),
-      const SizedBox(height: 18),
-      _detailActions(),
-      const SizedBox(height: 20),
-      BuildingPhotoGallery(
-        key: ValueKey('building-gallery:${building.id}'),
-        title: building.name,
-        photos: [for (final url in building.images) BuildingPhoto(url)],
-      ),
+      const SizedBox(height: 12),
+      if (building.images.isNotEmpty) ...[
+        const Divider(height: 24, color: WayFloTokens.borderSubtle),
+        BuildingPhotoGallery(
+          key: ValueKey('building-gallery:${building.id}'),
+          title: building.name,
+          photos: [for (final url in building.images) BuildingPhoto(url)],
+        ),
+      ],
       if (description != null && description.isNotEmpty) ...[
         const SizedBox(height: 20),
         PlaceDetailExpandableIntro(
@@ -750,10 +847,20 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
       ],
       const SizedBox(height: 18),
       _contactSection(hotline),
+      if (!widget.fullPage)
+        Align(
+          alignment: Alignment.centerRight,
+          child: TextButton.icon(
+            onPressed: _share,
+            icon: const Icon(Icons.ios_share_outlined, size: 18),
+            label: const Text('Chia sẻ tòa nhà'),
+          ),
+        ),
       const SizedBox(height: 28),
       const Divider(height: 1, color: WayFloTokens.borderSubtle),
       const SizedBox(height: 24),
       BuildingFeaturedPois(
+        key: ValueKey('building-featured:${building.id}'),
         building: building,
         onViewAll: _openShops,
         onViewAllForYou: () => _openShops(tab: 1),
@@ -762,7 +869,11 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
       ),
       const Divider(height: 1, color: WayFloTokens.borderSubtle),
       const SizedBox(height: 16),
-      BuildingEventsSection(building: building, source: widget.eventSource),
+      BuildingEventsSection(
+        key: ValueKey('building-events:${building.id}'),
+        building: building,
+        source: widget.eventSource,
+      ),
       BuildingReviewsSection(
         key: const ValueKey('building-reviews-section'),
         buildingName: building.name,
@@ -824,120 +935,6 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
       ],
     );
   }
-
-  Widget _detailActions() {
-    final directions = WayFloButton(
-      key: const ValueKey('building-action-directions'),
-      label: widget.isRouting ? 'Đang tìm…' : 'Chỉ đường',
-      icon: Icons.near_me_outlined,
-      compact: true,
-      loading: widget.isRouting,
-      onPressed: widget.isRouting
-          ? null
-          : widget.onStartDirections ??
-                (_directions == null ? null : () => _open(_directions!)),
-    );
-    final view3d = BuildingView3DButton(
-      buttonKey: const ValueKey('building-action-3d'),
-      onPressed: _openMap,
-    );
-    return Row(
-      children: [
-        Expanded(child: directions),
-        const SizedBox(width: 10),
-        Expanded(child: view3d),
-        const SizedBox(width: 8),
-        WayFloIconButton(
-          icon: Icons.ios_share_outlined,
-          label: 'Chia sẻ',
-          filled: true,
-          onPressed: _share,
-        ),
-      ],
-    );
-  }
-
-  Widget _buildingInfoStrip(BuildContext context) => Container(
-    key: const ValueKey('building-info-strip'),
-    padding: const EdgeInsets.all(WayFloTokens.space12),
-    decoration: BoxDecoration(
-      color: Theme.of(context).colorScheme.surface,
-      borderRadius: WayFloTokens.radiusCard,
-      border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
-    ),
-    child: LayoutBuilder(
-      builder: (context, constraints) {
-        // Current published centers use Vietnam local time (UTC+7).
-        final open = buildingIsOpen(
-          widget.building.openingTime,
-          widget.building.closingTime,
-          DateTime.now().toUtc().add(const Duration(hours: 7)),
-        );
-        final status = Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.circle,
-              size: 9,
-              color: open == true
-                  ? WayFloTokens.success
-                  : Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-            const SizedBox(width: 7),
-            Text(
-              open == null ? 'Chưa rõ' : (open ? 'Đang mở' : 'Đã đóng'),
-              style: WayFloTypography.body.copyWith(
-                color: open == true
-                    ? WayFloTokens.successText
-                    : Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ],
-        );
-        final hours = _pageMeta(Icons.schedule_outlined, _hours);
-        final distance = _distance == null
-            ? null
-            : _pageMeta(Icons.near_me_outlined, _distance!);
-        if (constraints.maxWidth < 310 ||
-            MediaQuery.textScalerOf(context).scale(14) > 18) {
-          return Wrap(
-            spacing: 16,
-            runSpacing: 10,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [status, hours, ?distance],
-          );
-        }
-        return Row(
-          children: [
-            status,
-            _metaDivider(),
-            Expanded(child: hours),
-            if (distance != null) ...[_metaDivider(), distance],
-          ],
-        );
-      },
-    ),
-  );
-
-  Widget _metaDivider() => Container(
-    width: 1,
-    height: 22,
-    margin: const EdgeInsets.symmetric(horizontal: 12),
-    color: Theme.of(context).colorScheme.outlineVariant,
-  );
-
-  Widget _pageMeta(IconData icon, String text) => Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      Icon(
-        icon,
-        size: 16,
-        color: Theme.of(context).colorScheme.onSurfaceVariant,
-      ),
-      const SizedBox(width: 6),
-      Flexible(child: Text(text, style: Theme.of(context).textTheme.bodySmall)),
-    ],
-  );
 }
 
 class _SheetHandle extends StatelessWidget {

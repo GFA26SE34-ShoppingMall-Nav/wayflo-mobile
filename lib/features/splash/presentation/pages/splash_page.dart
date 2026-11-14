@@ -115,10 +115,10 @@ class _SplashPageState extends State<SplashPage> {
           child: ClipRRect(
             borderRadius: BorderRadius.circular(20),
             child: Image.asset(
-              'assets/backgrounds/entry/approved-navigation-mark.png',
+              'assets/images/wayflo_mark.png',
               width: 88,
               height: 88,
-              fit: BoxFit.cover,
+              fit: BoxFit.contain,
             ),
           ),
         ),

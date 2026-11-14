@@ -1,5 +1,9 @@
 import 'package:maplibre_gl/maplibre_gl.dart';
 
+// Keep touch-driven camera motion at the usual 60 Hz display cadence without
+// asking 90/120 Hz devices to render extra native map frames.
+const nativeMapMaximumFps = 60;
+
 /// Configure before creating any maps.
 ///
 /// Keep MapLibre on its default GLSurfaceView path. It is the lowest-cost

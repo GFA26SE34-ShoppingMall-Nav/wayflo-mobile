@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/sheet_content_layout.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_components.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
@@ -216,7 +217,65 @@ class _Sheet extends StatelessWidget {
     final category = detail?.categoryName;
     final mapsUrl = detail?.googleMapsUrl;
     final description = detail?.description?.trim() ?? '';
-    return LayoutBuilder(
+    final header = Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      child: Column(
+        children: [
+          const AppSheetHandle(),
+          const SizedBox(height: 14),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Container(
+                width: 60,
+                height: 60,
+                decoration: BoxDecoration(
+                  color: WayFloTokens.successFill,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Icon(
+                  _categoryIcon(category),
+                  color: NavColors.blue,
+                  size: 30,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if ((category ?? '').isNotEmpty)
+                      Text(
+                        category!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: WayFloTypography.caption.copyWith(
+                          color: NavColors.blue,
+                        ),
+                      ),
+                    Text(
+                      name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: WayFloTypography.title2.copyWith(
+                        color: NavColors.ink,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              ?savedAction,
+            ],
+          ),
+        ],
+      ),
+    );
+    final pinnedHeader = PinnedHeaderSliver(
+      child: ColoredBox(color: WayFloTokens.bgPrimary, child: header),
+    );
+    final scrollingHeader = SliverToBoxAdapter(child: header);
+    return SheetContentLayout(
+      mode: (constraints) => constraints.maxHeight >= 160,
       builder: (context, constraints) => Container(
         decoration: const BoxDecoration(
           color: WayFloTokens.bgPrimary,
@@ -232,70 +291,12 @@ class _Sheet extends StatelessWidget {
                 slivers: [
                   SliverLayoutBuilder(
                     builder: (context, viewport) {
-                      final header = Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                        child: Column(
-                          children: [
-                            const AppSheetHandle(),
-                            const SizedBox(height: 14),
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.center,
-                              children: [
-                                Container(
-                                  width: 60,
-                                  height: 60,
-                                  decoration: BoxDecoration(
-                                    color: WayFloTokens.successFill,
-                                    borderRadius: BorderRadius.circular(16),
-                                  ),
-                                  child: Icon(
-                                    _categoryIcon(category),
-                                    color: NavColors.blue,
-                                    size: 30,
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      if ((category ?? '').isNotEmpty)
-                                        Text(
-                                          category!,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: WayFloTypography.caption
-                                              .copyWith(color: NavColors.blue),
-                                        ),
-                                      Text(
-                                        name,
-                                        maxLines: 2,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: WayFloTypography.title2.copyWith(
-                                          color: NavColors.ink,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                ?savedAction,
-                              ],
-                            ),
-                          ],
-                        ),
-                      );
                       final textScale =
                           MediaQuery.textScalerOf(context).scale(16) / 16;
                       return viewport.viewportMainAxisExtent >=
                               160 + (textScale - 1) * 72
-                          ? PinnedHeaderSliver(
-                              child: ColoredBox(
-                                color: WayFloTokens.bgPrimary,
-                                child: header,
-                              ),
-                            )
-                          : SliverToBoxAdapter(child: header);
+                          ? pinnedHeader
+                          : scrollingHeader;
                     },
                   ),
                   SliverPadding(

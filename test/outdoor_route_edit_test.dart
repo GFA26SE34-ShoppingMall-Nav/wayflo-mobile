@@ -56,6 +56,15 @@ RouteInfo _route(
   distanceMeters: 7000,
   durationSeconds: 300,
   points: [origin, destination],
+  steps: [
+    OutdoorRouteStep(
+      instruction: 'Đi thẳng đến điểm đến',
+      maneuver: 'straight',
+      points: [origin, destination],
+      distanceMeters: 7000,
+      durationSeconds: 300,
+    ),
+  ],
 );
 
 class _Request {
@@ -172,6 +181,7 @@ void main() {
     await _mount(tester, service);
     expect(find.byType(AppBar), findsNothing);
     expect(find.byType(AppBackButton), findsOneWidget);
+    expect(find.text('Lộ trình'), findsNothing);
     expect(find.text('Lộ trình ô tô'), findsNothing);
     expect(find.byTooltip('Xem toàn tuyến'), findsNothing);
     await tester.tap(find.byTooltip('Đổi điểm đi và điểm đến'));
@@ -189,12 +199,25 @@ void main() {
     );
     expect(editor.origin, _building.name);
     expect(editor.destination, 'Vị trí của bạn');
+    expect(find.text('Bắt đầu'), findsNothing);
+    await tester.tap(find.text('Xem lộ trình'));
+    await tester.pumpAndSettle();
+    expect(find.text('Hướng dẫn đường đi'), findsOneWidget);
+    expect(find.text('Đi thẳng đến điểm đến'), findsOneWidget);
+    expect(find.text('${_building.name} → Vị trí của bạn'), findsOneWidget);
+    expect(find.text('Dừng'), findsNothing);
+    await tester.tap(find.byType(CloseButton));
+    await tester.pumpAndSettle();
+    expect(service.requests.length, 2);
+    expect(editor.origin, _building.name);
+    await tester.tap(find.byTooltip('Đổi điểm đi và điểm đến'));
+    await tester.pump();
+    service.requests.last.result.complete(_route(_gps, _mall));
+    await tester.pumpAndSettle();
+    expect(find.text('Bắt đầu'), findsOneWidget);
     await tester.tap(find.text('Bắt đầu'));
     await tester.pump();
-    expect(
-      find.text('Dừng'),
-      findsNothing,
-    ); // remote origin cannot start GPS guidance
+    expect(find.text('Dừng'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -325,6 +348,13 @@ void main() {
           findsOneWidget,
         );
         expect(find.byType(AppBackButton).hitTestable(), findsOneWidget);
+        expect(find.text('Lộ trình'), findsNothing);
+        if (scale == 1) {
+          expect(
+            tester.getSize(find.byType(OutdoorRouteEndpointsCard)).height,
+            lessThanOrEqualTo(90),
+          );
+        }
         if (const bool.fromEnvironment('OUTDOOR_ROUTE_PREVIEW') &&
             size.width == 393 &&
             scale == 1) {

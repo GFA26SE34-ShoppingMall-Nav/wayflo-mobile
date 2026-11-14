@@ -278,7 +278,7 @@ void main() {
         expect(find.byType(SearchBuildingResult), findsOneWidget);
         expect(find.byTooltip('Mở bộ lọc'), findsNothing);
         expect(find.text('Bộ lọc'), findsNothing);
-        expect(find.text('Tìm theo'), findsOneWidget);
+        expect(find.text('Tìm theo'), findsNothing);
         expect(tester.takeException(), isNull);
         await tester.pumpWidget(const SizedBox());
       },
