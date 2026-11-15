@@ -27,6 +27,7 @@ migrate_working_dir/
 **/doc/api/
 **/ios/Flutter/.last_build_id
 .dart_tool/
+.tool-appdata/
 .flutter-plugins-dependencies
 .pub-cache/
 .pub/
@@ -43,3 +44,17 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+/android/app/google-services.json
+
+# Temporary codex backups
+.codex-backup*
+
+# Internal documentation
+WAYFLO_MOBILE_SCREENS.md
+
+# Local env and secrets (keep example files)
+.env
+.env.*
+!.env.example
+/env/*.json
+!/env/*.example.json

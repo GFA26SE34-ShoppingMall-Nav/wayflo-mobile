@@ -1,0 +1,171 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:wayflo_mobile/app/di/app_dependencies.dart';
+import 'package:wayflo_mobile/core/widgets/dash_entry.dart';
+import 'package:wayflo_mobile/features/personalization/presentation/widgets/dash_setup_ui.dart';
+import 'sky_glass_entry_ui_test.dart' as setup;
+
+void main() {
+  setUpAll(() async {
+    final font = FontLoader('Geist');
+    for (final weight in ['Regular', 'Medium', 'SemiBold', 'Bold']) {
+      font.addFont(rootBundle.load('assets/fonts/Geist-$weight.ttf'));
+    }
+    await font.load();
+    final icons = FontLoader('MaterialIcons')
+      ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'));
+    await icons.load();
+  });
+  late List<Interceptor> interceptors;
+  setUp(() {
+    FlutterSecureStorage.setMockInitialValues({});
+    final dio = AppDependencies.dioClient.dio;
+    interceptors = dio.interceptors.toList();
+    dio.interceptors
+      ..clear(keepImplyContentTypeInterceptor: false)
+      ..add(
+        InterceptorsWrapper(
+          onRequest: (request, handler) {
+            handler.resolve(
+              Response(
+                requestOptions: request,
+                data: {
+                  'success': true,
+                  'data': {
+                    'visitorTypes': [
+                      for (final v in setup.catalog.visitorTypes)
+                        {
+                          'code': v.code,
+                          'title': v.title,
+                          'iconKey': v.iconKey,
+                        },
+                    ],
+                    'visitPurposes': [
+                      for (final v in setup.catalog.visitPurposes)
+                        {
+                          'code': v.code,
+                          'title': v.title,
+                          'iconKey': v.iconKey,
+                        },
+                    ],
+                    'poiCategories': [
+                      for (final v in setup.catalog.poiCategories)
+                        {
+                          'categoryId': v.categoryId,
+                          'name': v.name,
+                          'iconUrl': v.iconUrl,
+                        },
+                    ],
+                  },
+                },
+              ),
+            );
+          },
+        ),
+      );
+  });
+  tearDown(() {
+    AppDependencies.dioClient.dio.interceptors
+      ..clear(keepImplyContentTypeInterceptor: false)
+      ..addAll(interceptors);
+    PaintingBinding.instance.imageCache.clear();
+    PaintingBinding.instance.imageCache.clearLiveImages();
+  });
+
+  Future<void> mount(WidgetTester t, Widget page, bool large) async {
+    t.view.devicePixelRatio = 1;
+    t.view.physicalSize = large ? const Size(320, 640) : const Size(390, 844);
+    addTearDown(t.view.resetPhysicalSize);
+    addTearDown(t.view.resetDevicePixelRatio);
+    await t.pumpWidget(
+      MaterialApp(
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(
+            context,
+          ).copyWith(textScaler: TextScaler.linear(large ? 2 : 1)),
+          child: child!,
+        ),
+        home: RepaintBoundary(key: const ValueKey('dash-review'), child: page),
+      ),
+    );
+    await t.pumpAndSettle();
+  }
+
+  Future<void> capture(WidgetTester t, String name) async {
+    if (!const bool.fromEnvironment('STAFF_SETUP_PREVIEWS')) return;
+    await t.runAsync(() async {
+      final context = t.element(find.byKey(const ValueKey('dash-review')));
+      for (final image in t.widgetList<Image>(find.byType(Image))) {
+        if (image.image is AssetImage || image.image is ResizeImage) {
+          await precacheImage(image.image, context);
+        }
+      }
+    });
+    await t.pumpAndSettle();
+    final boundary = t.renderObject<RenderRepaintBoundary>(
+      find.byKey(const ValueKey('dash-review')),
+    );
+    await t.runAsync(() async {
+      final image = await boundary.toImage(pixelRatio: 2);
+      final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+      final output = File('build/staff-setup-preview/$name.png');
+      await output.parent.create(recursive: true);
+      await output.writeAsBytes(bytes!.buffer.asUint8List());
+      image.dispose();
+    });
+  }
+
+  for (final entry in setup.pages().entries.where(
+    (entry) => entry.key.startsWith(RegExp('09|10|11|12|13|14')),
+  )) {
+    for (final large in [false, true]) {
+      testWidgets('${entry.key} dashboard rules and layout large=$large', (
+        t,
+      ) async {
+        await mount(t, entry.value(), large);
+        final page = t.widget<DashEntryPage>(find.byType(DashEntryPage));
+        expect(page.padding, const EdgeInsets.all(24));
+        expect(
+          find.byKey(const ValueKey('mall-setup-background')),
+          findsOneWidget,
+        );
+        if (entry.key == '09-setup-intro') {
+          expect(find.text('Điểm đến nào\ndành cho bạn?'), findsOneWidget);
+          expect(find.text('3 bước để tìm điều bạn thích.'), findsNothing);
+        }
+        expect(page.backgroundOpacity, 1);
+        expect(page.centerContent, isFalse);
+        expect(
+          find.byKey(const ValueKey('entry-background-image')),
+          findsNothing,
+        );
+        for (final button in t.widgetList<DashSetupButton>(
+          find.byType(DashSetupButton),
+        )) {
+          expect(button.text, isNotEmpty);
+        }
+        for (final button in t.widgetList<ElevatedButton>(
+          find.byType(ElevatedButton),
+        )) {
+          final shape =
+              button.style!.shape!.resolve({})! as RoundedRectangleBorder;
+          expect(shape.borderRadius, WayFloTokens.radiusControl);
+          expect(
+            button.style!.minimumSize!.resolve({})!.height,
+            greaterThanOrEqualTo(44),
+          );
+        }
+        expect(t.takeException(), isNull);
+        if (!large) await capture(t, entry.key);
+        await t.pumpWidget(const SizedBox());
+        await t.pump(const Duration(seconds: 1));
+      });
+    }
+  }
+}

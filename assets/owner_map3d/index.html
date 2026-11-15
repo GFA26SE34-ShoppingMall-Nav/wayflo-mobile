@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; connect-src blob:">
+<style>
+:root{--wall:#9ca9ba;--stroke-other:#8493a8;--warning:#b7791f;--plan-bg:#f5f8fc;--fg:#172033;--fg2:#526481;--wf-action:#1664ff;--brand-600:#1664ff;--wf-bg-surface:#fff;--room-circulation:#eef2f7;--stroke-circulation:#c2ccda;--stroke-restroom:#92aec1;--stroke-core:#9ba6ba;--stroke-room:#a4b0c0;--plan-grid-minor:#edf1f6;--plan-grid-major:#dfe6ef}
+.pointer-events-none{pointer-events:none}
+html,body,#root,.canvas-unzoom{margin:0;width:100%;height:100%;overflow:hidden;touch-action:none}
+html{--wf-bg-subtle:#f5f8fc;background:var(--wf-bg-subtle)}
+canvas{display:block;touch-action:none}
+.canvas-unzoom{position:relative}
+.wayflo-poi-label-layer{position:absolute;inset:0;z-index:1;overflow:hidden;pointer-events:none}
+.wayflo-poi-label{position:absolute;top:0;left:0;display:flex;align-items:center;gap:5px;box-sizing:border-box;height:25px;max-width:160px;padding:0 8px 0 5px;border:1px solid #d8e0eb;border-radius:13px;background:#fff;color:#334155;font:600 11.5px system-ui,sans-serif;white-space:nowrap}
+.wayflo-poi-label.selected{border-color:#1d4ed8;background:#2563eb;color:#fff;z-index:1}
+.wayflo-poi-badge{display:grid;place-items:center;flex:none;width:23px;height:17px;border-radius:5px;color:#101c33;font-size:9px;overflow:hidden}
+.wayflo-poi-badge img{width:100%;height:100%;object-fit:contain;background:#fff}
+.wayflo-poi-name{min-width:0;overflow:hidden;text-overflow:ellipsis}
+[role=alert]{padding:24px;box-sizing:border-box;font:14px system-ui}
+</style>
+</head>
+<body><div id="root"></div>
+<script>
+function ownerReport(reason,message){
+  window.WayFloNative?.postMessage(JSON.stringify({type:'error',reason,message:String(message||'').slice(0,300)}));
+}
+function ownerTrace(error){
+  String(error?.stack||error).split('\n').slice(0,8).forEach(function(line){
+    window.WayFloNative?.postMessage(JSON.stringify({type:'trace',message:line.slice(0,350)}));
+  });
+}
+window.addEventListener('error',function(e){
+  if(e.error) ownerTrace(e.error);
+  ownerReport('bootstrap',e.message||'script-resource');
+});
+window.addEventListener('unhandledrejection',function(e){
+  ownerTrace(e.reason);
+  ownerReport('promise',e.reason?.message||'promise-rejected');
+});
+window.WayFloNative?.postMessage(JSON.stringify({type:'boot'}));
+</script>
+<script src="scene.js" onerror="ownerReport('bundle','scene.js-load-failed')"></script></body>
+</html>

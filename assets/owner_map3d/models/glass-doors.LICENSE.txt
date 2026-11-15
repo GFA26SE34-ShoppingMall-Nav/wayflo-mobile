@@ -1,0 +1,11 @@
+Model Information:
+* title:	Glass Doors
+* source:	https://sketchfab.com/3d-models/glass-doors-e0ff1a543cb34979999d2fd87843203e
+* author:	carlcapu9 (https://sketchfab.com/carlcapu9)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Glass Doors" (https://sketchfab.com/3d-models/glass-doors-e0ff1a543cb34979999d2fd87843203e) by carlcapu9 (https://sketchfab.com/carlcapu9) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

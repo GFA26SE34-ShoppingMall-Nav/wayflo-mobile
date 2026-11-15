@@ -1,0 +1,43 @@
+<!doctype html><html lang="vi"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; connect-src blob:">
+<style>
+html,body,#root,.canvas-unzoom{height:100%;width:100%;margin:0;background:#f4f6f9;overflow:hidden}
+canvas{display:block;touch-action:none}
+nav{position:absolute;top:12px;left:12px;z-index:2;padding:10px;background:white;border-radius:12px;font:13px system-ui}
+button{padding:8px;margin:3px;border:1px solid #ccc;border-radius:8px;background:white}
+</style><div id="root"></div>
+<nav>Preview component Owner · dữ liệu kiểm thử
+<button onclick="choose(null)">Tất cả</button><button onclick="choose('f1')">Tầng 1</button>
+<button onclick="choose('f2')">Tầng 2</button><button onclick="route()">Thử tuyến</button>
+<span id="picked"></span></nav>
+<script>
+const box=(x,y,w,h)=>({type:'Polygon',coordinates:[[[x,y],[x+w,y],[x+w,y+h],[x,y+h],[x,y]]]});
+const spaces=(f)=>[
+  ['coffee','Cà phê','room',2,2,18,16],['shop','Cửa hàng','room',23,2,20,16],
+  ['wc','Vệ sinh','restroom',46,2,10,16],['hall','Lối đi','corridor',2,20,54,8],
+  ['stair','Cầu thang','stair',2,30,12,16],['lift','Thang máy','lift_shaft',18,30,6,8],
+  ['escalator','Thang cuốn','escalator',34,21,9,4],
+  ['cinema','Rạp phim','room',28,30,28,16]
+].map(([id,name,t,x,y,w,h])=>({spaceId:f+id,engineKey:id,name,spaceType:t,anchorX:x+w/2,anchorY:y+h/2,
+ geometry:box(x,y,w,h),poiId:t==='room'?id:null,poiName:t==='room'?name:null,areaM2:w*h}));
+const model=(floorId,elevation)=>({floorId,label:floorId==='f1'?'L1':'L2',elevation,bounds:[0,0,60,50],offset:[0,0],spaces:spaces(floorId),
+ structure:{floorVersionId:floorId,solids:{type:'FeatureCollection',features:[
+ {type:'Feature',properties:{z0M:0,z1M:3},geometry:box(0,0,60,1)},
+ {type:'Feature',properties:{z0M:0,z1M:3},geometry:box(0,0,1,50)}
+ ]},columns:{type:'FeatureCollection',features:[]},openings:{type:'FeatureCollection',features:[
+  {id:floorId+'door',type:'Feature',properties:{openingType:'door',spaceAId:floorId+'shop',spaceBId:floorId+'hall'},
+   geometry:{type:'LineString',coordinates:[[31,18],[34,18]]}},
+ ]}}});
+let state={models:[model('f1',0),model('f2',4)],selectedFloorId:'f1',selectedSpaceId:null,onlySelected:true,routes:[],
+ events:[{id:'coffee-event',title:'Cuối tuần ở WayFlo',endTime:null,poiIds:['coffee']}],
+ fit:1,focus:0,camera:0,target:null};
+function choose(id){state={...state,selectedFloorId:id,onlySelected:id!==null,fit:state.fit+1};window.WayFloMap.setState(state)}
+function route(){state={...state,selectedFloorId:'f1',onlySelected:true,routes:[{kind:'line',points:[[8,22],[35,22],[35,10]]}]};window.WayFloMap.setState(state)}
+window.WayFloNative={postMessage(raw){const event=JSON.parse(raw);
+ if(event.type==='ready')window.WayFloMap.setState(state);
+ else {document.getElementById('picked').textContent=event.type+': '+(event.id||'');
+ if(event.type==='space'){state={...state,selectedSpaceId:event.id};window.WayFloMap.setState(state)}
+ if(event.type==='floor')choose(event.id);
+ }}};
+</script><script src="../../assets/owner_map3d/scene.js"></script></html>
