@@ -40,12 +40,14 @@ void main() {
                         'promotionId': phase,
                         'title': phase,
                         'phase': phase,
-                        'poi': {
-                          'poiId': 'p',
-                          'poiName': 'Store',
-                          'buildingId': 'b',
-                          'buildingName': 'Mall',
-                        },
+                        'pois': [
+                          {
+                            'poiId': 'p',
+                            'poiName': 'Store',
+                            'buildingId': 'b',
+                            'buildingName': 'Mall',
+                          },
+                        ],
                       },
                   ],
                 },
