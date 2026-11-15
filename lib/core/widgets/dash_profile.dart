@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_network_image.dart';
 import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
 import 'dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
@@ -214,8 +215,9 @@ class DashProfileAvatar extends StatelessWidget {
                   child: ColoredBox(
                     color: WayFloTokens.bgTint,
                     child: url?.isNotEmpty == true
-                        ? Image.network(
+                        ? WayFloNetworkImage(
                             url!,
+                            cacheWidth: 320,
                             fit: BoxFit.cover,
                             errorBuilder: (_, error, stack) => fallback,
                           )

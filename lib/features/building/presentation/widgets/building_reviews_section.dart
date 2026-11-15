@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/features/reviews/presentation/review_reply.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_flow_ui.dart';
 import 'package:wayflo_mobile/features/reviews/presentation/review_report_sheet.dart';
@@ -717,39 +718,12 @@ class BuildingReviewTile extends StatelessWidget {
       ],
       if (showReply && review.replyContent?.trim().isNotEmpty == true) ...[
         const SizedBox(height: 12),
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: WayFloTokens.bgSecondary,
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                review.replyBy == 'STORE'
-                    ? 'Phản hồi từ cửa hàng'
-                    : 'Phản hồi từ ban quản lý',
-                style: WayFloTypography.caption.copyWith(color: _ink),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                review.replyContent!,
-                style: WayFloTypography.body.copyWith(color: _ink),
-              ),
-              if (review.replyDateLabel?.isNotEmpty == true)
-                Text(
-                  review.replyDateLabel!,
-                  style: WayFloTypography.caption.copyWith(color: _muted),
-                ),
-              if (review.replyToEarlierVersion)
-                Text(
-                  'Phản hồi cho phiên bản đánh giá trước khi chỉnh sửa.',
-                  style: WayFloTypography.caption.copyWith(color: _muted),
-                ),
-            ],
-          ),
+        ReviewReply(
+          title: review.replyBy == 'STORE' ? 'Cửa hàng' : 'Ban quản lý',
+          isStore: review.replyBy == 'STORE',
+          content: review.replyContent!,
+          dateLabel: review.replyDateLabel ?? '',
+          toEarlierVersion: review.replyToEarlierVersion,
         ),
       ],
     ],

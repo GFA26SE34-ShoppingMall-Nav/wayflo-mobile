@@ -4,8 +4,38 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:wayflo_mobile/features/search/presentation/search_poi_result.dart';
 import 'package:wayflo_mobile/features/promotions/data/promotion_source.dart';
 import 'package:wayflo_mobile/features/visitor/data/visitor_poi_source.dart';
+import 'package:wayflo_mobile/features/search/data/search_models.dart';
+import 'package:wayflo_mobile/core/widgets/app_design_widgets.dart';
 
 void main() {
+  testWidgets(
+    'search API logo survives conversion and is shown before photos',
+    (t) async {
+      final item = SearchItem.fromJson(SearchResultType.poi, {
+        'id': 'p',
+        'name': 'Store',
+        'brandLogoUrl': 'https://example.com/logo.png',
+        'images': ['https://example.com/store.jpg'],
+      })!;
+      await t.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SearchPoiResult(
+              poi: item.toVisitorPoi(),
+              promotions: Future.value(const []),
+              photo: Future.value('https://example.com/detail.jpg'),
+              onTap: () {},
+            ),
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      expect(
+        t.widget<AppImageThumbnail>(find.byType(AppImageThumbnail)).url,
+        'https://example.com/logo.png',
+      );
+    },
+  );
   const poi = VisitorPoi(
     id: 'p',
     name: 'Store',

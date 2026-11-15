@@ -405,15 +405,7 @@ class _VisitorEventsPageState extends State<VisitorEventsPage> {
   }
 }
 
-String _eventTypeLabel(String type) => switch (type) {
-  'ENTERTAINMENT' => 'Giải trí',
-  'SALE' => 'Khuyến mãi',
-  'EXHIBITION' => 'Triển lãm',
-  'WORKSHOP' => 'Workshop',
-  'STORE_OPENING' => 'Khai trương',
-  'COMMUNITY' => 'Cộng đồng',
-  _ => type,
-};
+String _eventTypeLabel(String type) => visitorEventTypeLabel(type);
 
 IconData _eventTypeIcon(String? type) => switch (type) {
   'ENTERTAINMENT' => Icons.confirmation_number_outlined,
@@ -439,7 +431,10 @@ class _EventListingCard extends StatelessWidget {
       event.building,
     ].where((s) => s.isNotEmpty).join(' · '),
     schedule: event.schedule,
-    eyebrow: event.isOngoing ? 'Đang diễn ra' : 'Sắp diễn ra',
+    eyebrow: [
+      event.isOngoing ? 'Đang diễn ra' : 'Sắp diễn ra',
+      ?event.typeLabel,
+    ].join(' · '),
     date: event.startTime,
     onTap: () => showVisitorEventDetails(context, event),
   );

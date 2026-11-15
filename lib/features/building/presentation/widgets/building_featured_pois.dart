@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_network_image.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:flutter/material.dart';
 import 'dart:async';
@@ -332,7 +333,7 @@ class _BuildingFeaturedPoisState extends State<BuildingFeaturedPois>
                       fit: StackFit.expand,
                       children: [
                         if (_photo(poi)?.isNotEmpty == true)
-                          Image.network(
+                          WayFloNetworkImage(
                             _photo(poi)!,
                             fit: BoxFit.cover,
                             errorBuilder: (_, _, _) => _fallback(),
@@ -427,7 +428,7 @@ class _BuildingFeaturedPoisState extends State<BuildingFeaturedPois>
                           fit: StackFit.expand,
                           children: [
                             if (_photo(poi)?.isNotEmpty == true)
-                              Image.network(
+                              WayFloNetworkImage(
                                 _photo(poi)!,
                                 fit: BoxFit.cover,
                                 errorBuilder: (_, _, _) => _fallback(),
@@ -531,7 +532,7 @@ class _BuildingFeaturedPoisState extends State<BuildingFeaturedPois>
       fit: StackFit.expand,
       children: [
         _photo(poi)?.isNotEmpty == true
-            ? Image.network(
+            ? WayFloNetworkImage(
                 _photo(poi)!,
                 fit: BoxFit.cover,
                 errorBuilder: (_, _, _) => _fallback(),

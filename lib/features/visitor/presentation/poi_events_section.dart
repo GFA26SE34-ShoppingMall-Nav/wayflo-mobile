@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_network_image.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/core/widgets/place_detail_primitives.dart';
@@ -139,7 +140,7 @@ class _EventCard extends StatelessWidget {
         fit: StackFit.expand,
         children: [
           if (event.bannerUrl?.isNotEmpty == true)
-            Image.network(
+            WayFloNetworkImage(
               event.bannerUrl!,
               fit: BoxFit.cover,
               errorBuilder: (_, _, _) =>

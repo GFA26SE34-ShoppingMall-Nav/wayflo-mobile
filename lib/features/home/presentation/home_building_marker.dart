@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/network/wayflo_image_cache.dart';
 import 'dart:async';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -164,7 +165,7 @@ Future<Uint8List> drawBuildingMarker({
 
 /// Uses Flutter's shared image cache; slow or broken artwork never blocks the map.
 Future<ui.Image?> loadBuildingMarkerLogo(String url) async {
-  final stream = NetworkImage(url).resolve(ImageConfiguration.empty);
+  final stream = WayFloImageCache.provider(url, width: 128).resolve(ImageConfiguration.empty);
   final ready = Completer<ui.Image?>();
   late ImageStreamListener listener;
   listener = ImageStreamListener(

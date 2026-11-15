@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_network_image.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_editorial_ui.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
@@ -383,7 +384,7 @@ class _PhotoPoiCard extends StatelessWidget {
           fit: StackFit.expand,
           children: [
             if (poi.logoUrl != null && poi.logoUrl!.isNotEmpty)
-              Image.network(
+              WayFloNetworkImage(
                 poi.logoUrl!,
                 fit: BoxFit.cover,
                 errorBuilder: (_, _, _) => const Center(

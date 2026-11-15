@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_network_image.dart';
 import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
 import 'dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
@@ -128,7 +129,7 @@ class SkyAccountAvatar extends StatelessWidget {
         ),
         clipBehavior: Clip.antiAlias,
         child: url?.isNotEmpty == true
-            ? Image.network(
+            ? WayFloNetworkImage(
                 url!,
                 fit: BoxFit.cover,
                 errorBuilder: (_, e, s) => _fallback(),

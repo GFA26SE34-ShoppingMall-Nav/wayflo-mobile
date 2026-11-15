@@ -1,5 +1,16 @@
 import 'package:flutter/material.dart';
 
+String visitorEventTypeLabel(String type) =>
+    switch (type.trim().toUpperCase()) {
+      'ENTERTAINMENT' => 'Giải trí',
+      'SALE' => 'Khuyến mãi',
+      'EXHIBITION' => 'Triển lãm',
+      'WORKSHOP' => 'Workshop',
+      'STORE_OPENING' => 'Khai trương',
+      'COMMUNITY' => 'Cộng đồng',
+      _ => type.trim(),
+    };
+
 String normalizeEventQuery(String text) {
   var value = text.toLowerCase().trim();
   const accents = [
@@ -44,4 +55,6 @@ class VisitorEvent {
   final DateTime? startTime, endTime;
   final bool isOngoing;
   final IconData icon;
+  String? get typeLabel =>
+      type?.trim().isNotEmpty == true ? visitorEventTypeLabel(type!) : null;
 }

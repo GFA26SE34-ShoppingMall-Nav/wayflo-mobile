@@ -11,10 +11,10 @@ class SearchPromotionResults extends StatefulWidget {
     super.key,
     this.buildingId,
     this.loader,
-    this.compactPreview = false,
+    required this.onViewAll,
   });
   final String? buildingId;
-  final bool compactPreview;
+  final VoidCallback onViewAll;
   final Future<PromotionFeedPage> Function(int page)? loader;
   @override
   State<SearchPromotionResults> createState() => _SearchPromotionResultsState();
@@ -22,8 +22,7 @@ class SearchPromotionResults extends StatefulWidget {
 
 class _SearchPromotionResultsState extends State<SearchPromotionResults> {
   final _items = <StorePromotion>[];
-  bool _loading = false, _failed = false, _more = true, _all = false;
-  int _page = 0;
+  bool _loading = false, _failed = false, _more = true;
   @override
   void initState() {
     super.initState();
@@ -38,16 +37,15 @@ class _SearchPromotionResultsState extends State<SearchPromotionResults> {
     });
     try {
       final result =
-          await (widget.loader?.call(_page) ??
+          await (widget.loader?.call(0) ??
               ApiPromotionSource(
                 AppDependencies.dioClient.dio,
-              ).discover(page: _page, buildingId: widget.buildingId));
+              ).discover(page: 0, buildingId: widget.buildingId));
       if (!mounted) return;
       setState(() {
         final known = _items.map((p) => p.id).toSet();
         _items.addAll(result.items.where((p) => known.add(p.id)));
         _more = result.hasMore;
-        _page++;
       });
     } catch (_) {
       if (mounted) setState(() => _failed = true);
@@ -62,7 +60,7 @@ class _SearchPromotionResultsState extends State<SearchPromotionResults> {
     for (final p in _items) {
       unique.putIfAbsent('${p.buildingId}/${p.poiId}', () => p);
     }
-    final preview = unique.values.take(widget.compactPreview ? 2 : 5).toList();
+    final preview = unique.values.take(3).toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -72,9 +70,9 @@ class _SearchPromotionResultsState extends State<SearchPromotionResults> {
               'Ưu đãi nổi bật',
               style: WayFloTypography.headline,
             );
-            final more = !_all && (_items.isNotEmpty || _more)
+            final more = (_items.isNotEmpty || _more)
                 ? TextButton(
-                    onPressed: () => setState(() => _all = true),
+                    onPressed: widget.onViewAll,
                     child: const Text('Xem tất cả'),
                   )
                 : null;
@@ -93,32 +91,13 @@ class _SearchPromotionResultsState extends State<SearchPromotionResults> {
           },
         ),
         const SizedBox(height: 12),
-        if (!_all && preview.isNotEmpty && widget.compactPreview)
+        if (preview.isNotEmpty)
           for (final p in preview)
             Column(
               children: [
                 _compactCard(p),
                 const Divider(height: 1, color: WayFloTokens.separatorOpaque),
               ],
-            ),
-        if (!_all && preview.isNotEmpty && !widget.compactPreview)
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                for (var i = 0; i < preview.length; i++) ...[
-                  if (i > 0) const SizedBox(width: WayFloTokens.space12),
-                  SizedBox(width: 176, child: _card(preview[i])),
-                ],
-              ],
-            ),
-          ),
-        if (_all)
-          for (final p in _items)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: _card(p),
             ),
         if (_loading)
           const Padding(
@@ -132,14 +111,6 @@ class _SearchPromotionResultsState extends State<SearchPromotionResults> {
           ),
         if (!_loading && !_failed && _items.isEmpty && !_more)
           const Text('Chưa có ưu đãi đang diễn ra.'),
-        if (!_loading && !_failed && _more)
-          TextButton(
-            onPressed: () {
-              setState(() => _all = true);
-              _load();
-            },
-            child: const Text('Xem thêm ưu đãi'),
-          ),
       ],
     );
   }
@@ -200,73 +171,6 @@ class _SearchPromotionResultsState extends State<SearchPromotionResults> {
             ),
           ],
         ),
-      ),
-    ),
-  );
-
-  Widget _card(StorePromotion p) => Material(
-    color: WayFloTokens.bgPrimary,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(12),
-      side: const BorderSide(color: WfDashColors.cardBorder),
-    ),
-    clipBehavior: Clip.antiAlias,
-    child: InkWell(
-      onTap: () {
-        FocusScope.of(context).unfocus();
-        Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) =>
-                PromotionDetailsPage(promotion: p, poiName: p.poiName),
-          ),
-        );
-      },
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          AppImageThumbnail(
-            url: p.bannerUrl,
-            width: double.infinity,
-            height: 84,
-            radius: 0,
-            icon: Icons.local_offer_outlined,
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(10, 9, 10, 10),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  p.poiName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: WayFloTypography.headline,
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  p.title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: WayFloTypography.caption.copyWith(
-                    color: WfDashColors.primary,
-                  ),
-                ),
-                if (p.buildingName.isNotEmpty) ...[
-                  const SizedBox(height: 3),
-                  Text(
-                    p.buildingName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: WayFloTypography.caption.copyWith(
-                      color: WfDashColors.textSecondary,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ],
       ),
     ),
   );

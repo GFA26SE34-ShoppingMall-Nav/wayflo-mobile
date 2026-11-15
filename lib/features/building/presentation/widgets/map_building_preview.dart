@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_favorite_icon.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
@@ -45,16 +46,18 @@ class BuildingPreviewActions extends StatelessWidget {
     super.key,
     required this.on3d,
     required this.onDirections,
+    this.onShare,
     this.routing = false,
   });
   final VoidCallback on3d;
-  final VoidCallback? onDirections;
+  final VoidCallback? onDirections, onShare;
   final bool routing;
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
       final stacked =
-          box.maxWidth < 280 || MediaQuery.textScalerOf(context).scale(14) > 18;
+          box.maxWidth < (onShare == null ? 280 : 320) ||
+          MediaQuery.textScalerOf(context).scale(14) > 18;
       final directions = WayFloButton(
         key: const ValueKey('building-action-directions'),
         label: routing ? 'Đang tìm…' : 'Chỉ đường',
@@ -67,10 +70,32 @@ class BuildingPreviewActions extends StatelessWidget {
         buttonKey: const ValueKey('building-action-3d'),
         onPressed: on3d,
       );
+      final share = onShare == null
+          ? null
+          : IconButton.filledTonal(
+              key: const ValueKey('building-action-share'),
+              tooltip: 'Chia sẻ tòa nhà',
+              onPressed: onShare,
+              style: IconButton.styleFrom(
+                minimumSize: const Size.square(WayFloTokens.controlHeight),
+                backgroundColor: WayFloTokens.selectedFill,
+                foregroundColor: WayFloTokens.brandBlue,
+                shape: const RoundedRectangleBorder(
+                  borderRadius: WayFloTokens.radiusControl,
+                ),
+              ),
+              icon: const Icon(Icons.ios_share_outlined, size: 20),
+            );
+      final secondaryActions = Row(
+        children: [
+          Expanded(child: view3d),
+          if (share != null) ...[const SizedBox(width: 8), share],
+        ],
+      );
       if (stacked) {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [directions, const SizedBox(height: 8), view3d],
+          children: [directions, const SizedBox(height: 8), secondaryActions],
         );
       }
       return Row(
@@ -78,6 +103,7 @@ class BuildingPreviewActions extends StatelessWidget {
           Expanded(child: directions),
           const SizedBox(width: 10),
           Expanded(child: view3d),
+          if (share != null) ...[const SizedBox(width: 8), share],
         ],
       );
     },
@@ -106,6 +132,7 @@ class MapBuildingPreview extends StatelessWidget {
     this.distance,
     this.onDetails,
     this.onPhotos,
+    this.onShare,
     this.expanded = false,
     this.rank,
     this.rankSelected = false,
@@ -114,7 +141,7 @@ class MapBuildingPreview extends StatelessWidget {
   final bool? isOpen;
   final String? imageUrl, hours, distance;
   final VoidCallback on3d;
-  final VoidCallback? onDirections, onSaved, onDetails, onPhotos;
+  final VoidCallback? onDirections, onSaved, onDetails, onPhotos, onShare;
   final bool? saved;
   final bool routing, expanded, rankSelected;
   final int? rank;
@@ -136,9 +163,9 @@ class MapBuildingPreview extends StatelessWidget {
                 key: const ValueKey('building-preview-image'),
                 dimension: 76,
                 child: imageUrl?.trim().isNotEmpty == true
-                    ? Image.network(
+                    ? WayFloNetworkImage(
                         imageUrl!,
-                        fit: BoxFit.cover,
+                        fit: BoxFit.contain,
                         cacheWidth: 240,
                         errorBuilder: (_, _, _) => _imageFallback(),
                       )
@@ -247,6 +274,7 @@ class MapBuildingPreview extends StatelessWidget {
       const SizedBox(height: 14),
       BuildingPreviewActions(
         on3d: on3d,
+        onShare: onShare,
         onDirections: onDirections,
         routing: routing,
       ),

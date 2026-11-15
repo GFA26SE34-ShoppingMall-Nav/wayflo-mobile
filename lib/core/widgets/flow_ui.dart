@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/theme/sky_visuals.dart';
 import 'continuous_page_background.dart';
@@ -209,14 +210,13 @@ class _CatalogIdentity extends StatelessWidget {
         ),
         clipBehavior: Clip.antiAlias,
         child: logoUrl != null
-            ? Padding(
-                padding: const EdgeInsets.all(5),
-                child: Image.network(
-                  logoUrl!,
-                  fit: BoxFit.contain,
-                  cacheWidth: 132,
-                  errorBuilder: (_, _, _) => fallback,
-                ),
+            ? WayFloNetworkImage(
+                logoUrl!,
+                width: double.infinity,
+                height: double.infinity,
+                fit: BoxFit.cover,
+                cacheWidth: 192,
+                errorBuilder: (_, _, _) => fallback,
               )
             : imageUrl?.trim().isNotEmpty == true
             ? AppImageThumbnail(

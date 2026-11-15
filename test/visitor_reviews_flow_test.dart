@@ -44,7 +44,9 @@ class FakeReviews implements ReviewSource {
   String? deletedId;
   String? createdTarget;
   Map<String, dynamic>? ownBuildingReview;
+  Map<String, dynamic> detailReview = review;
   bool failSummary = false;
+  String? hiddenReason;
   List<Map<String, dynamic>> ownReviews = [review];
 
   @override
@@ -56,11 +58,16 @@ class FakeReviews implements ReviewSource {
   @override
   Future<Map<String, dynamic>> buildingSummary(String buildingId) async {
     if (failSummary) throw Exception('offline');
-    return {'ratingAvg': 4.5, 'ratingCount': 2, 'myReview': ownBuildingReview};
+    return {
+      'ratingAvg': 4.5,
+      'ratingCount': 2,
+      'myReview': ownBuildingReview,
+      'myReviewHiddenReason': hiddenReason,
+    };
   }
 
   @override
-  Future<Map<String, dynamic>> detail(String reviewId) async => review;
+  Future<Map<String, dynamic>> detail(String reviewId) async => detailReview;
   @override
   Future<List<Map<String, dynamic>>> mine({
     int page = 0,
@@ -208,6 +215,41 @@ void main() {
       expect(t.takeException(), isNull);
     },
   );
+  testWidgets(
+    'hidden review opens a compact popup without entering the composer',
+    (t) async {
+      final source = FakeReviews()..hiddenReason = 'Nội dung vi phạm quy định.';
+      await t.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => openVisitorReviewComposer(
+                  context,
+                  buildingId: 'b1',
+                  placeName: 'WayFlo Demo Mall',
+                  initialRating: 4,
+                  source: source,
+                ),
+                child: const Text('Đánh giá'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await t.tap(find.text('Đánh giá'));
+      await t.pumpAndSettle();
+      expect(find.text('Chưa thể đánh giá'), findsOneWidget);
+      expect(find.text('Lý do: Nội dung vi phạm quy định.'), findsOneWidget);
+      expect(find.byType(VisitorReviewComposerPage), findsNothing);
+      expect(source.submitted, isNull);
+      await t.tap(find.text('Đã hiểu'));
+      await t.pumpAndSettle();
+      expect(find.text('Đánh giá'), findsOneWidget);
+      expect(find.text('Chưa thể đánh giá'), findsNothing);
+    },
+  );
+
   testWidgets('building composer posts a building review, not a POI review', (
     t,
   ) async {
@@ -390,6 +432,60 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Sửa đánh giá'), findsOneWidget);
     expect(find.text('Xóa đánh giá'), findsOneWidget);
+  });
+
+  testWidgets('Hidden review list opens full reason only on detail', (
+    tester,
+  ) async {
+    final reason = List.filled(
+      30,
+      'Lý do dài do ban quản lý cung cấp.',
+    ).join(' ');
+    final hidden = {...review, 'status': 'HIDDEN', 'hiddenReason': reason};
+    final source = FakeReviews()
+      ..ownReviews = [hidden]
+      ..detailReview = hidden;
+    tester.view.physicalSize = const Size(320, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(
+            context,
+          ).copyWith(textScaler: const TextScaler.linear(1.5)),
+          child: child!,
+        ),
+        home: VisitorMyReviewsPage(source: source),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('my-review-building-filter')),
+      findsNothing,
+    );
+    expect(find.text('Đã bị gỡ'), findsOneWidget);
+    expect(find.text('Đã phản hồi'), findsOneWidget);
+    expect(find.text(reason), findsNothing);
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.text('Cộng Cà Phê'));
+    await tester.pumpAndSettle();
+    expect(find.byType(VisitorReviewDetailPage), findsOneWidget);
+    expect(find.byTooltip('Tùy chọn đánh giá'), findsNothing);
+    await tester.scrollUntilVisible(
+      find.text(reason),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text(reason), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Cảm ơn bạn đã ghé cửa hàng.'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Cảm ơn bạn đã ghé cửa hàng.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('Own reviews filter by building ID', (tester) async {

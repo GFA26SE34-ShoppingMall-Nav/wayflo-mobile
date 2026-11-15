@@ -1524,15 +1524,12 @@ class _Building3DPageState extends State<Building3DPage> {
   Future<void> _openArrivalReview(RouteController route, int rating) async {
     final poiId = route.destination.poiId;
     if (poiId == null) return;
-    final created = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(
-        builder: (_) => VisitorReviewComposerPage(
-          buildingId: building.id,
-          poiId: poiId,
-          placeName: route.destination.name,
-          initialRating: rating,
-        ),
-      ),
+    final created = await openVisitorReviewComposer(
+      context,
+      buildingId: building.id,
+      poiId: poiId,
+      placeName: route.destination.name,
+      initialRating: rating,
     );
     if (created == true && mounted) _endRoute();
   }
@@ -1773,8 +1770,13 @@ class _Building3DPageState extends State<Building3DPage> {
     }
     return ValueListenableBuilder<double?>(
       valueListenable: _exploreHeight,
-      builder: (context, value, child) =>
-          SizedBox(height: _panelHeight, child: child),
+      builder: (context, value, child) => SizedBox(
+        height: _panelHeight,
+        child: WayFloRefreshScope(
+          enabled: _panelHeight >= _expandedHeight - 1,
+          child: child!,
+        ),
+      ),
       child: Material(
         key: const ValueKey('building-3d-explore-sheet'),
         color: WayFloTokens.bgPrimary,
@@ -1791,7 +1793,6 @@ class _Building3DPageState extends State<Building3DPage> {
                 child: const RepaintBoundary(child: ApprovedEntryBackground()),
               ),
             ),
-            ColoredBox(color: WayFloTokens.bgPrimary.withValues(alpha: .8)),
             Column(
               children: [
                 GestureDetector(

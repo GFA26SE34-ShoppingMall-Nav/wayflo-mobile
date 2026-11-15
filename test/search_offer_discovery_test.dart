@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/features/visitor/presentation/visitor_discovery_pages.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -64,41 +65,45 @@ void main() {
     expect(result.hasMore, true);
   });
   for (final scale in [1.0, 1.6]) {
-    testWidgets('compact offer carousel, all and next page $scale', (t) async {
-      t.view.physicalSize = const Size(320, 800);
-      t.view.devicePixelRatio = 1;
-      addTearDown(t.view.resetPhysicalSize);
-      addTearDown(t.view.resetDevicePixelRatio);
-      final pages = <int>[];
-      await t.pumpWidget(
-        MaterialApp(
-          home: MediaQuery(
-            data: MediaQueryData(textScaler: TextScaler.linear(scale)),
-            child: Scaffold(
-              body: SingleChildScrollView(
-                child: SearchPromotionResults(
-                  loader: (p) async {
-                    pages.add(p);
-                    return PromotionFeedPage([offer('$p')], p == 0);
-                  },
+    testWidgets(
+      'compact preview delegates all offers without expanding inline $scale',
+      (t) async {
+        t.view.physicalSize = const Size(320, 800);
+        t.view.devicePixelRatio = 1;
+        addTearDown(t.view.resetPhysicalSize);
+        addTearDown(t.view.resetDevicePixelRatio);
+        final pages = <int>[];
+        var openedAll = 0;
+        await t.pumpWidget(
+          MaterialApp(
+            home: MediaQuery(
+              data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+              child: Scaffold(
+                body: SingleChildScrollView(
+                  child: SearchPromotionResults(
+                    onViewAll: () => openedAll++,
+                    loader: (p) async {
+                      pages.add(p);
+                      return PromotionFeedPage([offer('$p')], p == 0);
+                    },
+                  ),
                 ),
               ),
             ),
           ),
-        ),
-      );
-      await t.pumpAndSettle();
-      expect(find.text('Ưu đãi nổi bật'), findsOneWidget);
-      expect(find.text('Mall b'), findsOneWidget);
-      await t.tap(find.text('Xem tất cả'));
-      await t.pumpAndSettle();
-      await t.ensureVisible(find.text('Xem thêm ưu đãi'));
-      await t.tap(find.text('Xem thêm ưu đãi'));
-      await t.pumpAndSettle();
-      expect(pages, [0, 1]);
-      expect(find.text('Store 1'), findsOneWidget);
-      expect(t.takeException(), isNull);
-    });
+        );
+        await t.pumpAndSettle();
+        expect(find.text('Ưu đãi nổi bật'), findsOneWidget);
+        expect(find.text('Mall b'), findsOneWidget);
+        await t.tap(find.text('Xem tất cả'));
+        await t.pumpAndSettle();
+        expect(openedAll, 1);
+        expect(pages, [0]);
+        expect(find.text('Xem thêm ưu đãi'), findsNothing);
+        expect(find.text('Store 1'), findsNothing);
+        expect(t.takeException(), isNull);
+      },
+    );
   }
   testWidgets('offer keyword does not issue unrelated POI search', (t) async {
     final source = FakeSearchSource();
@@ -123,6 +128,18 @@ void main() {
     expect(source.calls, isEmpty);
     expect(find.text('Ưu đãi nổi bật'), findsOneWidget);
     expect(find.text('Store 1'), findsOneWidget);
+    await t.tap(find.text('Xem tất cả'));
+    // Verify navigation independently of the destination's live API loading.
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 400));
+    expect(find.byType(VisitorOffersPage), findsOneWidget);
+    expect(find.text('Đang diễn ra'), findsOneWidget);
+    expect(find.text('Sắp diễn ra'), findsOneWidget);
+    await t.binding.handlePopRoute();
+    await t.pumpAndSettle();
+    expect(find.text('Store 1'), findsOneWidget);
+    expect(source.calls, isEmpty);
+    expect(t.takeException(), isNull);
   });
   testWidgets('offers stable-prioritized within loaded POI search results', (
     t,

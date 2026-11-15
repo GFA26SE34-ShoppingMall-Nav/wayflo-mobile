@@ -1,3 +1,5 @@
+import 'package:wayflo_mobile/core/network/wayflo_image_cache.dart';
+import 'package:wayflo_mobile/core/widgets/wayflo_network_image.dart';
 import 'dart:async';
 import 'package:wayflo_mobile/core/widgets/sheet_content_layout.dart';
 import 'package:flutter/foundation.dart';
@@ -200,9 +202,19 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
     }
     if (!mounted) return;
     await Future.wait(
-      photos.where((photo) => photo.trim().isNotEmpty).map((photo) async {
+      // Prepare only the first visible images; off-screen photos load lazily.
+      photos.where((photo) => photo.trim().isNotEmpty).take(3).map((
+        photo,
+      ) async {
         try {
-          await precacheImage(NetworkImage(photo), context, onError: (_, _) {});
+          await precacheImage(
+            WayFloImageCache.provider(
+              photo,
+              width: photo == _logoUrl ? 320 : 900,
+            ),
+            context,
+            onError: (_, _) {},
+          ).timeout(const Duration(seconds: 12));
         } catch (_) {
           // A failed image is ready to show its existing placeholder.
         }
@@ -331,18 +343,15 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
     final buildingId = widget.poi.buildingId;
     if (buildingId == null || buildingId.isEmpty) return;
     final mine = _reviews.items.where((review) => review.id == _myReviewId);
-    final changed = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(
-        builder: (_) => VisitorReviewComposerPage(
-          buildingId: buildingId,
-          poiId: widget.poi.id,
-          placeName: _poi.name,
-          initialRating: mine.isEmpty ? 5 : mine.first.stars,
-          placeImageUrl: _poi.metadata.images.isNotEmpty
-              ? _poi.metadata.images.first
-              : widget.imageUrl,
-        ),
-      ),
+    final changed = await openVisitorReviewComposer(
+      context,
+      buildingId: buildingId,
+      poiId: widget.poi.id,
+      placeName: _poi.name,
+      initialRating: mine.isEmpty ? 5 : mine.first.stars,
+      placeImageUrl: _poi.metadata.images.isNotEmpty
+          ? _poi.metadata.images.first
+          : widget.imageUrl,
     );
     if (changed == true) await _loadReviews();
   }
@@ -350,18 +359,15 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
   Future<void> _writeReview([int rating = 5]) async {
     final buildingId = widget.poi.buildingId;
     if (buildingId == null || buildingId.isEmpty) return;
-    final changed = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(
-        builder: (_) => VisitorReviewComposerPage(
-          buildingId: buildingId,
-          poiId: widget.poi.id,
-          placeName: _poi.name,
-          initialRating: rating,
-          placeImageUrl: _poi.metadata.images.isNotEmpty
-              ? _poi.metadata.images.first
-              : widget.imageUrl,
-        ),
-      ),
+    final changed = await openVisitorReviewComposer(
+      context,
+      buildingId: buildingId,
+      poiId: widget.poi.id,
+      placeName: _poi.name,
+      initialRating: rating,
+      placeImageUrl: _poi.metadata.images.isNotEmpty
+          ? _poi.metadata.images.first
+          : widget.imageUrl,
     );
     if (changed == true) await _loadReviews();
   }
@@ -1076,7 +1082,7 @@ class _PoiGallery extends StatelessWidget {
               borderRadius: WayFloTokens.radiusCard,
               child: images.isEmpty
                   ? (loading ? skeleton : fallback)
-                  : Image.network(
+                  : WayFloNetworkImage(
                       images[index],
                       fit: BoxFit.cover,
                       frameBuilder: (_, child, frame, synchronous) =>
@@ -1265,9 +1271,10 @@ class _PoiLogo extends StatelessWidget {
           color: WayFloTokens.bgPrimary,
           child: url == null
               ? fallback
-              : Image.network(
+              : WayFloNetworkImage(
                   url!,
-                  fit: BoxFit.contain,
+                  cacheWidth: 320,
+                  fit: BoxFit.cover,
                   errorBuilder: (_, _, _) => fallback,
                 ),
         ),

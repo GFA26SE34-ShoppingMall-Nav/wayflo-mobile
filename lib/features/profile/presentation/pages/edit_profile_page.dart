@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/network/wayflo_image_cache.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_flow_ui.dart';
 import 'package:flutter/material.dart';
@@ -64,7 +65,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
     if (res case Success(:final data)) {
       final avatarUrl = data.avatarUrl;
       if (preserveEdits && avatarUrl != null && avatarUrl.isNotEmpty) {
-        await NetworkImage(avatarUrl).evict();
+        await WayFloImageCache.evict(avatarUrl);
         if (!mounted) return false;
       }
       setState(() {

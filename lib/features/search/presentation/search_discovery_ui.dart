@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_network_image.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:wayflo_mobile/core/widgets/continuous_page_background.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_components.dart';
@@ -196,7 +197,7 @@ class SearchBuildingResult extends StatelessWidget {
                         width: size,
                         height: size,
                         child: imageUrl?.trim().isNotEmpty == true
-                            ? Image.network(
+                            ? WayFloNetworkImage(
                                 imageUrl!,
                                 fit: BoxFit.cover,
                                 cacheWidth: 216,

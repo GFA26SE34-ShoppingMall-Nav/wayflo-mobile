@@ -143,6 +143,25 @@ class _VisitorEventDetailsPageState extends State<VisitorEventDetailsPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(event.title, style: WayFloTypography.title1),
+                if (event.typeLabel case final label?) ...[
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    decoration: const BoxDecoration(
+                      color: WayFloTokens.accentOverlay,
+                      borderRadius: WayFloTokens.radiusControl,
+                    ),
+                    child: Text(
+                      label,
+                      style: WayFloTypography.caption.copyWith(
+                        color: WayFloTokens.brandBlue,
+                      ),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 26),
                 PlaceDetailExpandableIntro(
                   description: event.description.trim().isEmpty

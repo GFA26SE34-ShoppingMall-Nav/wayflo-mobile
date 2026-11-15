@@ -1,3 +1,6 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_network_image.dart';
+import 'dart:ui' as ui;
+
 import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
@@ -67,7 +70,7 @@ class BuildingPhotoImage extends StatelessWidget {
         frameBuilder: frame,
       );
     }
-    return Image.network(
+    return WayFloNetworkImage(
       photo.source,
       fit: fit,
       cacheWidth: decodeWidth,
@@ -90,7 +93,7 @@ Future<void> openBuildingPhotos(
       fullscreenDialog: true,
       builder: (_) => _BuildingPhotoViewer(
         photos: photos,
-        initialIndex: initialIndex,
+        initialIndex: initialIndex.clamp(0, photos.length - 1),
         title: title,
       ),
     ),
@@ -242,115 +245,394 @@ class _BuildingPhotoViewer extends StatefulWidget {
 
 class _BuildingPhotoViewerState extends State<_BuildingPhotoViewer> {
   late final _pages = PageController(initialPage: widget.initialIndex);
+  final _thumbnails = ScrollController();
   late int _index = widget.initialIndex;
+  bool _fullscreen = false;
+  bool _controlsVisible = true;
+  bool _zoomed = false;
+
   @override
-  void dispose() {
-    _pages.dispose();
-    super.dispose();
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _revealThumbnail());
+  }
+
+  void _revealThumbnail() {
+    if (!_thumbnails.hasClients) return;
+    final position = _thumbnails.position;
+    final target = (_index * 64 - (position.viewportDimension - 64) / 2)
+        .clamp(0.0, position.maxScrollExtent)
+        .toDouble();
+    _thumbnails.animateTo(
+      target,
+      duration: const Duration(milliseconds: 200),
+      curve: Curves.easeOut,
+    );
+  }
+
+  void _changePage(int index) {
+    if (index == _index) return;
+    setState(() {
+      _index = index;
+      _zoomed = false;
+    });
+    _revealThumbnail();
+  }
+
+  void _setFullscreen(bool value) {
+    final selectedIndex = _index;
+    setState(() {
+      _fullscreen = value;
+      _controlsVisible = true;
+      _zoomed = false;
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (_pages.hasClients) _pages.jumpToPage(selectedIndex);
+      if (!value) _revealThumbnail();
+    });
   }
 
   @override
-  Widget build(BuildContext context) => DashVisitorTheme(
-    child: Scaffold(
-      backgroundColor: WayFloTokens.textPrimary,
-      appBar: AppBar(
-        backgroundColor: WayFloTokens.textPrimary,
-        foregroundColor: WayFloTokens.bgPrimary,
-        systemOverlayStyle: SystemUiOverlayStyle.light,
-        toolbarHeight: MediaQuery.textScalerOf(context).scale(14) > 20
-            ? 112
-            : 76,
-        leading: AppBackButton(
-          tooltip: 'Đóng ảnh',
-          onPressed: () => Navigator.pop(context),
+  void dispose() {
+    _pages.dispose();
+    _thumbnails.dispose();
+    super.dispose();
+  }
+
+  Widget _header() => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        AppBackButton(
+          tooltip: _fullscreen ? 'Thoát toàn màn hình' : 'Đóng ảnh',
+          onPressed: () =>
+              _fullscreen ? _setFullscreen(false) : Navigator.pop(context),
         ),
-        centerTitle: true,
-        title: Column(
-          children: [
-            Text(
-              widget.title,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: WayFloTypography.headline,
+        const SizedBox(width: 8),
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (!_fullscreen) ...[
+                  Text(
+                    widget.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: WayFloTypography.headline,
+                  ),
+                  const SizedBox(height: 4),
+                ],
+                Text(
+                  '${_index + 1} / ${widget.photos.length}',
+                  key: const ValueKey('building-photo-counter'),
+                  style: WayFloTypography.body.copyWith(
+                    color: _fullscreen
+                        ? WayFloTokens.textInverse
+                        : WayFloTokens.textSecondary,
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 4),
-            Text(
-              '${_index + 1} / ${widget.photos.length}',
-              style: WayFloTypography.body.copyWith(
-                color: WayFloTokens.mediaLabelMuted,
-              ),
-            ),
-          ],
+          ),
         ),
-      ),
-      body: SafeArea(
-        child: Column(
-          children: [
-            Expanded(
-              child: PageView.builder(
-                controller: _pages,
-                itemCount: widget.photos.length,
-                onPageChanged: (i) => setState(() => _index = i),
-                itemBuilder: (_, i) => InteractiveViewer(
-                  minScale: 1,
-                  maxScale: 3,
-                  child: Center(
-                    child: SizedBox(
-                      width: double.infinity,
+        const SizedBox(width: AppBackButton.targetSize + 8),
+      ],
+    ),
+  );
+
+  Widget _filmstrip() => SizedBox(
+    height: 64,
+    child: LayoutBuilder(
+      builder: (context, box) {
+        final contentWidth = widget.photos.length * 64.0;
+        return ListView.builder(
+          controller: _thumbnails,
+          scrollDirection: Axis.horizontal,
+          padding: EdgeInsets.symmetric(
+            horizontal: contentWidth < box.maxWidth
+                ? (box.maxWidth - contentWidth) / 2
+                : 12,
+          ),
+          itemCount: widget.photos.length,
+          itemBuilder: (context, i) => Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+            child: Semantics(
+              button: true,
+              selected: i == _index,
+              label: 'Xem ảnh ${i + 1} trên ${widget.photos.length}',
+              child: Material(
+                key: ValueKey('building-photo-thumbnail-$i'),
+                color: WayFloTokens.bgPrimary,
+                borderRadius: WayFloTokens.radiusControl,
+                child: InkWell(
+                  borderRadius: WayFloTokens.radiusControl,
+                  onTap: () => _pages.animateToPage(
+                    i,
+                    duration: const Duration(milliseconds: 240),
+                    curve: Curves.easeOut,
+                  ),
+                  child: Container(
+                    width: 56,
+                    padding: const EdgeInsets.all(2),
+                    decoration: BoxDecoration(
+                      borderRadius: WayFloTokens.radiusControl,
+                      border: Border.all(
+                        width: 2,
+                        color: i == _index
+                            ? WayFloTokens.brandBlue
+                            : WayFloTokens.transparent,
+                      ),
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
                       child: BuildingPhotoImage(
                         photo: widget.photos[i],
-                        decodeWidth: 900,
-                        fit: BoxFit.contain,
+                        decodeWidth: 144,
+                        fallback: const ColoredBox(
+                          color: WayFloTokens.bgTint,
+                          child: Icon(
+                            Icons.photo_outlined,
+                            color: WayFloTokens.textMuted,
+                          ),
+                        ),
                       ),
                     ),
                   ),
                 ),
               ),
             ),
-            Padding(
-              padding: EdgeInsets.fromLTRB(16, 12, 16, 16),
-              child: Text(
-                'Chụm hai ngón để thu phóng',
-                textAlign: TextAlign.center,
-                style: WayFloTypography.caption.copyWith(
-                  color: WayFloTokens.mediaLabelSecondary,
-                ),
-              ),
-            ),
-            if (widget.photos[_index].isMock)
-              const Text(
-                'Ảnh minh họa',
-                style: TextStyle(color: WayFloTokens.mediaLabelSecondary),
-              ),
-            SizedBox(
-              height: 32,
-              child: Center(
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      for (var i = 0; i < widget.photos.length; i++)
-                        Container(
-                          width: 6,
-                          height: 6,
-                          margin: const EdgeInsets.symmetric(horizontal: 4),
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: i == _index
-                                ? WayFloTokens.bgPrimary
-                                : WayFloTokens.mediaLabelFaint,
-                          ),
-                        ),
-                    ],
+          ),
+        );
+      },
+    ),
+  );
+
+  Widget _photoPage(int i) {
+    final image = BuildingPhotoImage(
+      photo: widget.photos[i],
+      decodeWidth: _fullscreen ? 1600 : 1000,
+      fit: BoxFit.contain,
+    );
+    if (_fullscreen) {
+      return _ZoomableBuildingPhoto(
+        key: ValueKey('building-photo-zoom-$i'),
+        onTap: () => setState(() => _controlsVisible = !_controlsVisible),
+        onZoomChanged: (zoomed) {
+          if (i == _index && _zoomed != zoomed) {
+            setState(() => _zoomed = zoomed);
+          }
+        },
+        child: image,
+      );
+    }
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        child: Semantics(
+          label: 'Ảnh ${i + 1} trên ${widget.photos.length}',
+          child: ClipRRect(
+            borderRadius: WayFloTokens.radiusCard,
+            child: Stack(
+              alignment: Alignment.bottomRight,
+              children: [
+                SizedBox(width: double.infinity, child: image),
+                Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: IconButton.filledTonal(
+                    key: ValueKey('building-photo-expand-$i'),
+                    tooltip: 'Xem toàn màn hình',
+                    style: IconButton.styleFrom(
+                      backgroundColor: WayFloTokens.glassSurface,
+                      foregroundColor: WayFloTokens.textSecondary,
+                      minimumSize: const Size.square(
+                        WayFloTokens.minimumTouchTarget,
+                      ),
+                      shape: const RoundedRectangleBorder(
+                        borderRadius: WayFloTokens.radiusControl,
+                      ),
+                    ),
+                    onPressed: () => _setFullscreen(true),
+                    icon: const Icon(Icons.fullscreen_rounded),
                   ),
                 ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => DashVisitorTheme(
+    child: AnnotatedRegion<SystemUiOverlayStyle>(
+      value: _fullscreen
+          ? SystemUiOverlayStyle.light
+          : SystemUiOverlayStyle.dark,
+      child: PopScope<void>(
+        canPop: !_fullscreen,
+        onPopInvokedWithResult: (didPop, result) {
+          if (!didPop && _fullscreen) _setFullscreen(false);
+        },
+        child: Scaffold(
+          backgroundColor: WayFloTokens.bgPrimary,
+          body: Stack(
+            fit: StackFit.expand,
+            children: [
+              _PhotoAmbientBackground(
+                photo: widget.photos[_index],
+                dark: _fullscreen,
+              ),
+              SafeArea(
+                child: Column(
+                  children: [
+                    _fullscreen ? const SizedBox.shrink() : _header(),
+                    Expanded(
+                      child: PageView.builder(
+                        key: const ValueKey('building-photo-pages'),
+                        controller: _pages,
+                        physics: _zoomed
+                            ? const NeverScrollableScrollPhysics()
+                            : null,
+                        itemCount: widget.photos.length,
+                        onPageChanged: _changePage,
+                        itemBuilder: (_, i) => _photoPage(i),
+                      ),
+                    ),
+                    if (!_fullscreen) ...[
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+                        child: Text(
+                          widget.photos.length > 1
+                              ? 'Vuốt để xem ảnh tiếp theo'
+                              : 'Chạm nút mở rộng để thu phóng',
+                          textAlign: TextAlign.center,
+                          style: WayFloTypography.caption.copyWith(
+                            color: WayFloTokens.textSecondary,
+                          ),
+                        ),
+                      ),
+                      _filmstrip(),
+                      if (widget.photos[_index].isMock)
+                        const Text(
+                          'Ảnh minh họa',
+                          style: WayFloTypography.caption,
+                        ),
+                      const SizedBox(height: 24),
+                    ],
+                  ],
+                ),
+              ),
+              if (_fullscreen && _controlsVisible)
+                Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  child: SafeArea(bottom: false, child: _header()),
+                ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Blur only a small decoded image, isolated from the sharp interactive photo.
+/// ImageFiltered avoids repeatedly sampling the entire moving screen.
+class _PhotoAmbientBackground extends StatelessWidget {
+  const _PhotoAmbientBackground({required this.photo, required this.dark});
+  final BuildingPhoto photo;
+  final bool dark;
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: IgnorePointer(
+      child: RepaintBoundary(
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            ClipRect(
+              child: ImageFiltered(
+                imageFilter: ui.ImageFilter.blur(
+                  sigmaX: 28,
+                  sigmaY: 28,
+                  tileMode: ui.TileMode.clamp,
+                ),
+                child: BuildingPhotoImage(
+                  photo: photo,
+                  decodeWidth: 160,
+                  fallback: const ColoredBox(color: WayFloTokens.selectedFill),
+                ),
               ),
             ),
-            const SizedBox(height: 16),
+            ColoredBox(
+              color: dark
+                  ? WayFloTokens.mediaShadow
+                  : WayFloTokens.bgPrimary.withValues(alpha: .84),
+            ),
           ],
         ),
       ),
+    ),
+  );
+}
+
+class _ZoomableBuildingPhoto extends StatefulWidget {
+  const _ZoomableBuildingPhoto({
+    super.key,
+    required this.child,
+    required this.onTap,
+    required this.onZoomChanged,
+  });
+  final Widget child;
+  final VoidCallback onTap;
+  final ValueChanged<bool> onZoomChanged;
+  @override
+  State<_ZoomableBuildingPhoto> createState() => _ZoomableBuildingPhotoState();
+}
+
+class _ZoomableBuildingPhotoState extends State<_ZoomableBuildingPhoto> {
+  final _transform = TransformationController();
+  Offset _doubleTapPosition = Offset.zero;
+  bool get _zoomed => _transform.value.getMaxScaleOnAxis() > 1.01;
+  @override
+  void dispose() {
+    _transform.dispose();
+    super.dispose();
+  }
+
+  void _doubleTap() {
+    if (_zoomed) {
+      _transform.value = Matrix4.identity();
+    } else {
+      _transform.value = Matrix4.translationValues(
+        -_doubleTapPosition.dx * 1.5,
+        -_doubleTapPosition.dy * 1.5,
+        0,
+      )..scaleByDouble(2.5, 2.5, 1, 1);
+    }
+    widget.onZoomChanged(_zoomed);
+  }
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    onTap: widget.onTap,
+    onDoubleTapDown: (details) => _doubleTapPosition = details.localPosition,
+    onDoubleTap: _doubleTap,
+    child: InteractiveViewer(
+      transformationController: _transform,
+      minScale: 1,
+      maxScale: 4,
+      panEnabled: _zoomed,
+      onInteractionUpdate: (_) {
+        widget.onZoomChanged(_zoomed);
+      },
+      child: SizedBox.expand(child: Center(child: widget.child)),
     ),
   );
 }
