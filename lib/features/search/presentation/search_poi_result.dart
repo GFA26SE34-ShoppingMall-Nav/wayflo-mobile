@@ -55,6 +55,7 @@ class SearchPoiResult extends StatelessWidget {
             children: [
               AppImageThumbnail(
                 url:
+                    poi.metadata.logoUrl ??
                     poi.metadata.images
                         .where((s) => s.trim().isNotEmpty)
                         .firstOrNull ??

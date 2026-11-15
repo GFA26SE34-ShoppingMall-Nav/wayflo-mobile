@@ -3,6 +3,7 @@ import 'package:wayflo_mobile/core/errors/app_exception.dart';
 import 'package:wayflo_mobile/core/errors/api_error_response_mapper.dart';
 import 'package:wayflo_mobile/core/network/api_response_decoder.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
+import 'package:wayflo_mobile/features/promotions/data/promotion_source.dart';
 import 'visitor_offer.dart';
 
 abstract class VisitorOfferSource {
@@ -104,7 +105,7 @@ class ApiVisitorOfferSource implements VisitorOfferSource {
         }
         final map = Map<String, dynamic>.from(raw);
         if (map['phase'] == 'ENDED') continue;
-        offers.add(_offer(map, fallback: building));
+        offers.add(_offer(map, fallback: building, poiId: poiId));
       }
       return offers;
     } on DioException catch (error) {
@@ -119,9 +120,14 @@ class ApiVisitorOfferSource implements VisitorOfferSource {
   VisitorOffer _offer(
     Map<String, dynamic> raw, {
     required BuildingModel? fallback,
+    String? poiId,
   }) {
     final phase = raw['phase'];
-    final poi = raw['poi'];
+    final poi = promotionStore(
+      raw['pois'],
+      buildingId: fallback?.id,
+      poiId: poiId,
+    );
     final start = DateTime.tryParse(
       raw['startTime']?.toString() ?? '',
     )?.toLocal();
@@ -129,7 +135,7 @@ class ApiVisitorOfferSource implements VisitorOfferSource {
     if ((phase != 'ONGOING' && phase != 'UPCOMING') ||
         raw['promotionId'] is! String ||
         raw['title'] is! String ||
-        poi is! Map ||
+        poi == null ||
         poi['poiId'] is! String ||
         start == null ||
         end == null ||

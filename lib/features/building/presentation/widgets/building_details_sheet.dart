@@ -366,18 +366,13 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
 
   Future<void> _writeBuildingReview([int rating = 5]) async {
     if (_reviewsLoading) return;
-    final changed = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(
-        builder: (_) => VisitorReviewComposerPage(
-          buildingId: _building.id,
-          placeName: _building.name,
-          placeImageUrl: _building.images.isEmpty
-              ? null
-              : _building.images.first,
-          initialRating: _reviews.myReview?.stars ?? rating,
-          source: widget.reviewSource,
-        ),
-      ),
+    final changed = await openVisitorReviewComposer(
+      context,
+      buildingId: _building.id,
+      placeName: _building.name,
+      placeImageUrl: _building.images.isEmpty ? null : _building.images.first,
+      initialRating: _reviews.myReview?.stars ?? rating,
+      source: widget.reviewSource,
     );
     if (changed == true && mounted) await _loadReviews();
   }
@@ -579,8 +574,9 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
                         DateTime.now().toUtc().add(const Duration(hours: 7)),
                       ),
                       distance: _distance,
-                      imageUrl: building.images.firstOrNull ?? building.logoUrl,
+                      imageUrl: building.logoUrl,
                       on3d: _openMap,
+                      onShare: _share,
                       onDirections:
                           widget.onStartDirections ??
                           (_directions == null
@@ -780,14 +776,7 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
               style: WayFloTypography.headline,
             ),
           ),
-          IconButton(
-            tooltip: 'Chia sẻ',
-            onPressed: _share,
-            icon: const Icon(
-              Icons.ios_share_outlined,
-              color: WayFloTokens.brandBlue,
-            ),
-          ),
+          const SizedBox(width: WayFloTokens.minimumTouchTarget),
         ],
       ),
       const SizedBox(height: 12),
@@ -795,7 +784,7 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
     MapBuildingPreview(
       name: _building.name,
       address: _address,
-      imageUrl: _building.images.firstOrNull ?? _building.logoUrl,
+      imageUrl: _building.logoUrl,
       hours: _hours,
       distance: _distance,
       isOpen: buildingIsOpen(
@@ -804,6 +793,7 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
         DateTime.now().toUtc().add(const Duration(hours: 7)),
       ),
       on3d: _openMap,
+      onShare: _share,
       onDirections:
           widget.onStartDirections ??
           (_directions == null ? null : () => _open(_directions!)),
@@ -847,15 +837,6 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
       ],
       const SizedBox(height: 18),
       _contactSection(hotline),
-      if (!widget.fullPage)
-        Align(
-          alignment: Alignment.centerRight,
-          child: TextButton.icon(
-            onPressed: _share,
-            icon: const Icon(Icons.ios_share_outlined, size: 18),
-            label: const Text('Chia sẻ tòa nhà'),
-          ),
-        ),
       const SizedBox(height: 28),
       const Divider(height: 1, color: WayFloTokens.borderSubtle),
       const SizedBox(height: 24),

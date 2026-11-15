@@ -14,7 +14,9 @@ void main() {
         'promotionId': id,
         'title': 'Offer',
         'phase': phase,
-        'poi': {'poiId': 'p', 'poiName': 'Starbucks', 'buildingId': b},
+        'pois': [
+          {'poiId': 'p', 'poiName': 'Starbucks', 'buildingId': b},
+        ],
       };
       dio.interceptors.add(
         InterceptorsWrapper(

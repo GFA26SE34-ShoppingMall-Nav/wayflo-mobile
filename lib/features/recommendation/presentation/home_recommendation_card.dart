@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import '../data/recommendation_models.dart';
@@ -131,7 +132,7 @@ class _RecommendationArtwork extends StatelessWidget {
       ),
     );
     Widget logo() => HomeRecommendationCard.validArtworkUrl(poi.logoUrl)
-        ? Image.network(
+        ? WayFloNetworkImage(
             poi.logoUrl!,
             width: double.infinity,
             height: double.infinity,
@@ -146,7 +147,7 @@ class _RecommendationArtwork extends StatelessWidget {
       key: const ValueKey('recommendation-artwork'),
       child: !HomeRecommendationCard.hasPhoto(poi)
           ? logo()
-          : Image.network(
+          : WayFloNetworkImage(
               poi.imageUrl!,
               width: double.infinity,
               height: double.infinity,

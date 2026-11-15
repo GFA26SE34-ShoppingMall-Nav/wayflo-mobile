@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_network_image.dart';
 import 'package:wayflo_mobile/core/widgets/sheet_content_layout.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_components.dart';
@@ -380,7 +381,7 @@ class _Sheet extends StatelessWidget {
                             padding: const EdgeInsets.only(top: 16),
                             child: ClipRRect(
                               borderRadius: MapGeometry.control,
-                              child: Image.network(
+                              child: WayFloNetworkImage(
                                 detail.images.first,
                                 height: 160,
                                 width: double.infinity,

@@ -1,4 +1,5 @@
 import 'package:wayflo_mobile/features/visitor/data/visitor_poi_source.dart';
+import 'package:wayflo_mobile/features/building/data/models/poi_metadata.dart';
 
 /// Why the app calls `GET /api/v1/search`; the server folds the keystrokes of
 /// one search into one log row and closes it on Enter or a picked suggestion.
@@ -50,9 +51,11 @@ class SearchItem {
     this.connectorStopId,
     this.note,
     this.routable = true,
+    this.metadata = const PoiMetadata(),
   });
 
   final SearchResultType type;
+  final PoiMetadata metadata;
   final String id, name, subtitle, description;
   final String? buildingId, floorId, spaceId, categoryId;
   final String? buildingName, floorName;
@@ -101,6 +104,7 @@ class SearchItem {
       connectorStopId: text('connectorStopId'),
       note: text('note'),
       routable: json['routable'] != false,
+      metadata: PoiMetadata.fromJson(json),
     );
   }
 
@@ -115,6 +119,7 @@ class SearchItem {
     floorName: floorName,
     spaceId: spaceId,
     placed: spaceId != null,
+    metadata: metadata,
   );
 }
 

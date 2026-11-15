@@ -89,6 +89,23 @@ class WayFloLoading extends StatelessWidget {
 }
 
 /// Keeps Flutter's pull gesture and refresh lifecycle with the shared indicator.
+class WayFloRefreshScope extends InheritedWidget {
+  const WayFloRefreshScope({
+    super.key,
+    required this.enabled,
+    required super.child,
+  });
+  final bool enabled;
+  static bool allows(BuildContext context) =>
+      context
+          .dependOnInheritedWidgetOfExactType<WayFloRefreshScope>()
+          ?.enabled ??
+      true;
+  @override
+  bool updateShouldNotify(WayFloRefreshScope oldWidget) =>
+      enabled != oldWidget.enabled;
+}
+
 class WayFloRefreshIndicator extends StatefulWidget {
   const WayFloRefreshIndicator({
     super.key,
@@ -105,14 +122,52 @@ class WayFloRefreshIndicator extends StatefulWidget {
 
 class _WayFloRefreshIndicatorState extends State<WayFloRefreshIndicator> {
   bool _visible = false;
+  bool _startedAtTop = false;
+  bool _pulledDown = false;
 
-  void _onStatus(RefreshIndicatorStatus? status) {
-    final visible =
-        status == RefreshIndicatorStatus.drag ||
-        status == RefreshIndicatorStatus.armed ||
-        status == RefreshIndicatorStatus.snap ||
-        status == RefreshIndicatorStatus.refresh;
-    if (visible != _visible) setState(() => _visible = visible);
+  bool _acceptNotification(ScrollNotification notification) {
+    if (notification.depth != 0 ||
+        notification.metrics.axisDirection != AxisDirection.down) {
+      return false;
+    }
+    final route = ModalRoute.of(context);
+    final ready =
+        WayFloRefreshScope.allows(context) &&
+        (route == null ||
+            (route.isCurrent &&
+                (route.animation == null ||
+                    route.animation!.status == AnimationStatus.completed)));
+    if (notification is ScrollStartNotification) {
+      _startedAtTop =
+          ready &&
+          notification.dragDetails != null &&
+          notification.metrics.extentBefore <= .5;
+      _pulledDown = false;
+    }
+    if (!ready || !_startedAtTop) return false;
+    final delta = switch (notification) {
+      ScrollUpdateNotification n => n.dragDetails?.delta.dy,
+      OverscrollNotification n => n.dragDetails?.delta.dy,
+      _ => null,
+    };
+    if (delta != null && delta > 0 && notification.metrics.extentBefore <= .5) {
+      _pulledDown = true;
+    }
+    return notification is ScrollStartNotification ||
+        notification is ScrollEndNotification ||
+        _pulledDown;
+  }
+
+  Future<void> _refresh() async {
+    if (!WayFloRefreshScope.allows(context)) {
+      return;
+    }
+    setState(() => _visible = true);
+    try {
+      await widget.onRefresh();
+    } finally {
+      if (mounted) setState(() => _visible = false);
+    }
   }
 
   @override
@@ -120,8 +175,9 @@ class _WayFloRefreshIndicatorState extends State<WayFloRefreshIndicator> {
     fit: StackFit.passthrough,
     children: [
       RefreshIndicator.noSpinner(
-        onRefresh: widget.onRefresh,
-        onStatusChange: _onStatus,
+        onRefresh: _refresh,
+        triggerMode: RefreshIndicatorTriggerMode.onEdge,
+        notificationPredicate: _acceptNotification,
         child: widget.child,
       ),
       if (_visible)

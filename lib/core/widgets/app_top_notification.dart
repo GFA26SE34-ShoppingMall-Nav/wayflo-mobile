@@ -129,24 +129,6 @@ class _TopNotificationCardState extends State<_TopNotificationCard>
 
   @override
   Widget build(BuildContext context) {
-    final (icon, iconColor, iconBackground) = switch (widget.type) {
-      AppNotificationType.error => (
-        Icons.error_outline,
-        WayFloTokens.dangerText,
-        WayFloTokens.dangerFill,
-      ),
-      AppNotificationType.success => (
-        Icons.check_circle_outline,
-        WayFloTokens.successText,
-        WayFloTokens.successFill,
-      ),
-      AppNotificationType.info => (
-        Icons.info_outline,
-        WayFloTokens.brandBlue,
-        WayFloTokens.selectedFill,
-      ),
-    };
-
     return Positioned(
       top: 0,
       left: 0,
@@ -165,52 +147,87 @@ class _TopNotificationCardState extends State<_TopNotificationCard>
                 onDismissed: (_) => widget.onDismissed(),
                 child: Material(
                   color: WayFloTokens.transparent,
-                  child: Container(
-                    constraints: const BoxConstraints(maxWidth: 520),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: WayFloTokens.space12,
-                      vertical: WayFloTokens.space12,
-                    ),
-                    decoration: BoxDecoration(
-                      color: WayFloTokens.bgElevated,
-                      borderRadius: WayFloTokens.radiusCard,
-                      border: Border.all(color: WayFloTokens.borderSubtle),
-                      boxShadow: WayFloTokens.shadowSoft,
-                    ),
-                    child: Semantics(
-                      liveRegion: true,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          DecoratedBox(
-                            decoration: BoxDecoration(
-                              color: iconBackground,
-                              borderRadius: WayFloTokens.radiusControl,
-                            ),
-                            child: SizedBox.square(
-                              dimension: WayFloTokens.space32,
-                              child: Icon(
-                                icon,
-                                size: WayFloTokens.space20,
-                                color: iconColor,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: WayFloTokens.space12),
-                          Flexible(
-                            child: Text(
-                              widget.message,
-                              style: WayFloTypography.body,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                  child: AppNotificationCard(
+                    message: widget.message,
+                    type: widget.type,
                   ),
                 ),
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The single visual treatment for transient and inline app notices.
+class AppNotificationCard extends StatelessWidget {
+  const AppNotificationCard({
+    super.key,
+    required this.message,
+    this.type = AppNotificationType.info,
+  });
+  final String message;
+  final AppNotificationType type;
+
+  @override
+  Widget build(BuildContext context) {
+    final (icon, iconColor, iconBackground) = switch (type) {
+      AppNotificationType.error => (
+        Icons.error_outline,
+        WayFloTokens.dangerText,
+        WayFloTokens.dangerFill,
+      ),
+      AppNotificationType.success => (
+        Icons.check_circle_outline,
+        WayFloTokens.successText,
+        WayFloTokens.successFill,
+      ),
+      AppNotificationType.info => (
+        Icons.info_outline,
+        WayFloTokens.brandBlue,
+        WayFloTokens.selectedFill,
+      ),
+    };
+
+    return Container(
+      constraints: const BoxConstraints(maxWidth: 520),
+      padding: const EdgeInsets.symmetric(
+        horizontal: WayFloTokens.space12,
+        vertical: WayFloTokens.space12,
+      ),
+      decoration: BoxDecoration(
+        color: WayFloTokens.bgElevated,
+        borderRadius: WayFloTokens.radiusCard,
+        border: Border.all(color: WayFloTokens.borderSubtle),
+        boxShadow: WayFloTokens.shadowSoft,
+      ),
+      child: Semantics(
+        liveRegion: true,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: iconBackground,
+                borderRadius: WayFloTokens.radiusControl,
+              ),
+              child: SizedBox.square(
+                dimension: WayFloTokens.space32,
+                child: Icon(icon, size: WayFloTokens.space20, color: iconColor),
+              ),
+            ),
+            const SizedBox(width: WayFloTokens.space12),
+            Flexible(
+              child: Text(
+                message,
+                style: WayFloTypography.body.copyWith(
+                  color: WayFloTokens.textPrimary,
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -353,7 +354,12 @@ void main() {
           )
           .first,
     );
-    expect((photo.image as ResizeImage).imageProvider, isA<NetworkImage>());
+    final provider = (photo.image as ResizeImage).imageProvider;
+    expect(provider, isA<CachedNetworkImageProvider>());
+    expect(
+      (provider as CachedNetworkImageProvider).url,
+      'https://example.com/photo.jpg',
+    );
     expect(photo.fit, BoxFit.cover);
     await card(
       const PoiRecommendation(

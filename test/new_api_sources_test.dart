@@ -27,6 +27,28 @@ Dio apiDio(
 
 void main() {
   test(
+    'My reviews reads both building and POI reviews from the account page',
+    () async {
+      final calls = <RequestOptions>[];
+      final reviews = [
+        {'reviewId': 'mall-review', 'target': 'BUILDING'},
+        {'reviewId': 'store-review', 'target': 'POI'},
+      ];
+      final source = ApiReviewSource(
+        apiDio(
+          (_) => {'content': reviews, 'totalElements': reviews.length},
+          calls,
+        ),
+      );
+
+      expect(await source.mine(), reviews);
+      expect(calls.single.method, 'GET');
+      expect(calls.single.path, '/api/v1/accounts/me/reviews');
+      expect(calls.single.queryParameters, {'page': 0, 'size': 20});
+    },
+  );
+
+  test(
     'building reviews use mall-only endpoint, global summary and pagination',
     () async {
       final calls = <RequestOptions>[];

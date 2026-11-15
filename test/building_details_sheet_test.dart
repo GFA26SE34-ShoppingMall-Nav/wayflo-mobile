@@ -1,6 +1,7 @@
 import 'building_events_section_test.dart' show Events;
 import 'package:wayflo_mobile/features/building/data/models/building_review.dart';
 import 'package:wayflo_mobile/features/building/presentation/widgets/building_photo_gallery.dart';
+import 'package:wayflo_mobile/features/building/presentation/widgets/map_building_preview.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -72,6 +73,7 @@ void main() {
                   latitude: 10,
                   longitude: 106,
                   images: const ['https://example.com/building-photo.png'],
+                  logoUrl: 'https://example.com/building-logo.png',
                 );
               },
             ),
@@ -88,6 +90,14 @@ void main() {
         'https://example.com/building-photo.png',
       );
       expect(find.byType(PinnedHeaderSliver), findsNothing);
+      final preview = tester.widget<MapBuildingPreview>(
+        find.byType(MapBuildingPreview),
+      );
+      expect(preview.imageUrl, 'https://example.com/building-logo.png');
+      expect(preview.onPhotos, isNotNull);
+      preview.onPhotos!();
+      await tester.pumpAndSettle();
+      expect(find.byType(PageView), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
     }

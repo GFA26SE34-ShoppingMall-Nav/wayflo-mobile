@@ -1,3 +1,6 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
+import 'package:wayflo_mobile/core/widgets/wayflo_network_image.dart';
+import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
@@ -69,12 +72,9 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
           if (mounted) await _showPreview(proposal);
         } catch (_) {
           if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text(
-                  'Đề xuất cũ không còn áp dụng được. Bạn đang xem lộ trình hiện tại.',
-                ),
-              ),
+            AppTopNotification.showInfo(
+              context,
+              'Đề xuất cũ không còn áp dụng được. Bạn đang xem lộ trình hiện tại.',
             );
           }
         }
@@ -113,14 +113,11 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
         final updated = await _source.commit(widget.planId, proposal.id);
         if (!mounted) return;
         setState(() => _plan = updated);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              operation['pinned'] == true
-                  ? 'Đã giữ địa điểm này. Trợ lý sẽ không tự đổi hoặc bỏ.'
-                  : 'Đã bỏ giữ địa điểm. Bạn có thể đổi hoặc bỏ điểm này.',
-            ),
-          ),
+        AppTopNotification.showSuccess(
+          context,
+          operation['pinned'] == true
+              ? 'Đã giữ địa điểm này. Trợ lý sẽ không tự đổi hoặc bỏ.'
+              : 'Đã bỏ giữ địa điểm. Bạn có thể đổi hoặc bỏ điểm này.',
         );
       } else {
         await _showPreview(proposal);
@@ -511,9 +508,12 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
           children: [
             if (_busy) const LinearProgressIndicator(minHeight: 2),
             if (_error != null)
-              MaterialBanner(
-                content: Text(_error!),
-                actions: [
+              Column(
+                children: [
+                  AppNotificationCard(
+                    message: _error!,
+                    type: AppNotificationType.error,
+                  ),
                   TextButton(
                     onPressed: _busy ? null : _load,
                     child: const Text('Tải lại'),
@@ -535,7 +535,7 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
               ),
             if (plan != null) ...[
               Expanded(
-                child: RefreshIndicator(
+                child: WayFloRefreshIndicator(
                   onRefresh: _load,
                   child: ListView(
                     padding: const EdgeInsets.all(16),
@@ -989,7 +989,7 @@ Widget _placeImage(VisitStop stop) {
       height: 52,
       child: stop.imageUrl == null
           ? fallback
-          : Image.network(
+          : WayFloNetworkImage(
               stop.imageUrl!,
               fit: BoxFit.cover,
               errorBuilder: (_, error, stack) => fallback,

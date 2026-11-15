@@ -1,3 +1,6 @@
+import 'package:wayflo_mobile/features/reviews/presentation/review_reply.dart';
+import 'package:wayflo_mobile/core/errors/app_exception.dart';
+import 'package:wayflo_mobile/core/widgets/wayflo_network_image.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
 import 'package:wayflo_mobile/core/widgets/continuous_page_background.dart';
@@ -13,6 +16,152 @@ import 'package:wayflo_mobile/core/widgets/app_design_widgets.dart'
 import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
 import 'package:wayflo_mobile/features/reviews/data/review_source.dart';
 
+String? _reviewRestrictionReason(Map<String, dynamic> summary) {
+  final reason = summary['myReviewHiddenReason']?.toString().trim();
+  if (reason?.isNotEmpty == true) return reason;
+  final review = summary['myReview'];
+  if (review is Map && review['status'] == 'HIDDEN') {
+    final legacyReason = review['hiddenReason']?.toString().trim();
+    return legacyReason?.isNotEmpty == true
+        ? legacyReason
+        : 'Đánh giá đã bị quản trị viên gỡ.';
+  }
+  return null;
+}
+
+Future<void> _showReviewRestriction(
+  BuildContext context,
+  String reason,
+) => showDialog<void>(
+  context: context,
+  builder: (dialogContext) => Dialog(
+    backgroundColor: WayFloTokens.bgPrimary,
+    surfaceTintColor: WayFloTokens.transparent,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.all(
+        Radius.circular(WayFloTokens.radiusSheetValue),
+      ),
+    ),
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 300),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text(
+                    'Chưa thể đánh giá',
+                    textAlign: TextAlign.center,
+                    style: WayFloTypography.headline,
+                  ),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'Bạn không thể đánh giá tại đây vì bài trước đã vi phạm quy tắc cộng đồng.',
+                    textAlign: TextAlign.center,
+                    style: WayFloTypography.body,
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    'Lý do: $reason',
+                    textAlign: TextAlign.center,
+                    style: WayFloTypography.caption.copyWith(
+                      color: WayFloTokens.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const Divider(height: 1, color: WayFloTokens.separatorOpaque),
+          SizedBox(
+            width: double.infinity,
+            child: TextButton(
+              style: TextButton.styleFrom(
+                foregroundColor: WayFloTokens.brandBlue,
+                minimumSize: const Size(44, 48),
+                textStyle: WayFloTypography.headline,
+              ),
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Đã hiểu'),
+            ),
+          ),
+        ],
+      ),
+    ),
+  ),
+);
+
+/// Check access on the current screen before opening the composer.
+Future<bool?> openVisitorReviewComposer(
+  BuildContext context, {
+  required String buildingId,
+  String? poiId,
+  required String placeName,
+  required int initialRating,
+  String? placeImageUrl,
+  ReviewSource? source,
+}) async {
+  final reviews = source ?? AppDependencies.reviews;
+  final navigator = Navigator.of(context, rootNavigator: true);
+  final loadingRoute = DialogRoute<void>(
+    context: context,
+    barrierDismissible: false,
+    builder: (_) => const PopScope(
+      canPop: false,
+      child: Center(
+        child: Material(
+          color: WayFloTokens.bgPrimary,
+          borderRadius: WayFloTokens.radiusCard,
+          child: Padding(
+            padding: EdgeInsets.all(20),
+            child: WayFloActivityIndicator(radius: 12),
+          ),
+        ),
+      ),
+    ),
+  );
+  navigator.push(loadingRoute);
+  Map<String, dynamic> summary;
+  try {
+    summary = poiId == null
+        ? await reviews.buildingSummary(buildingId)
+        : await reviews.poiSummary(buildingId, poiId);
+  } catch (_) {
+    if (loadingRoute.isActive) navigator.removeRoute(loadingRoute);
+    if (context.mounted) {
+      AppTopNotification.showError(
+        context,
+        'Chưa kiểm tra được quyền đánh giá. Vui lòng thử lại.',
+      );
+    }
+    return false;
+  }
+  if (loadingRoute.isActive) navigator.removeRoute(loadingRoute);
+  if (!context.mounted) return false;
+  final reason = _reviewRestrictionReason(summary);
+  if (reason != null) {
+    await _showReviewRestriction(context, reason);
+    return false;
+  }
+  return Navigator.of(context).push<bool>(
+    MaterialPageRoute(
+      builder: (_) => VisitorReviewComposerPage(
+        buildingId: buildingId,
+        poiId: poiId,
+        placeName: placeName,
+        initialRating: initialRating,
+        placeImageUrl: placeImageUrl,
+        source: reviews,
+        initialSummary: summary,
+      ),
+    ),
+  );
+}
+
 class VisitorReviewComposerPage extends StatefulWidget {
   const VisitorReviewComposerPage({
     super.key,
@@ -24,8 +173,10 @@ class VisitorReviewComposerPage extends StatefulWidget {
     this.photoPicker,
     this.cameraPicker,
     this.placeImageUrl,
+    this.initialSummary,
   });
 
+  final Map<String, dynamic>? initialSummary;
   final String buildingId, placeName;
   final String? poiId;
   final int initialRating;
@@ -46,6 +197,7 @@ class _VisitorReviewComposerPageState extends State<VisitorReviewComposerPage> {
   bool _sending = false;
   String? _existingReviewId;
   String? _existingError;
+  String? _hiddenReason;
   List<String>? _keepPhotoIds;
   final _photos = <Uint8List>[];
   List<String> _existingPhotoUrls = [];
@@ -67,11 +219,20 @@ class _VisitorReviewComposerPageState extends State<VisitorReviewComposerPage> {
     });
     try {
       final poiId = widget.poiId;
-      final summary = poiId == null
-          ? await _source.buildingSummary(widget.buildingId)
-          : await _source.poiSummary(widget.buildingId, poiId);
+      final summary =
+          widget.initialSummary ??
+          (poiId == null
+              ? await _source.buildingSummary(widget.buildingId)
+              : await _source.poiSummary(widget.buildingId, poiId));
       if (!mounted) return;
       final raw = summary['myReview'];
+      final hiddenReason = _reviewRestrictionReason(summary);
+      if (hiddenReason != null) {
+        _hiddenReason = hiddenReason;
+        await _showReviewRestriction(context, hiddenReason);
+        if (mounted) Navigator.of(context).pop(false);
+        return;
+      }
       if (raw is Map) {
         final review = Map<String, dynamic>.from(raw);
         _existingReviewId = review['reviewId']?.toString();
@@ -110,6 +271,7 @@ class _VisitorReviewComposerPageState extends State<VisitorReviewComposerPage> {
   }
 
   Future<void> _submit() async {
+    if (_hiddenReason != null) return;
     if (_sending || _picking || _loadingExisting || _existingError != null) {
       return;
     }
@@ -140,8 +302,19 @@ class _VisitorReviewComposerPageState extends State<VisitorReviewComposerPage> {
             : 'Đã cập nhật đánh giá.',
       );
       Navigator.of(context).pop(true);
-    } catch (_) {
-      if (mounted) {
+    } catch (error) {
+      if (!mounted) return;
+      if (error is AppException && error.details?['code'] == 'REVIEW_HIDDEN') {
+        final reason = error.details?['reason']?.toString().trim();
+        FocusScope.of(context).unfocus();
+        setState(
+          () => _hiddenReason = reason?.isNotEmpty == true
+              ? reason
+              : 'Đánh giá đã bị quản trị viên gỡ.',
+        );
+        await _showReviewRestriction(context, _hiddenReason!);
+        if (mounted) Navigator.of(context).pop(false);
+      } else {
         AppTopNotification.showError(
           context,
           'Chưa gửi được đánh giá. Vui lòng thử lại.',
@@ -261,7 +434,10 @@ class _VisitorReviewComposerPageState extends State<VisitorReviewComposerPage> {
       foregroundColor: WayFloTokens.brandBlue,
       scrolledUnderElevation: 0,
       centerTitle: false,
-      title: const Text('Viết đánh giá', style: WayFloTypography.title1),
+      title: Text(
+        _hiddenReason == null ? 'Viết đánh giá' : 'Đánh giá đã bị gỡ',
+        style: WayFloTypography.title1,
+      ),
       toolbarHeight: 68,
       titleSpacing: WayFloTokens.space8,
       leading: AppBackButton(
@@ -272,307 +448,321 @@ class _VisitorReviewComposerPageState extends State<VisitorReviewComposerPage> {
         enabled: !_sending && !_picking,
       ),
     ),
-    bottomNavigationBar: SafeArea(
-      top: false,
-      minimum: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          DecoratedBox(
-            decoration: const BoxDecoration(
-              borderRadius: WayFloTokens.radiusButton,
-              boxShadow: WayFloTokens.shadowSoft,
-            ),
-            child: FilledButton(
-              style: FilledButton.styleFrom(
-                minimumSize: const Size.fromHeight(50),
-                backgroundColor: WayFloTokens.actionBlue,
-                foregroundColor: WayFloTokens.bgPrimary,
-                textStyle: WayFloTypography.headline,
-                shape: const RoundedRectangleBorder(
-                  borderRadius: WayFloTokens.radiusButton,
-                ),
-              ),
-              onPressed:
-                  _sending ||
-                      _picking ||
-                      _loadingExisting ||
-                      _existingError != null
-                  ? null
-                  : _submit,
-              child: _sending
-                  ? const SizedBox.square(
-                      dimension: 18,
-                      child: WayFloActivityIndicator(radius: 8),
-                    )
-                  : Text(
-                      _existingReviewId == null
-                          ? 'Gửi đánh giá'
-                          : 'Cập nhật đánh giá',
+    bottomNavigationBar: _hiddenReason != null
+        ? null
+        : SafeArea(
+            top: false,
+            minimum: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                DecoratedBox(
+                  decoration: const BoxDecoration(
+                    borderRadius: WayFloTokens.radiusButton,
+                    boxShadow: WayFloTokens.shadowSoft,
+                  ),
+                  child: FilledButton(
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size.fromHeight(50),
+                      backgroundColor: WayFloTokens.actionBlue,
+                      foregroundColor: WayFloTokens.bgPrimary,
+                      textStyle: WayFloTypography.headline,
+                      shape: const RoundedRectangleBorder(
+                        borderRadius: WayFloTokens.radiusButton,
+                      ),
                     ),
-            ),
-          ),
-          const SizedBox(height: WayFloTokens.space4),
-          TextButton(
-            onPressed: _sending || _picking
-                ? null
-                : () => Navigator.of(context).pop(false),
-            style: TextButton.styleFrom(
-              foregroundColor: WayFloTokens.textPrimary,
-              minimumSize: const Size.fromHeight(
-                WayFloTokens.minimumTouchTarget,
-              ),
-              textStyle: WayFloTypography.headline,
-            ),
-            child: const Text('Để sau'),
-          ),
-        ],
-      ),
-    ),
-    body: SafeArea(
-      top: false,
-      bottom: false,
-      child: ListView(
-        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-        children: [
-          Row(
-            children: [
-              ClipRRect(
-                borderRadius: WayFloTokens.radiusControl,
-                child: SizedBox.square(
-                  dimension: WayFloTokens.controlHeight + WayFloTokens.space8,
-                  child: widget.placeImageUrl == null
-                      ? _placeImageFallback
-                      : Image.network(
-                          widget.placeImageUrl!,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) => _placeImageFallback,
-                        ),
+                    onPressed:
+                        _sending ||
+                            _picking ||
+                            _loadingExisting ||
+                            _existingError != null
+                        ? null
+                        : _submit,
+                    child: _sending
+                        ? const SizedBox.square(
+                            dimension: 18,
+                            child: WayFloActivityIndicator(radius: 8),
+                          )
+                        : Text(
+                            _existingReviewId == null
+                                ? 'Gửi đánh giá'
+                                : 'Cập nhật đánh giá',
+                          ),
+                  ),
                 ),
-              ),
-              const SizedBox(width: WayFloTokens.space12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                const SizedBox(height: WayFloTokens.space4),
+                TextButton(
+                  onPressed: _sending || _picking
+                      ? null
+                      : () => Navigator.of(context).pop(false),
+                  style: TextButton.styleFrom(
+                    foregroundColor: WayFloTokens.textPrimary,
+                    minimumSize: const Size.fromHeight(
+                      WayFloTokens.minimumTouchTarget,
+                    ),
+                    textStyle: WayFloTypography.headline,
+                  ),
+                  child: const Text('Để sau'),
+                ),
+              ],
+            ),
+          ),
+    body: _hiddenReason != null
+        ? const SizedBox.shrink()
+        : SafeArea(
+            top: false,
+            bottom: false,
+            child: ListView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+              children: [
+                Row(
                   children: [
-                    Text(widget.placeName, style: WayFloTypography.headline),
-                    const SizedBox(height: WayFloTokens.space4),
-                    Text(
-                      widget.poiId == null
-                          ? 'Đánh giá tòa nhà'
-                          : 'Đánh giá địa điểm',
-                      style: WayFloTypography.body.copyWith(
-                        color: WayFloTokens.textSecondary,
+                    ClipRRect(
+                      borderRadius: WayFloTokens.radiusControl,
+                      child: SizedBox.square(
+                        dimension:
+                            WayFloTokens.controlHeight + WayFloTokens.space8,
+                        child: widget.placeImageUrl == null
+                            ? _placeImageFallback
+                            : WayFloNetworkImage(
+                                widget.placeImageUrl!,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, _, _) => _placeImageFallback,
+                              ),
+                      ),
+                    ),
+                    const SizedBox(width: WayFloTokens.space12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            widget.placeName,
+                            style: WayFloTypography.headline,
+                          ),
+                          const SizedBox(height: WayFloTokens.space4),
+                          Text(
+                            widget.poiId == null
+                                ? 'Đánh giá tòa nhà'
+                                : 'Đánh giá địa điểm',
+                            style: WayFloTypography.body.copyWith(
+                              color: WayFloTokens.textSecondary,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: WayFloTokens.space32),
-          if (_loadingExisting)
-            const WayFloLoading(label: 'Đang tải đánh giá…'),
-          const Text(
-            'Trải nghiệm của bạn thế nào?',
-            style: WayFloTypography.headline,
-          ),
-          const SizedBox(height: WayFloTokens.space12),
-          Semantics(
-            label: 'Đã chọn $_rating sao',
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                for (var value = 1; value <= 5; value++)
-                  SizedBox(
-                    width: WayFloTokens.minimumTouchTarget,
-                    height: WayFloTokens.controlHeight,
-                    child: IconButton(
-                      tooltip: '$value sao',
-                      padding: EdgeInsets.zero,
-                      onPressed: _sending || _picking || _loadingExisting
-                          ? null
-                          : () => setState(() => _rating = value),
-                      icon: Icon(
-                        value <= _rating
-                            ? Icons.star_rounded
-                            : Icons.star_border_rounded,
-                        size: 32,
-                        color: WayFloTokens.warning,
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(height: WayFloTokens.space4),
-          Text(
-            '$_rating sao · $_ratingLabel',
-            textAlign: TextAlign.center,
-            style: WayFloTypography.body.copyWith(
-              color: WayFloTokens.textSecondary,
-            ),
-          ),
-          const SizedBox(height: WayFloTokens.space28),
-          if (_existingError != null) ...[
-            Text(
-              _existingError!,
-              style: WayFloTypography.footnote.copyWith(
-                color: WayFloTokens.destructive,
-              ),
-            ),
-            TextButton(onPressed: _loadExisting, child: const Text('Thử lại')),
-          ],
-          const Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: WayFloTokens.space8,
-            runSpacing: WayFloTokens.space4,
-            children: [
-              Text('Nhận xét', style: WayFloTypography.headline),
-              Text('Không bắt buộc', style: WayFloTypography.caption),
-            ],
-          ),
-          const SizedBox(height: WayFloTokens.space12),
-          TextField(
-            controller: _comment,
-            onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
-            enabled: !_sending && !_loadingExisting,
-            minLines: 5,
-            maxLines: 8,
-            maxLength: 1000,
-            style: WayFloTypography.body,
-            decoration: InputDecoration(
-              hintText: 'Chia sẻ về không gian, tiện ích và dịch vụ…',
-              filled: true,
-              fillColor: WayFloTokens.glassSurface,
-              hintStyle: WayFloTypography.body.copyWith(
-                color: WayFloTokens.textSecondary,
-              ),
-              counterStyle: WayFloTypography.caption,
-              contentPadding: EdgeInsets.all(WayFloTokens.space16),
-              border: OutlineInputBorder(
-                borderRadius: WayFloTokens.radiusControl,
-                borderSide: BorderSide(color: WayFloTokens.separator),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: WayFloTokens.radiusControl,
-                borderSide: BorderSide(color: WayFloTokens.separator),
-              ),
-            ),
-          ),
-          const SizedBox(height: WayFloTokens.space20),
-          const Text('Ảnh trải nghiệm', style: WayFloTypography.headline),
-          const SizedBox(height: WayFloTokens.space12),
-          TextButton.icon(
-            key: const ValueKey('add-review-photos'),
-            onPressed:
-                _picking ||
-                    _sending ||
-                    _loadingExisting ||
-                    _existingError != null
-                ? null
-                : _choosePhotoSource,
-            icon: const Icon(Icons.add_a_photo_outlined),
-            label: Text(_picking ? 'Đang chọn…' : 'Thêm ảnh'),
-            style: TextButton.styleFrom(
-              minimumSize: const Size.fromHeight(
-                WayFloTokens.minimumTouchTarget,
-              ),
-              backgroundColor: WayFloTokens.accentOverlay,
-              foregroundColor: WayFloTokens.actionBlue,
-              textStyle: WayFloTypography.headline,
-              side: const BorderSide(color: WayFloTokens.brandBlue),
-              shape: const RoundedRectangleBorder(
-                borderRadius: WayFloTokens.radiusControl,
-              ),
-            ),
-          ),
-          if (_photoError != null) ...[
-            const SizedBox(height: WayFloTokens.space8),
-            Text(
-              _photoError!,
-              style: WayFloTypography.footnote.copyWith(
-                color: WayFloTokens.destructive,
-              ),
-            ),
-          ],
-          if (_existingPhotoUrls.isNotEmpty || _photos.isNotEmpty) ...[
-            const SizedBox(height: WayFloTokens.space12),
-            Wrap(
-              spacing: WayFloTokens.space8,
-              runSpacing: WayFloTokens.space8,
-              children: [
-                for (final url in _existingPhotoUrls)
-                  ClipRRect(
-                    borderRadius: WayFloTokens.radiusControl,
-                    child: Image.network(
-                      url,
-                      width: 72,
-                      height: 72,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => const SizedBox(
-                        width: 72,
-                        height: 72,
-                        child: Icon(Icons.image_outlined),
-                      ),
-                    ),
-                  ),
-                for (var i = 0; i < _photos.length; i++)
-                  SizedBox(
-                    width: 80,
-                    height: 80,
-                    child: Stack(
-                      children: [
-                        Positioned(
-                          left: 0,
-                          top: 0,
-                          child: ClipRRect(
-                            borderRadius: WayFloTokens.radiusControl,
-                            child: Image.memory(
-                              _photos[i],
-                              width: 80,
-                              height: 80,
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, _, _) => const SizedBox(
-                                width: 72,
-                                height: 72,
-                                child: Icon(Icons.broken_image_outlined),
-                              ),
-                            ),
-                          ),
-                        ),
-                        Positioned(
-                          top: 0,
-                          right: 0,
-                          child: IconButton.filled(
-                            tooltip: 'Bỏ ảnh ${i + 1}',
-                            style: IconButton.styleFrom(
-                              backgroundColor: WayFloTokens.bgElevated,
-                              foregroundColor: WayFloTokens.textSecondary,
-                              minimumSize: const Size(28, 28),
-                              padding: const EdgeInsets.all(4),
-                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            ),
-                            visualDensity: VisualDensity.compact,
-                            iconSize: 18,
-                            onPressed: _sending || _picking
+                const SizedBox(height: WayFloTokens.space32),
+                if (_loadingExisting)
+                  const WayFloLoading(label: 'Đang tải đánh giá…'),
+                const Text(
+                  'Trải nghiệm của bạn thế nào?',
+                  style: WayFloTypography.headline,
+                ),
+                const SizedBox(height: WayFloTokens.space12),
+                Semantics(
+                  label: 'Đã chọn $_rating sao',
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      for (var value = 1; value <= 5; value++)
+                        SizedBox(
+                          width: WayFloTokens.minimumTouchTarget,
+                          height: WayFloTokens.controlHeight,
+                          child: IconButton(
+                            tooltip: '$value sao',
+                            padding: EdgeInsets.zero,
+                            onPressed: _sending || _picking || _loadingExisting
                                 ? null
-                                : () => setState(() => _photos.removeAt(i)),
-                            icon: const Icon(Icons.close),
+                                : () => setState(() => _rating = value),
+                            icon: Icon(
+                              value <= _rating
+                                  ? Icons.star_rounded
+                                  : Icons.star_border_rounded,
+                              size: 32,
+                              color: WayFloTokens.warning,
+                            ),
                           ),
                         ),
-                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(height: WayFloTokens.space4),
+                Text(
+                  '$_rating sao · $_ratingLabel',
+                  textAlign: TextAlign.center,
+                  style: WayFloTypography.body.copyWith(
+                    color: WayFloTokens.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: WayFloTokens.space28),
+                if (_existingError != null) ...[
+                  Text(
+                    _existingError!,
+                    style: WayFloTypography.footnote.copyWith(
+                      color: WayFloTokens.destructive,
                     ),
                   ),
+                  TextButton(
+                    onPressed: _loadExisting,
+                    child: const Text('Thử lại'),
+                  ),
+                ],
+                const Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: WayFloTokens.space8,
+                  runSpacing: WayFloTokens.space4,
+                  children: [
+                    Text('Nhận xét', style: WayFloTypography.headline),
+                    Text('Không bắt buộc', style: WayFloTypography.caption),
+                  ],
+                ),
+                const SizedBox(height: WayFloTokens.space12),
+                TextField(
+                  controller: _comment,
+                  onTapOutside: (_) =>
+                      FocusManager.instance.primaryFocus?.unfocus(),
+                  enabled: !_sending && !_loadingExisting,
+                  minLines: 5,
+                  maxLines: 8,
+                  maxLength: 1000,
+                  style: WayFloTypography.body,
+                  decoration: InputDecoration(
+                    hintText: 'Chia sẻ về không gian, tiện ích và dịch vụ…',
+                    filled: true,
+                    fillColor: WayFloTokens.glassSurface,
+                    hintStyle: WayFloTypography.body.copyWith(
+                      color: WayFloTokens.textSecondary,
+                    ),
+                    counterStyle: WayFloTypography.caption,
+                    contentPadding: EdgeInsets.all(WayFloTokens.space16),
+                    border: OutlineInputBorder(
+                      borderRadius: WayFloTokens.radiusControl,
+                      borderSide: BorderSide(color: WayFloTokens.separator),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: WayFloTokens.radiusControl,
+                      borderSide: BorderSide(color: WayFloTokens.separator),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: WayFloTokens.space20),
+                const Text('Ảnh trải nghiệm', style: WayFloTypography.headline),
+                const SizedBox(height: WayFloTokens.space12),
+                TextButton.icon(
+                  key: const ValueKey('add-review-photos'),
+                  onPressed:
+                      _picking ||
+                          _sending ||
+                          _loadingExisting ||
+                          _existingError != null
+                      ? null
+                      : _choosePhotoSource,
+                  icon: const Icon(Icons.add_a_photo_outlined),
+                  label: Text(_picking ? 'Đang chọn…' : 'Thêm ảnh'),
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size.fromHeight(
+                      WayFloTokens.minimumTouchTarget,
+                    ),
+                    backgroundColor: WayFloTokens.accentOverlay,
+                    foregroundColor: WayFloTokens.actionBlue,
+                    textStyle: WayFloTypography.headline,
+                    side: const BorderSide(color: WayFloTokens.brandBlue),
+                    shape: const RoundedRectangleBorder(
+                      borderRadius: WayFloTokens.radiusControl,
+                    ),
+                  ),
+                ),
+                if (_photoError != null) ...[
+                  const SizedBox(height: WayFloTokens.space8),
+                  Text(
+                    _photoError!,
+                    style: WayFloTypography.footnote.copyWith(
+                      color: WayFloTokens.destructive,
+                    ),
+                  ),
+                ],
+                if (_existingPhotoUrls.isNotEmpty || _photos.isNotEmpty) ...[
+                  const SizedBox(height: WayFloTokens.space12),
+                  Wrap(
+                    spacing: WayFloTokens.space8,
+                    runSpacing: WayFloTokens.space8,
+                    children: [
+                      for (final url in _existingPhotoUrls)
+                        ClipRRect(
+                          borderRadius: WayFloTokens.radiusControl,
+                          child: WayFloNetworkImage(
+                            url,
+                            width: 72,
+                            height: 72,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) => const SizedBox(
+                              width: 72,
+                              height: 72,
+                              child: Icon(Icons.image_outlined),
+                            ),
+                          ),
+                        ),
+                      for (var i = 0; i < _photos.length; i++)
+                        SizedBox(
+                          width: 80,
+                          height: 80,
+                          child: Stack(
+                            children: [
+                              Positioned(
+                                left: 0,
+                                top: 0,
+                                child: ClipRRect(
+                                  borderRadius: WayFloTokens.radiusControl,
+                                  child: Image.memory(
+                                    _photos[i],
+                                    width: 80,
+                                    height: 80,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, _, _) => const SizedBox(
+                                      width: 72,
+                                      height: 72,
+                                      child: Icon(Icons.broken_image_outlined),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              Positioned(
+                                top: 0,
+                                right: 0,
+                                child: IconButton.filled(
+                                  tooltip: 'Bỏ ảnh ${i + 1}',
+                                  style: IconButton.styleFrom(
+                                    backgroundColor: WayFloTokens.bgElevated,
+                                    foregroundColor: WayFloTokens.textSecondary,
+                                    minimumSize: const Size(28, 28),
+                                    padding: const EdgeInsets.all(4),
+                                    tapTargetSize:
+                                        MaterialTapTargetSize.shrinkWrap,
+                                  ),
+                                  visualDensity: VisualDensity.compact,
+                                  iconSize: 18,
+                                  onPressed: _sending || _picking
+                                      ? null
+                                      : () =>
+                                            setState(() => _photos.removeAt(i)),
+                                  icon: const Icon(Icons.close),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
               ],
             ),
-          ],
-        ],
-      ),
-    ),
+          ),
   );
 
   Widget get _placeImageFallback => ColoredBox(
@@ -691,23 +881,25 @@ class _VisitorMyReviewsPageState extends State<VisitorMyReviewsPage> {
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
           children: [
             if (!_loading && _error == null && _items.isNotEmpty) ...[
-              WayFloFilterDropdown<String>(
-                key: const ValueKey('my-review-building-filter'),
-                semanticLabel: 'Lọc theo tòa nhà',
-                value: buildings.containsKey(_buildingId) ? _buildingId! : '',
-                items: {'': 'Tất cả tòa nhà', ...buildings},
-                onChanged: buildings.isEmpty
-                    ? null
-                    : (value) => setState(
-                        () => _buildingId = value == '' ? null : value,
-                      ),
-              ),
-              const SizedBox(height: WayFloTokens.space20),
+              if (buildings.length > 1) ...[
+                WayFloFilterDropdown<String>(
+                  key: const ValueKey('my-review-building-filter'),
+                  semanticLabel: 'Lọc theo tòa nhà',
+                  value: buildings.containsKey(_buildingId) ? _buildingId! : '',
+                  items: {'': 'Tất cả tòa nhà', ...buildings},
+                  onChanged: buildings.isEmpty
+                      ? null
+                      : (value) => setState(
+                          () => _buildingId = value == '' ? null : value,
+                        ),
+                ),
+                const SizedBox(height: WayFloTokens.space20),
+              ],
               Text(
                 '${visible.length} đánh giá${_hasMore ? ' đã tải' : ''}',
                 style: WayFloTypography.subheadline,
               ),
-              const SizedBox(height: WayFloTokens.space8),
+              const SizedBox(height: WayFloTokens.space16),
             ],
             if (_loading)
               const Center(child: WayFloLoading(label: 'Đang tải đánh giá…'))
@@ -842,16 +1034,13 @@ class _VisitorReviewDetailPageState extends State<VisitorReviewDetailPage> {
     final buildingId = review['buildingId']?.toString() ?? '';
     final poiId = review['poiId']?.toString() ?? '';
     if (buildingId.isEmpty || poiId.isEmpty) return;
-    final changed = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(
-        builder: (_) => VisitorReviewComposerPage(
-          buildingId: buildingId,
-          poiId: poiId,
-          placeName: _target(review),
-          initialRating: (review['rating'] as num?)?.toInt() ?? 5,
-          source: _source,
-        ),
-      ),
+    final changed = await openVisitorReviewComposer(
+      context,
+      buildingId: buildingId,
+      poiId: poiId,
+      placeName: _target(review),
+      initialRating: (review['rating'] as num?)?.toInt() ?? 5,
+      source: _source,
     );
     if (changed == true && mounted) {
       await _load();
@@ -896,6 +1085,7 @@ class _VisitorReviewDetailPageState extends State<VisitorReviewDetailPage> {
     final canManage =
         review != null &&
         review['mine'] != false &&
+        review['status'] != 'HIDDEN' &&
         review['poiId']?.toString().isNotEmpty == true;
     return _MyReviewPage(
       title: 'Chi tiết đánh giá',
@@ -929,27 +1119,40 @@ class _VisitorReviewDetailPageState extends State<VisitorReviewDetailPage> {
               ),
             if (review != null) ...[
               _ReviewTarget(review: review),
-              const _ReviewSectionDivider(),
-              Text(
-                review['mine'] == false
-                    ? 'Nội dung đánh giá'
-                    : 'Đánh giá của bạn',
-                style: WayFloTypography.title2,
+              const SizedBox(height: WayFloTokens.space20),
+              WayFloCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      review['mine'] == false
+                          ? 'Nội dung đánh giá'
+                          : 'Đánh giá của bạn',
+                      style: WayFloTypography.title2,
+                    ),
+                    const SizedBox(height: WayFloTokens.space12),
+                    _ReviewRating(review: review),
+                    _ReviewContent(review: review, photoSize: 112),
+                  ],
+                ),
               ),
-              const SizedBox(height: WayFloTokens.space8),
-              _ReviewDate(value: review['createdAt']),
-              const SizedBox(height: WayFloTokens.space4),
-              _Stars(value: (review['rating'] as num?)?.toInt() ?? 0),
-              _ReviewContent(review: review, photoSize: 124),
-              const _ReviewSectionDivider(),
-              Text('Phản hồi', style: WayFloTypography.title2),
-              const SizedBox(height: WayFloTokens.space16),
+              if (review['status'] == 'HIDDEN') ...[
+                const SizedBox(height: WayFloTokens.space16),
+                _ReviewModerationCard(review: review),
+              ],
+              const SizedBox(height: WayFloTokens.space24),
+              const Text('Phản hồi', style: WayFloTypography.title2),
+              const SizedBox(height: WayFloTokens.space12),
               if (review['reply'] case final Map reply)
-                _ReplyCard(reply: reply, review: review)
+                WayFloCard(
+                  child: _ReplyCard(reply: reply, review: review),
+                )
               else if (!_loading && _error == null)
-                const Text(
-                  'Chưa có phản hồi',
-                  style: WayFloTypography.subheadline,
+                const WayFloCard(
+                  child: Text(
+                    'Chưa có phản hồi',
+                    style: WayFloTypography.subheadline,
+                  ),
                 ),
             ],
           ],
@@ -995,45 +1198,113 @@ class _ReviewListCard extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      Material(
-        color: WayFloTokens.bgPrimary,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: WayFloTokens.space16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(child: _ReviewTarget(review: review)),
-                    const Icon(
-                      Icons.chevron_right_rounded,
-                      color: WayFloTokens.textSecondary,
-                    ),
-                  ],
-                ),
-                const SizedBox(height: WayFloTokens.space4),
-                Wrap(
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: WayFloTokens.space12,
-                  children: [
-                    _Stars(value: (review['rating'] as num?)?.toInt() ?? 0),
-                    if (_date(review['createdAt']).isNotEmpty)
-                      _ReviewDate(value: review['createdAt'], separated: true),
-                  ],
-                ),
-                _ReviewContent(review: review, photoSize: 100, compact: true),
-              ],
-            ),
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: WayFloTokens.space16),
+    child: WayFloCard(
+      onTap: onTap,
+      semanticLabel: 'Xem chi tiết đánh giá tại ${_target(review)}',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(child: _ReviewTarget(review: review)),
+              const Icon(
+                Icons.chevron_right_rounded,
+                color: WayFloTokens.brandBlue,
+              ),
+            ],
           ),
-        ),
+          const SizedBox(height: WayFloTokens.space12),
+          _ReviewRating(review: review),
+          _ReviewContent(review: review, photoSize: 88, compact: true),
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: WayFloTokens.space12),
+            child: Divider(height: 1, color: WayFloTokens.borderSubtle),
+          ),
+          Wrap(
+            spacing: WayFloTokens.space16,
+            runSpacing: WayFloTokens.space8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              if (review['status'] == 'HIDDEN')
+                Text(
+                  'Đã bị gỡ',
+                  style: WayFloTypography.subheadline.copyWith(
+                    color: WayFloTokens.destructive,
+                  ),
+                ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.chat_bubble_outline_rounded,
+                    size: 18,
+                    color: WayFloTokens.textSecondary,
+                  ),
+                  const SizedBox(width: WayFloTokens.space8),
+                  Text(
+                    review['reply'] is Map ? 'Đã phản hồi' : 'Chưa có phản hồi',
+                    style: WayFloTypography.caption,
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ],
       ),
-      const Divider(height: 1, color: WayFloTokens.borderSubtle),
+    ),
+  );
+}
+
+class _ReviewRating extends StatelessWidget {
+  const _ReviewRating({required this.review});
+  final Map<String, dynamic> review;
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+    crossAxisAlignment: WrapCrossAlignment.center,
+    spacing: WayFloTokens.space12,
+    runSpacing: WayFloTokens.space8,
+    children: [
+      _Stars(value: (review['rating'] as num?)?.toInt() ?? 0),
+      _ReviewDate(value: review['createdAt'], separated: true),
     ],
   );
+}
+
+class _ReviewModerationCard extends StatelessWidget {
+  const _ReviewModerationCard({required this.review});
+  final Map<String, dynamic> review;
+
+  @override
+  Widget build(BuildContext context) {
+    final reason = review['hiddenReason']?.toString().trim();
+    return WayFloCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Đã bị gỡ',
+            style: WayFloTypography.subheadline.copyWith(
+              color: WayFloTokens.destructive,
+            ),
+          ),
+          const SizedBox(height: WayFloTokens.space8),
+          const Text('Lý do gỡ đánh giá', style: WayFloTypography.headline),
+          const SizedBox(height: WayFloTokens.space8),
+          Text(
+            reason?.isNotEmpty == true
+                ? reason!
+                : 'Đánh giá đã bị quản trị viên gỡ.',
+            style: WayFloTypography.body.copyWith(
+              color: WayFloTokens.textSecondary,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _ReviewTarget extends StatelessWidget {
@@ -1049,55 +1320,20 @@ class _ReviewTarget extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Wrap(
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: WayFloTokens.space8,
-          runSpacing: WayFloTokens.space4,
-          children: [
-            Text(_target(review), style: WayFloTypography.title2),
-            _ReviewBadge(isPoi ? 'Địa điểm' : 'Đánh giá tòa nhà'),
-          ],
+        Text(_target(review), style: WayFloTypography.title2),
+        const SizedBox(height: WayFloTokens.space4),
+        Text(
+          isPoi ? 'Địa điểm' : 'Đánh giá tòa nhà',
+          style: WayFloTypography.subheadline,
         ),
         if (isPoi && review['buildingName']?.toString().isNotEmpty == true)
           Text(
             review['buildingName'].toString(),
-            style: WayFloTypography.subheadline,
+            style: WayFloTypography.caption,
           ),
       ],
     );
   }
-}
-
-class _ReviewBadge extends StatelessWidget {
-  const _ReviewBadge(this.label);
-  final String label;
-
-  @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: const BoxDecoration(
-      color: WayFloTokens.bgTint,
-      borderRadius: WayFloTokens.radiusControl,
-    ),
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      child: Text(
-        label,
-        style: WayFloTypography.footnote.copyWith(
-          color: WayFloTokens.actionBlue,
-        ),
-      ),
-    ),
-  );
-}
-
-class _ReviewSectionDivider extends StatelessWidget {
-  const _ReviewSectionDivider();
-
-  @override
-  Widget build(BuildContext context) => const Divider(
-    height: WayFloTokens.space40,
-    color: WayFloTokens.borderSubtle,
-  );
 }
 
 class _ReviewDate extends StatelessWidget {
@@ -1141,7 +1377,7 @@ class _ReviewContent extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (content.isNotEmpty) ...[
-          const SizedBox(height: WayFloTokens.space4),
+          const SizedBox(height: WayFloTokens.space8),
           Text(
             content,
             maxLines: compact ? 2 : null,
@@ -1149,16 +1385,6 @@ class _ReviewContent extends StatelessWidget {
             style: WayFloTypography.body,
           ),
         ],
-        if (review['status'] == 'HIDDEN')
-          Padding(
-            padding: const EdgeInsets.only(top: WayFloTokens.space8),
-            child: Text(
-              'Đánh giá đã bị ẩn${review['hiddenReason'] == null ? '' : ': ${review['hiddenReason']}'}',
-              style: WayFloTypography.footnote.copyWith(
-                color: WayFloTokens.destructive,
-              ),
-            ),
-          ),
         _PhotoStrip(photos: review['photos'], size: photoSize),
       ],
     );
@@ -1179,62 +1405,17 @@ class _ReplyCard extends StatelessWidget {
         : store
         ? review['poiName']
         : null;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          width: WayFloTokens.minimumTouchTarget,
-          height: WayFloTokens.minimumTouchTarget,
-          decoration: const BoxDecoration(
-            color: WayFloTokens.bgTint,
-            borderRadius: WayFloTokens.radiusControl,
-          ),
-          child: Icon(
-            mall
-                ? Icons.apartment_outlined
-                : store
-                ? Icons.storefront_outlined
-                : Icons.chat_bubble_outline,
-            color: WayFloTokens.brandBlue,
-          ),
-        ),
-        const SizedBox(width: WayFloTokens.space12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Wrap(
-                spacing: WayFloTokens.space8,
-                runSpacing: WayFloTokens.space4,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  Text(
-                    name?.toString() ?? 'Phản hồi chính thức',
-                    style: WayFloTypography.headline,
-                  ),
-                  if (mall || store)
-                    _ReviewBadge(mall ? 'Ban quản lý' : 'Cửa hàng'),
-                ],
-              ),
-              const SizedBox(height: WayFloTokens.space4),
-              _ReviewDate(value: reply['repliedAt']),
-              const SizedBox(height: WayFloTokens.space8),
-              Text(
-                reply['content']?.toString() ?? '',
-                style: WayFloTypography.body,
-              ),
-              if (reply['toEarlierVersion'] == true)
-                const Padding(
-                  padding: EdgeInsets.only(top: WayFloTokens.space8),
-                  child: Text(
-                    'Phản hồi này dành cho phiên bản đánh giá trước.',
-                    style: WayFloTypography.footnote,
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ],
+    return ReviewReply(
+      title: mall
+          ? 'Ban quản lý'
+          : store
+          ? 'Cửa hàng'
+          : 'Phản hồi chính thức',
+      placeName: name?.toString(),
+      isStore: store,
+      content: reply['content']?.toString() ?? '',
+      dateLabel: _date(reply['updatedAt'] ?? reply['repliedAt']),
+      toEarlierVersion: reply['toEarlierVersion'] == true,
     );
   }
 }

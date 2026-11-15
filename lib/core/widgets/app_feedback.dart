@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
 
@@ -69,25 +70,9 @@ class AppInlineNotice extends StatelessWidget {
   final bool error;
 
   @override
-  Widget build(BuildContext context) => Container(
-    width: double.infinity,
-    padding: const EdgeInsets.all(WayFloTokens.space16),
-    decoration: BoxDecoration(
-      color: error ? WfDashColors.dangerBackground : WfDashColors.tint100,
-      borderRadius: BorderRadius.circular(WfDashRadius.base),
-      border: Border.all(
-        color: error ? WfDashSemantic.dangerBorder : WfDashColors.cardBorder,
-      ),
-    ),
-    child: Semantics(
-      liveRegion: error,
-      child: Text(
-        message,
-        style: WayFloTypography.caption.copyWith(
-          color: error ? WfDashColors.danger : WfDashColors.textSecondary,
-        ),
-      ),
-    ),
+  Widget build(BuildContext context) => AppNotificationCard(
+    message: message,
+    type: error ? AppNotificationType.error : AppNotificationType.info,
   );
 }
 

@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_network_image.dart';
 import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:flutter/material.dart';
@@ -440,7 +441,7 @@ class OutdoorRoutePanel extends StatelessWidget {
                                   width: 72,
                                   height: 60,
                                   child: destinationImageUrl?.isNotEmpty == true
-                                      ? Image.network(
+                                      ? WayFloNetworkImage(
                                           destinationImageUrl!,
                                           fit: BoxFit.cover,
                                           errorBuilder: (_, _, _) =>

@@ -41,14 +41,16 @@ Map<String, Object?> payload() => {
   'phase': 'ONGOING',
   'startTime': '2026-10-17T01:00:00Z',
   'endTime': '2026-11-17T01:00:00Z',
-  'poi': {
-    'poiId': 'p',
-    'poiName': 'Cửa hàng',
-    'floorId': 'f',
-    'floorName': 'L2',
-    'buildingId': 'b',
-    'buildingName': 'Tòa nhà',
-  },
+  'pois': [
+    {
+      'poiId': 'p',
+      'poiName': 'Cửa hàng',
+      'floorId': 'f',
+      'floorName': 'L2',
+      'buildingId': 'b',
+      'buildingName': 'Tòa nhà',
+    },
+  ],
 };
 
 class FakeOffers implements VisitorOfferSource {
@@ -170,7 +172,7 @@ void main() {
     {
       'success': true,
       'data': [
-        {...payload(), 'poi': null},
+        {...payload(), 'pois': <Object?>[]},
       ],
     },
     {

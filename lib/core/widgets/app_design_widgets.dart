@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_network_image.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
 
@@ -102,7 +103,7 @@ class AppImageThumbnail extends StatelessWidget {
         width: width,
         height: height,
         child: valid
-            ? Image.network(
+            ? WayFloNetworkImage(
                 uri.toString(),
                 fit: BoxFit.cover,
                 cacheWidth: decodeWidth,

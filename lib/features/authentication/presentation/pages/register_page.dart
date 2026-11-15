@@ -74,19 +74,17 @@ class _RegisterPageState extends State<RegisterPage> {
 
     _termsRecognizer = TapGestureRecognizer()
       ..onTap = () {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Trang điều khoản dịch vụ sẽ được làm sau'),
-          ),
+        AppTopNotification.showInfo(
+          context,
+          'Trang điều khoản dịch vụ sẽ được làm sau',
         );
       };
 
     _privacyRecognizer = TapGestureRecognizer()
       ..onTap = () {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Trang chính sách quyền riêng tư sẽ được làm sau'),
-          ),
+        AppTopNotification.showInfo(
+          context,
+          'Trang chính sách quyền riêng tư sẽ được làm sau',
         );
       };
   }
@@ -185,8 +183,9 @@ class _RegisterPageState extends State<RegisterPage> {
     }
 
     if (!_agreedToTerms) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Bạn cần đồng ý với điều khoản dịch vụ')),
+      AppTopNotification.showInfo(
+        context,
+        'Bạn cần đồng ý với điều khoản dịch vụ',
       );
 
       return;

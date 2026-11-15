@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/features/home/presentation/widgets/nearby_building_card.dart';
 import 'package:wayflo_mobile/core/widgets/liquid_glass_surface.dart';
 import 'package:wayflo_mobile/core/location/native_map_rendering.dart';
 import 'package:wayflo_mobile/core/widgets/reveal_lazy_list_item.dart';
@@ -5,7 +6,6 @@ import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
 import '../outdoor_route_endpoint.dart';
 import 'package:wayflo_mobile/core/widgets/app_sheet_handle.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
-import 'package:wayflo_mobile/features/building/presentation/pages/building_3d_page.dart';
 import 'package:flutter/foundation.dart';
 import '../home_building_marker.dart';
 import 'package:wayflo_mobile/features/home/presentation/widgets/home_map_toolbar.dart';
@@ -185,7 +185,20 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   bool _buildingsLoadFailed = false;
   bool _showNearbyBuildingsOnly = false;
   String? _nearbySelectedId;
-  static const _nearbyRestingExtent = .30;
+  double get _nearbyRestingExtent {
+    final available =
+        MediaQuery.sizeOf(context).height -
+        visitorTabBarHeight(context) -
+        MediaQuery.paddingOf(context).bottom;
+    final desiredHeight =
+        248 +
+        (MediaQuery.textScalerOf(context).scale(14) - 14).clamp(0, 100) * 8;
+    return (desiredHeight / max(1, available)).clamp(
+      .30,
+      _nearbyExpandedExtent,
+    );
+  }
+
   static const _nearbyExpandedExtent = .84;
   final _nearbySheetController = DraggableScrollableController();
   double _nearbyHeaderDrag = 0;
@@ -1410,11 +1423,23 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                         if (!_mapBuildingSheetVisible) _buildMapControls(),
                         if (_showNearbyBuildingsOnly &&
                             _activeRouteInfo == null &&
-                            !keyboardOpen)
+                            !keyboardOpen) ...[
+                          // Extend the sheet surface behind the floating tabs.
+                          // Its scrollable content still ends above them.
+                          Positioned(
+                            left: 0,
+                            right: 0,
+                            bottom: 0,
+                            height: navigationHeight,
+                            child: const ColoredBox(
+                              color: WayFloTokens.bgPrimary,
+                            ),
+                          ),
                           Positioned.fill(
                             bottom: navigationHeight,
                             child: _buildNearbySheet(),
                           ),
+                        ],
                         if (_mapBuildingSheetVisible)
                           Positioned.fill(
                             child: BuildingDetailsSheet(
@@ -2643,8 +2668,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                         ),
                       ),
                     SliverPadding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: WayFloTokens.space16,
+                      padding: const EdgeInsets.fromLTRB(
+                        WayFloTokens.space16,
+                        0,
+                        WayFloTokens.space16,
+                        16,
                       ),
                       sliver: SliverList.builder(
                         itemCount: buildings.length,
@@ -2675,9 +2703,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   Widget _buildNearbyCard(BuildingModel building, bool selected) {
     final meters = _calculateDistanceTo(building);
-    final opening = building.openingTime;
-    final closing = building.closingTime;
-    String shortTime(String value) => value.split(':').take(2).join(':');
     final distance = meters == null
         ? null
         : meters < 1000
@@ -2686,50 +2711,16 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     return Padding(
       key: _nearbyCardKeys.putIfAbsent(building.id, GlobalKey.new),
       padding: const EdgeInsets.only(bottom: WayFloTokens.space12),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: WayFloTokens.radiusCard,
-          border: Border.all(
-            color: selected
-                ? WayFloTokens.selectedFill
-                : WayFloTokens.borderSubtle,
-          ),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(WayFloTokens.space12),
-          child: MapBuildingPreview(
-            name: building.name,
-            address: building.address,
-            imageUrl: building.images.firstOrNull ?? building.logoUrl,
-            hours: opening == null || closing == null
-                ? null
-                : '${shortTime(opening)} – ${shortTime(closing)}',
-            distance: distance,
-            saved: _nearbySavedIds?.contains(building.id),
-            onSaved:
-                _nearbySavedIds == null || _nearbySaving.contains(building.id)
-                ? null
-                : () => _toggleNearbyFavorite(building),
-            onDetails: () {
-              _selectNearbyBuilding(building);
-              final controller = _mapController;
-              if (controller != null) {
-                unawaited(
-                  controller.animateCamera(
-                    CameraUpdate.newLatLng(
-                      LatLng(building.latitude!, building.longitude!),
-                    ),
-                  ),
-                );
-              }
-            },
-            onDirections: () => _openOutdoorRoute(building),
-            on3d: () => Navigator.of(context).push<void>(
-              MaterialPageRoute(
-                builder: (_) => Building3DPage(building: building),
-              ),
-            ),
-          ),
+      child: NearbyBuildingCard(
+        building: building,
+        selected: selected,
+        distance: distance,
+        saved: _nearbySavedIds?.contains(building.id),
+        onSaved: _nearbySavedIds == null || _nearbySaving.contains(building.id)
+            ? null
+            : () => _toggleNearbyFavorite(building),
+        onTap: () => unawaited(
+          _openBuildingDetails(building, backLabel: 'Quay lại Gần tôi'),
         ),
       ),
     );
