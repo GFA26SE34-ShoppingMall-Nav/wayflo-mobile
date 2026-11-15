@@ -7,6 +7,7 @@ import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
 import 'package:wayflo_mobile/features/navigation/data/models/route_models.dart';
 import 'package:wayflo_mobile/features/navigation/presentation/controllers/route_controller.dart';
 import 'package:wayflo_mobile/features/navigation/presentation/start_point_source.dart';
+import 'package:wayflo_mobile/features/navigation/presentation/widgets/nav_theme.dart';
 
 /// Where to start from and how to go. Pops with true once a route is found.
 class RouteSetupPage extends StatelessWidget {
@@ -251,7 +252,10 @@ class RouteSetupPage extends StatelessWidget {
                       _ModeTile(
                         mode: mode,
                         selected: mode == controller.mode,
-                        onTap: loading ? null : () => controller.setMode(mode),
+                        available: controller.isModeAvailable(mode),
+                        onTap: loading || !controller.isModeAvailable(mode)
+                            ? null
+                            : () => controller.setMode(mode),
                       ),
                   ],
                 ),
@@ -497,10 +501,12 @@ class _ModeTile extends StatelessWidget {
   const _ModeTile({
     required this.mode,
     required this.selected,
+    required this.available,
     required this.onTap,
   });
   final RouteMode mode;
   final bool selected;
+  final bool available;
   final VoidCallback? onTap;
 
   @override
@@ -508,50 +514,59 @@ class _ModeTile extends StatelessWidget {
     padding: const EdgeInsets.only(top: WayFloTokens.space8),
     child: Semantics(
       selected: selected,
+      enabled: available,
       inMutuallyExclusiveGroup: true,
-      child: Material(
-        color: selected ? WayFloTokens.selectedFill : WayFloTokens.glassSurface,
-        borderRadius: WayFloTokens.radiusControl,
-        child: InkWell(
-          onTap: onTap,
+      child: Opacity(
+        opacity: available ? 1 : 0.45,
+        child: Material(
+          color: selected
+              ? WayFloTokens.selectedFill
+              : WayFloTokens.glassSurface,
           borderRadius: WayFloTokens.radiusControl,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: WayFloTokens.space16,
-              vertical: WayFloTokens.space16,
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  switch (mode) {
-                    RouteMode.fastest => Icons.timer_outlined,
-                    RouteMode.accessible => Icons.accessible_rounded,
-                    RouteMode.fewestTransfers => Icons.elevator_outlined,
-                  },
-                  color: WayFloTokens.brandBlue,
-                  size: 28,
-                ),
-                const SizedBox(width: WayFloTokens.space16),
-                Expanded(
-                  child: Text(
-                    mode.label,
-                    style: WayFloTypography.headline.copyWith(
-                      color: selected
-                          ? WayFloTokens.brandBlue
-                          : WayFloTokens.textPrimary,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: WayFloTokens.radiusControl,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: WayFloTokens.space16,
+                vertical: WayFloTokens.space16,
+              ),
+              child: Row(
+                children: [
+                  Icon(mode.icon, color: WayFloTokens.brandBlue, size: 28),
+                  const SizedBox(width: WayFloTokens.space16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          mode.label,
+                          style: WayFloTypography.headline.copyWith(
+                            color: selected
+                                ? WayFloTokens.brandBlue
+                                : WayFloTokens.textPrimary,
+                          ),
+                        ),
+                        Text(
+                          available ? mode.hint : 'Không có đường',
+                          style: WayFloTypography.caption.copyWith(
+                            color: WayFloTokens.textSecondary,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                ),
-                const SizedBox(width: WayFloTokens.space8),
-                Icon(
-                  selected
-                      ? Icons.radio_button_checked
-                      : Icons.radio_button_off,
-                  color: selected
-                      ? WayFloTokens.brandBlue
-                      : WayFloTokens.controlBorder,
-                ),
-              ],
+                  const SizedBox(width: WayFloTokens.space8),
+                  Icon(
+                    selected
+                        ? Icons.radio_button_checked
+                        : Icons.radio_button_off,
+                    color: selected
+                        ? WayFloTokens.brandBlue
+                        : WayFloTokens.controlBorder,
+                  ),
+                ],
+              ),
             ),
           ),
         ),

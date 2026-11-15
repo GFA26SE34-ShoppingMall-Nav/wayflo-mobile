@@ -2,6 +2,7 @@ import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:wayflo_mobile/features/personalization/presentation/widgets/preference_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/features/navigation/data/models/route_models.dart';
+import 'package:wayflo_mobile/features/navigation/presentation/widgets/nav_theme.dart';
 import 'package:wayflo_mobile/core/widgets/dash_profile.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/core/utils/result.dart';
@@ -373,11 +374,7 @@ class _EditPreferencesPageState extends State<EditPreferencesPage> {
                         child: _PreferenceChoice(
                           label: mode.label,
                           subtitle: mode.hint,
-                          icon: switch (mode) {
-                            RouteMode.fastest => Icons.schedule_outlined,
-                            RouteMode.accessible => Icons.elevator_outlined,
-                            RouteMode.fewestTransfers => Icons.layers_outlined,
-                          },
+                          icon: mode.icon,
                           single: true,
                           selected: _routeModeCode == mode.code,
                           onTap: _isSaving

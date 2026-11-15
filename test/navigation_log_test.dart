@@ -196,7 +196,7 @@ void main() {
       final controller = await _onRoute(log)
         ..begin();
 
-      controller.setMode(RouteMode.fewestTransfers);
+      controller.setMode(RouteMode.avoidStairs);
       await _settle();
 
       expect(log.ends, [('N1', NavigationEnd.cancelled)]);
