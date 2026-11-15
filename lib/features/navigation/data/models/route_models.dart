@@ -1,25 +1,48 @@
 import 'package:wayflo_mobile/core/errors/route_notice.dart';
 
 enum RouteMode {
-  fastest('FASTEST', 'Nhanh nhất', 'Đường ngắn nhất'),
-  accessible('ACCESSIBLE', 'Không bậc thang', 'Chỉ thang máy, không thang bộ'),
-  fewestTransfers('FEWEST_TRANSFERS', 'Ít chuyển tầng', 'Hạn chế đổi tầng');
+  fastest(
+    'FASTEST',
+    'Nhanh nhất',
+    'Đi mọi loại thang',
+    'Không có đường tới đây.',
+  ),
+  avoidStairs(
+    'AVOID_STAIRS',
+    'Không đi thang bộ',
+    'Thang cuốn hoặc thang máy, hợp khi xách đồ hay đi cùng người lớn tuổi',
+    'Không có đường tránh thang bộ tới đây.',
+  ),
+  accessible(
+    'ACCESSIBLE',
+    'Xe lăn, xe đẩy',
+    'Chỉ dùng thang máy',
+    'Không có đường chỉ dùng thang máy tới đây.',
+  );
 
-  const RouteMode(this.code, this.label, this.hint);
+  const RouteMode(this.code, this.label, this.hint, this.noRoute);
 
   final String code;
   final String label;
   final String hint;
+  final String noRoute;
 
-  static RouteMode fromPreference(String? code) {
-    switch (code?.toUpperCase()) {
-      case 'ACCESSIBLE':
-        return accessible;
-      case 'FEWEST_TRANSFERS':
-        return fewestTransfers;
-      default:
-        return fastest;
+  static RouteMode? fromCode(String? code) {
+    final wanted = code?.toUpperCase();
+    for (final mode in values) {
+      if (mode.code == wanted) return mode;
     }
+    return null;
+  }
+
+  static RouteMode fromPreference(String? code) => fromCode(code) ?? fastest;
+
+  static Set<RouteMode>? availableIn(Object? raw) {
+    if (raw is! List || raw.isEmpty) return null;
+    return {
+      for (final option in raw.whereType<Map>())
+        if (option['available'] == true) ?fromCode(option['mode']?.toString()),
+    };
   }
 }
 
@@ -247,6 +270,7 @@ class RouteResult {
     this.notices = const [],
     this.blockedAreas = const [],
     this.routeToken,
+    this.availableModes,
   });
 
   final String from;
@@ -264,6 +288,8 @@ class RouteResult {
   final List<RouteNotice> notices;
 
   final List<RouteBlockedArea> blockedAreas;
+
+  final Set<RouteMode>? availableModes;
 
   bool get endsBeside => arrival == 'beside';
 
@@ -412,6 +438,7 @@ class RouteResult {
       notices: list('notices', RouteNotice.fromJson),
       blockedAreas: list('blockedAreas', RouteBlockedArea.fromJson),
       routeToken: json['routeToken']?.toString(),
+      availableModes: RouteMode.availableIn(json['modes']),
     );
   }
 }

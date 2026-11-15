@@ -87,6 +87,10 @@ class RouteController extends ChangeNotifier {
   RoutePhase phase = RoutePhase.setup;
   int stepIndex = 0;
 
+  Set<RouteMode>? availableModes;
+  RouteMode? switchingTo;
+  String? modeError;
+
   bool _disposed = false;
   int _generation = 0;
 
@@ -148,8 +152,12 @@ class RouteController extends ChangeNotifier {
 
   bool get canSearch => start != null && status != RouteStatus.loading;
 
+  bool isModeAvailable(RouteMode value) =>
+      availableModes?.contains(value) ?? true;
+
   void setDestination(StartPoint point) {
     _destination = _destinationFrom(point);
+    availableModes = null;
     _forgetRoute();
     _notify();
   }
@@ -180,6 +188,7 @@ class RouteController extends ChangeNotifier {
 
   void setStart(StartPoint? value) {
     start = value;
+    availableModes = null;
     _forgetRoute();
     _notify();
   }
@@ -198,9 +207,72 @@ class RouteController extends ChangeNotifier {
     _watch = null;
     result = null;
     errorMessage = null;
+    switchingTo = null;
+    modeError = null;
     status = RouteStatus.idle;
     phase = RoutePhase.setup;
     stepIndex = 0;
+  }
+
+  Future<bool> switchMode(RouteMode value) async {
+    final from = start;
+    if (_disposed ||
+        from == null ||
+        result == null ||
+        phase != RoutePhase.overview ||
+        !isModeAvailable(value)) {
+      return false;
+    }
+    if (value == mode) {
+      if (switchingTo != null) {
+        _generation++;
+        switchingTo = null;
+        _notify();
+      }
+      return false;
+    }
+    final generation = ++_generation;
+    switchingTo = value;
+    modeError = null;
+    _notify();
+    try {
+      final found = await _dataSource.findRoute(
+        buildingId,
+        from: from.endpoint,
+        to: destination.endpoint,
+        mode: value,
+      );
+      if (generation != _generation || phase != RoutePhase.overview) {
+        return false;
+      }
+      mode = value;
+      result = found;
+      availableModes = found.availableModes;
+      stepIndex = 0;
+      revision++;
+      switchingTo = null;
+      _notify();
+      return true;
+    } on RouteModeUnavailableException catch (error) {
+      if (generation != _generation || phase != RoutePhase.overview) {
+        return false;
+      }
+      availableModes = error.availableModes;
+      modeError = error.message;
+    } on AppException catch (error) {
+      if (generation != _generation || phase != RoutePhase.overview) {
+        return false;
+      }
+      modeError = error.message;
+    } on Object {
+      if (generation != _generation || phase != RoutePhase.overview) {
+        return false;
+      }
+      modeError = 'Không thể tìm đường. Vui lòng thử lại.';
+    }
+    switchingTo = null;
+    _notify();
+    return false;
   }
 
   Future<bool> findRoute() async {
@@ -231,6 +303,7 @@ class RouteController extends ChangeNotifier {
       );
       if (generation != _generation) return false;
       result = found;
+      availableModes = found.availableModes;
       status = RouteStatus.ready;
       phase = RoutePhase.overview;
       stepIndex = 0;
@@ -238,6 +311,10 @@ class RouteController extends ChangeNotifier {
       _startWatching();
       _notify();
       return true;
+    } on RouteModeUnavailableException catch (error) {
+      if (generation != _generation) return false;
+      availableModes = error.availableModes;
+      errorMessage = error.message;
     } on AppException catch (error) {
       if (generation != _generation) return false;
       errorMessage = error.message;
@@ -283,6 +360,9 @@ class RouteController extends ChangeNotifier {
       if (generation != _generation) return;
       final before = result;
       result = found;
+      availableModes = found.availableModes;
+      switchingTo = null;
+      modeError = null;
       revision++;
       phase = RoutePhase.overview;
       stepIndex = 0;
@@ -348,6 +428,8 @@ class RouteController extends ChangeNotifier {
     final from = start;
     if (route == null) return;
     if (from != null) _openLogFor(route, from);
+    switchingTo = null;
+    modeError = null;
     stepIndex = 0;
     phase = RoutePhase.guidance;
     _notify();

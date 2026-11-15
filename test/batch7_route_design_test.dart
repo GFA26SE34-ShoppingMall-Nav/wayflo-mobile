@@ -44,6 +44,7 @@ void main() {
         if (state == 'guidance') c.begin();
         final panel = switch (state) {
           'overview' => RouteOverviewPanel(
+            controller: c,
             route: c.result!,
             floorTitles: const {},
             shownFloorId: 'f1',

@@ -53,6 +53,7 @@ class RouteTripSummary extends StatelessWidget {
 class RouteOverviewPanel extends StatefulWidget {
   const RouteOverviewPanel({
     super.key,
+    required this.controller,
     required this.route,
     required this.floorTitles,
     required this.shownFloorId,
@@ -63,6 +64,7 @@ class RouteOverviewPanel extends StatefulWidget {
     this.initiallyExpanded = false,
   });
 
+  final RouteController controller;
   final RouteResult route;
 
   final Map<String, String> floorTitles;
@@ -110,6 +112,7 @@ class _RouteOverviewPanelState extends State<RouteOverviewPanel> {
       // could briefly overflow on narrow phones.
       child: _expanded
           ? _RouteOverviewDetails(
+              controller: widget.controller,
               route: widget.route,
               floorTitles: widget.floorTitles,
               shownFloorId: widget.shownFloorId,
@@ -169,6 +172,8 @@ class _RouteOverviewPanelState extends State<RouteOverviewPanel> {
                       height: WayFloTokens.space24,
                       color: WayFloTokens.borderSubtle,
                     ),
+                    RouteModeBar(controller: widget.controller),
+                    const SizedBox(height: WayFloTokens.space16),
                     Wrap(
                       spacing: WayFloTokens.space24,
                       runSpacing: WayFloTokens.space12,
@@ -253,6 +258,7 @@ class _OverviewEndpoint extends StatelessWidget {
 
 class _RouteOverviewDetails extends StatelessWidget {
   const _RouteOverviewDetails({
+    required this.controller,
     required this.route,
     required this.floorTitles,
     required this.shownFloorId,
@@ -262,6 +268,7 @@ class _RouteOverviewDetails extends StatelessWidget {
     required this.onClose,
   });
 
+  final RouteController controller;
   final RouteResult route;
   final Map<String, String> floorTitles;
   final String? shownFloorId;
@@ -310,6 +317,10 @@ class _RouteOverviewDetails extends StatelessWidget {
                     color: NavColors.muted,
                   ),
                 ),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: RouteModeBar(controller: controller),
+              ),
               if (route.floorIds.length > 1)
                 Wrap(
                   spacing: 8,
@@ -370,6 +381,136 @@ class _RouteOverviewDetails extends StatelessWidget {
       ],
     ),
   );
+}
+
+class RouteModeBar extends StatelessWidget {
+  const RouteModeBar({super.key, required this.controller});
+
+  final RouteController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final error = controller.modeError;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final mode in RouteMode.values) ...[
+                if (mode != RouteMode.values.first) const SizedBox(width: 6),
+                Expanded(
+                  child: _RouteModeButton(
+                    mode: mode,
+                    selected: controller.mode == mode,
+                    available: controller.isModeAvailable(mode),
+                    busy: controller.switchingTo == mode,
+                    onTap: () => controller.switchMode(mode),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        if (error != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(
+              error,
+              style: WayFloTypography.caption.copyWith(color: NavColors.red),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _RouteModeButton extends StatelessWidget {
+  const _RouteModeButton({
+    required this.mode,
+    required this.selected,
+    required this.available,
+    required this.busy,
+    required this.onTap,
+  });
+
+  final RouteMode mode;
+  final bool selected;
+  final bool available;
+  final bool busy;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final ink = selected ? WayFloTokens.textInverse : NavColors.ink;
+    final button = Material(
+      color: selected ? NavColors.blue : NavColors.tint,
+      borderRadius: WayFloTokens.radiusControl,
+      child: InkWell(
+        key: ValueKey('route-mode-${mode.code}'),
+        onTap: available ? onTap : null,
+        borderRadius: WayFloTokens.radiusControl,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                height: 22,
+                child: busy
+                    ? Center(
+                        child: SizedBox.square(
+                          dimension: 16,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: ink,
+                          ),
+                        ),
+                      )
+                    : Icon(mode.icon, size: 22, color: ink),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                mode.label,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                style: WayFloTypography.caption.copyWith(
+                  color: ink,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              if (!available)
+                Text(
+                  'Không có đường',
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: WayFloTypography.caption.copyWith(
+                    color: NavColors.muted,
+                    fontSize: 11,
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    return Semantics(
+      button: true,
+      selected: selected,
+      enabled: available,
+      inMutuallyExclusiveGroup: true,
+      child: available
+          ? button
+          : GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () {},
+              child: Opacity(opacity: 0.45, child: button),
+            ),
+    );
+  }
 }
 
 class _StepRow extends StatelessWidget {
