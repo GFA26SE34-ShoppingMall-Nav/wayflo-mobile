@@ -25,11 +25,14 @@ void main() {
                 requestOptions: o,
                 data: {
                   'success': true,
-                  'data': [
-                    row('ok', 'b', 'ONGOING'),
-                    row('other', 'else', 'ONGOING'),
-                    row('old', 'b', 'ENDED'),
-                  ],
+                  'data': {
+                    'content': [
+                      row('ok', 'b', 'ONGOING'),
+                      row('other', 'else', 'ONGOING'),
+                      row('old', 'b', 'ENDED'),
+                    ],
+                    'last': true,
+                  },
                 },
               ),
             );
@@ -37,7 +40,8 @@ void main() {
         ),
       );
       final items = await ApiPromotionSource(dio).forBuilding('b');
-      expect(request!.path, '/api/v1/buildings/b/promotions/live');
+      expect(request!.path, '/api/v1/promotions/live');
+      expect(request!.queryParameters['buildingId'], 'b');
       expect(request!.queryParameters.containsKey('poiId'), isFalse);
       expect(items.map((p) => p.id), ['ok']);
       expect(items.single.poiName, 'Starbucks');

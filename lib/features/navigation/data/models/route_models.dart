@@ -1,6 +1,5 @@
 import 'package:wayflo_mobile/core/errors/route_notice.dart';
 
-/// How the visitor wants to get there (the backend's `RouteMode`).
 enum RouteMode {
   fastest('FASTEST', 'Nhanh nhất', 'Đường ngắn nhất'),
   accessible('ACCESSIBLE', 'Không bậc thang', 'Chỉ thang máy, không thang bộ'),
@@ -12,7 +11,6 @@ enum RouteMode {
   final String label;
   final String hint;
 
-  /// Maps a saved preference to a mode; legacy codes (ELEVATOR, STAIRS) mean fastest.
   static RouteMode fromPreference(String? code) {
     switch (code?.toUpperCase()) {
       case 'ACCESSIBLE':
@@ -25,7 +23,6 @@ enum RouteMode {
   }
 }
 
-/// A place a route starts or ends at, as the backend takes it.
 sealed class RouteEndpoint {
   const RouteEndpoint();
 
@@ -41,7 +38,6 @@ final class PoiEndpoint extends RouteEndpoint {
   Map<String, dynamic> toJson() => {'poiId': poiId};
 }
 
-/// A room of the map that hosts no POI, e.g. a restroom.
 final class SpaceEndpoint extends RouteEndpoint {
   const SpaceEndpoint(this.spaceId);
 
@@ -51,7 +47,6 @@ final class SpaceEndpoint extends RouteEndpoint {
   Map<String, dynamic> toJson() => {'spaceId': spaceId};
 }
 
-/// The foot of a lift, escalator or stairs on one floor (its stop there).
 final class ConnectorStopEndpoint extends RouteEndpoint {
   const ConnectorStopEndpoint(this.connectorStopId);
 
@@ -70,7 +65,6 @@ final class KioskEndpoint extends RouteEndpoint {
   Map<String, dynamic> toJson() => {'kioskId': kioskId};
 }
 
-/// A spot on a floor in the plan's frame (metres), e.g. a scanned marker.
 final class PointEndpoint extends RouteEndpoint {
   const PointEndpoint({
     required this.floorId,
@@ -88,7 +82,6 @@ final class PointEndpoint extends RouteEndpoint {
   };
 }
 
-/// A stretch walked on one floor; coordinates are [x, y] in its plan frame.
 class RouteLeg {
   const RouteLeg({
     required this.floorId,
@@ -121,7 +114,6 @@ class RouteLeg {
   }
 }
 
-/// A ride between floors. [afterLeg] is the leg it follows (-1: before the first).
 class RouteTransition {
   const RouteTransition({
     required this.type,
@@ -130,7 +122,6 @@ class RouteTransition {
     required this.afterLeg,
   });
 
-  /// `elevator`, `stairs` or `escalator`.
   final String type;
   final String fromFloorId;
   final String toFloorId;
@@ -167,7 +158,6 @@ class RouteStep {
 
   final String? maneuver;
 
-  /// The floor the step happens on (a ride: the floor it starts on).
   final String? floorId;
   final double? distanceM;
 
@@ -205,8 +195,6 @@ class RouteStep {
   }
 }
 
-/// An area closed for now (a zone block) on a floor the route goes over, to be drawn on the map.
-/// [rings]: outline first, then holes; [x, y] in the floor's plan frame, like the legs.
 class RouteBlockedArea {
   const RouteBlockedArea({
     required this.blockId,
@@ -246,7 +234,6 @@ class RouteBlockedArea {
   }
 }
 
-/// A walking route over the published map, as `POST .../map/routes` answers.
 class RouteResult {
   const RouteResult({
     required this.from,
@@ -259,12 +246,14 @@ class RouteResult {
     required this.steps,
     this.notices = const [],
     this.blockedAreas = const [],
+    this.routeToken,
   });
 
   final String from;
   final String to;
 
-  /// `inside`, or `beside` when the place has no entrance in the drawing.
+  final String? routeToken;
+
   final String arrival;
   final double distanceM;
   final int durationS;
@@ -272,10 +261,8 @@ class RouteResult {
   final List<RouteTransition> transitions;
   final List<RouteStep> steps;
 
-  /// Blocks the route goes around (it is longer than without them); empty when nothing is in the way.
   final List<RouteNotice> notices;
 
-  /// Areas closed for now on the floors the route goes over (whether it passes them or not); drawn on the map.
   final List<RouteBlockedArea> blockedAreas;
 
   bool get endsBeside => arrival == 'beside';
@@ -317,8 +304,6 @@ class RouteResult {
     return points.sublist(from, to + 1);
   }
 
-  /// The camera marker uses the API point when present. Older routes resolve
-  /// it from the appropriate walk, transfer departure, or final endpoint.
   ({String floorId, List<double> point})? stepMilestone(int index) {
     if (index < 0 || index >= steps.length) return null;
     final step = steps[index];
@@ -426,6 +411,7 @@ class RouteResult {
       steps: list('steps', RouteStep.fromJson),
       notices: list('notices', RouteNotice.fromJson),
       blockedAreas: list('blockedAreas', RouteBlockedArea.fromJson),
+      routeToken: json['routeToken']?.toString(),
     );
   }
 }

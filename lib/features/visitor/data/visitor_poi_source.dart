@@ -4,6 +4,8 @@ import 'package:wayflo_mobile/core/errors/app_exception.dart';
 import 'package:wayflo_mobile/core/network/api_response_decoder.dart';
 import 'package:wayflo_mobile/features/building/data/models/poi_metadata.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_map_models.dart';
+import 'package:wayflo_mobile/features/search/data/search_models.dart';
+import 'package:wayflo_mobile/features/search/data/search_source.dart';
 
 class VisitorPoi {
   const VisitorPoi({
@@ -66,9 +68,11 @@ class VisitorPoi {
 }
 
 class VisitorPoiPage {
-  const VisitorPoiPage(this.items, this.hasMore);
+  const VisitorPoiPage(this.items, this.hasMore, {this.searchId});
   final List<VisitorPoi> items;
   final bool hasMore;
+
+  final String? searchId;
   factory VisitorPoiPage.decode(Object? response) {
     final body = ApiResponseDecoder.tryDecodeMap(response);
     if (body?['success'] == false) {
@@ -129,21 +133,7 @@ class VisitorPoiSource {
           data['poiId'] != summary.id) {
         throw const ServerException('Chi tiết địa điểm không đúng định dạng.');
       }
-      String? categoryName;
-      try {
-        final categories = await dio.get<Object?>('/api/v1/poi-categories');
-        final list = ApiResponseDecoder.tryDecodeMap(categories.data)?['data'];
-        if (list is List) {
-          for (final item in list.whereType<Map>()) {
-            if (item['categoryId'] == data['categoryId']) {
-              categoryName = item['name']?.toString();
-              break;
-            }
-          }
-        }
-      } on DioException {
-        /* Optional category label must not hide a valid POI. */
-      }
+      final categoryName = data['categoryName']?.toString();
       return VisitorPoi.fromJson({
         ...data,
         'buildingId': data['buildingId'] ?? buildingId,
@@ -163,11 +153,47 @@ class VisitorPoiSource {
     }
   }
 
+  static const _pageSize = 20;
+
   Future<VisitorPoiPage> search(
     String keyword,
     int page, {
     String? categoryId,
+    SearchTrigger trigger = SearchTrigger.typing,
   }) async {
+    if (keyword.trim().isNotEmpty) {
+      final result = await ApiSearchSource(dio).search(
+        keyword.trim(),
+        trigger: trigger,
+        types: const [SearchResultType.poi],
+        page: page,
+        size: _pageSize,
+      );
+      final section = result.sections
+          .where((s) => s.type == SearchResultType.poi)
+          .firstOrNull;
+      final items = [
+        for (final item in section?.items ?? const <SearchItem>[])
+          if (categoryId == null || item.categoryId == categoryId)
+            VisitorPoi.fromJson({
+              'poiId': item.id,
+              'poiName': item.name,
+              'description': item.description,
+              'buildingId': item.buildingId,
+              'buildingName': item.buildingName,
+              'floorId': item.floorId,
+              'floorName': item.floorName,
+              'spaceId': item.spaceId,
+              'placed': item.spaceId != null,
+              'categoryId': item.categoryId,
+            }),
+      ];
+      return VisitorPoiPage(
+        items,
+        (section?.total ?? 0) > (page + 1) * _pageSize,
+        searchId: result.searchId,
+      );
+    }
     try {
       final response = await dio.get<Object?>(
         '/api/v1/pois',
@@ -175,7 +201,7 @@ class VisitorPoiSource {
           if (keyword.trim().isNotEmpty) 'keyword': keyword,
           'categoryId': ?categoryId,
           'page': page,
-          'size': 20,
+          'size': _pageSize,
         },
       );
       return VisitorPoiPage.decode(response.data);

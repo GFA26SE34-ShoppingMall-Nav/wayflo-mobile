@@ -3,7 +3,6 @@ import 'package:wayflo_mobile/core/constants/api_constants.dart';
 import 'package:wayflo_mobile/core/network/api_response_decoder.dart';
 import 'package:wayflo_mobile/features/navigation/data/models/route_models.dart';
 
-/// How a way-finding ended, as the app reports it.
 enum NavigationEnd {
   completed('COMPLETED'),
   cancelled('CANCELLED');
@@ -12,12 +11,7 @@ enum NavigationEnd {
   final String wire;
 }
 
-/// Logs the way-findings of a visitor: one is opened when the guidance begins
-/// and closed when the visitor arrives or gives up. Only visitors are logged
-/// (the server answers no id for anyone else). Neither call ever throws: a lost
-/// log line must not stop the way-finding.
 abstract class NavigationLogSource {
-  /// Opens a way-finding and returns its id, or null when nothing was logged.
   Future<String?> start(
     String buildingId, {
     required RouteEndpoint from,
@@ -26,6 +20,7 @@ abstract class NavigationLogSource {
     double? distanceM,
     int? durationS,
     String? recommendationId,
+    String? routeToken,
   });
 
   Future<void> end(String navigationLogId, NavigationEnd how);
@@ -45,11 +40,13 @@ class ApiNavigationLogSource implements NavigationLogSource {
     double? distanceM,
     int? durationS,
     String? recommendationId,
+    String? routeToken,
   }) async {
     try {
       final response = await _dio.post<Object?>(
         '${ApiConstants.buildings}/${Uri.encodeComponent(buildingId)}/navigation-logs',
         data: {
+          'routeToken': ?routeToken,
           'from': from.toJson(),
           'destinationPoiId': destinationPoiId,
           'mode': mode.code,
@@ -75,8 +72,6 @@ class ApiNavigationLogSource implements NavigationLogSource {
         '/api/v1/navigation-logs/${Uri.encodeComponent(navigationLogId)}',
         data: {'status': how.wire},
       );
-    } on Object {
-      // only a log line is lost
-    }
+    } on Object catch (_) {}
   }
 }

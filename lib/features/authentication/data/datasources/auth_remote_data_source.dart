@@ -183,14 +183,11 @@ class AuthRemoteDataSource {
         data: {'refreshToken': refreshToken},
       );
     } on DioException catch (error) {
-      // A 401 on logout just means the token was already invalid — that's fine.
       if (error.response?.statusCode == 401) return;
       rethrow;
     }
   }
 
-  /// Đổi mật khẩu cho tài khoản đang đăng nhập.
-  /// POST /api/v1/accounts/me/change-password
   Future<void> changePassword({
     required String oldPassword,
     required String newPassword,

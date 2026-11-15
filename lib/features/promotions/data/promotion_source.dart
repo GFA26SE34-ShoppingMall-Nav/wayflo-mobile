@@ -106,15 +106,21 @@ class ApiPromotionSource implements PromotionSource {
 
   Future<List<StorePromotion>> _live(String buildingId, {String? poiId}) async {
     final response = await dio.get<Object?>(
-      '/api/v1/buildings/${Uri.encodeComponent(buildingId)}/promotions/live',
-      queryParameters: {'poiId': ?poiId, 'sort': 'NEWEST'},
+      '/api/v1/promotions/live',
+      queryParameters: {
+        'buildingId': buildingId,
+        'poiId': ?poiId,
+        'sort': 'NEWEST',
+        'size': 100,
+      },
     );
     final body = ApiResponseDecoder.tryDecodeMap(response.data);
-    if (body?['success'] != true || body?['data'] is! List) {
+    final data = ApiResponseDecoder.tryDecodeMap(body?['data']);
+    if (body?['success'] != true || data?['content'] is! List) {
       throw StateError('Invalid promotion feed');
     }
     return [
-          for (final raw in body!['data'] as List)
+          for (final raw in data!['content'] as List)
             if (raw is Map)
               StorePromotion.fromJson(Map<String, dynamic>.from(raw)),
         ]
