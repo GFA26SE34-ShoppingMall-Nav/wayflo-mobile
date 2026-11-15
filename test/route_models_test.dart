@@ -160,14 +160,24 @@ void main() {
   });
 
   group('RouteMode', () {
-    test('carries over only the preferences that restrict the way', () {
+    test('reads a preference, an old or unknown one as the fastest', () {
       expect(RouteMode.fromPreference('ACCESSIBLE'), RouteMode.accessible);
-      expect(
-        RouteMode.fromPreference('fewest_transfers'),
-        RouteMode.fewestTransfers,
-      );
+      expect(RouteMode.fromPreference('avoid_stairs'), RouteMode.avoidStairs);
+      expect(RouteMode.fromPreference('FEWEST_TRANSFERS'), RouteMode.fastest);
       expect(RouteMode.fromPreference('ELEVATOR'), RouteMode.fastest);
       expect(RouteMode.fromPreference(null), RouteMode.fastest);
+    });
+
+    test('a route says which modes reach the place', () {
+      final route = RouteResult.fromJson({
+        'modes': [
+          {'mode': 'FASTEST', 'available': true},
+          {'mode': 'AVOID_STAIRS', 'available': true},
+          {'mode': 'ACCESSIBLE', 'available': false},
+        ],
+      });
+      expect(route.availableModes, {RouteMode.fastest, RouteMode.avoidStairs});
+      expect(RouteResult.fromJson({}).availableModes, isNull);
     });
   });
 

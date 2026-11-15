@@ -117,6 +117,47 @@ void main() {
       );
     });
 
+    test('no route in this mode says which modes reach the place', () async {
+      final source = _routes(409, {
+        'success': false,
+        'error': {
+          'code': 'BUSINESS_RULE_VIOLATION',
+          'message': 'x',
+          'details': {
+            'code': 'NO_ROUTE_FOR_MODE',
+            'blocks': [_closedLift],
+            'modes': [
+              {'mode': 'FASTEST', 'available': true},
+              {'mode': 'AVOID_STAIRS', 'available': false},
+              {'mode': 'ACCESSIBLE', 'available': false},
+            ],
+          },
+        },
+      });
+
+      await expectLater(
+        source.findRoute(
+          'b1',
+          from: const PoiEndpoint('a'),
+          to: const PoiEndpoint('b'),
+          mode: RouteMode.accessible,
+        ),
+        throwsA(
+          isA<RouteModeUnavailableException>()
+              .having((e) => e.code, 'code', 'NO_ROUTE_FOR_MODE')
+              .having((e) => e.availableModes, 'modes', {RouteMode.fastest})
+              .having(
+                (e) => e.message,
+                'message',
+                allOf(
+                  contains('Thang máy L1–L3'),
+                  contains('Không có đường chỉ dùng thang máy tới đây.'),
+                ),
+              ),
+        ),
+      );
+    });
+
     test('every way closed reads as route blocked, with the reason', () async {
       final source = _routes(409, _conflict('ROUTE_BLOCKED', [_closedLift]));
 

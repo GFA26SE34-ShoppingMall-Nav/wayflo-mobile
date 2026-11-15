@@ -1424,6 +1424,7 @@ class _Building3DPageState extends State<Building3DPage> {
       switch (route.phase) {
         case RoutePhase.overview:
           return RouteOverviewPanel(
+            controller: route,
             route: result,
             floorTitles: titles,
             shownFloorId: _controller.selectedFloorId,

@@ -73,6 +73,7 @@ void main() {
       children: [
         const Expanded(child: ColoredBox(color: Color(0xFFF3F5F7))),
         RouteOverviewPanel(
+          controller: idleRouteController(),
           route: twoFloorRoute(),
           floorTitles: const {'f1': 'Tầng G', 'f2': 'Tầng 1'},
           shownFloorId: 'f1',
