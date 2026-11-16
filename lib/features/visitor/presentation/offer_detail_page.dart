@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/analytics/view_source.dart';
 import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
 import 'dart:async';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
@@ -13,8 +14,14 @@ import 'visitor_offer_poi_page.dart';
 import 'visitor_event_building_page.dart';
 
 class OfferDetailPage extends StatefulWidget {
-  const OfferDetailPage({super.key, required this.offer, this.onOpenBuilding});
+  const OfferDetailPage({
+    super.key,
+    required this.offer,
+    this.onOpenBuilding,
+    this.viewSource = ViewSource.list,
+  });
   final VisitorOffer offer;
+  final ViewSource viewSource;
   final VoidCallback? onOpenBuilding;
   @override
   State<OfferDetailPage> createState() => _OfferDetailPageState();
@@ -59,19 +66,13 @@ class _OfferDetailPageState extends State<OfferDetailPage> {
   }
 
   Future<void> _track() async {
-    if (offer.isDemo ||
-        offer.buildingId?.isNotEmpty != true ||
-        offer.id.isEmpty) {
-      return;
-    }
-    try {
-      await AppDependencies.dioClient.dio.post<void>(
-        '/api/v1/buildings/${Uri.encodeComponent(offer.buildingId!)}/views',
-        data: {'targetType': 'PROMOTION', 'targetId': offer.id},
-      );
-    } catch (_) {
-      /* Analytics never blocks browsing or retries the UI operation. */
-    }
+    if (offer.isDemo) return;
+    await trackView(
+      offer.buildingId,
+      ViewTarget.promotion,
+      offer.id,
+      widget.viewSource,
+    );
   }
 
   bool get _linked =>
@@ -86,6 +87,7 @@ class _OfferDetailPageState extends State<OfferDetailPage> {
     context,
     MaterialPageRoute<void>(
       builder: (_) => VisitorEventBuildingPage(
+        viewSource: ViewSource.promotion,
         buildingId: offer.buildingId!,
         poiId: offer.poiId!,
         openDirections: true,

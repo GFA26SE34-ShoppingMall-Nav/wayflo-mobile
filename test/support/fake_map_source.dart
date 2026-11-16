@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/analytics/view_source.dart';
 import 'package:dio/dio.dart';
 import 'package:wayflo_mobile/core/errors/app_exception.dart';
 import 'package:wayflo_mobile/features/building/data/datasources/building_map_remote_data_source.dart';
@@ -41,7 +42,7 @@ class FakeMapSource extends BuildingMapRemoteDataSource {
   final AppException? poiFailsWith;
 
   @override
-  Future<BuildingMap> getMap(String buildingId) async {
+  Future<BuildingMap> getMap(String buildingId, {ViewSource? source}) async {
     if (failWith != null) throw failWith!;
     return BuildingMap(buildingId: buildingId, floors: floors);
   }
@@ -74,7 +75,11 @@ class FakeMapSource extends BuildingMapRemoteDataSource {
   }
 
   @override
-  Future<PoiDetail> getPoi(String buildingId, String poiId) async {
+  Future<PoiDetail> getPoi(
+    String buildingId,
+    String poiId, {
+    ViewSource? source,
+  }) async {
     if (poiFailsWith != null) throw poiFailsWith!;
     return PoiDetail(
       poiId: poiId,

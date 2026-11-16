@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/analytics/view_source.dart';
 import 'package:wayflo_mobile/features/home/presentation/widgets/nearby_building_card.dart';
 import 'package:wayflo_mobile/core/widgets/liquid_glass_surface.dart';
 import 'package:wayflo_mobile/core/location/native_map_rendering.dart';
@@ -333,7 +334,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       _selectedBuilding = null;
     });
     unawaited(_renderBuildingMarkers());
-    await _openBuildingDetails(building, backLabel: 'Quay lại bản đồ');
+    await _openBuildingDetails(
+      building,
+      backLabel: 'Quay lại bản đồ',
+      openedFrom: ViewSource.search,
+    );
   }
 
   Future<void> _openBuildingSearch() async {
@@ -348,8 +353,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           isLoading: _isLoadingBuildings,
           hasLoadError: _buildingsLoadFailed,
           distanceForBuilding: _calculateDistanceTo,
-          onOpenBuilding: (building, query) =>
-              _openBuildingDetails(building, backLabel: 'Về kết quả tìm kiếm'),
+          onOpenBuilding: (building, query) => _openBuildingDetails(
+            building,
+            backLabel: 'Về kết quả tìm kiếm',
+            openedFrom: ViewSource.search,
+          ),
         ),
       ),
     );
@@ -1202,6 +1210,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   Future<void> _openBuildingDetails(
     BuildingModel building, {
     String backLabel = 'Quay lại bản đồ',
+    ViewSource openedFrom = ViewSource.home,
   }) async {
     if (_buildingDetailsOpen) return;
     _buildingDetailsOpen = true;
@@ -1212,6 +1221,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             building: building,
             distanceMeters: _calculateDistanceTo(building),
             backLabel: backLabel,
+            openedFrom: openedFrom,
             onStartDirections: () => _openOutdoorRoute(building),
             onStartNavigation: () =>
                 _openOutdoorRoute(building, autoStart: true),
@@ -1256,8 +1266,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             1 => const VisitorAssistantPage(),
             2 => const HomeRecommendationsPage(),
             3 => SavedPlacesPage(
-              onBuilding: (building) =>
-                  _openBuildingDetails(building, backLabel: 'Quay lại đã lưu'),
+              onBuilding: (building) => _openBuildingDetails(
+                building,
+                backLabel: 'Quay lại đã lưu',
+                openedFrom: ViewSource.saved,
+              ),
               onExplore: () => _selectTab(0),
             ),
             _ => const ProfilePage(),

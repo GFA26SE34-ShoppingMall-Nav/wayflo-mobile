@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/analytics/view_source.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_components.dart';
@@ -62,7 +63,7 @@ class BuildingPoiListPage extends StatefulWidget {
   final RecommendationSource? recommendationSource;
   final int initialTab;
   final bool embedded;
-  final Future<bool> Function(String poiId)? onSelectOnMap;
+  final Future<bool> Function(String poiId, ViewSource source)? onSelectOnMap;
   final FocusNode? searchFocusNode;
 
   /// With [onSelectAmenity] (the map's catalog): from two characters the
@@ -99,7 +100,6 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
           buildingId: widget.building.id,
           floorId: _floor,
           limit: 8,
-          attribution: AppDependencies.recommendationAttribution,
         );
         unawaited(controller.load());
         return controller;
@@ -123,7 +123,6 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
   }
 
   void _openAmenity(SearchItem item) {
-    _amenitySearch?.picked(item);
     widget.onSelectAmenity?.call(item);
   }
 
@@ -279,9 +278,13 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
     return (widget.building.id, poi.id, photo);
   }
 
-  Future<void> _open(BuildingPoi poi, {bool animatePhoto = false}) async {
+  Future<void> _open(
+    BuildingPoi poi, {
+    bool animatePhoto = false,
+    ViewSource source = ViewSource.list,
+  }) async {
     final selectOnMap = widget.onSelectOnMap;
-    if (selectOnMap != null && await selectOnMap(poi.id)) return;
+    if (selectOnMap != null && await selectOnMap(poi.id, source)) return;
     if (!mounted) return;
     final floor = _floors.where((f) => f.id == poi.floorId).firstOrNull?.name;
     await Navigator.push<void>(
@@ -291,7 +294,11 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
           building: widget.building,
           photoHeroTag: animatePhoto ? _photoHeroTag(poi) : null,
           detailLoader: (summary) async {
-            final detail = await _source.detail(widget.building.id, poi.id);
+            final detail = await _source.detail(
+              widget.building.id,
+              poi.id,
+              source: source,
+            );
             return VisitorPoi(
               id: detail.id,
               name: detail.name,
@@ -456,6 +463,7 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
         spaceId: item.spaceId,
         placed: item.spaceId != null,
       ),
+      source: ViewSource.recommendation,
     );
   }
 

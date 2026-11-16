@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/analytics/view_source.dart';
 import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_discovery_pages.dart';
 import 'package:wayflo_mobile/features/recommendation/presentation/home_recommendations_page.dart';
@@ -37,6 +38,7 @@ Widget searchPoiDetailsDestination(
   VisitorPoi poi,
   List<BuildingModel> buildings, {
   Future<String?>? previewPhoto,
+  ViewSource viewSource = ViewSource.search,
 }) {
   BuildingModel? building;
   for (final candidate in buildings) {
@@ -49,6 +51,7 @@ Widget searchPoiDetailsDestination(
     poi: poi,
     building: building,
     previewPhoto: previewPhoto,
+    viewSource: viewSource,
   );
 }
 
@@ -258,7 +261,6 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
   Future<void> _openBuilding(BuildingModel building) async {
     if (_openingBuilding) return;
     FocusScope.of(context).unfocus();
-    _report(SearchResultType.building, building.id);
     final open = widget.onOpenBuilding;
     if (open == null) {
       Navigator.of(context).pop(building);
@@ -626,7 +628,6 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
       setState(() {
         _buildingSearchPage++;
         _result = SearchResult(
-          searchId: old.searchId,
           query: old.query,
           sections: [
             for (final s in old.sections)
@@ -649,12 +650,6 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
     } finally {
       if (mounted) setState(() => _loadingMoreBuildings = false);
     }
-  }
-
-  /// Tells the server what the visitor picked from the search shown.
-  void _report(SearchResultType type, String id) {
-    final searchId = _result?.searchId;
-    if (searchId != null) unawaited(_source.select(searchId, type, id));
   }
 
   void _searchQuery(String query) {
@@ -795,14 +790,15 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
       MaterialPageRoute<void>(
         builder: (_) => HomeRecommendationsPage(
           source: widget.recommendationSource,
-          onPoiSelected: (item) => _openPoi(item.toVisitorPoi()),
+          onPoiSelected: (item) =>
+              _openPoi(item.toVisitorPoi(), source: ViewSource.recommendation),
         ),
       ),
     );
   }
 
   /// The building of a result, with the position known from the full list.
-  void _openPoi(VisitorPoi poi) {
+  void _openPoi(VisitorPoi poi, {ViewSource source = ViewSource.search}) {
     FocusScope.of(context).unfocus();
     Navigator.of(context).push<void>(
       PageRouteBuilder<void>(
@@ -812,6 +808,7 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
           poi,
           _buildings,
           previewPhoto: _poiPhotos['${poi.buildingId}/${poi.id}'],
+          viewSource: source,
         ),
       ),
     );
@@ -1070,8 +1067,10 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
                             showSectionTitles: false,
                             padding: EdgeInsets.zero,
                             onQuery: _searchQuery,
-                            onPoiSelected: (item) =>
-                                _openPoi(item.toVisitorPoi()),
+                            onPoiSelected: (item) => _openPoi(
+                              item.toVisitorPoi(),
+                              source: ViewSource.recommendation,
+                            ),
                           ),
                         if (_kind == 1) ...[
                           Text('Tòa nhà', style: WayFloTypography.headline),
@@ -1145,10 +1144,7 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
                               poi: poi,
                               promotions: _offersFor(poi),
                               photo: _photoFor(poi),
-                              onTap: () {
-                                _report(SearchResultType.poi, poi.id);
-                                _openPoi(poi);
-                              },
+                              onTap: () => _openPoi(poi),
                             ),
                           if (_kind == 0 && (pois.length > 2 || _poiTotal > 2))
                             TextButton(

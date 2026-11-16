@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/analytics/view_source.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
 import 'package:dio/dio.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
@@ -71,7 +72,7 @@ class FakePois extends BuildingPoiSource {
     const PoiOption('c', 'Ẩm thực'),
   ];
   @override
-  Future<BuildingPoi> detail(String b, String id) async {
+  Future<BuildingPoi> detail(String b, String id, {ViewSource? source}) async {
     details++;
     return current;
   }

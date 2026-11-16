@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/analytics/view_source.dart';
 import 'package:wayflo_mobile/core/widgets/sheet_scroll_content.dart';
 import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
 import 'package:wayflo_mobile/features/navigation/presentation/widgets/route_calculation_panel.dart';
@@ -79,9 +80,13 @@ class Building3DPage extends StatefulWidget {
     this.recommendationSource,
     this.startPointDataSource,
     this.scannerBuilder,
+    this.openedFrom = ViewSource.home,
+    this.initialPoiSource,
   });
 
   final BuildingModel building;
+  final ViewSource openedFrom;
+  final ViewSource? initialPoiSource;
   final String? initialSpaceId;
   final String? initialPoiId;
   final bool openDirectionsToInitialPoi;
@@ -249,6 +254,7 @@ class _Building3DPageState extends State<Building3DPage> {
       anchor: GeoAnchor(building.latitude ?? 0, building.longitude ?? 0),
       dataSource:
           widget.dataSource ?? AppDependencies.buildingMapRemoteDataSource,
+      viewSource: widget.openedFrom,
     );
     unawaited(_loadInitialMap());
   }
@@ -304,11 +310,17 @@ class _Building3DPageState extends State<Building3DPage> {
         await _controller.selectSpace(spaceId);
         final space = _controller.selectedSpace;
         if (space != null && space.poiId == widget.initialPoiId) {
-          await _controller.openPoi(space);
+          await _controller.openPoi(
+            space,
+            source: widget.initialPoiSource ?? widget.openedFrom,
+          );
           if (mounted) await _startDirections();
         }
       } else {
-        await _selectSpace(spaceId);
+        await _selectSpace(
+          spaceId,
+          source: widget.initialPoiSource ?? widget.openedFrom,
+        );
       }
     }
     if (!mounted) return;
@@ -329,7 +341,10 @@ class _Building3DPageState extends State<Building3DPage> {
     super.dispose();
   }
 
-  Future<void> _selectSpace(String spaceId) async {
+  Future<void> _selectSpace(
+    String spaceId, {
+    ViewSource source = ViewSource.map,
+  }) async {
     await _controller.selectSpace(spaceId);
     final space = _controller.selectedSpace;
     if (space == null) return;
@@ -343,16 +358,16 @@ class _Building3DPageState extends State<Building3DPage> {
       );
       return;
     }
-    unawaited(_controller.openPoi(space));
+    unawaited(_controller.openPoi(space, source: source));
   }
 
-  Future<bool> _selectCatalogPoi(String poiId) async {
+  Future<bool> _selectCatalogPoi(String poiId, ViewSource source) async {
     final space = _controller.allPois
         .where((space) => space.poiId == poiId)
         .firstOrNull;
     if (space == null) return false;
     FocusScope.of(context).unfocus();
-    await _selectSpace(space.spaceId);
+    await _selectSpace(space.spaceId, source: source);
     return true;
   }
 
@@ -459,7 +474,7 @@ class _Building3DPageState extends State<Building3DPage> {
       });
     }
     if (space != null && space.hasPoi) {
-      unawaited(_controller.openPoi(space));
+      unawaited(_controller.openPoi(space, source: ViewSource.map));
     } else if (_controller.detailPoiId != null) {
       _controller.closePoi();
     }
@@ -568,9 +583,6 @@ class _Building3DPageState extends State<Building3DPage> {
       // the visitor's way-findings are logged (a page given a route source is a test: nothing is sent)
       navigationLog: widget.routeDataSource == null
           ? AppDependencies.navigationLogSource
-          : null,
-      recommendationAttribution: widget.routeDataSource == null
-          ? AppDependencies.recommendationAttribution
           : null,
     );
   }

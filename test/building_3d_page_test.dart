@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/analytics/view_source.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -24,7 +25,8 @@ class _PendingMapSource extends FakeMapSource {
   final _map = Completer<BuildingMap>();
 
   @override
-  Future<BuildingMap> getMap(String buildingId) => _map.future;
+  Future<BuildingMap> getMap(String buildingId, {ViewSource? source}) =>
+      _map.future;
 }
 
 Widget _app(FakeMapSource source, {FakeSearchSource? search}) => MaterialApp(

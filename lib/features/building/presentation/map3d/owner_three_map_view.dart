@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/analytics/view_source.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'dart:async';
@@ -226,7 +227,10 @@ class _OwnerThreeMapViewState extends State<OwnerThreeMapView> {
           );
     if (!mounted || event == null) return;
     await Navigator.of(context).push<void>(
-      MaterialPageRoute(builder: (_) => VisitorEventDetailsPage(event: event)),
+      MaterialPageRoute(
+        builder: (_) =>
+            VisitorEventDetailsPage(event: event, viewSource: ViewSource.map),
+      ),
     );
   }
 

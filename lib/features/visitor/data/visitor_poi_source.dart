@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/analytics/view_source.dart';
 import 'package:dio/dio.dart';
 import 'package:wayflo_mobile/core/errors/api_error_response_mapper.dart';
 import 'package:wayflo_mobile/core/errors/app_exception.dart';
@@ -68,11 +69,9 @@ class VisitorPoi {
 }
 
 class VisitorPoiPage {
-  const VisitorPoiPage(this.items, this.hasMore, {this.searchId});
+  const VisitorPoiPage(this.items, this.hasMore);
   final List<VisitorPoi> items;
   final bool hasMore;
-
-  final String? searchId;
   factory VisitorPoiPage.decode(Object? response) {
     final body = ApiResponseDecoder.tryDecodeMap(response);
     if (body?['success'] == false) {
@@ -115,7 +114,7 @@ class VisitorPoiSource {
     }
   }
 
-  Future<VisitorPoi> detail(VisitorPoi summary) async {
+  Future<VisitorPoi> detail(VisitorPoi summary, {ViewSource? source}) async {
     final buildingId = summary.buildingId;
     if (buildingId == null || buildingId.isEmpty) {
       throw const ServerException(
@@ -125,6 +124,7 @@ class VisitorPoiSource {
     try {
       final response = await dio.get<Object?>(
         '/api/v1/buildings/${Uri.encodeComponent(buildingId)}/pois/${Uri.encodeComponent(summary.id)}',
+        queryParameters: {if (source != null) 'source': source.wire},
       );
       final body = ApiResponseDecoder.tryDecodeMap(response.data);
       final data = ApiResponseDecoder.tryDecodeMap(body?['data']);
@@ -191,7 +191,6 @@ class VisitorPoiSource {
       return VisitorPoiPage(
         items,
         (section?.total ?? 0) > (page + 1) * _pageSize,
-        searchId: result.searchId,
       );
     }
     try {

@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/analytics/view_source.dart';
 import 'package:wayflo_mobile/core/network/wayflo_image_cache.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_network_image.dart';
 import 'dart:async';
@@ -48,6 +49,7 @@ class VisitorPoiDetailPage extends StatefulWidget {
     this.photoHeroTag,
     this.previewPhoto,
     this.detailLoader,
+    this.viewSource,
     this.initialReviews,
     this.journeyTitle,
     this.onDirections,
@@ -67,6 +69,7 @@ class VisitorPoiDetailPage extends StatefulWidget {
   final Object? photoHeroTag;
   final Future<String?>? previewPhoto;
   final Future<VisitorPoi> Function(VisitorPoi)? detailLoader;
+  final ViewSource? viewSource;
   final BuildingReviewCollection? initialReviews;
   final String? journeyTitle, directionsLabel;
   final Future<void> Function()? onDirections;
@@ -425,9 +428,9 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
     try {
       final detail =
           await (widget.detailLoader ??
-              VisitorPoiSource(AppDependencies.dioClient.dio).detail)(
-            widget.poi,
-          );
+              (poi) => VisitorPoiSource(
+                AppDependencies.dioClient.dio,
+              ).detail(poi, source: widget.viewSource))(widget.poi);
       if (mounted) setState(() => _detail = detail);
     } catch (error) {
       if (mounted) {
@@ -508,6 +511,7 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
             initialSpaceId: _poi.spaceId,
             initialPoiId: _poi.id,
             prepareInitialPoi: true,
+            openedFrom: widget.viewSource ?? ViewSource.map,
           ),
         ),
       );

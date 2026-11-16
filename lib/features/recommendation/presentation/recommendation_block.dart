@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/analytics/view_source.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_network_image.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_editorial_ui.dart';
@@ -89,11 +90,9 @@ class _RecommendationBlockState extends State<RecommendationBlock> {
     floorId: widget.floorId,
     poiId: widget.poiId,
     limit: widget.limit,
-    attribution: AppDependencies.recommendationAttribution,
   );
 
   void _openPoi(PoiRecommendation item, RecommendationSectionKind kind) {
-    _controller.pick(item, kind);
     widget.onPoiOpened?.call();
     if (widget.onPoiSelected case final select?) {
       select(item);
@@ -106,6 +105,7 @@ class _RecommendationBlockState extends State<RecommendationBlock> {
             poi: item.toVisitorPoi(),
             imageUrl: item.logoUrl,
             building: widget.building,
+            viewSource: ViewSource.recommendation,
           ),
         ),
       ),

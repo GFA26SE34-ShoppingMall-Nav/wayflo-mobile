@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/analytics/view_source.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:wayflo_mobile/core/widgets/directions_loading_view.dart';
 import 'visitor_event_ui.dart';
@@ -9,8 +10,14 @@ import 'package:wayflo_mobile/features/building/presentation/pages/building_3d_p
 import 'package:wayflo_mobile/features/building/presentation/widgets/building_details_sheet.dart';
 import 'package:wayflo_mobile/features/building/data/datasources/building_poi_source.dart';
 
-Widget eventBuildingDetailsDestination(BuildingModel building) =>
-    BuildingDetailsPage(building: building, backLabel: 'Quay lại sự kiện');
+Widget eventBuildingDetailsDestination(
+  BuildingModel building, {
+  ViewSource openedFrom = ViewSource.event,
+}) => BuildingDetailsPage(
+  building: building,
+  backLabel: 'Quay lại sự kiện',
+  openedFrom: openedFrom,
+);
 
 /// A building event has no guaranteed POI destination. Open its map without
 /// inventing a location or route inside the building.
@@ -25,8 +32,10 @@ class VisitorEventBuildingPage extends StatefulWidget {
     this.previewBeforeDirections = false,
     this.journeyTitle,
     this.onJourneyCompleted,
+    this.viewSource = ViewSource.event,
   });
   final String buildingId;
+  final ViewSource viewSource;
   final Future<BuildingModel> Function(String)? loader;
   final String? poiId;
   final BuildingPoiSource? poiSource;
@@ -79,10 +88,14 @@ class _VisitorEventBuildingPageState extends State<VisitorEventBuildingPage> {
     builder: (_, snapshot) {
       if (snapshot.hasData) {
         if (widget.poiId?.isNotEmpty != true && !widget.openDirections) {
-          return eventBuildingDetailsDestination(snapshot.data!);
+          return eventBuildingDetailsDestination(
+            snapshot.data!,
+            openedFrom: widget.viewSource,
+          );
         }
         return Building3DPage(
           building: snapshot.data!,
+          openedFrom: widget.viewSource,
           initialPoiId: _poi?.id,
           initialSpaceId: _poi?.spaceId,
           openDirectionsToInitialPoi:
