@@ -48,7 +48,6 @@ class StartPointRemoteDataSource {
     try {
       final response = await _dio.get<Object?>(
         '/api/v1/start-points/${Uri.encodeComponent(code)}',
-        queryParameters: const {'channel': 'APP'},
       );
       final body = ApiResponseDecoder.tryDecodeMap(response.data);
       final data = ApiResponseDecoder.tryDecodeMap(body?['data']);

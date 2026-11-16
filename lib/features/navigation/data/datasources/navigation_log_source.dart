@@ -19,7 +19,6 @@ abstract class NavigationLogSource {
     required RouteMode mode,
     double? distanceM,
     int? durationS,
-    String? recommendationId,
     String? routeToken,
   });
 
@@ -39,7 +38,6 @@ class ApiNavigationLogSource implements NavigationLogSource {
     required RouteMode mode,
     double? distanceM,
     int? durationS,
-    String? recommendationId,
     String? routeToken,
   }) async {
     try {
@@ -52,7 +50,6 @@ class ApiNavigationLogSource implements NavigationLogSource {
           'mode': mode.code,
           'distanceM': ?distanceM,
           'durationS': ?durationS,
-          'recommendationId': ?recommendationId,
         },
       );
       final body = ApiResponseDecoder.tryDecodeMap(response.data);

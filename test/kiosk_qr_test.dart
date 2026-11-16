@@ -203,7 +203,7 @@ void main() {
         Dio()
           ..httpClientAdapter = _Stub((options) {
             expect(options.path, '/api/v1/start-points/K7Q2M9XP');
-            expect(options.queryParameters, {'channel': 'APP'});
+            expect(options.queryParameters, isEmpty);
             return ResponseBody.fromString(
               body is String ? body : _json(body),
               status,

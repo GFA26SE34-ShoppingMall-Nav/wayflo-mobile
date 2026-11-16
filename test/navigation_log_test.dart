@@ -24,7 +24,6 @@ class _FakeLog implements NavigationLogSource {
           RouteMode mode,
           double? distanceM,
           int? durationS,
-          String? recommendationId,
         })
       >[];
   final ends = <(String, NavigationEnd)>[];
@@ -37,7 +36,6 @@ class _FakeLog implements NavigationLogSource {
     required RouteMode mode,
     double? distanceM,
     int? durationS,
-    String? recommendationId,
     String? routeToken,
   }) async {
     starts.add((
@@ -47,7 +45,6 @@ class _FakeLog implements NavigationLogSource {
       mode: mode,
       distanceM: distanceM,
       durationS: durationS,
-      recommendationId: recommendationId,
     ));
     return id;
   }
@@ -462,7 +459,6 @@ class _SlowLog extends _FakeLog {
     required RouteMode mode,
     double? distanceM,
     int? durationS,
-    String? recommendationId,
     String? routeToken,
   }) => answer;
 }

@@ -20,7 +20,6 @@ class _Recorder implements HttpClientAdapter {
       jsonEncode({
         'success': true,
         'data': {
-          'recommendationId': null,
           'personalized': false,
           'surface': 'HOME',
           'sections': <Object?>[],

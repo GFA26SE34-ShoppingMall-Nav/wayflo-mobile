@@ -213,7 +213,6 @@ void main() {
         );
         expect(list.controller!.offset, closeTo(offset, .01));
         expect(source.calls, hasLength(1));
-        expect(source.picks, hasLength(1));
         expect(tester.takeException(), isNull);
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pumpAndSettle();
@@ -395,7 +394,6 @@ void main() {
           );
           expect(list.controller!.offset, closeTo(offset, .01));
           expect(source.calls, hasLength(1));
-          expect(source.picks, hasLength(1));
           // Pick another building without restarting search.
           list.controller!.jumpTo(0);
           await tester.pumpAndSettle();
@@ -422,7 +420,6 @@ void main() {
           );
           await back();
           expect(source.calls, hasLength(1));
-          expect(source.picks, hasLength(2));
           expect(tester.takeException(), isNull);
           await tester.pumpWidget(const SizedBox.shrink());
           await tester.pumpAndSettle();

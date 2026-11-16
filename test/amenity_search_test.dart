@@ -73,7 +73,6 @@ SearchItem _internalLift() => const SearchItem(
 
 SearchResult _withAmenities(String query, List<SearchItem> amenities) =>
     SearchResult(
-      searchId: 'S1',
       query: query,
       sections: [
         const SearchSection(SearchResultType.poi, 0, []),
@@ -118,7 +117,6 @@ void main() {
       'an AMENITY section is read with its kind, stop, note and routable',
       () {
         final result = SearchResult.fromJson({
-          'searchId': 's',
           'query': 'thang',
           'sections': [
             {
@@ -255,8 +253,6 @@ void main() {
 
       await tester.tap(find.byKey(const ValueKey('amenity-row:c')));
       await pumpIndoorTransition(tester);
-
-      expect(search.picks, [('S1', SearchResultType.amenity, 'c')]);
       expect(find.byKey(const ValueKey('amenity-name')), findsOneWidget);
       expect(find.byKey(const ValueKey('amenity-note')), findsOneWidget);
       expect(find.byKey(const ValueKey('amenity-internal')), findsNothing);
@@ -274,8 +270,6 @@ void main() {
 
       await tester.tap(find.byKey(const ValueKey('amenity-row:stop-2')));
       await pumpIndoorTransition(tester);
-
-      expect(search.picks, [('S1', SearchResultType.amenity, 'stop-2')]);
       expect(find.byKey(const ValueKey('amenity-internal')), findsOneWidget);
       expect(find.text('Thang máy nội bộ'), findsWidgets);
     });

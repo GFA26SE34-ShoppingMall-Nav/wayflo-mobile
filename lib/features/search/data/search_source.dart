@@ -20,10 +20,6 @@ abstract class SearchSource {
     CancelToken? cancelToken,
   });
 
-  /// Reports the result picked from search [searchId]. Never throws: a lost
-  /// report must not stop the visitor from opening what they picked.
-  Future<void> select(String searchId, SearchResultType type, String id);
-
   Future<List<RecentSearch>> recent({int limit = 10});
 
   Future<void> hideRecent(String queryNormalized);
@@ -77,18 +73,6 @@ class ApiSearchSource implements SearchSource {
         statusCode: error.response?.statusCode,
         fallbackMessage: 'Không thể tìm kiếm. Kiểm tra kết nối và thử lại.',
       );
-    }
-  }
-
-  @override
-  Future<void> select(String searchId, SearchResultType type, String id) async {
-    try {
-      await dio.post<Object?>(
-        '$_search/${Uri.encodeComponent(searchId)}/selection',
-        data: {'type': type.wire, 'id': id},
-      );
-    } on Object {
-      // only a log line is lost
     }
   }
 

@@ -25,7 +25,6 @@ const _building = BuildingModel(
   longitude: 0,
 );
 const _data = Recommendations(
-  recommendationId: 'rank',
   personalized: true,
   sections: [
     RecommendationSection(
@@ -301,7 +300,6 @@ void main() {
       await t.pump(const Duration(milliseconds: 400));
       expect(find.byType(VisitorPoiDetailPage), findsOneWidget);
       expect(pois.details, 1);
-      expect(recs.clicks, [('rank', 'a')]);
       Navigator.of(t.element(find.byType(VisitorPoiDetailPage))).pop();
       await t.pumpAndSettle();
       expect(find.text('Dành riêng cho bạn'), findsOneWidget);
