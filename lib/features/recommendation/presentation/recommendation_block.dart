@@ -386,6 +386,7 @@ class _PhotoPoiCard extends StatelessWidget {
             if (poi.logoUrl != null && poi.logoUrl!.isNotEmpty)
               WayFloNetworkImage(
                 poi.logoUrl!,
+                isLogo: true,
                 fit: BoxFit.cover,
                 errorBuilder: (_, _, _) => const Center(
                   child: Icon(
@@ -529,6 +530,7 @@ class _PoiTile extends StatelessWidget {
       subtitle: poi.subtitle,
       onTap: onTap,
       imageUrl: poi.logoUrl,
+      isLogo: true,
       open: poi.openNow,
       reason: poi.reason,
     );

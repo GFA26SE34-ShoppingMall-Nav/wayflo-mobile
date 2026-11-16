@@ -185,6 +185,7 @@ class _Building3DPageState extends State<Building3DPage> {
   }
 
   void _startExploreDrag(DragStartDetails details) {
+    _catalogSearchFocus.unfocus();
     _dragDistance = 0;
     _dragStartedCollapsed = _panelHeight <= _collapsedHeight + 1;
   }
@@ -209,9 +210,19 @@ class _Building3DPageState extends State<Building3DPage> {
     final expand =
         velocity < -300 ||
         (velocity <= 300 &&
-            _panelHeight > (_collapsedHeight + _expandedHeight) / 2);
+            _dragDistance < 24 &&
+            (_dragDistance < -24 ||
+                _panelHeight > (_collapsedHeight + _expandedHeight) / 2));
     _exploreHeight.value = expand ? _expandedHeight : _collapsedHeight;
   }
+
+  Widget _exploreDragArea(Widget child) => GestureDetector(
+    behavior: HitTestBehavior.opaque,
+    onVerticalDragStart: _startExploreDrag,
+    onVerticalDragUpdate: _updateExploreDrag,
+    onVerticalDragEnd: _endExploreDrag,
+    child: child,
+  );
 
   void _startCollapsedExploreDrag(DragStartDetails details) {
     _dragDistance = 0;
@@ -896,6 +907,9 @@ class _Building3DPageState extends State<Building3DPage> {
                         MediaQuery.paddingOf(context).top;
                     return Stack(
                       children: [
+                        // POI and directory panels must not resize the native map.
+                        if (_controller.status == Building3DStatus.ready)
+                          Positioned.fill(child: _buildMapSurface(context)),
                         Column(
                           children: [
                             Expanded(
@@ -1013,6 +1027,27 @@ class _Building3DPageState extends State<Building3DPage> {
     );
   }
 
+  Widget _buildMapSurface(BuildContext context) =>
+      widget.mapBuilder?.call(context, _controller, _onMapTap) ??
+      ValueListenableBuilder<double?>(
+        valueListenable: _exploreHeight,
+        builder: (context, height, _) => OwnerThreeMapView(
+          renderingEnabled:
+              !(_directoryOverlay && _panelHeight >= _expandedHeight - 1),
+          controller: _controller,
+          building: widget.building,
+          onSpaceTap: _onMapTap,
+          routeStart: _routeActive ? _route?.start?.endpoint : null,
+          routeDestination: _routeActive ? _route?.destination.endpoint : null,
+          onPresentationChanged: !_preparingDirections
+              ? null
+              : (ready) {
+                  _scenePresented = ready;
+                  _releaseInitialLoading();
+                },
+        ),
+      );
+
   Widget _buildCanvas(BuildContext context, {required double headerInset}) {
     switch (_controller.status) {
       case Building3DStatus.loading:
@@ -1038,31 +1073,9 @@ class _Building3DPageState extends State<Building3DPage> {
         );
       case Building3DStatus.ready:
         return LayoutBuilder(
-          builder: (context, canvas) => Stack(
+          builder: (context, _) => Stack(
             fit: StackFit.expand,
             children: [
-              Positioned.fill(
-                bottom: _controller.detailPoiId != null && !_routeActive
-                    ? (canvas.maxHeight * .25).clamp(100.0, 220.0)
-                    : 0,
-                child:
-                    widget.mapBuilder?.call(context, _controller, _onMapTap) ??
-                    OwnerThreeMapView(
-                      controller: _controller,
-                      building: widget.building,
-                      onSpaceTap: _onMapTap,
-                      routeStart: _routeActive ? _route?.start?.endpoint : null,
-                      routeDestination: _routeActive
-                          ? _route?.destination.endpoint
-                          : null,
-                      onPresentationChanged: !_preparingDirections
-                          ? null
-                          : (ready) {
-                              _scenePresented = ready;
-                              _releaseInitialLoading();
-                            },
-                    ),
-              ),
               Column(
                 children: [
                   if (!_routeActive) SizedBox(height: headerInset),
@@ -1795,12 +1808,8 @@ class _Building3DPageState extends State<Building3DPage> {
             ),
             Column(
               children: [
-                GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onVerticalDragStart: _startExploreDrag,
-                  onVerticalDragUpdate: _updateExploreDrag,
-                  onVerticalDragEnd: _endExploreDrag,
-                  child: SizedBox(
+                _exploreDragArea(
+                  SizedBox(
                     width: double.infinity,
                     child: IconButton(
                       tooltip: 'Đổi chiều cao danh sách',
@@ -1808,7 +1817,7 @@ class _Building3DPageState extends State<Building3DPage> {
                       padding: EdgeInsets.zero,
                       constraints: const BoxConstraints(
                         minWidth: WayFloTokens.space40,
-                        minHeight: WayFloTokens.space40,
+                        minHeight: WayFloTokens.controlHeight,
                       ),
                       style: const ButtonStyle(
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -1821,6 +1830,7 @@ class _Building3DPageState extends State<Building3DPage> {
                   child: BuildingPoiListPage(
                     building: building,
                     embedded: true,
+                    headerDragBuilder: _exploreDragArea,
                     onSelectOnMap: _selectCatalogPoi,
                     amenitySource:
                         widget.searchSource ?? AppDependencies.searchSource,

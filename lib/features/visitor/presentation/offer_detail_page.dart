@@ -145,6 +145,7 @@ class _OfferDetailPageState extends State<OfferDetailPage> {
                   future: _poiLogo,
                   builder: (context, snapshot) => AppImageThumbnail(
                     key: ValueKey('offer-poi-logo-${offer.poiId}'),
+                    isLogo: true,
                     url: snapshot.data,
                     width: 44,
                     height: 44,

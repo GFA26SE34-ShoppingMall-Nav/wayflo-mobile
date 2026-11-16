@@ -7,6 +7,7 @@ class WayFloNetworkImage extends StatefulWidget {
   const WayFloNetworkImage(
     this.url, {
     super.key,
+    this.isLogo = false,
     this.width,
     this.height,
     this.fit,
@@ -17,6 +18,7 @@ class WayFloNetworkImage extends StatefulWidget {
     this.excludeFromSemantics = false,
   });
   final String url;
+  final bool isLogo;
   final double? width, height;
   final BoxFit? fit;
   final int? cacheWidth;
@@ -54,7 +56,7 @@ class _WayFloNetworkImageState extends State<WayFloNetworkImage> {
     image: WayFloImageCache.provider(widget.url, width: widget.cacheWidth),
     width: widget.width,
     height: widget.height,
-    fit: widget.fit,
+    fit: widget.isLogo ? BoxFit.contain : widget.fit,
     excludeFromSemantics: widget.excludeFromSemantics,
     frameBuilder: widget.frameBuilder,
     loadingBuilder: widget.loadingBuilder,

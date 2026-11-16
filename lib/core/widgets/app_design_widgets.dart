@@ -60,11 +60,13 @@ class AppImageThumbnail extends StatelessWidget {
     this.icon = Icons.storefront_outlined,
     this.radius = 12,
     this.decodeWidth = 400,
+    this.isLogo = false,
     this.fallbackLabel,
   });
   final String? url;
   final double width, height, radius;
   final int decodeWidth;
+  final bool isLogo;
   final IconData icon;
   final String? fallbackLabel;
   @override
@@ -105,6 +107,7 @@ class AppImageThumbnail extends StatelessWidget {
         child: valid
             ? WayFloNetworkImage(
                 uri.toString(),
+                isLogo: isLogo,
                 fit: BoxFit.cover,
                 cacheWidth: decodeWidth,
                 errorBuilder: (_, error, stack) => fallback,

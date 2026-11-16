@@ -1,8 +1,8 @@
 import { Vector3 } from 'three';
 
-// Same default as MapWorkspace on the web. Route and model coordinates
+// Mobile floor spacing. Route and model coordinates
 // share this presentation scale while the original floor elevations stay intact.
-export const BUILDING_SPREAD = 2.2;
+export const BUILDING_SPREAD = 2.8;
 
 export function sceneFrame(models, spread = 1) {
   const factor = Math.max(spread, 1);

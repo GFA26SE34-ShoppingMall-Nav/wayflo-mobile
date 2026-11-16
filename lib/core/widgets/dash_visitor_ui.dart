@@ -1,6 +1,7 @@
 import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
 import 'package:flutter/material.dart';
 import 'continuous_page_background.dart';
+import 'wayflo_page_transitions.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 export 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 
@@ -60,7 +61,12 @@ abstract final class DashVisitorVisuals {
       RoundedRectangleBorder(borderRadius: WayFloTokens.radiusButton),
     ),
     textStyle: const WidgetStatePropertyAll(WayFloTypography.button),
-    elevation: const WidgetStatePropertyAll(0),
+    elevation: WidgetStateProperty.resolveWith(
+      (states) => states.contains(WidgetState.disabled)
+          ? 0
+          : WayFloTokens.controlElevation,
+    ),
+    shadowColor: const WidgetStatePropertyAll(WayFloTokens.shadowFloating),
     surfaceTintColor: const WidgetStatePropertyAll(WayFloTokens.transparent),
     backgroundColor: const WidgetStatePropertyAll(WayFloTokens.transparent),
     foregroundColor: WidgetStateProperty.resolveWith(
@@ -195,6 +201,7 @@ class DashVisitorTheme extends StatelessWidget {
         );
 
     return base.copyWith(
+      pageTransitionsTheme: wayFloPageTransitions(base.pageTransitionsTheme),
       highlightColor: WayFloTokens.brandBlue.withValues(
         alpha: dark ? .24 : .14,
       ),

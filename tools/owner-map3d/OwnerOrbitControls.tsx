@@ -73,6 +73,7 @@ export function OwnerOrbitControls({ target, frame, maxPolarAngle, onGestureChan
     };
     const onStart = () => {
       onGestureChange?.(controls.gestureMoved);
+      invalidate();
     };
     controls.connect(gl.domElement);
     controls.addEventListener('change', onChange);

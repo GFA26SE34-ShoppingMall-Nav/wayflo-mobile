@@ -12,28 +12,18 @@ abstract final class PoiMediaShelfLayout {
 class PlaceDetailEmptySection extends StatelessWidget {
   const PlaceDetailEmptySection({
     super.key,
-    required this.icon,
     required this.title,
     required this.message,
   });
-  final IconData icon;
   final String title, message;
 
   @override
-  Widget build(BuildContext context) => Row(
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Icon(icon, size: 28, color: WayFloTokens.brandBlue),
-      const SizedBox(width: WayFloTokens.space20),
-      Expanded(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(title, style: WayFloTypography.headline),
-            const SizedBox(height: WayFloTokens.space4),
-            Text(message, style: WayFloTypography.subheadline),
-          ],
-        ),
-      ),
+      Text(title, style: WayFloTypography.headline),
+      const SizedBox(height: WayFloTokens.space4),
+      Text(message, style: WayFloTypography.subheadline),
     ],
   );
 }

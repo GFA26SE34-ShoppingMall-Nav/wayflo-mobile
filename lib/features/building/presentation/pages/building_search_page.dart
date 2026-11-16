@@ -805,10 +805,8 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
   void _openPoi(VisitorPoi poi) {
     FocusScope.of(context).unfocus();
     Navigator.of(context).push<void>(
-      PageRouteBuilder<void>(
-        transitionDuration: Duration.zero,
-        reverseTransitionDuration: Duration.zero,
-        pageBuilder: (_, _, _) => searchPoiDetailsDestination(
+      MaterialPageRoute<void>(
+        builder: (_) => searchPoiDetailsDestination(
           poi,
           _buildings,
           previewPhoto: _poiPhotos['${poi.buildingId}/${poi.id}'],

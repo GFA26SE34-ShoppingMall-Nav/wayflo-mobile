@@ -64,6 +64,7 @@ abstract final class WayFloTokens {
   static const Color glassSelected = Color(0x3DFFFFFF);
   static const Color shadowSubtle = Color(0x12000000);
   static const Color shadowFloating = Color(0x1F142540);
+  static const Color shadowVoucher = Color(0x40142540);
   static const Color shadowAccent = Color(0x1C5B93D2);
   static const Color accentOverlay = Color(0x1F007AFF);
   static const Color scrim = Color(0x66101B3B);
@@ -138,6 +139,13 @@ abstract final class WayFloTokens {
   static const Duration motionStandard = Duration(milliseconds: 200);
   static const Duration motionPage = Duration(milliseconds: 300);
   static const Curve motionCurve = Curves.easeOutCubic;
+
+  // Soft, close-to-surface shadow shared by interactive controls.
+  static const double controlElevation = 2;
+  static const List<BoxShadow> shadowControl = [
+    BoxShadow(color: Color(0x14142540), blurRadius: 12, offset: Offset(0, 3)),
+    BoxShadow(color: Color(0x08142540), blurRadius: 3, offset: Offset(0, 1)),
+  ];
 
   // Đổ bóng mờ dịu.
   static const List<BoxShadow> shadowSoft = <BoxShadow>[

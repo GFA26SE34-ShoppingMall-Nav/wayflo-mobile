@@ -12,6 +12,8 @@ import { BUILDING_SPREAD } from "./scene-framing.mjs";
 import { nativeRoutes } from "./native-routes.mjs";
 import { routeHeading } from './plan-heading.mjs';
 
+import { renderLoopForVisibility } from './render-activity.mjs';
+
 const send = (type: string, id?: unknown) =>
   (window as any).WayFloNative?.postMessage(JSON.stringify({ type, id }));
 const hidden = new Set<string>();
@@ -155,7 +157,31 @@ class SafeScene extends React.Component<React.PropsWithChildren, { error: boolea
   render() { return this.state.error ? null : this.props.children; }
 }
 
+let renderingEnabled = true;
+function setRenderingEnabled(enabled: boolean) {
+  renderingEnabled = enabled;
+  // Keep the DOM layout/camera, but stop Chromium compositing the covered scene.
+  document.getElementById('root')!.style.visibility = enabled ? 'visible' : 'hidden';
+  window.dispatchEvent(new Event('wayflo-render-activity'));
+}
+
 function CanvasHealth() {
+  const setFrameloop = useThree((state) => state.setFrameloop);
+  const invalidate = useThree((state) => state.invalidate);
+  const frameloop = useThree((state) => state.frameloop);
+  useEffect(() => {
+    const apply = () => {
+      const next = renderLoopForVisibility(renderingEnabled, frameloop);
+      if (next !== frameloop) {
+        setFrameloop(next);
+        if (renderingEnabled) invalidate();
+      }
+    };
+    // Canvas can reapply its props after asynchronous geometry/logo updates.
+    apply();
+    window.addEventListener('wayflo-render-activity', apply);
+    return () => window.removeEventListener('wayflo-render-activity', apply);
+  }, [setFrameloop, invalidate, frameloop]);
   const canvas = useThree((state) => state.gl.domElement);
   useEffect(() => {
     // The native map still has the route and can display it if WebGL drops.
@@ -322,6 +348,8 @@ function NativePlan({ data, models, routes, colors }: any) {
 (window as any).WayFloMap = {
   setState: (data: any) => update?.(data),
   addPoiLogos,
+  setRenderingEnabled,
+  isRenderingEnabled: () => renderingEnabled,
   dispose: () => root.unmount(),
 };
 window.addEventListener("error", () => send("error"));
