@@ -52,6 +52,7 @@ class BuildingPoiListPage extends StatefulWidget {
     this.recommendationSource,
     this.initialTab = 0,
     this.embedded = false,
+    this.headerDragBuilder,
     this.onSelectOnMap,
     this.searchFocusNode,
     this.amenitySource,
@@ -62,6 +63,9 @@ class BuildingPoiListPage extends StatefulWidget {
   final RecommendationSource? recommendationSource;
   final int initialTab;
   final bool embedded;
+
+  /// Makes the title a sheet drag target without stealing list refresh gestures.
+  final Widget Function(Widget child)? headerDragBuilder;
   final Future<bool> Function(String poiId)? onSelectOnMap;
   final FocusNode? searchFocusNode;
 
@@ -389,16 +393,15 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
           color: selected == null
-              ? (widget.embedded ? WayFloTokens.bgTint : WayFloTokens.bgPrimary)
+              ? WayFloTokens.bgPrimary
               : WfDashColors.selectedBackground,
           borderRadius: WayFloTokens.radiusControl,
-          border: widget.embedded
-              ? null
-              : Border.all(
-                  color: selected == null
-                      ? WayFloTokens.separator
-                      : WayFloTokens.brandBlue.withValues(alpha: .3),
-                ),
+          boxShadow: widget.embedded ? WayFloTokens.shadowControl : null,
+          border: Border.all(
+            color: selected == null
+                ? WayFloTokens.borderSubtle
+                : WayFloTokens.brandBlue.withValues(alpha: .3),
+          ),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -409,6 +412,7 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
                 maxLines: widget.embedded ? null : 1,
                 overflow: TextOverflow.ellipsis,
                 style: WayFloTypography.body.copyWith(
+                  fontWeight: widget.embedded ? WayFloTypography.medium : null,
                   color: selected == null
                       ? WayFloTokens.textPrimary
                       : WayFloTokens.brandBlue,
@@ -420,7 +424,9 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
               selected: selected != null,
               icon: Icons.keyboard_arrow_down_rounded,
               color: selected == null
-                  ? WayFloTokens.textSecondary
+                  ? (widget.embedded
+                        ? WayFloTokens.brandBlue
+                        : WayFloTokens.textSecondary)
                   : WayFloTokens.brandBlue,
             ),
           ],
@@ -445,6 +451,9 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
     setState(() => _tab = tab);
     if (tab == 0 && (_loadedQuery != _queryKey || _error != null)) _load();
   }
+
+  Widget _dragHeader(Widget child) =>
+      widget.headerDragBuilder?.call(child) ?? child;
 
   void _openRecommendation(PoiRecommendation item) {
     _open(
@@ -473,21 +482,23 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (widget.embedded) ...[
-            Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: WayFloTokens.space12,
-              runSpacing: WayFloTokens.space4,
-              children: [
-                const Text('Địa điểm', style: WayFloTypography.title1),
-                if (_tab == 0 && !_loading)
-                  Text(
-                    '$_total địa điểm',
-                    style: WayFloTypography.caption.copyWith(
-                      color: WayFloTokens.textSecondary,
+            _dragHeader(
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: WayFloTokens.space12,
+                runSpacing: WayFloTokens.space4,
+                children: [
+                  const Text('Địa điểm', style: WayFloTypography.title1),
+                  if (_tab == 0 && !_loading)
+                    Text(
+                      '$_total địa điểm',
+                      style: WayFloTypography.caption.copyWith(
+                        color: WayFloTokens.textSecondary,
+                      ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
             const SizedBox(height: WayFloTokens.space12),
             WayFloSearchField(

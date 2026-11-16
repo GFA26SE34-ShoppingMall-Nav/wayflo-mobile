@@ -212,6 +212,7 @@ class _CatalogIdentity extends StatelessWidget {
         child: logoUrl != null
             ? WayFloNetworkImage(
                 logoUrl!,
+                isLogo: true,
                 width: double.infinity,
                 height: double.infinity,
                 fit: BoxFit.cover,

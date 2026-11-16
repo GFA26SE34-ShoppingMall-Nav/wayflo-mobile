@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/features/visitor/data/visitor_poi_source.dart';
 import 'package:wayflo_mobile/features/reviews/presentation/review_reply.dart';
 import 'package:wayflo_mobile/core/errors/app_exception.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_network_image.dart';
@@ -975,11 +976,13 @@ class VisitorReviewDetailPage extends StatefulWidget {
     super.key,
     required this.reviewId,
     this.source,
+    this.focusReply = false,
     this.initialReview,
     this.onUpdated,
   });
 
   final String reviewId;
+  final bool focusReply;
   final ReviewSource? source;
   final Map<String, dynamic>? initialReview;
   final ValueChanged<Map<String, dynamic>>? onUpdated;
@@ -994,6 +997,8 @@ class _VisitorReviewDetailPageState extends State<VisitorReviewDetailPage> {
   String? _error;
   Map<String, dynamic>? _review;
   bool _deleting = false;
+  final _replyKey = GlobalKey();
+  bool _focusedReply = false;
 
   ReviewSource get _source => widget.source ?? AppDependencies.reviews;
 
@@ -1024,7 +1029,18 @@ class _VisitorReviewDetailPageState extends State<VisitorReviewDetailPage> {
         setState(() => _error = 'Chưa tải được chi tiết đánh giá.');
       }
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted) {
+        setState(() => _loading = false);
+        if (widget.focusReply && !_focusedReply && _review?['reply'] is Map) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            final replyContext = _replyKey.currentContext;
+            if (mounted && replyContext != null) {
+              _focusedReply = true;
+              Scrollable.ensureVisible(replyContext, alignment: 0.1);
+            }
+          });
+        }
+      }
     }
   }
 
@@ -1102,60 +1118,67 @@ class _VisitorReviewDetailPageState extends State<VisitorReviewDetailPage> {
           : null,
       child: WayFloRefreshIndicator(
         onRefresh: _load,
-        child: ListView(
+        child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
-          children: [
-            if (_loading && review == null)
-              const Center(child: WayFloLoading(label: 'Đang tải đánh giá…')),
-            if (_error != null)
-              _ReviewState(
-                icon: Icons.error_outline,
-                title: review == null
-                    ? 'Không thể mở đánh giá'
-                    : 'Chưa cập nhật được đánh giá',
-                message: _error!,
-                onRetry: _load,
-              ),
-            if (review != null) ...[
-              _ReviewTarget(review: review),
-              const SizedBox(height: WayFloTokens.space20),
-              WayFloCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      review['mine'] == false
-                          ? 'Nội dung đánh giá'
-                          : 'Đánh giá của bạn',
-                      style: WayFloTypography.title2,
-                    ),
-                    const SizedBox(height: WayFloTokens.space12),
-                    _ReviewRating(review: review),
-                    _ReviewContent(review: review, photoSize: 112),
-                  ],
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (_loading && review == null)
+                const Center(child: WayFloLoading(label: 'Đang tải đánh giá…')),
+              if (_error != null)
+                _ReviewState(
+                  icon: Icons.error_outline,
+                  title: review == null
+                      ? 'Không thể mở đánh giá'
+                      : 'Chưa cập nhật được đánh giá',
+                  message: _error!,
+                  onRetry: _load,
                 ),
-              ),
-              if (review['status'] == 'HIDDEN') ...[
-                const SizedBox(height: WayFloTokens.space16),
-                _ReviewModerationCard(review: review),
-              ],
-              const SizedBox(height: WayFloTokens.space24),
-              const Text('Phản hồi', style: WayFloTypography.title2),
-              const SizedBox(height: WayFloTokens.space12),
-              if (review['reply'] case final Map reply)
+              if (review != null) ...[
+                _ReviewTarget(review: review),
+                const SizedBox(height: WayFloTokens.space20),
                 WayFloCard(
-                  child: _ReplyCard(reply: reply, review: review),
-                )
-              else if (!_loading && _error == null)
-                const WayFloCard(
-                  child: Text(
-                    'Chưa có phản hồi',
-                    style: WayFloTypography.subheadline,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        review['mine'] == false
+                            ? 'Nội dung đánh giá'
+                            : 'Đánh giá của bạn',
+                        style: WayFloTypography.title2,
+                      ),
+                      const SizedBox(height: WayFloTokens.space12),
+                      _ReviewRating(review: review),
+                      _ReviewContent(review: review, photoSize: 112),
+                    ],
                   ),
                 ),
+                if (review['status'] == 'HIDDEN') ...[
+                  const SizedBox(height: WayFloTokens.space16),
+                  _ReviewModerationCard(review: review),
+                ],
+                const SizedBox(height: WayFloTokens.space24),
+                Text(
+                  'Phản hồi',
+                  key: _replyKey,
+                  style: WayFloTypography.title2,
+                ),
+                const SizedBox(height: WayFloTokens.space12),
+                if (review['reply'] case final Map reply)
+                  WayFloCard(
+                    child: _ReplyCard(reply: reply, review: review),
+                  )
+                else if (!_loading && _error == null)
+                  const WayFloCard(
+                    child: Text(
+                      'Chưa có phản hồi',
+                      style: WayFloTypography.subheadline,
+                    ),
+                  ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
@@ -1391,13 +1414,48 @@ class _ReviewContent extends StatelessWidget {
   }
 }
 
-class _ReplyCard extends StatelessWidget {
+class _ReplyCard extends StatefulWidget {
   const _ReplyCard({required this.reply, required this.review});
   final Map reply;
   final Map<String, dynamic> review;
 
   @override
+  State<_ReplyCard> createState() => _ReplyCardState();
+}
+
+class _ReplyCardState extends State<_ReplyCard> {
+  late final Future<String?> _logo = _loadLogo();
+
+  Future<String?> _loadLogo() async {
+    final review = widget.review;
+    if (widget.reply['by'] != 'STORE') return null;
+    final poiId = review['poiId']?.toString();
+    final buildingId = review['buildingId']?.toString();
+    if (poiId == null ||
+        poiId.isEmpty ||
+        buildingId == null ||
+        buildingId.isEmpty) {
+      return null;
+    }
+    try {
+      final source = VisitorPoiSource(AppDependencies.dioClient.dio);
+      final poi = await source.detail(
+        VisitorPoi(
+          id: poiId,
+          name: review['poiName']?.toString() ?? '',
+          buildingId: buildingId,
+        ),
+      );
+      return await source.logoFor(poi);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final reply = widget.reply;
+    final review = widget.review;
     final mall = reply['by'] == 'MALL';
     final store = reply['by'] == 'STORE';
     final name = mall
@@ -1405,17 +1463,21 @@ class _ReplyCard extends StatelessWidget {
         : store
         ? review['poiName']
         : null;
-    return ReviewReply(
-      title: mall
-          ? 'Ban quản lý'
-          : store
-          ? 'Cửa hàng'
-          : 'Phản hồi chính thức',
-      placeName: name?.toString(),
-      isStore: store,
-      content: reply['content']?.toString() ?? '',
-      dateLabel: _date(reply['updatedAt'] ?? reply['repliedAt']),
-      toEarlierVersion: reply['toEarlierVersion'] == true,
+    return FutureBuilder<String?>(
+      future: _logo,
+      builder: (context, snapshot) => ReviewReply(
+        logoUrl: snapshot.data,
+        title: mall
+            ? 'Ban quản lý'
+            : store
+            ? 'Cửa hàng'
+            : 'Phản hồi chính thức',
+        placeName: name?.toString(),
+        isStore: store,
+        content: reply['content']?.toString() ?? '',
+        dateLabel: _date(reply['updatedAt'] ?? reply['repliedAt']),
+        toEarlierVersion: reply['toEarlierVersion'] == true,
+      ),
     );
   }
 }

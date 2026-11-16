@@ -49,7 +49,6 @@ class _PoiPromotionsSectionState extends State<PoiPromotionsSection> {
       final items = snapshot.data ?? const <StorePromotion>[];
       if (snapshot.hasData && items.isEmpty) {
         return const PlaceDetailEmptySection(
-          icon: Icons.local_offer_outlined,
           title: 'Ưu đãi tại địa điểm',
           message: 'Chưa có ưu đãi',
         );
@@ -143,8 +142,8 @@ class _PromotionTile extends StatelessWidget {
       final seam = mediaWidth + 24;
       return PhysicalShape(
         clipper: _TicketOutline(seam),
-        elevation: 6,
-        shadowColor: WayFloTokens.shadowFloating,
+        elevation: 10,
+        shadowColor: WayFloTokens.shadowVoucher,
         color: WayFloTokens.bgPrimary,
         clipBehavior: Clip.antiAlias,
         child: Material(

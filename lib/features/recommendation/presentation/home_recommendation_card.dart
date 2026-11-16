@@ -131,18 +131,27 @@ class _RecommendationArtwork extends StatelessWidget {
         ),
       ),
     );
-    Widget logo() => HomeRecommendationCard.validArtworkUrl(poi.logoUrl)
-        ? WayFloNetworkImage(
-            poi.logoUrl!,
-            width: double.infinity,
-            height: double.infinity,
-            fit: BoxFit.cover,
-            cacheWidth: 640,
-            loadingBuilder: (_, child, progress) =>
-                progress == null ? child : placeholder,
-            errorBuilder: (_, _, _) => placeholder,
-          )
-        : placeholder;
+    Widget logo() => Center(
+      child: Padding(
+        padding: const EdgeInsets.all(WayFloTokens.space12),
+        child: ClipRRect(
+          borderRadius: WayFloTokens.radiusControl,
+          child: SizedBox.square(
+            dimension: 80,
+            child: HomeRecommendationCard.validArtworkUrl(poi.logoUrl)
+                ? WayFloNetworkImage(
+                    poi.logoUrl!,
+                    isLogo: true,
+                    cacheWidth: 320,
+                    loadingBuilder: (_, child, progress) =>
+                        progress == null ? child : placeholder,
+                    errorBuilder: (_, _, _) => placeholder,
+                  )
+                : placeholder,
+          ),
+        ),
+      ),
+    );
     return SizedBox.expand(
       key: const ValueKey('recommendation-artwork'),
       child: !HomeRecommendationCard.hasPhoto(poi)

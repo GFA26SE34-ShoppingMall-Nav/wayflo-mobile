@@ -9,7 +9,9 @@ export function cameraLimits(frame, aspect, fov = 42, flat = false) {
     center: [frame.cx, frame.midY, -frame.cy],
     // A building-scaled minimum stopped zoom several metres before details.
     minDistance: 0.3,
-    maxDistance: fitDistance * 1.35,
+    // Allow a little room beyond fit-to-building, without shrinking it into
+    // a small island on the canvas. OrbitControls clamps dolly continuously.
+    maxDistance: fitDistance * 1.08,
     maxTargetRadius: Math.hypot(frame.maxX-frame.minX,frame.maxY-frame.minY,frame.topY-frame.bottom) * 0.65,
   };
 }

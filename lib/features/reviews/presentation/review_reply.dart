@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 
@@ -8,13 +9,20 @@ class ReviewReply extends StatelessWidget {
     required this.content,
     required this.dateLabel,
     this.placeName,
+    this.logoUrl,
     this.isStore = false,
     this.toEarlierVersion = false,
   });
 
   final String title, content, dateLabel;
-  final String? placeName;
+  final String? placeName, logoUrl;
   final bool isStore, toEarlierVersion;
+
+  Widget get _fallbackIcon => Icon(
+    isStore ? Icons.storefront_outlined : Icons.apartment_rounded,
+    size: 20,
+    color: WayFloTokens.brandBlue,
+  );
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -42,13 +50,16 @@ class ReviewReply extends StatelessWidget {
                         color: WayFloTokens.accentOverlay,
                         shape: BoxShape.circle,
                       ),
-                      child: Icon(
-                        isStore
-                            ? Icons.storefront_outlined
-                            : Icons.apartment_rounded,
-                        size: 20,
-                        color: WayFloTokens.brandBlue,
-                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: logoUrl?.trim().isNotEmpty == true
+                          ? WayFloNetworkImage(
+                              logoUrl!.trim(),
+                              width: 36,
+                              height: 36,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, _, _) => _fallbackIcon,
+                            )
+                          : _fallbackIcon,
                     ),
                   ),
                   const SizedBox(width: 10),
