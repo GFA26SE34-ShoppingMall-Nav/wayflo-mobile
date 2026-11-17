@@ -1,4 +1,5 @@
 import 'package:wayflo_mobile/core/analytics/view_source.dart';
+import 'package:wayflo_mobile/features/notifications/presentation/open_notification.dart';
 import 'package:wayflo_mobile/features/home/presentation/widgets/nearby_building_card.dart';
 import 'package:wayflo_mobile/core/widgets/liquid_glass_surface.dart';
 import 'package:wayflo_mobile/core/location/native_map_rendering.dart';
@@ -343,10 +344,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   Future<void> _openBuildingSearch() async {
     final building = await Navigator.of(context).push<BuildingModel>(
-      PageRouteBuilder<BuildingModel>(
-        transitionDuration: Duration.zero,
-        reverseTransitionDuration: Duration.zero,
-        pageBuilder: (context, _, _) => BuildingSearchPage(
+      MaterialPageRoute<BuildingModel>(
+        builder: (context) => BuildingSearchPage(
           initialBuildings: _buildings,
           hasMoreBuildings: _hasMoreBuildings,
           nextBuildingPage: _buildingPage + 1,
@@ -371,6 +370,15 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    if (!_isSearchPreview) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          AppDependencies.androidPush.attachOpenHandler((data) async {
+            if (mounted) await openPushNotification(context, data);
+          });
+        }
+      });
+    }
     _routeLocationSubscription = widget.routeLocationUpdates?.listen(
       _onUserLocationUpdated,
     );

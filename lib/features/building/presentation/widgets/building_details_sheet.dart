@@ -824,6 +824,7 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
       if (includeHeader) ..._detailHeader(),
       BuildingRatingSummary(
         buildingName: building.name,
+        buildingLogoUrl: building.logoUrl,
         reviews: _reviews,
         padding: const EdgeInsets.symmetric(vertical: 4),
       ),
@@ -868,6 +869,7 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
       BuildingReviewsSection(
         key: const ValueKey('building-reviews-section'),
         buildingName: building.name,
+        buildingLogoUrl: building.logoUrl,
         reviews: _reviews,
         myReviewId: _reviews.myReview?.id,
         onWriteReview: _reviewsLoading ? null : () => _writeBuildingReview(),

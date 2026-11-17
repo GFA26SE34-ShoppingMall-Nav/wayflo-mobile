@@ -1,4 +1,5 @@
 import 'package:wayflo_mobile/core/analytics/view_source.dart';
+import 'package:wayflo_mobile/features/building/presentation/controllers/building_3d_controller.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -40,6 +41,45 @@ Widget _app(FakeMapSource source, {FakeSearchSource? search}) => MaterialApp(
 );
 
 void main() {
+  testWidgets(
+    'POI open and close preserve native map surface size and identity',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      Building3DController? controller;
+      const surfaceKey = ValueKey('stable-native-map-surface');
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Building3DPage(
+            building: building,
+            dataSource: FakeMapSource(),
+            searchSource: FakeSearchSource(),
+            mapBuilder: (context, current, onTap) {
+              controller = current;
+              return const ColoredBox(key: surfaceKey, color: Colors.white);
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final surface = find.byKey(surfaceKey);
+      final size = tester.getSize(surface);
+      final element = tester.element(surface);
+      await controller!.openPoi(controller!.spaceById('a')!);
+      await tester.pump();
+      expect(controller!.detailPoiId, isNotNull);
+      expect(tester.getSize(surface), size);
+      expect(tester.element(surface), same(element));
+      await tester.tap(find.byTooltip('Đóng thông tin địa điểm'));
+      await tester.pump();
+      expect(controller!.detailPoiId, isNull);
+      expect(tester.getSize(surface), size);
+      expect(tester.element(surface), same(element));
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(minutes: 1));
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   for (final (tab, size) in [
     (0, const Size(320, 740)),
     (1, const Size(412, 915)),

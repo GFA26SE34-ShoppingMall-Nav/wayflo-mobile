@@ -30,6 +30,7 @@ class OwnerThreeMapView extends StatefulWidget {
     this.onPresentationChanged,
     this.routeStart,
     this.routeDestination,
+    this.renderingEnabled = true,
   });
   final Building3DController controller;
   final BuildingModel building;
@@ -37,6 +38,7 @@ class OwnerThreeMapView extends StatefulWidget {
   final ValueChanged<bool>? onPresentationChanged;
   final RouteEndpoint? routeStart;
   final RouteEndpoint? routeDestination;
+  final bool renderingEnabled;
   @override
   State<OwnerThreeMapView> createState() => _OwnerThreeMapViewState();
 }
@@ -247,6 +249,7 @@ class _OwnerThreeMapViewState extends State<OwnerThreeMapView> {
         case 'boot':
           _log('html-boot');
         case 'ready':
+          unawaited(_syncRenderActivity());
           _log('scene-ready');
           _loadTimeout?.cancel();
           _sentKey = null;
@@ -319,9 +322,22 @@ class _OwnerThreeMapViewState extends State<OwnerThreeMapView> {
     }
   }
 
+  Future<void> _syncRenderActivity() async {
+    try {
+      await _web?.runJavaScript(
+        'window.WayFloMap?.setRenderingEnabled?.(${widget.renderingEnabled});',
+      );
+    } catch (_) {
+      // Navigation may still be loading; ready repeats the current value.
+    }
+  }
+
   @override
   void didUpdateWidget(OwnerThreeMapView oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.renderingEnabled != widget.renderingEnabled) {
+      unawaited(_syncRenderActivity());
+    }
     if (oldWidget.building.id != widget.building.id && _web != null) {
       _events = const [];
       unawaited(_loadEvents(widget.building));
@@ -471,6 +487,7 @@ class _OwnerThreeMapViewState extends State<OwnerThreeMapView> {
       await _web!.runJavaScript(
         'window.WayFloMap.setState(${jsonEncode(payload)});$present',
       );
+      await _syncRenderActivity();
       _sentKey = key;
       _sentModels = models;
       unawaited(_loadPoiLogos());
@@ -545,7 +562,15 @@ class _OwnerThreeMapViewState extends State<OwnerThreeMapView> {
     return Stack(
       children: [
         Positioned.fill(
-          child: WebViewWidget.fromPlatformCreationParams(params: viewParams),
+          child: TickerMode(
+            enabled: widget.renderingEnabled,
+            child: Offstage(
+              offstage: !widget.renderingEnabled,
+              child: WebViewWidget.fromPlatformCreationParams(
+                params: viewParams,
+              ),
+            ),
+          ),
         ),
         if (!_ready)
           const Positioned.fill(

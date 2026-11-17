@@ -673,6 +673,7 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
               ];
         return _PoiGallery(
           images: heroImages,
+          logoUrl: poi.metadata.logoUrl ?? _logoUrl,
           photoHeroTag: widget.photoHeroTag,
           heroPhoto: catalogPhoto,
           loading:
@@ -827,6 +828,7 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
                   if (poi.buildingId?.isNotEmpty == true ||
                       widget.initialReviews != null)
                     BuildingReviewsSection(
+                      storeLogoUrl: poi.metadata.logoUrl ?? _logoUrl,
                       buildingName: poi.name,
                       reviews: _reviews,
                       myReviewId: _myReviewId,
@@ -1035,12 +1037,14 @@ class _PoiGallery extends StatelessWidget {
     required this.loading,
     this.photoHeroTag,
     this.heroPhoto,
+    this.logoUrl,
   });
 
   final List<String> images;
   final bool loading;
   final Object? photoHeroTag;
   final String? heroPhoto;
+  final String? logoUrl;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -1088,6 +1092,7 @@ class _PoiGallery extends StatelessWidget {
                   ? (loading ? skeleton : fallback)
                   : WayFloNetworkImage(
                       images[index],
+                      isLogo: images[index] == logoUrl,
                       fit: BoxFit.cover,
                       frameBuilder: (_, child, frame, synchronous) =>
                           synchronous || frame != null ? child : skeleton,
@@ -1277,6 +1282,7 @@ class _PoiLogo extends StatelessWidget {
               ? fallback
               : WayFloNetworkImage(
                   url!,
+                  isLogo: true,
                   cacheWidth: 320,
                   fit: BoxFit.cover,
                   errorBuilder: (_, _, _) => fallback,

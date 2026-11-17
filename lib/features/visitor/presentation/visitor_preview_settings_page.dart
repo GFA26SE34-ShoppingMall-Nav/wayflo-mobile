@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/features/notifications/presentation/open_notification.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_components.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:geolocator/geolocator.dart';
@@ -53,7 +54,20 @@ class _VisitorPreviewSettingsPageState
   @override
   void initState() {
     super.initState();
-    if (widget.notifications) _load();
+    if (widget.notifications) {
+      _load();
+      notificationReadChanges.addListener(_refreshAfterPush);
+    }
+  }
+
+  void _refreshAfterPush() {
+    if (mounted) _load();
+  }
+
+  @override
+  void dispose() {
+    notificationReadChanges.removeListener(_refreshAfterPush);
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -149,7 +163,10 @@ class _VisitorPreviewSettingsPageState
     if (item.targetType == 'REVIEW' && item.targetId?.isNotEmpty == true) {
       await Navigator.of(context).push<void>(
         MaterialPageRoute(
-          builder: (_) => VisitorReviewDetailPage(reviewId: item.targetId!),
+          builder: (_) => VisitorReviewDetailPage(
+            reviewId: item.targetId!,
+            focusReply: true,
+          ),
         ),
       );
     } else if (item.targetType == 'INCIDENT_REPORT' &&

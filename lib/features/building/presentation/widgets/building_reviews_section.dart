@@ -43,6 +43,8 @@ Future<void> _openReviews(
   BuildContext context,
   String buildingName,
   BuildingReviewCollection reviews, {
+  String? buildingLogoUrl,
+  String? storeLogoUrl,
   String? myReviewId,
   VoidCallback? onEditMyReview,
   VoidCallback? onDeleteMyReview,
@@ -51,6 +53,8 @@ Future<void> _openReviews(
   MaterialPageRoute(
     builder: (_) => _BuildingReviewsPage(
       buildingName: buildingName,
+      buildingLogoUrl: buildingLogoUrl,
+      storeLogoUrl: storeLogoUrl,
       reviews: reviews,
       myReviewId: myReviewId,
       onEditMyReview: onEditMyReview,
@@ -63,11 +67,15 @@ Future<void> _openReviews(
 class BuildingRatingSummary extends StatelessWidget {
   const BuildingRatingSummary({
     super.key,
+    this.buildingLogoUrl,
+    this.storeLogoUrl,
     required this.buildingName,
     required this.reviews,
     this.openOnTap = true,
     this.padding = const EdgeInsets.symmetric(vertical: 14),
   });
+  final String? buildingLogoUrl;
+  final String? storeLogoUrl;
   final String buildingName;
   final BuildingReviewCollection reviews;
   final bool openOnTap;
@@ -76,7 +84,13 @@ class BuildingRatingSummary extends StatelessWidget {
   Widget build(BuildContext context) => InkWell(
     onTap: reviews.items.isEmpty || !openOnTap
         ? null
-        : () => _openReviews(context, buildingName, reviews),
+        : () => _openReviews(
+            context,
+            buildingName,
+            reviews,
+            buildingLogoUrl: buildingLogoUrl,
+            storeLogoUrl: storeLogoUrl,
+          ),
     borderRadius: BorderRadius.circular(8),
     child: Padding(
       padding: padding,
@@ -108,6 +122,8 @@ class BuildingRatingSummary extends StatelessWidget {
 class BuildingReviewsSection extends StatelessWidget {
   const BuildingReviewsSection({
     super.key,
+    this.buildingLogoUrl,
+    this.storeLogoUrl,
     required this.buildingName,
     required this.reviews,
     this.myReviewId,
@@ -127,6 +143,8 @@ class BuildingReviewsSection extends StatelessWidget {
     this.externalRating,
     this.externalReviewCount,
   });
+  final String? buildingLogoUrl;
+  final String? storeLogoUrl;
   final String buildingName;
   final BuildingReviewCollection reviews;
   final String? myReviewId;
@@ -150,6 +168,8 @@ class BuildingReviewsSection extends StatelessWidget {
     context,
     buildingName,
     reviews,
+    buildingLogoUrl: buildingLogoUrl,
+    storeLogoUrl: storeLogoUrl,
     myReviewId: myReviewId,
     onEditMyReview: onEditMyReview,
     onDeleteMyReview: onDeleteMyReview,
@@ -415,6 +435,8 @@ class BuildingReviewsSection extends StatelessWidget {
         if (index > 0)
           const Divider(height: 24, color: WayFloTokens.borderSubtle),
         BuildingReviewTile(
+          buildingLogoUrl: buildingLogoUrl,
+          storeLogoUrl: storeLogoUrl,
           review: review,
           showReply: !minimalPreview,
           maxCommentLines: minimalPreview ? 1 : null,
@@ -548,6 +570,8 @@ class _BuildingRatingOverview extends StatelessWidget {
 class BuildingReviewTile extends StatelessWidget {
   const BuildingReviewTile({
     super.key,
+    this.buildingLogoUrl,
+    this.storeLogoUrl,
     required this.review,
     this.isMine = false,
     this.onEdit,
@@ -555,6 +579,8 @@ class BuildingReviewTile extends StatelessWidget {
     this.showReply = true,
     this.maxCommentLines,
   });
+  final String? buildingLogoUrl;
+  final String? storeLogoUrl;
   final BuildingReview review;
   final bool isMine;
   final VoidCallback? onEdit;
@@ -719,6 +745,7 @@ class BuildingReviewTile extends StatelessWidget {
       if (showReply && review.replyContent?.trim().isNotEmpty == true) ...[
         const SizedBox(height: 12),
         ReviewReply(
+          logoUrl: review.replyBy == 'STORE' ? storeLogoUrl : buildingLogoUrl,
           title: review.replyBy == 'STORE' ? 'Cửa hàng' : 'Ban quản lý',
           isStore: review.replyBy == 'STORE',
           content: review.replyContent!,
@@ -734,6 +761,8 @@ enum _ReviewAction { edit, delete, report }
 
 class _BuildingReviewsPage extends StatefulWidget {
   const _BuildingReviewsPage({
+    this.buildingLogoUrl,
+    this.storeLogoUrl,
     required this.buildingName,
     required this.reviews,
     this.myReviewId,
@@ -741,6 +770,8 @@ class _BuildingReviewsPage extends StatefulWidget {
     this.onDeleteMyReview,
     this.onWriteReview,
   });
+  final String? buildingLogoUrl;
+  final String? storeLogoUrl;
   final String buildingName;
   final BuildingReviewCollection reviews;
   final String? myReviewId;
@@ -849,6 +880,8 @@ class _BuildingReviewsPageState extends State<_BuildingReviewsPage> {
                     reviews.items[index].stars == _ratingFilter)
                   VisitorFlowCard(
                     child: BuildingReviewTile(
+                      buildingLogoUrl: widget.buildingLogoUrl,
+                      storeLogoUrl: widget.storeLogoUrl,
                       review: reviews.items[index],
                       isMine: reviews.items[index].id == myReviewId,
                       onEdit: reviews.items[index].id == myReviewId

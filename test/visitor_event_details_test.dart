@@ -1,9 +1,44 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
+import 'package:wayflo_mobile/core/widgets/wayflo_components.dart';
 import 'package:wayflo_mobile/features/visitor/data/visitor_event.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_event_details_page.dart';
 
 void main() {
+  testWidgets(
+    'secondary calendar button keeps contrast under the production theme',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: DashVisitorTheme.themeData(ThemeData()),
+          home: Scaffold(
+            body: WayFloButton(
+              label: 'Lưu vào lịch',
+              icon: Icons.calendar_month_outlined,
+              tone: WayFloButtonTone.secondary,
+              onPressed: () {},
+            ),
+          ),
+        ),
+      );
+      final button = tester.widget<FilledButton>(find.byType(FilledButton));
+      final style = button.style!;
+      expect(style.backgroundColor!.resolve({}), WayFloTokens.bgPrimary);
+      expect(style.foregroundColor!.resolve({}), WayFloTokens.brandBlue);
+      const child = SizedBox();
+      expect(
+        style.backgroundBuilder!(
+          tester.element(find.byType(FilledButton)),
+          {},
+          child,
+        ),
+        same(child),
+      );
+      expect(find.text('Lưu vào lịch'), findsOneWidget);
+      expect(find.byIcon(Icons.calendar_month_outlined), findsOneWidget);
+    },
+  );
   for (final poiId in [null, 'poi-123']) {
     testWidgets('Detail action matches destination $poiId at large text', (
       tester,

@@ -29,11 +29,11 @@ test('whole-building route retains all floor legs; selected floor stays isolated
 
 const floors = [0, 4, 8, 12].map((elevation) => ({ bounds: [10, 20, 160, 120], elevation }));
 
-test('mobile stack uses the web spacing without mutating actual elevations', () => {
+test('mobile stack uses 2.8x spacing without mutating actual elevations', () => {
   const spread = BUILDING_SPREAD;
-  assert.equal(spread, 2.2);
+  assert.equal(spread, 2.8);
   assert.equal(floors[1].elevation, 4);
-  assert.equal(sceneFrame(floors, spread).topY, 12 * 2.2 + 3);
+  assert.equal(sceneFrame(floors, spread).topY, 12 * 2.8 + 3);
 });
 
 test('a single upper floor is framed at its own elevation', () => {

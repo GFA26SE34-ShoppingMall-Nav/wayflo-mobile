@@ -127,19 +127,6 @@ class _VisitorEventDetailsPageState extends State<VisitorEventDetailsPage> {
     }
   }
 
-  Future<void> _share() async {
-    final text = [
-      event.title,
-      _schedule,
-      _placeName,
-      if (event.description.trim().isNotEmpty) event.description.trim(),
-    ].join('\n');
-    await Clipboard.setData(ClipboardData(text: text));
-    if (mounted) {
-      AppTopNotification.showSuccess(context, 'Đã sao chép thông tin sự kiện.');
-    }
-  }
-
   @override
   Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
     value: SystemUiOverlayStyle.light.copyWith(
@@ -209,16 +196,7 @@ class _VisitorEventDetailsPageState extends State<VisitorEventDetailsPage> {
                 const SizedBox(height: 24),
                 _EventActions(
                   onDirections: _hasBuilding ? _openPlace : null,
-                  onShare: _share,
-                ),
-                const SizedBox(height: 8),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: TextButton.icon(
-                    onPressed: _saveCalendar,
-                    icon: const Icon(Icons.calendar_month_outlined, size: 18),
-                    label: const Text('Lưu vào lịch'),
-                  ),
+                  onSaveCalendar: _saveCalendar,
                 ),
               ],
             ),
@@ -394,39 +372,48 @@ class _EventInfoRow extends StatelessWidget {
 }
 
 class _EventActions extends StatelessWidget {
-  const _EventActions({required this.onDirections, required this.onShare});
+  const _EventActions({
+    required this.onDirections,
+    required this.onSaveCalendar,
+  });
 
   final VoidCallback? onDirections;
-  final VoidCallback onShare;
+  final VoidCallback onSaveCalendar;
 
   @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      Expanded(
-        child: WayFloButton(
-          key: const ValueKey('event-directions'),
-          onPressed: onDirections,
-          icon: Icons.near_me_outlined,
-          label: 'Chỉ đường',
-        ),
-      ),
-      const SizedBox(width: WayFloTokens.space8),
-      IconButton.outlined(
-        tooltip: 'Chia sẻ sự kiện',
-        onPressed: onShare,
-        icon: const Icon(Icons.ios_share_outlined),
-        style: IconButton.styleFrom(
-          minimumSize: const Size(
-            WayFloTokens.controlHeight,
-            WayFloTokens.controlHeight,
-          ),
-          foregroundColor: WayFloTokens.brandBlue,
-          side: const BorderSide(color: WayFloTokens.borderSubtle),
-          shape: const RoundedRectangleBorder(
-            borderRadius: WayFloTokens.radiusButton,
-          ),
-        ),
-      ),
-    ],
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final directions = WayFloButton(
+        key: const ValueKey('event-directions'),
+        onPressed: onDirections,
+        icon: Icons.near_me_outlined,
+        label: 'Chỉ đường',
+      );
+      final calendar = WayFloButton(
+        key: const ValueKey('event-save-calendar'),
+        onPressed: onSaveCalendar,
+        icon: Icons.calendar_month_outlined,
+        label: 'Lưu vào lịch',
+        tone: WayFloButtonTone.secondary,
+      );
+      if (constraints.maxWidth < 340 ||
+          MediaQuery.textScalerOf(context).scale(16) > 20) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            directions,
+            const SizedBox(height: WayFloTokens.space12),
+            calendar,
+          ],
+        );
+      }
+      return Row(
+        children: [
+          Expanded(child: directions),
+          const SizedBox(width: WayFloTokens.space12),
+          Expanded(child: calendar),
+        ],
+      );
+    },
   );
 }

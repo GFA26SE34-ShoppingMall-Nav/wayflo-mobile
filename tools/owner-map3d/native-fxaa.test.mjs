@@ -36,3 +36,16 @@ test('failed rendering still restores the caller framebuffer, clear state and co
   assert.equal(gl.autoClear,true);assert.equal(gl.info.autoReset,true);
   r.target.dispose();r.material.dispose();r.geometry.dispose();
 });
+
+test('stationary MSAA bypasses softening and sample changes reallocate framebuffer',()=>{
+  const r=createNativeFxaa();let disposals=0;
+  r.target.addEventListener('dispose',()=>disposals++);
+  sizeNativeFxaa(r,1078,2065,4);
+  assert.equal(r.target.samples,4);
+  assert.equal(r.material.uniforms.useFxaa.value,false);
+  const before=disposals;
+  sizeNativeFxaa(r,1078,2065,0);
+  assert.equal(disposals,before+1);
+  assert.equal(r.material.uniforms.useFxaa.value,true);
+  r.target.dispose();r.material.dispose();r.geometry.dispose();
+});

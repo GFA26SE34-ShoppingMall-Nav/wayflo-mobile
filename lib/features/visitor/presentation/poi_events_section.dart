@@ -52,10 +52,10 @@ class _PoiEventsSectionState extends State<PoiEventsSection> {
       final events = snapshot.data ?? const <VisitorEvent>[];
       if (snapshot.hasData && events.isEmpty) {
         return const Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Divider(height: 32, color: WayFloTokens.borderSubtle),
             PlaceDetailEmptySection(
-              icon: Icons.event_outlined,
               title: 'Sự kiện tại địa điểm',
               message: 'Chưa có sự kiện',
             ),
