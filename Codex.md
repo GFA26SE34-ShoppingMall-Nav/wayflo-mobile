@@ -62,6 +62,8 @@ Card, sheet trên bản đồ, hộp thoại, canvas bản đồ và trình xem 
 
 ### Điểm chỉnh trong Flutter
 
+- Khi chuyển mockup của luồng Visitor sang Flutter, dùng `VisitorFlowScaffold` cho khung trang, `WayFloTokens` / `WfDashColors` cho màu và hình học, `WayFloTypography` cho chữ và `AppPrimaryButton` cho hành động chính.
+
 - Màu, chữ, khoảng cách và bo góc dùng `WayFloTokens` và `WayFloTypography` trong `lib/app/theme/wayflo_dash_tokens.dart`.
 - Theme mặc định và các trạng thái tương tác dùng `DashVisitorTheme.themeData` trong `lib/core/widgets/dash_visitor_ui.dart`.
 - Component dùng chung nằm trong `lib/core/widgets/wayflo_components.dart`.

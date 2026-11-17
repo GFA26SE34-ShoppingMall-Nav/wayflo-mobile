@@ -15,7 +15,7 @@ import { NativeFxaa } from "./NativeFxaa";
 import { NativeQuality } from "./NativeQuality";
 import { sceneFrame } from "./scene-framing.mjs";
 import { routePath } from "./route-path.mjs";
-import { floorPresentation } from "./floor-presentation.mjs";
+import { floorPresentation, overviewRouteFloors } from "./floor-presentation.mjs";
 import type { Feature, Geometry, Space } from "@/lib/api/floor-maps";
 import { spaceKind, spaceTitle, type SpaceKind } from "./space-kinds";
 import { floorColors } from "./category-colors";
@@ -607,6 +607,9 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
   // Navigation keeps its existing isolated-floor view.
   const contextFloors = !chrome && !hasRoute && !followingMilestone;
   const visible = useMemo(() => models.filter((model) => !hidden.has(model.floorId) && (!onlySelected || contextFloors || touring || model.floorId === selectedFloorId)), [models, hidden, onlySelected, contextFloors, touring, selectedFloorId]);
+  const routeOverviewFloors = !chrome && !selectedFloorId && !followingMilestone && orderedRouteLegs
+    ? overviewRouteFloors(visible, orderedRouteLegs)
+    : null;
   const cameraModels = selectedFloorId && contextFloors
     ? visible.filter(model => model.floorId === selectedFloorId) : visible;
   const poiLogos = usePoiLogos();
@@ -910,7 +913,7 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
         <RealismRig registry={realism} reach={reach} wallScale={WALL_SCALE} exterior={exterior} />
         <group rotation={[-Math.PI / 2, 0, 0]}>
           {site && <SiteGround site={site} shadows={high} />}
-          {liftModel && <Elevators3D model={liftModel} levels={models} spread={factor}
+          {liftModel && !routeOverviewFloors && <Elevators3D model={liftModel} levels={models} spread={factor}
             visibleFloorIds={visible.filter((model) => (!touring || onTour(model)) &&
               (!contextFloors || !selectedFloorId || model.floorId === selectedFloorId)).map((model) => model.floorId)}
             lightweight={!chrome} shadows={chrome && high} animate={chrome && !onlySelected && !touring && !hasRoute} />}
@@ -920,9 +923,28 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
             // Đang đi theo lộ trình: ẩn các tầng không có đường đi, nếu không tầng phía trên che mất đường.
             if (touring && !onTour(model)) return null;
             const presentation = floorPresentation(model.floorId, selectedFloorId);
-            if (contextFloors && presentation.dimmed) {
+            if (routeOverviewFloors?.has(model.floorId)) {
+              // A low-contrast floor plan keeps the route and transfer pins legible
+              // from any angle without a separate blur pass.
               return <group key={model.floorId} position={[0, 0, z]}>
-                {base && <mesh geometry={base} raycast={() => null}>
+                {base && <mesh geometry={base} raycast={noRaycast}>
+                  <meshBasicMaterial color="#e2e9f3" />
+                </mesh>}
+                {walls && <mesh geometry={walls} scale={[1, 1, 0.12]} raycast={noRaycast}>
+                  <meshBasicMaterial color="#c5d0e0" />
+                </mesh>}
+                <Label3D
+                  text={model.label}
+                  position={[model.bounds[0], model.bounds[1], WALL_TOP + 0.4]}
+                  height={reach * 0.035}
+                  background="#e4e6eb"
+                  color="#3c4350"
+                />
+              </group>;
+            }
+            if (routeOverviewFloors || (contextFloors && presentation.dimmed)) {
+              return <group key={model.floorId} position={[0, 0, z]}>
+                {base && <mesh geometry={base} raycast={noRaycast}>
                   <meshBasicMaterial color="#b8cbe3" transparent opacity={0.10}
                     depthWrite={false} side={THREE.DoubleSide} toneMapped={false} />
                 </mesh>}

@@ -575,7 +575,23 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
     mode: (constraints) =>
         widget.sheetScrollController != null &&
         constraints.maxHeight < MediaQuery.sizeOf(context).height * .75,
-    builder: (context, constraints) => _buildDetail(context, constraints),
+    builder: (context, constraints) {
+      final detail = _buildDetail(context, constraints);
+      if (widget.sheetScrollController == null) return detail;
+
+      return Material(
+        color: WayFloTokens.bgTint,
+        borderRadius: WayFloTokens.radiusSheet,
+        clipBehavior: Clip.antiAlias,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            const Positioned.fill(child: IndoorMapSheetBackground()),
+            detail,
+          ],
+        ),
+      );
+    },
   );
 
   Widget _buildDetail(BuildContext context, BoxConstraints bounds) {
@@ -608,20 +624,17 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
           ),
         );
       }
-      return Material(
-        color: WayFloTokens.bgPrimary,
-        child: SafeArea(
-          top: false,
-          child: ListView(
-            key: const ValueKey('poi-detail-loading'),
-            controller: widget.sheetScrollController,
-            padding: const EdgeInsets.all(WayFloTokens.pageInset),
-            children: const [
-              Center(child: AppSheetHandle(color: WayFloTokens.textSecondary)),
-              SizedBox(height: WayFloTokens.space24),
-              WayFloLoading(label: 'Đang tải địa điểm…'),
-            ],
-          ),
+      return SafeArea(
+        top: false,
+        child: ListView(
+          key: const ValueKey('poi-detail-loading'),
+          controller: widget.sheetScrollController,
+          padding: const EdgeInsets.all(WayFloTokens.pageInset),
+          children: const [
+            Center(child: AppSheetHandle(color: WayFloTokens.textSecondary)),
+            SizedBox(height: WayFloTokens.space24),
+            WayFloLoading(label: 'Đang tải địa điểm…'),
+          ],
         ),
       );
     }
@@ -734,18 +747,21 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
       slivers: [
         if (embedded)
           PinnedHeaderSliver(
-            child: ColoredBox(
-              color: WayFloTokens.bgTint,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const AppSheetHandle(color: WayFloTokens.textSecondary),
-                    titleRow,
-                  ],
+            child: Stack(
+              children: [
+                // Cover scrolling content with the same slice of the sheet artwork.
+                const Positioned.fill(child: IndoorMapSheetBackground()),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const AppSheetHandle(color: WayFloTokens.textSecondary),
+                      titleRow,
+                    ],
+                  ),
                 ),
-              ),
+              ],
             ),
           ),
         SliverToBoxAdapter(
@@ -881,54 +897,49 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
       ],
     );
     if (embedded) {
-      return Material(
-        color: WayFloTokens.bgTint,
-        borderRadius: WayFloTokens.radiusSheet,
-        clipBehavior: Clip.antiAlias,
-        child: LayoutBuilder(
-          builder: (context, constraints) => Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: compact
-                    ? ListView(
-                        key: const ValueKey('poi-details-scroll'),
-                        controller: widget.sheetScrollController,
-                        physics: const AlwaysScrollableScrollPhysics(),
-                        padding: const EdgeInsets.fromLTRB(
-                          WayFloTokens.pageInset,
-                          WayFloTokens.space12,
-                          WayFloTokens.pageInset,
-                          0,
+      return LayoutBuilder(
+        builder: (context, constraints) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: compact
+                  ? ListView(
+                      key: const ValueKey('poi-details-scroll'),
+                      controller: widget.sheetScrollController,
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.fromLTRB(
+                        WayFloTokens.pageInset,
+                        WayFloTokens.space12,
+                        WayFloTokens.pageInset,
+                        0,
+                      ),
+                      children: [
+                        const Center(
+                          child: AppSheetHandle(
+                            color: WayFloTokens.textSecondary,
+                          ),
                         ),
-                        children: [
-                          const Center(
-                            child: AppSheetHandle(
-                              color: WayFloTokens.textSecondary,
-                            ),
+                        const SizedBox(height: WayFloTokens.space12),
+                        identity,
+                        const SizedBox(height: WayFloTokens.space12),
+                        SafeArea(
+                          top: false,
+                          minimum: const EdgeInsets.only(
+                            bottom: WayFloTokens.space12,
                           ),
-                          const SizedBox(height: WayFloTokens.space12),
-                          identity,
-                          const SizedBox(height: WayFloTokens.space12),
-                          SafeArea(
-                            top: false,
-                            minimum: const EdgeInsets.only(
-                              bottom: WayFloTokens.space12,
-                            ),
-                            child: actions,
-                          ),
-                        ],
-                      )
-                    : content,
+                          child: actions,
+                        ),
+                      ],
+                    )
+                  : content,
+            ),
+            if (!compact && constraints.maxHeight >= 160)
+              SafeArea(
+                top: false,
+                minimum: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                child: actions,
               ),
-              if (!compact && constraints.maxHeight >= 160)
-                SafeArea(
-                  top: false,
-                  minimum: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                  child: actions,
-                ),
-            ],
-          ),
+          ],
         ),
       );
     }

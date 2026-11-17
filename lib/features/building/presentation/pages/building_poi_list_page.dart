@@ -56,6 +56,7 @@ class BuildingPoiListPage extends StatefulWidget {
     this.headerDragBuilder,
     this.onSelectOnMap,
     this.searchFocusNode,
+    this.onScanQr,
     this.amenitySource,
     this.onSelectAmenity,
   });
@@ -69,6 +70,7 @@ class BuildingPoiListPage extends StatefulWidget {
   final Widget Function(Widget child)? headerDragBuilder;
   final Future<bool> Function(String poiId, ViewSource source)? onSelectOnMap;
   final FocusNode? searchFocusNode;
+  final VoidCallback? onScanQr;
 
   /// With [onSelectAmenity] (the map's catalog): from two characters the
   /// building search also lists restrooms, baby care rooms, info desks and
@@ -509,27 +511,41 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
               ),
             ),
             const SizedBox(height: WayFloTokens.space12),
-            WayFloSearchField(
-              pill: true,
-              focusNode: widget.searchFocusNode,
-              controller: _text,
-              hint: 'Tìm cửa hàng, tiện ích…',
-              onChanged: (_) => _search(),
-              onSubmitted: (_) {
-                _debounce?.cancel();
-                _amenitySearch?.submit();
-                if (_tab == 0) _load();
-              },
-              trailing: _text.text.isEmpty
-                  ? null
-                  : WayFloIconButton(
-                      label: 'Xóa tìm kiếm',
-                      icon: Icons.cancel_rounded,
-                      onPressed: () {
-                        _text.clear();
-                        _search();
-                      },
-                    ),
+            Row(
+              children: [
+                Expanded(
+                  child: WayFloSearchField(
+                    pill: true,
+                    focusNode: widget.searchFocusNode,
+                    controller: _text,
+                    hint: 'Tìm cửa hàng, tiện ích…',
+                    onChanged: (_) => _search(),
+                    onSubmitted: (_) {
+                      _debounce?.cancel();
+                      _amenitySearch?.submit();
+                      if (_tab == 0) _load();
+                    },
+                    trailing: _text.text.isEmpty
+                        ? null
+                        : WayFloIconButton(
+                            label: 'Xóa tìm kiếm',
+                            icon: Icons.cancel_rounded,
+                            onPressed: () {
+                              _text.clear();
+                              _search();
+                            },
+                          ),
+                  ),
+                ),
+                if (widget.onScanQr != null) ...[
+                  const SizedBox(width: WayFloTokens.space8),
+                  WayFloIconButton(
+                    label: 'Quét QR điểm xuất phát',
+                    icon: Icons.qr_code_scanner_rounded,
+                    onPressed: widget.onScanQr,
+                  ),
+                ],
+              ],
             ),
           ] else
             DiscoverySearchField(

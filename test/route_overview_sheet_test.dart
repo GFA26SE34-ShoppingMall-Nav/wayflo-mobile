@@ -16,6 +16,7 @@ void main() {
         addTearDown(tester.view.resetDevicePixelRatio);
         var starts = 0;
         var closes = 0;
+        String? selectedFloor;
         await tester.pumpWidget(
           MaterialApp(
             home: Scaffold(
@@ -25,9 +26,9 @@ void main() {
                   RouteOverviewPanel(
                     controller: idleRouteController(),
                     route: twoFloorRoute(),
-                    floorTitles: const {},
+                    floorTitles: const {'f1': 'Tầng 1', 'f2': 'Tầng 2'},
                     shownFloorId: null,
-                    onFloor: (_) {},
+                    onFloor: (id) => selectedFloor = id,
                     onStart: () => starts++,
                     onChange: () {},
                     onClose: () => closes++,
@@ -38,19 +39,24 @@ void main() {
           ),
         );
         final sheet = find.byKey(const ValueKey('route-sheet-gesture'));
-        expect(tester.getSize(sheet).height, lessThan(200));
+        final compactHeight = tester.getSize(sheet).height;
         expect(find.text('Thay đổi'), findsNothing);
+        await tester.tap(find.text('Tầng 2'));
+        expect(selectedFloor, 'f2');
         await tester.drag(sheet, const Offset(0, -100));
         await tester.pumpAndSettle();
         expect(find.text('Thay đổi'), findsOneWidget);
-        expect(tester.getSize(sheet).height, greaterThan(200));
+        expect(find.text('Xuất phát từ Zara'), findsOneWidget);
+        expect(find.text('Dùng thang máy lên Tầng 2'), findsOneWidget);
+        expect(find.text('Đến Haidilao'), findsOneWidget);
+        expect(tester.getSize(sheet).height, greaterThan(compactHeight));
         // Drag the sheet handle, not the scrolling list of directions.
         await tester.dragFrom(
           tester.getTopLeft(sheet) + const Offset(140, 10),
           const Offset(0, 100),
         );
         await tester.pumpAndSettle();
-        expect(tester.getSize(sheet).height, lessThan(200));
+        expect(tester.getSize(sheet).height, compactHeight);
         expect(find.text('Thay đổi'), findsNothing);
         expect(closes, 0);
         await tester.tap(find.text('Bắt đầu'));
@@ -103,17 +109,32 @@ void main() {
         ),
       );
 
-      expect(find.text('Không có đường'), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('route-mode-ACCESSIBLE')));
+      final modeSelector = find.byKey(const ValueKey('route-mode-selector'));
+      expect(find.textContaining('Không có đường'), findsNothing);
+      await tester.tap(modeSelector);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Không có đường'), findsOneWidget);
+      expect(
+        tester
+            .widget<TextButton>(
+              find.byKey(const ValueKey('route-mode-ACCESSIBLE')),
+            )
+            .onPressed,
+        isNull,
+      );
       await tester.pumpAndSettle();
       expect(source.asked, hasLength(1));
-      expect(find.text('Thay đổi'), findsNothing);
+      expect(find.text('Chi tiết lộ trình'), findsOneWidget);
 
-      await tester.tap(find.byKey(const ValueKey('route-mode-AVOID_STAIRS')));
+      final avoidStairs = find.byKey(const ValueKey('route-mode-AVOID_STAIRS'));
+      await tester.ensureVisible(avoidStairs);
+      await tester.tap(avoidStairs);
       await tester.pumpAndSettle();
       expect(source.asked.last.mode, RouteMode.avoidStairs);
       expect(controller.mode, RouteMode.avoidStairs);
       expect(controller.phase, RoutePhase.overview);
+      expect(find.text('Không đi thang bộ'), findsOneWidget);
+      expect(find.textContaining('Không có đường'), findsNothing);
       expect(tester.takeException(), isNull);
     },
   );

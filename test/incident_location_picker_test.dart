@@ -331,6 +331,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Xác nhận vị trí'));
       await tester.pumpAndSettle();
+      await tapVisible(tester, find.text('Chọn loại sự cố'));
       await tapVisible(tester, find.text('Thiết bị hỏng'));
       await tester.enterText(
         find.byKey(const ValueKey('incident-description')),
@@ -379,6 +380,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      await tapVisible(tester, find.text('Chọn loại sự cố'));
       await tapVisible(tester, find.text('Sự cố khác'));
       await tester.enterText(
         find.byKey(const ValueKey('incident-description')),

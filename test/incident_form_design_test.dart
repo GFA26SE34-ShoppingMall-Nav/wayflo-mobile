@@ -54,10 +54,15 @@ void main() {
         isNull,
       );
       expect(t.takeException(), isNull);
-      await t.ensureVisible(find.text('Bản đồ sai'));
+      await t.ensureVisible(find.text('Chọn loại sự cố'));
+      await t.pumpAndSettle();
+      expect(find.text('Bản đồ sai'), findsNothing);
+      await t.tap(find.text('Chọn loại sự cố'));
       await t.pumpAndSettle();
       await t.tap(find.text('Bản đồ sai'));
       await t.pumpAndSettle();
+      expect(find.text('Bản đồ sai'), findsOneWidget);
+      expect(find.text('Sự cố khác'), findsNothing);
       if (!large && const bool.fromEnvironment('INCIDENT_FORM_PREVIEW')) {
         await t.runAsync(() async {
           final frame = await t

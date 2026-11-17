@@ -113,10 +113,8 @@ void main() {
       expect(blueSurface, findsOneWidget);
       expect(tester.getRect(blueSurface), Offset.zero & size);
       expect(tester.getCenter(label).dx, size.width / 2);
-      expect(
-        find.text('Tìm gian hàng, tiện ích…').hitTestable(),
-        findsOneWidget,
-      );
+      expect(find.byTooltip('Quét QR điểm xuất phát'), findsNothing);
+      expect(find.text('Tìm gian hàng, tiện ích…'), findsNothing);
       expect(tester.takeException(), isNull);
     });
   }
@@ -161,6 +159,31 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('the directory offers QR beside its search field', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_app(FakeMapSource()));
+    await tester.pumpAndSettle();
+
+    final qr = find.byTooltip('Quét QR điểm xuất phát');
+    expect(qr, findsNothing);
+    await tester.drag(
+      find.byKey(const ValueKey('indoor-directory-open')),
+      const Offset(0, -120),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    final search = find.byType(TextField).hitTestable();
+    expect(search, findsOneWidget);
+    expect(qr.hitTestable(), findsOneWidget);
+    expect(tester.getCenter(qr).dy, closeTo(tester.getCenter(search).dy, 1));
+    await tester.tap(qr);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('Định vị bằng QR'), findsOneWidget);
+  });
 
   testWidgets('a building without a published map says so', (tester) async {
     await tester.pumpWidget(_app(FakeMapSource(floors: const [])));
