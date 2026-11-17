@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/analytics/view_source.dart';
 import 'package:dio/dio.dart';
 import 'package:wayflo_mobile/core/constants/api_constants.dart';
 import 'package:wayflo_mobile/core/errors/api_error_response_mapper.dart';
@@ -82,9 +83,12 @@ class BuildingMapRemoteDataSource {
   final _bundledSpaces = <String, List<MapSpace>>{};
   Map<String, MapKiosk>? _bundledKiosks;
 
-  Future<BuildingMap> getMap(String buildingId) async {
+  Future<BuildingMap> getMap(String buildingId, {ViewSource? source}) async {
     try {
-      final data = await _get('${_path(buildingId)}?include=spaces,kiosks');
+      final data = await _get(
+        '${_path(buildingId)}?include=spaces,kiosks'
+        '${source == null ? '' : '&source=${source.wire}'}',
+      );
       if (data is! Map) throw _badFormat;
       final json = Map<String, dynamic>.from(data);
       final map = BuildingMap.fromJson(json);
@@ -174,9 +178,17 @@ class BuildingMapRemoteDataSource {
     }
   }
 
-  Future<PoiDetail> getPoi(String buildingId, String poiId) async {
+  Future<PoiDetail> getPoi(
+    String buildingId,
+    String poiId, {
+    ViewSource? source,
+  }) async {
     final data = await _getPublished(
-      _path(buildingId, '/pois/${Uri.encodeComponent(poiId)}'),
+      _path(
+        buildingId,
+        '/pois/${Uri.encodeComponent(poiId)}'
+        '${source == null ? '' : '?source=${source.wire}'}',
+      ),
     );
     if (data is! Map) throw _badFormat;
     return PoiDetail.fromJson(Map<String, dynamic>.from(data));

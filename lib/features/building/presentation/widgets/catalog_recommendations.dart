@@ -50,7 +50,6 @@ class _CatalogRecommendationsState extends State<CatalogRecommendations>
         buildingId: widget.buildingId,
         floorId: widget.floorId,
         limit: 8,
-        attribution: AppDependencies.recommendationAttribution,
       );
   late final _fade = AnimationController(
     vsync: this,
@@ -248,10 +247,7 @@ class _CatalogRecommendationsState extends State<CatalogRecommendations>
               ),
             ].whereType<String>().join(' · '),
             imageUrl: item.imageUrl ?? item.logoUrl,
-            onTap: () {
-              controller.pick(item, widget.kind);
-              widget.onOpen(item);
-            },
+            onTap: () => widget.onOpen(item),
           );
         }, childCount: items.length * 2 + 1),
       );

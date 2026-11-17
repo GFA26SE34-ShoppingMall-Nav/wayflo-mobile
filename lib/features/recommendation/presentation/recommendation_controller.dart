@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:wayflo_mobile/features/recommendation/data/recommendation_attribution.dart';
 import 'package:wayflo_mobile/features/recommendation/data/recommendation_models.dart';
 import 'package:wayflo_mobile/features/recommendation/data/recommendation_source.dart';
 
@@ -15,12 +14,9 @@ class RecommendationController extends ChangeNotifier {
     this.floorId,
     this.poiId,
     this.limit,
-    RecommendationAttribution? attribution,
-  }) : _source = source,
-       _attribution = attribution;
+  }) : _source = source;
 
   final RecommendationSource _source;
-  final RecommendationAttribution? _attribution;
   final RecommendationSurface surface;
   final String? buildingId, floorId, poiId;
   final int? limit;
@@ -31,7 +27,6 @@ class RecommendationController extends ChangeNotifier {
   bool moreFailed = false;
   late int _requestedLimit = limit ?? 8;
   final _hasMore = <RecommendationSectionKind, bool>{};
-  final _itemAttribution = <(RecommendationSectionKind, String), String>{};
 
   bool hasMore(RecommendationSectionKind kind) => _hasMore[kind] ?? false;
 
@@ -56,14 +51,8 @@ class RecommendationController extends ChangeNotifier {
       if (_disposed || generation != _generation) return;
       data = result;
       _hasMore.clear();
-      _itemAttribution.clear();
       for (final section in result.sections) {
         _hasMore[section.kind] = section.items.length >= _requestedLimit;
-        for (final item in section.items) {
-          if (result.recommendationId case final String id) {
-            _itemAttribution[(section.kind, item.id)] = id;
-          }
-        }
       }
       status = RecommendationStatus.ready;
     } on Object {
@@ -106,9 +95,6 @@ class RecommendationController extends ChangeNotifier {
         final before = byId.length;
         for (final item in incoming?.items ?? <RecommendationItem>[]) {
           byId.putIfAbsent(item.id, () => item);
-          if (result.recommendationId case final String id) {
-            _itemAttribution[(kind, item.id)] = id;
-          }
         }
         _hasMore[kind] =
             (incoming?.items.length ?? 0) >= nextLimit && byId.length > before;
@@ -122,7 +108,6 @@ class RecommendationController extends ChangeNotifier {
       }
       _requestedLimit = nextLimit;
       data = Recommendations(
-        recommendationId: result.recommendationId,
         personalized: result.personalized,
         sections: sections,
       );
@@ -133,13 +118,6 @@ class RecommendationController extends ChangeNotifier {
     if (_disposed || generation != _generation) return;
     moreLoading = false;
     _notify();
-  }
-
-  void pick(PoiRecommendation item, RecommendationSectionKind kind) {
-    final id = _itemAttribution[(kind, item.id)] ?? data.recommendationId;
-    if (id == null || !kind.isLogged) return;
-    _attribution?.remember(id, item.id);
-    unawaited(_source.click(id, item.id));
   }
 
   void _notify() {

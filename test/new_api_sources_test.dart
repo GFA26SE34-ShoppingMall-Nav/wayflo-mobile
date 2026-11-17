@@ -115,7 +115,9 @@ void main() {
       IncidentCreateInput(
         category: 'MAP_WRONG',
         description: 'Sai vị trí',
-        poiId: 'p1',
+        floorId: 'f1',
+        x: 12.5,
+        y: -4,
         photos: [
           Uint8List.fromList([1, 2, 3]),
         ],
@@ -132,9 +134,14 @@ void main() {
       true,
     );
     expect(
-      form.fields.any((field) => field.key == 'poiId' && field.value == 'p1'),
+      form.fields.any((field) => field.key == 'floorId' && field.value == 'f1'),
       true,
     );
+    expect(
+      form.fields.any((field) => field.key == 'x' && field.value == '12.5'),
+      true,
+    );
+    expect(form.fields.any((field) => field.key == 'poiId'), false);
     expect(form.files, hasLength(1));
   });
 
@@ -240,29 +247,26 @@ void main() {
     },
   );
 
-  test(
-    'start point source resolves scanned code through APP channel',
-    () async {
-      final calls = <RequestOptions>[];
-      final source = StartPointRemoteDataSource(
-        apiDio(
-          (_) => {
-            'code': 'ABC',
-            'buildingId': 'b1',
-            'buildingName': 'WayFlo Mall',
-            'floorId': 'f1',
-            'floorName': 'Ground Floor',
-            'x': 12.5,
-            'y': 20.0,
-            'label': 'Sảnh chính',
-          },
-          calls,
-        ),
-      );
-      final point = await source.resolve('ABC');
-      expect(point.label, 'Sảnh chính');
-      expect(calls.single.path, '/api/v1/start-points/ABC');
-      expect(calls.single.queryParameters['channel'], 'APP');
-    },
-  );
+  test('start point source resolves scanned code', () async {
+    final calls = <RequestOptions>[];
+    final source = StartPointRemoteDataSource(
+      apiDio(
+        (_) => {
+          'code': 'ABC',
+          'buildingId': 'b1',
+          'buildingName': 'WayFlo Mall',
+          'floorId': 'f1',
+          'floorName': 'Ground Floor',
+          'x': 12.5,
+          'y': 20.0,
+          'label': 'Sảnh chính',
+        },
+        calls,
+      ),
+    );
+    final point = await source.resolve('ABC');
+    expect(point.label, 'Sảnh chính');
+    expect(calls.single.path, '/api/v1/start-points/ABC');
+    expect(calls.single.queryParameters, isEmpty);
+  });
 }

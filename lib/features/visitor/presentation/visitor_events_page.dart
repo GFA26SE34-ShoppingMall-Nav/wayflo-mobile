@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/analytics/view_source.dart';
 import 'package:wayflo_mobile/features/personalization/data/models/poi_category_model.dart';
 import 'package:wayflo_mobile/features/search/presentation/search_discovery_ui.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
@@ -94,7 +95,11 @@ class _VisitorEventPoiPageState extends State<VisitorEventPoiPage> {
   Future<BuildingPoi> _read() =>
       (widget.source ??
               ApiBuildingPoiSource.visitor(AppDependencies.dioClient.dio))
-          .detail(widget.event.buildingId!, widget.event.poiId!);
+          .detail(
+            widget.event.buildingId!,
+            widget.event.poiId!,
+            source: ViewSource.event,
+          );
   @override
   Widget build(BuildContext context) => FutureBuilder<BuildingPoi>(
     future: _poi,

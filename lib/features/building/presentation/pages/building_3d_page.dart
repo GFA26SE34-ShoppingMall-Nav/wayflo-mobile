@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/analytics/view_source.dart';
 import 'package:wayflo_mobile/core/widgets/sheet_scroll_content.dart';
 import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
 import 'package:wayflo_mobile/features/navigation/presentation/widgets/route_calculation_panel.dart';
@@ -46,6 +47,7 @@ import 'package:wayflo_mobile/features/recommendation/data/recommendation_source
 import 'package:wayflo_mobile/features/recommendation/presentation/recommendation_block.dart';
 import 'package:wayflo_mobile/features/search/data/search_models.dart';
 import 'package:wayflo_mobile/features/search/data/search_source.dart';
+import 'package:wayflo_mobile/features/incidents/presentation/incident_report_page.dart';
 
 /// Builds the map surface; a test hands in a plain widget.
 typedef IndoorMapBuilder =
@@ -79,9 +81,13 @@ class Building3DPage extends StatefulWidget {
     this.recommendationSource,
     this.startPointDataSource,
     this.scannerBuilder,
+    this.openedFrom = ViewSource.home,
+    this.initialPoiSource,
   });
 
   final BuildingModel building;
+  final ViewSource openedFrom;
+  final ViewSource? initialPoiSource;
   final String? initialSpaceId;
   final String? initialPoiId;
   final bool openDirectionsToInitialPoi;
@@ -260,6 +266,7 @@ class _Building3DPageState extends State<Building3DPage> {
       anchor: GeoAnchor(building.latitude ?? 0, building.longitude ?? 0),
       dataSource:
           widget.dataSource ?? AppDependencies.buildingMapRemoteDataSource,
+      viewSource: widget.openedFrom,
     );
     unawaited(_loadInitialMap());
   }
@@ -315,11 +322,17 @@ class _Building3DPageState extends State<Building3DPage> {
         await _controller.selectSpace(spaceId);
         final space = _controller.selectedSpace;
         if (space != null && space.poiId == widget.initialPoiId) {
-          await _controller.openPoi(space);
+          await _controller.openPoi(
+            space,
+            source: widget.initialPoiSource ?? widget.openedFrom,
+          );
           if (mounted) await _startDirections();
         }
       } else {
-        await _selectSpace(spaceId);
+        await _selectSpace(
+          spaceId,
+          source: widget.initialPoiSource ?? widget.openedFrom,
+        );
       }
     }
     if (!mounted) return;
@@ -340,7 +353,10 @@ class _Building3DPageState extends State<Building3DPage> {
     super.dispose();
   }
 
-  Future<void> _selectSpace(String spaceId) async {
+  Future<void> _selectSpace(
+    String spaceId, {
+    ViewSource source = ViewSource.map,
+  }) async {
     await _controller.selectSpace(spaceId);
     final space = _controller.selectedSpace;
     if (space == null) return;
@@ -354,16 +370,16 @@ class _Building3DPageState extends State<Building3DPage> {
       );
       return;
     }
-    unawaited(_controller.openPoi(space));
+    unawaited(_controller.openPoi(space, source: source));
   }
 
-  Future<bool> _selectCatalogPoi(String poiId) async {
+  Future<bool> _selectCatalogPoi(String poiId, ViewSource source) async {
     final space = _controller.allPois
         .where((space) => space.poiId == poiId)
         .firstOrNull;
     if (space == null) return false;
     FocusScope.of(context).unfocus();
-    await _selectSpace(space.spaceId);
+    await _selectSpace(space.spaceId, source: source);
     return true;
   }
 
@@ -470,7 +486,7 @@ class _Building3DPageState extends State<Building3DPage> {
       });
     }
     if (space != null && space.hasPoi) {
-      unawaited(_controller.openPoi(space));
+      unawaited(_controller.openPoi(space, source: ViewSource.map));
     } else if (_controller.detailPoiId != null) {
       _controller.closePoi();
     }
@@ -579,9 +595,6 @@ class _Building3DPageState extends State<Building3DPage> {
       // the visitor's way-findings are logged (a page given a route source is a test: nothing is sent)
       navigationLog: widget.routeDataSource == null
           ? AppDependencies.navigationLogSource
-          : null,
-      recommendationAttribution: widget.routeDataSource == null
-          ? AppDependencies.recommendationAttribution
           : null,
     );
   }
@@ -964,6 +977,20 @@ class _Building3DPageState extends State<Building3DPage> {
   double _headerHeight(BuildContext context) =>
       _route == null ? 60 : MapFlowAppBar.heightFor(context);
 
+  void _reportIncident() {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => IncidentReportPage(
+          buildingId: building.id,
+          buildingName: building.name,
+          initialFloorId: _controller.selectedFloor?.floorId,
+          initialFloorName: _controller.selectedFloor?.name,
+          mapSource: widget.dataSource,
+        ),
+      ),
+    );
+  }
+
   PreferredSizeWidget _buildAppBar(BuildContext context) {
     if (_route == null) {
       return IndoorMapHeader(
@@ -977,6 +1004,7 @@ class _Building3DPageState extends State<Building3DPage> {
         onQr: _showQrPreview,
         onHelp: () => _showHelp(context),
         onOverview: _showBuildingOverview,
+        onReport: _reportIncident,
       );
     }
     return MapFlowAppBar(
@@ -1012,8 +1040,13 @@ class _Building3DPageState extends State<Building3DPage> {
           onSelected: (value) {
             if (value == 'help') _showHelp(context);
             if (value == 'overview') _showBuildingOverview();
+            if (value == 'incident') _reportIncident();
           },
           itemBuilder: (_) => [
+            const PopupMenuItem(
+              value: 'incident',
+              child: Text('Báo cáo sự cố'),
+            ),
             const PopupMenuItem(value: 'help', child: Text('Hướng dẫn xem 3D')),
             if (!_routeActive)
               const PopupMenuItem(

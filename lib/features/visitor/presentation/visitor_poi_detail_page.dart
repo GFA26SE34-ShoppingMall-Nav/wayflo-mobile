@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/analytics/view_source.dart';
 import 'package:wayflo_mobile/core/network/wayflo_image_cache.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_network_image.dart';
 import 'dart:async';
@@ -26,7 +27,7 @@ import 'package:wayflo_mobile/features/building/data/models/building_model.dart'
 import 'package:wayflo_mobile/features/building/presentation/pages/building_3d_page.dart';
 import 'package:wayflo_mobile/features/favorites/data/favorites_source.dart';
 import '../data/visitor_poi_source.dart';
-import 'poi_incident_report_page.dart';
+import 'package:wayflo_mobile/features/incidents/presentation/incident_report_page.dart';
 import 'poi_preview_content.dart';
 import '../../building/data/models/building_review.dart';
 import '../../building/presentation/widgets/building_reviews_section.dart';
@@ -48,6 +49,7 @@ class VisitorPoiDetailPage extends StatefulWidget {
     this.photoHeroTag,
     this.previewPhoto,
     this.detailLoader,
+    this.viewSource,
     this.initialReviews,
     this.journeyTitle,
     this.onDirections,
@@ -67,6 +69,7 @@ class VisitorPoiDetailPage extends StatefulWidget {
   final Object? photoHeroTag;
   final Future<String?>? previewPhoto;
   final Future<VisitorPoi> Function(VisitorPoi)? detailLoader;
+  final ViewSource? viewSource;
   final BuildingReviewCollection? initialReviews;
   final String? journeyTitle, directionsLabel;
   final Future<void> Function()? onDirections;
@@ -425,9 +428,9 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
     try {
       final detail =
           await (widget.detailLoader ??
-              VisitorPoiSource(AppDependencies.dioClient.dio).detail)(
-            widget.poi,
-          );
+              (poi) => VisitorPoiSource(
+                AppDependencies.dioClient.dio,
+              ).detail(poi, source: widget.viewSource))(widget.poi);
       if (mounted) setState(() => _detail = detail);
     } catch (error) {
       if (mounted) {
@@ -508,6 +511,7 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
             initialSpaceId: _poi.spaceId,
             initialPoiId: _poi.id,
             prepareInitialPoi: true,
+            openedFrom: widget.viewSource ?? ViewSource.map,
           ),
         ),
       );
@@ -527,12 +531,12 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
     final poi = _poi;
     Navigator.of(context).push<void>(
       MaterialPageRoute(
-        builder: (_) => PoiIncidentReportPage(
-          poiId: poi.id,
-          poiName: poi.name,
+        builder: (_) => IncidentReportPage(
           buildingId: poi.buildingId,
           buildingName: poi.buildingName,
-          floorName: poi.floorName,
+          initialFloorId: poi.floorId,
+          initialFloorName: poi.floorName,
+          focusPoiId: poi.id,
         ),
       ),
     );

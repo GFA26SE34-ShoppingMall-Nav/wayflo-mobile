@@ -71,4 +71,28 @@ void main() {
     recorder.status = 409;
     await expectLater(source.cancel('r1'), throwsA(isA<AppException>()));
   });
+
+  test(
+    'point-only creation sends raw coordinates and no poiId field',
+    () async {
+      recorder.data = {'incidentReportId': 'r1'};
+      await source.create(
+        'b1',
+        const IncidentCreateInput(
+          category: 'SAFETY',
+          description: 'Sàn trơn',
+          floorId: 'f2',
+          x: 0,
+          y: -150.25,
+        ),
+      );
+      final request = recorder.requests.single;
+      expect(request.path, '/api/v1/buildings/b1/incident-reports');
+      final fields = Map.fromEntries((request.data as FormData).fields);
+      expect(fields['floorId'], 'f2');
+      expect(fields['x'], '0.0');
+      expect(fields['y'], '-150.25');
+      expect(fields.containsKey('poiId'), isFalse);
+    },
+  );
 }

@@ -32,10 +32,12 @@ class IndoorMapHeader extends StatelessWidget implements PreferredSizeWidget {
     required this.onOverview,
     required this.height,
     this.backLabel = 'Quay lại tòa nhà',
+    this.onReport,
   });
   final String buildingName;
   final String backLabel;
   final VoidCallback onBack, onSearch, onQr, onHelp, onOverview;
+  final VoidCallback? onReport;
   final double height;
   @override
   Size get preferredSize => Size.fromHeight(height);
@@ -101,6 +103,15 @@ class IndoorMapHeader extends StatelessWidget implements PreferredSizeWidget {
               ),
             ),
           ),
+          if (onReport != null)
+            IconButton(
+              tooltip: 'Báo cáo sự cố',
+              onPressed: onReport,
+              icon: const Icon(
+                Icons.flag_outlined,
+                color: WayFloTokens.brandBlue,
+              ),
+            ),
         ],
       ),
     ),

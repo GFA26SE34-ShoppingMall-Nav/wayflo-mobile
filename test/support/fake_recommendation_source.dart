@@ -18,7 +18,6 @@ class FakeRecommendationSource implements RecommendationSource {
           int? limit,
         })
       >[];
-  final clicks = <(String, String)>[];
 
   @override
   Future<Recommendations> fetch(
@@ -38,10 +37,5 @@ class FakeRecommendationSource implements RecommendationSource {
     final error = failure;
     if (error != null) throw error;
     return answer;
-  }
-
-  @override
-  Future<void> click(String recommendationId, String poiId) async {
-    clicks.add((recommendationId, poiId));
   }
 }

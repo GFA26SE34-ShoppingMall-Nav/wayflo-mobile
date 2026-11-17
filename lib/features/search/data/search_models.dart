@@ -131,17 +131,10 @@ class SearchSection {
 }
 
 class SearchResult {
-  const SearchResult({
-    required this.searchId,
-    required this.query,
-    required this.sections,
-  });
+  const SearchResult({required this.query, required this.sections});
 
-  const SearchResult.empty(this.query) : searchId = null, sections = const [];
+  const SearchResult.empty(this.query) : sections = const [];
 
-  /// The logged search, to report the result the visitor picks; null when the
-  /// search was not logged (not a visitor, or the log failed).
-  final String? searchId;
   final String query;
   final List<SearchSection> sections;
 
@@ -182,9 +175,7 @@ class SearchResult {
         );
       }
     }
-    final searchId = json['searchId']?.toString();
     return SearchResult(
-      searchId: searchId == null || searchId.isEmpty ? null : searchId,
       query: json['query']?.toString() ?? '',
       sections: sections,
     );

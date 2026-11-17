@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/analytics/view_source.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:dio/dio.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
@@ -14,7 +15,7 @@ import 'support/indoor_directory_action.dart';
 class _DelayedMap extends FakeMapSource {
   final ready = Completer<void>();
   @override
-  Future<BuildingMap> getMap(String buildingId) async {
+  Future<BuildingMap> getMap(String buildingId, {ViewSource? source}) async {
     await ready.future;
     return super.getMap(buildingId);
   }

@@ -54,7 +54,6 @@ class _RankedPrefix extends FakeRecommendationSource {
     );
     await gate?.future;
     return Recommendations(
-      recommendationId: 'rank-$limit',
       sections: [
         for (final kind in [
           RecommendationSectionKind.forYou,
@@ -118,12 +117,7 @@ void main() {
         expect(items.length, 20);
         expect(items.map((i) => i.id).toSet().length, 20);
         expect(controller.hasMore(kind), false);
-        controller.pick(items.first as PoiRecommendation, kind);
       }
-      expect(source.clicks, [
-        ('rank-24', 'forYou-0'),
-        ('rank-24', 'popular-0'),
-      ]);
       expect(source.fetches.map((c) => c.limit), [8, 16, 24]);
     },
   );

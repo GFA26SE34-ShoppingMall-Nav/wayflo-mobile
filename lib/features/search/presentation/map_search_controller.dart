@@ -54,14 +54,6 @@ class MapSearchController extends ChangeNotifier {
     if (active) unawaited(_run(SearchTrigger.submit));
   }
 
-  /// Tells the server the visitor picked [item] from the search shown.
-  void picked(SearchItem item) {
-    final searchId = _result?.searchId;
-    if (searchId != null) {
-      unawaited(_source.select(searchId, item.type, item.id));
-    }
-  }
-
   Future<void> _run(SearchTrigger trigger) async {
     _debounce?.cancel();
     final generation = ++_generation;

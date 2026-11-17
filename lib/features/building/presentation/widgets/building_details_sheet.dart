@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/analytics/view_source.dart';
 import 'package:wayflo_mobile/core/widgets/continuous_page_background.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
@@ -44,8 +45,10 @@ class BuildingDetailsPage extends StatelessWidget {
     this.eventSource,
     this.profileLoader,
     this.buildingLoader,
+    this.openedFrom = ViewSource.home,
   });
   final BuildingModel building;
+  final ViewSource openedFrom;
   final double? distanceMeters;
   final VoidCallback? onStartDirections;
   final VoidCallback? onStartNavigation;
@@ -72,6 +75,7 @@ class BuildingDetailsPage extends StatelessWidget {
           favorites: favorites,
           recommendationSource: recommendationSource,
           fullPage: true,
+          openedFrom: openedFrom,
           backLabel: backLabel,
           reviews: reviews,
           reviewSource: reviewSource,
@@ -220,9 +224,11 @@ class BuildingDetailsSheet extends StatefulWidget {
     this.eventSource,
     this.profileLoader,
     this.buildingLoader,
+    this.openedFrom = ViewSource.home,
   });
 
   final BuildingModel building;
+  final ViewSource openedFrom;
   final BuildingReviewCollection? reviews;
   final ReviewSource? reviewSource;
   final VisitorEventSource? eventSource;
@@ -500,7 +506,10 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
   }
 
   void _openMap() => Navigator.of(context).push<void>(
-    MaterialPageRoute(builder: (_) => Building3DPage(building: _building)),
+    MaterialPageRoute(
+      builder: (_) =>
+          Building3DPage(building: _building, openedFrom: widget.openedFrom),
+    ),
   );
 
   void _openShops({int tab = 0}) => Navigator.of(context).push<void>(
@@ -508,6 +517,7 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
       builder: (_) => Building3DPage(
         initialCatalogTab: tab,
         building: _building,
+        openedFrom: widget.openedFrom,
         recommendationSource: widget.recommendationSource,
       ),
     ),

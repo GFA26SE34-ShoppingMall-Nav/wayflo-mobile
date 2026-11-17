@@ -155,7 +155,6 @@ void main() {
     (tester) async {
       final source = FakeSearchSource(
         respond: (c) async => SearchResult(
-          searchId: 's',
           query: c.query,
           sections: [
             SearchSection(SearchResultType.building, 2, [

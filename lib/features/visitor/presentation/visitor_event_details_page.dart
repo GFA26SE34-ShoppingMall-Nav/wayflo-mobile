@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:wayflo_mobile/core/analytics/view_source.dart';
 import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -13,9 +16,14 @@ import 'visitor_event_building_page.dart';
 import 'visitor_events_page.dart' show VisitorEventPoiPage;
 
 class VisitorEventDetailsPage extends StatefulWidget {
-  const VisitorEventDetailsPage({super.key, required this.event});
+  const VisitorEventDetailsPage({
+    super.key,
+    required this.event,
+    this.viewSource = ViewSource.list,
+  });
 
   final VisitorEvent event;
+  final ViewSource viewSource;
 
   @override
   State<VisitorEventDetailsPage> createState() =>
@@ -26,6 +34,20 @@ class _VisitorEventDetailsPageState extends State<VisitorEventDetailsPage> {
   bool _descriptionExpanded = false;
 
   VisitorEvent get event => widget.event;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(
+      trackView(
+        event.buildingId,
+        ViewTarget.event,
+        event.id,
+        widget.viewSource,
+      ),
+    );
+  }
+
   bool get _hasPoi => event.poiId?.trim().isNotEmpty == true;
   bool get _hasBuilding => event.buildingId?.trim().isNotEmpty == true;
 

@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/analytics/view_source.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
 import 'package:wayflo_mobile/features/building/presentation/widgets/building_sky_background.dart';
@@ -24,7 +25,11 @@ class _VisitorOfferPoiPageState extends State<VisitorOfferPoiPage> {
   Future<BuildingPoi> _read() =>
       (widget.source ??
               ApiBuildingPoiSource.visitor(AppDependencies.dioClient.dio))
-          .detail(widget.offer.buildingId!, widget.offer.poiId!);
+          .detail(
+            widget.offer.buildingId!,
+            widget.offer.poiId!,
+            source: ViewSource.promotion,
+          );
 
   @override
   Widget build(BuildContext context) => FutureBuilder<BuildingPoi>(

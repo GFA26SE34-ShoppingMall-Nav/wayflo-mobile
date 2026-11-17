@@ -106,7 +106,7 @@ void main() {
                     ),
                     source: _CatalogSource(),
                     recommendationSource: FakeRecommendationSource(),
-                    onSelectOnMap: (poi) async {
+                    onSelectOnMap: (poi, _) async {
                       selected = poi;
                       return true;
                     },

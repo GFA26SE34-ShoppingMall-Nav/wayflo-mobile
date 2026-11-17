@@ -150,32 +150,12 @@ void main() {
       expect(source.calls.last.query, 'cafe');
     });
 
-    testWidgets('a POI picked is reported with the search shown', (
+    testWidgets('a building picked is opened with its position', (
       tester,
     ) async {
       final source = FakeSearchSource(
         respond: (call) async => searchResult(
           call.query,
-          searchId: 'L1',
-          pois: [poiItem('hl', 'Highlands Coffee', buildingId: 'mall')],
-        ),
-      );
-      await _open(tester, source);
-      await _type(tester, 'highlands');
-
-      await tester.tap(find.text('Highlands Coffee'));
-      await tester.pumpAndSettle();
-
-      expect(source.picks, [('L1', SearchResultType.poi, 'hl')]);
-    });
-
-    testWidgets('a building picked is reported and opened with its position', (
-      tester,
-    ) async {
-      final source = FakeSearchSource(
-        respond: (call) async => searchResult(
-          call.query,
-          searchId: 'L9',
           buildings: [buildingItem('mall', 'Vincom Bà Triệu')],
         ),
       );
@@ -185,27 +165,7 @@ void main() {
       await tester.tap(find.text('Vincom Bà Triệu'));
       await tester.pumpAndSettle();
 
-      expect(source.picks, [('L9', SearchResultType.building, 'mall')]);
       expect(find.text('picked Vincom Bà Triệu at 21.01'), findsOneWidget);
-    });
-
-    testWidgets('nothing is reported when the search was not logged', (
-      tester,
-    ) async {
-      final source = FakeSearchSource(
-        respond: (call) async => searchResult(
-          call.query,
-          searchId: null,
-          pois: [poiItem('hl', 'Highlands Coffee')],
-        ),
-      );
-      await _open(tester, source);
-      await _type(tester, 'highlands');
-
-      await tester.tap(find.text('Highlands Coffee'));
-      await tester.pumpAndSettle();
-
-      expect(source.picks, isEmpty);
     });
 
     testWidgets('see more asks for the next page of POIs only', (tester) async {
@@ -254,7 +214,6 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('WC tầng 1'), findsOneWidget);
-      expect(source.picks, isEmpty);
     });
   });
 
@@ -344,7 +303,6 @@ void main() {
                 data: {
                   'success': true,
                   'data': {
-                    'searchId': 'L1',
                     'query': 'Cà phê',
                     'sections': [
                       {
@@ -393,22 +351,12 @@ void main() {
       expect(request.queryParameters['types'], 'POI');
       expect(request.queryParameters.containsKey('page'), isFalse);
 
-      expect(result.searchId, 'L1');
       // a kind this app does not know (EVENT) is skipped
       expect(result.sections.map((s) => s.type), [SearchResultType.poi]);
       final poi = result.items(SearchResultType.poi).single.toVisitorPoi();
       expect(poi.locationLabel, 'Vincom · Tầng 2');
       expect(poi.spaceId, 's1');
       expect(poi.placed, isTrue);
-    });
-
-    test('reports the pick', () async {
-      await ApiSearchSource(dio).select('L1', SearchResultType.poi, 'hl');
-
-      final request = requests.single;
-      expect(request.method, 'POST');
-      expect(request.path, '/api/v1/search/L1/selection');
-      expect(request.data, {'type': 'POI', 'id': 'hl'});
     });
   });
 }

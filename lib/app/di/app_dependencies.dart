@@ -41,7 +41,6 @@ import 'package:wayflo_mobile/features/incidents/data/incident_source.dart';
 import 'package:wayflo_mobile/features/notifications/data/notification_source.dart';
 import 'package:wayflo_mobile/features/notifications/data/android_push_notifications.dart';
 import 'package:wayflo_mobile/features/reviews/data/review_source.dart';
-import 'package:wayflo_mobile/features/recommendation/data/recommendation_attribution.dart';
 import 'package:wayflo_mobile/features/recommendation/data/recommendation_source.dart';
 import 'package:wayflo_mobile/features/profile/data/repositories/profile_repository_impl.dart';
 import 'package:wayflo_mobile/features/profile/domain/usecases/delete_avatar_use_case.dart';
@@ -136,9 +135,6 @@ abstract final class AppDependencies {
     dioClient.dio,
     locate: locationService.lastKnownLocation,
   );
-
-  static final RecommendationAttribution recommendationAttribution =
-      RecommendationAttribution();
 
   /// The version of the blocks in force on a building's map; it changes when one starts, ends or is lifted.
   static Future<String?> blocksVersion(String buildingId) async =>

@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/analytics/view_source.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_network_image.dart';
 import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
@@ -417,6 +418,7 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
           builder: (_) => Building3DPage(
             building: building,
             initialPoiId: stop?.poiId,
+            openedFrom: ViewSource.assistant,
             initialRouteDestination: returning && plan.returnTo != null
                 ? RouteDestination(name: 'Điểm quay về', to: plan.returnTo)
                 : directions && stop != null

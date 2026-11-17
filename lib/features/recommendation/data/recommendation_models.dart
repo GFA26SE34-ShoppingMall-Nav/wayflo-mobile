@@ -27,8 +27,6 @@ enum RecommendationSectionKind {
   const RecommendationSectionKind(this.wire);
   final String wire;
 
-  bool get isLogged => this == forYou || this == popular;
-
   static RecommendationSectionKind? fromWire(Object? value) {
     for (final kind in values) {
       if (kind.wire == value) return kind;
@@ -205,15 +203,10 @@ class RecommendationSection {
 }
 
 class Recommendations {
-  const Recommendations({
-    this.recommendationId,
-    this.personalized = false,
-    this.sections = const [],
-  });
+  const Recommendations({this.personalized = false, this.sections = const []});
 
   static const empty = Recommendations();
 
-  final String? recommendationId;
   final bool personalized;
   final List<RecommendationSection> sections;
 
@@ -231,7 +224,6 @@ class Recommendations {
         ? json['sections'] as List
         : const [];
     return Recommendations(
-      recommendationId: _text(json, 'recommendationId'),
       personalized: json['personalized'] == true,
       sections: [
         for (final raw in sections) ?RecommendationSection.fromJson(raw),

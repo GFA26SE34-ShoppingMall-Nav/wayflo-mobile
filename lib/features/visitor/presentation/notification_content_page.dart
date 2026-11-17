@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/analytics/view_source.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:flutter/material.dart';
@@ -53,13 +54,19 @@ class _NotificationContentPageState extends State<NotificationContentPage> {
       final items = await ApiVisitorOfferSource(dio).live(building);
       final matches = items.where((e) => e.id == n.targetId);
       if (matches.isEmpty) throw StateError('Promotion unavailable');
-      return OfferDetailPage(offer: matches.first);
+      return OfferDetailPage(
+        offer: matches.first,
+        viewSource: ViewSource.notification,
+      );
     }
     if (n.targetType == 'BUILDING_EVENT') {
       final items = await ApiVisitorEventSource(dio).live(building);
       final matches = items.where((e) => e.id == n.targetId);
       if (matches.isEmpty) throw StateError('Event unavailable');
-      return VisitorEventDetailsPage(event: matches.first);
+      return VisitorEventDetailsPage(
+        event: matches.first,
+        viewSource: ViewSource.notification,
+      );
     }
     throw StateError('Unsupported notification');
   }

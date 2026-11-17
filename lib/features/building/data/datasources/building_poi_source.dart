@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/analytics/view_source.dart';
 import 'package:dio/dio.dart';
 import 'package:wayflo_mobile/core/network/api_response_decoder.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_map_models.dart';
@@ -89,7 +90,11 @@ abstract class BuildingPoiSource {
   });
   Future<List<PoiOption>> floors(String buildingId);
   Future<List<PoiOption>> categories();
-  Future<BuildingPoi> detail(String buildingId, String poiId);
+  Future<BuildingPoi> detail(
+    String buildingId,
+    String poiId, {
+    ViewSource? source,
+  });
 }
 
 class ApiBuildingPoiSource implements BuildingPoiSource {
@@ -223,9 +228,16 @@ class ApiBuildingPoiSource implements BuildingPoiSource {
   }
 
   @override
-  Future<BuildingPoi> detail(String buildingId, String poiId) async {
+  Future<BuildingPoi> detail(
+    String buildingId,
+    String poiId, {
+    ViewSource? source,
+  }) async {
     return _readPoi(
-      await _request(_path(buildingId, '/${Uri.encodeComponent(poiId)}')),
+      await _request(
+        _path(buildingId, '/${Uri.encodeComponent(poiId)}'),
+        query: {if (source != null) 'source': source.wire},
+      ),
       poiId,
     );
   }

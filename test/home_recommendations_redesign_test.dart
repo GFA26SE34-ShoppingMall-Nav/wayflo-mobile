@@ -13,7 +13,6 @@ import 'package:wayflo_mobile/features/recommendation/presentation/home_recommen
 import 'support/fake_recommendation_source.dart';
 
 Recommendations _data({int count = 4}) => Recommendations(
-  recommendationId: 'rank-home',
   personalized: true,
   sections: [
     RecommendationSection(
@@ -139,7 +138,6 @@ void main() {
     await tester.tap(first);
     await tester.pump();
     expect(selected?.id, 'personal-0');
-    expect(source.clicks, [('rank-home', 'personal-0')]);
   });
 
   testWidgets(
