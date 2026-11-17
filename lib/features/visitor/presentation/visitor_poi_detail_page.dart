@@ -27,7 +27,7 @@ import 'package:wayflo_mobile/features/building/data/models/building_model.dart'
 import 'package:wayflo_mobile/features/building/presentation/pages/building_3d_page.dart';
 import 'package:wayflo_mobile/features/favorites/data/favorites_source.dart';
 import '../data/visitor_poi_source.dart';
-import 'poi_incident_report_page.dart';
+import 'package:wayflo_mobile/features/incidents/presentation/incident_report_page.dart';
 import 'poi_preview_content.dart';
 import '../../building/data/models/building_review.dart';
 import '../../building/presentation/widgets/building_reviews_section.dart';
@@ -531,12 +531,12 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
     final poi = _poi;
     Navigator.of(context).push<void>(
       MaterialPageRoute(
-        builder: (_) => PoiIncidentReportPage(
-          poiId: poi.id,
-          poiName: poi.name,
+        builder: (_) => IncidentReportPage(
           buildingId: poi.buildingId,
           buildingName: poi.buildingName,
-          floorName: poi.floorName,
+          initialFloorId: poi.floorId,
+          initialFloorName: poi.floorName,
+          focusPoiId: poi.id,
         ),
       ),
     );

@@ -47,6 +47,7 @@ import 'package:wayflo_mobile/features/recommendation/data/recommendation_source
 import 'package:wayflo_mobile/features/recommendation/presentation/recommendation_block.dart';
 import 'package:wayflo_mobile/features/search/data/search_models.dart';
 import 'package:wayflo_mobile/features/search/data/search_source.dart';
+import 'package:wayflo_mobile/features/incidents/presentation/incident_report_page.dart';
 
 /// Builds the map surface; a test hands in a plain widget.
 typedef IndoorMapBuilder =
@@ -962,6 +963,20 @@ class _Building3DPageState extends State<Building3DPage> {
   double _headerHeight(BuildContext context) =>
       _route == null ? 60 : MapFlowAppBar.heightFor(context);
 
+  void _reportIncident() {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => IncidentReportPage(
+          buildingId: building.id,
+          buildingName: building.name,
+          initialFloorId: _controller.selectedFloor?.floorId,
+          initialFloorName: _controller.selectedFloor?.name,
+          mapSource: widget.dataSource,
+        ),
+      ),
+    );
+  }
+
   PreferredSizeWidget _buildAppBar(BuildContext context) {
     if (_route == null) {
       return IndoorMapHeader(
@@ -975,6 +990,7 @@ class _Building3DPageState extends State<Building3DPage> {
         onQr: _showQrPreview,
         onHelp: () => _showHelp(context),
         onOverview: _showBuildingOverview,
+        onReport: _reportIncident,
       );
     }
     return MapFlowAppBar(
@@ -1010,8 +1026,13 @@ class _Building3DPageState extends State<Building3DPage> {
           onSelected: (value) {
             if (value == 'help') _showHelp(context);
             if (value == 'overview') _showBuildingOverview();
+            if (value == 'incident') _reportIncident();
           },
           itemBuilder: (_) => [
+            const PopupMenuItem(
+              value: 'incident',
+              child: Text('Báo cáo sự cố'),
+            ),
             const PopupMenuItem(value: 'help', child: Text('Hướng dẫn xem 3D')),
             if (!_routeActive)
               const PopupMenuItem(
