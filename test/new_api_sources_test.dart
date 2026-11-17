@@ -115,7 +115,9 @@ void main() {
       IncidentCreateInput(
         category: 'MAP_WRONG',
         description: 'Sai vị trí',
-        poiId: 'p1',
+        floorId: 'f1',
+        x: 12.5,
+        y: -4,
         photos: [
           Uint8List.fromList([1, 2, 3]),
         ],
@@ -132,9 +134,14 @@ void main() {
       true,
     );
     expect(
-      form.fields.any((field) => field.key == 'poiId' && field.value == 'p1'),
+      form.fields.any((field) => field.key == 'floorId' && field.value == 'f1'),
       true,
     );
+    expect(
+      form.fields.any((field) => field.key == 'x' && field.value == '12.5'),
+      true,
+    );
+    expect(form.fields.any((field) => field.key == 'poiId'), false);
     expect(form.files, hasLength(1));
   });
 
