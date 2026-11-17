@@ -1,4 +1,5 @@
 import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
+import 'package:wayflo_mobile/core/widgets/app_design_widgets.dart';
 import 'package:wayflo_mobile/features/building/presentation/widgets/building_sky_background.dart';
 import 'package:wayflo_mobile/core/widgets/indoor_place_labels.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
@@ -15,6 +16,7 @@ class PoiPickerPage extends StatefulWidget {
     required this.pois,
     required this.floors,
     this.excludePoiId,
+    this.loadLogo,
     this.title = 'Chọn điểm đi',
   });
 
@@ -22,6 +24,7 @@ class PoiPickerPage extends StatefulWidget {
   final List<MapFloor> floors;
 
   final String? excludePoiId;
+  final Future<String?> Function(String poiId)? loadLogo;
   final String title;
 
   @override
@@ -30,6 +33,7 @@ class PoiPickerPage extends StatefulWidget {
 
 class _PoiPickerPageState extends State<PoiPickerPage> {
   final _search = TextEditingController();
+  final _logos = <String, Future<String?>>{};
   String _query = '';
   String? _floorId;
 
@@ -41,6 +45,19 @@ class _PoiPickerPageState extends State<PoiPickerPage> {
 
   String _floorTitle(String floorId) =>
       widget.floors.where((f) => f.floorId == floorId).firstOrNull?.title ?? '';
+
+  Widget _logo(String poiId) => FutureBuilder<String?>(
+    future: widget.loadLogo == null
+        ? null
+        : _logos.putIfAbsent(poiId, () => widget.loadLogo!(poiId)),
+    builder: (context, snapshot) => AppImageThumbnail(
+      url: snapshot.data,
+      width: WayFloTokens.space40,
+      height: WayFloTokens.space40,
+      decodeWidth: 120,
+      isLogo: true,
+    ),
+  );
 
   List<MapSpace> get _shown {
     final needle = _query.trim().toLowerCase();
@@ -191,11 +208,7 @@ class _PoiPickerPageState extends State<PoiPickerPage> {
                                     color: WfDashColors.cardBorder,
                                   ),
                                 ),
-                                leading: const Icon(
-                                  Icons.storefront_outlined,
-                                  size: 22,
-                                  color: NavColors.blue,
-                                ),
+                                leading: _logo(space.poiId!),
                                 title: Text(
                                   space.title,
                                   maxLines: 1,

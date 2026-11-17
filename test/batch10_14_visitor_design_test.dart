@@ -443,8 +443,12 @@ void main() {
         },
       ),
     );
-    await t.ensureVisible(find.text('Thiết bị hỏng'));
+    await t.ensureVisible(find.text('Chọn loại sự cố'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Chọn loại sự cố'));
+    await t.pumpAndSettle();
     await t.tap(find.text('Thiết bị hỏng'));
+    await t.pumpAndSettle();
     await t.enterText(
       find.byKey(const ValueKey('incident-description')),
       'Cửa đang đóng',

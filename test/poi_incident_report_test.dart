@@ -96,11 +96,23 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.byType(AppPrimaryButton), findsOneWidget);
+      await tapVisible(tester, find.text('Chọn loại sự cố'));
+      await tapVisible(tester, find.text('Lối đi bị cản / khó tiếp cận'));
       await tapVisible(tester, find.text('Lối đi bị cản / khó tiếp cận'));
       final selected = tester.widget<Icon>(
-        find.byIcon(Icons.radio_button_checked),
+        find.descendant(
+          of: find.byType(MenuItemButton),
+          matching: find.byIcon(Icons.check),
+        ),
       );
       expect(selected.color, WfDashColors.primary);
+      await tapVisible(
+        tester,
+        find.descendant(
+          of: find.byType(MenuItemButton),
+          matching: find.text('Lối đi bị cản / khó tiếp cận'),
+        ),
+      );
       await pickPhoto(tester, 'Thư viện');
       expect(tester.takeException(), isNull);
     });
@@ -142,6 +154,7 @@ void main() {
         },
       ),
     );
+    await tapVisible(tester, find.text('Chọn loại sự cố'));
     await tapVisible(tester, find.text('Thiết bị hỏng'));
     await tester.enterText(
       find.byKey(const ValueKey('incident-description')),

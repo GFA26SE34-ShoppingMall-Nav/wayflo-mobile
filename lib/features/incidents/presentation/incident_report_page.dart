@@ -66,6 +66,17 @@ class IncidentReportPage extends StatefulWidget {
 }
 
 class _IncidentReportPageState extends State<IncidentReportPage> {
+  static const _incidentTypes = <String, IconData>{
+    'Vệ sinh': Icons.cleaning_services_outlined,
+    'Thiết bị hỏng': Icons.build_outlined,
+    'An toàn': Icons.shield_outlined,
+    'Bản đồ sai': Icons.map_outlined,
+    'Cửa hàng đóng cửa': Icons.storefront_outlined,
+    'Lối đi bị cản / khó tiếp cận': Icons.accessible_outlined,
+    'Đồ thất lạc': Icons.search_outlined,
+    'Sự cố khác': Icons.more_horiz,
+  };
+
   final _form = GlobalKey<FormState>();
   final _scroll = ScrollController();
   final _description = TextEditingController();
@@ -478,10 +489,10 @@ class _IncidentReportPageState extends State<IncidentReportPage> {
                         ),
                         const Divider(height: 28),
                         const Text(
-                          'Bạn gặp vấn đề gì? *',
+                          'Loại sự cố *',
                           style: WayFloTypography.headline,
                         ),
-                        const SizedBox(height: 10),
+                        const SizedBox(height: WayFloTokens.space8),
                         FormField<String>(
                           validator: (_) => _type == null
                               ? 'Vui lòng chọn loại sự cố.'
@@ -489,19 +500,7 @@ class _IncidentReportPageState extends State<IncidentReportPage> {
                           builder: (field) => Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              for (final (type, icon) in const [
-                                ('Vệ sinh', Icons.cleaning_services_outlined),
-                                ('Thiết bị hỏng', Icons.build_outlined),
-                                ('An toàn', Icons.shield_outlined),
-                                ('Bản đồ sai', Icons.map_outlined),
-                                (
-                                  'Lối đi bị cản / khó tiếp cận',
-                                  Icons.accessible_outlined,
-                                ),
-                                ('Đồ thất lạc', Icons.search_outlined),
-                                ('Sự cố khác', Icons.more_horiz),
-                              ])
-                                _typeOption(type, icon, field),
+                              _typeDropdown(field),
                               if (field.hasError)
                                 Padding(
                                   padding: const EdgeInsets.only(top: 8),
@@ -717,59 +716,104 @@ class _IncidentReportPageState extends State<IncidentReportPage> {
     ],
   );
 
-  Widget _typeOption(String type, IconData icon, FormFieldState<String> field) {
-    final selected = _type == type;
-    return Semantics(
-      checked: selected,
-      inMutuallyExclusiveGroup: true,
-      button: true,
-      child: Material(
-        color: selected ? WfDashColors.tint50 : WayFloTokens.transparent,
-        borderRadius: BorderRadius.circular(16),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: () {
-            setState(() => _type = type);
-            field.didChange(type);
-          },
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 44),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-            decoration: selected
-                ? null
-                : const BoxDecoration(
-                    border: Border(
-                      bottom: BorderSide(color: WfDashColors.cardBorder),
-                    ),
-                  ),
-            child: Row(
-              children: [
-                Icon(
-                  icon,
-                  size: 21,
-                  color: selected
-                      ? WfDashColors.primary
-                      : WfDashColors.textSecondary,
-                ),
-                const SizedBox(width: 12),
-                Expanded(child: Text(type, style: WayFloTypography.body)),
-                const SizedBox(width: 10),
-                Icon(
-                  selected
-                      ? Icons.radio_button_checked
-                      : Icons.radio_button_off,
-                  size: 22,
-                  color: selected
-                      ? WfDashColors.primary
-                      : WfDashColors.textSecondary,
-                ),
-              ],
-            ),
-          ),
+  Widget _typeDropdown(FormFieldState<String> field) => LayoutBuilder(
+    builder: (context, constraints) => MenuAnchor(
+      consumeOutsideTap: true,
+      crossAxisUnconstrained: false,
+      alignmentOffset: const Offset(0, WayFloTokens.space4),
+      style: MenuStyle(
+        backgroundColor: const WidgetStatePropertyAll(WayFloTokens.bgPrimary),
+        surfaceTintColor: const WidgetStatePropertyAll(
+          WayFloTokens.transparent,
+        ),
+        padding: const WidgetStatePropertyAll(
+          EdgeInsets.all(WayFloTokens.space4),
+        ),
+        shape: const WidgetStatePropertyAll(
+          RoundedRectangleBorder(borderRadius: WayFloTokens.radiusControl),
+        ),
+        minimumSize: WidgetStatePropertyAll(Size(constraints.maxWidth, 0)),
+        maximumSize: WidgetStatePropertyAll(
+          Size(constraints.maxWidth, double.infinity),
         ),
       ),
-    );
-  }
+      menuChildren: [
+        for (final type in _incidentTypes.keys)
+          MenuItemButton(
+            style: MenuItemButton.styleFrom(
+              minimumSize: const Size(0, WayFloTokens.minimumTouchTarget),
+              padding: const EdgeInsets.symmetric(
+                horizontal: WayFloTokens.space12,
+                vertical: WayFloTokens.space8,
+              ),
+              backgroundColor: _type == type ? WfDashColors.tint50 : null,
+            ),
+            onPressed: () {
+              setState(() => _type = type);
+              field.didChange(type);
+            },
+            child: Semantics(
+              selected: _type == type,
+              child: Row(
+                children: [
+                  Expanded(child: Text(type, style: WayFloTypography.body)),
+                  if (_type == type) ...[
+                    const SizedBox(width: WayFloTokens.space8),
+                    const Icon(Icons.check, color: WfDashColors.primary),
+                  ],
+                ],
+              ),
+            ),
+          ),
+      ],
+      builder: (context, controller, child) => OutlinedButton(
+        style: OutlinedButton.styleFrom(
+          backgroundColor: WayFloTokens.bgPrimary,
+          minimumSize: const Size(0, WayFloTokens.minimumTouchTarget),
+          padding: const EdgeInsets.all(WayFloTokens.space12),
+          shape: const RoundedRectangleBorder(
+            borderRadius: WayFloTokens.radiusControl,
+          ),
+          side: BorderSide(
+            color: field.hasError
+                ? WfDashColors.danger
+                : controller.isOpen
+                ? WfDashColors.primary
+                : WfDashColors.cardBorder,
+          ),
+        ),
+        onPressed: () =>
+            controller.isOpen ? controller.close() : controller.open(),
+        child: Row(
+          children: [
+            Icon(
+              _incidentTypes[_type] ?? Icons.info_outline,
+              size: 20,
+              color: WfDashColors.textSecondary,
+            ),
+            const SizedBox(width: WayFloTokens.space8),
+            Expanded(
+              child: Text(
+                _type ?? 'Chọn loại sự cố',
+                style: WayFloTypography.body.copyWith(
+                  color: _type == null
+                      ? WfDashColors.textSecondary
+                      : WfDashColors.text,
+                ),
+              ),
+            ),
+            const SizedBox(width: WayFloTokens.space8),
+            Icon(
+              controller.isOpen
+                  ? Icons.keyboard_arrow_up_rounded
+                  : Icons.keyboard_arrow_down_rounded,
+              color: WfDashColors.textSecondary,
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 
   Widget _photoPreviews() => Wrap(
     spacing: 8,

@@ -39,6 +39,7 @@ class RouteSetupPage extends StatelessWidget {
         ? PoiStartSource(
             pois: source.pois,
             floors: source.floors,
+            loadLogo: source.loadLogo,
             pickerTitle: destination ? 'Chọn điểm đến' : 'Chọn điểm đi',
             excludePoiId: destination
                 ? (startEndpoint is PoiEndpoint ? startEndpoint.poiId : null)

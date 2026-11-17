@@ -8,6 +8,7 @@ import '../widgets/indoor_map_ui.dart';
 import '../../data/models/poi_metadata.dart';
 import 'package:wayflo_mobile/features/visitor/data/visitor_poi_source.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_poi_detail_page.dart';
+import 'package:wayflo_mobile/features/visitor/presentation/visitor_flow_ui.dart';
 import 'package:wayflo_mobile/app/theme/map_experience_theme.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'dart:async';
@@ -125,7 +126,8 @@ class Building3DPage extends StatefulWidget {
   State<Building3DPage> createState() => _Building3DPageState();
 }
 
-class _Building3DPageState extends State<Building3DPage> {
+class _Building3DPageState extends State<Building3DPage>
+    with SingleTickerProviderStateMixin {
   static const _blue = WfDashColors.primary;
   static const _ink = WfDashColors.text;
   static const _muted = WfDashColors.textSecondary;
@@ -153,10 +155,31 @@ class _Building3DPageState extends State<Building3DPage> {
 
   late bool _preparingDirections =
       widget.openDirectionsToInitialPoi || widget.prepareInitialPoi;
-  final _exploreHeight = ValueNotifier<double?>(null);
+  final _compactDirectoryKey = GlobalKey();
+  final _directoryCoversMap = ValueNotifier(false);
+  final _poiCoversMap = ValueNotifier(false);
+  late final _poiSheetController = DraggableScrollableController()
+    ..addListener(_updatePoiMapVisibility);
+
+  void _updatePoiMapVisibility() {
+    final coversMap = _poiSheetController.size >= 1;
+    if (_poiCoversMap.value == coversMap) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _poiCoversMap.value =
+            _poiSheetController.isAttached && _poiSheetController.size >= 1;
+      }
+    });
+  }
+
+  AnimationController? _exploreMotionController;
+  AnimationController get _exploreMotion =>
+      _exploreMotionController ??= AnimationController.unbounded(vsync: this)
+        ..addListener(_updateMapVisibility);
   double _availableHeight = 600;
+  double _compactExtent = 0;
   double _dragDistance = 0;
-  bool _dragStartedCollapsed = true;
+  double? _dragOrigin;
 
   double get _collapsedHeight => _availableHeight * .5;
   double get _expandedHeight => _availableHeight;
@@ -166,15 +189,47 @@ class _Building3DPageState extends State<Building3DPage> {
       _controller.detailPoiId == null &&
       _amenity == null &&
       _controller.status == Building3DStatus.ready;
-  double get _panelHeight => (_exploreHeight.value ?? _collapsedHeight).clamp(
-    _collapsedHeight,
-    _expandedHeight,
-  );
+  // Zero leaves a settled sheet at its natural compact or half height.
+  double get _panelHeight => _exploreMotion.value == 0
+      ? (_exploreVisible ? _collapsedHeight : _compactExtent)
+      : (_exploreMotion.value * _availableHeight).clamp(
+          _compactExtent,
+          _expandedHeight,
+        );
+
+  void _updateMapVisibility() {
+    _directoryCoversMap.value = _panelHeight >= _expandedHeight - 1;
+  }
+
+  void _measureCompactDirectory() {
+    _compactExtent = (_compactDirectoryKey.currentContext?.size?.height ?? 0)
+        .clamp(0.0, _collapsedHeight);
+  }
+
+  void _snapExplore(double height, {bool compact = false}) {
+    _exploreMotion
+        .animateTo(
+          height / _availableHeight,
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : const Duration(milliseconds: 260),
+          curve: Curves.easeOutCubic,
+        )
+        .then((_) {
+          if (!mounted || !compact) return;
+          setState(() => _exploreVisible = false);
+          _exploreMotion.value = 0;
+        });
+  }
 
   void _toggleExplore() {
-    _exploreHeight.value = _panelHeight > _collapsedHeight + 1
-        ? _collapsedHeight
-        : _expandedHeight;
+    final height = _panelHeight;
+    _exploreMotion.value = height / _availableHeight;
+    _snapExplore(
+      height > (_collapsedHeight + _expandedHeight) / 2
+          ? _collapsedHeight
+          : _expandedHeight,
+    );
   }
 
   void _showBuildingOverview() {
@@ -186,40 +241,70 @@ class _Building3DPageState extends State<Building3DPage> {
     _controller.resetCamera();
     setState(() {
       _exploreVisible = true;
-      _exploreHeight.value = null;
+      _exploreMotion.value = 0;
     });
   }
 
   void _startExploreDrag(DragStartDetails details) {
     _catalogSearchFocus.unfocus();
+    _measureCompactDirectory();
+    _exploreMotion.stop();
     _dragDistance = 0;
-    _dragStartedCollapsed = _panelHeight <= _collapsedHeight + 1;
+    _dragOrigin = _panelHeight;
   }
 
   void _updateExploreDrag(DragUpdateDetails details) {
+    final origin = _dragOrigin;
+    if (origin == null) return;
     _dragDistance += details.delta.dy;
-    _exploreHeight.value = (_panelHeight - details.delta.dy).clamp(
-      _collapsedHeight,
-      _expandedHeight,
-    );
+    final compact = !_exploreVisible;
+    final fromFull = origin > (_collapsedHeight + _expandedHeight) / 2;
+    _exploreMotion.value =
+        (origin - _dragDistance).clamp(
+          fromFull ? _collapsedHeight : _compactExtent,
+          compact ? _collapsedHeight : _expandedHeight,
+        ) /
+        _availableHeight;
   }
 
   void _endExploreDrag(DragEndDetails details) {
-    if (_dragStartedCollapsed && _dragDistance > 60) {
-      setState(() {
-        _exploreVisible = false;
-        _exploreHeight.value = null;
-      });
+    final origin = _dragOrigin;
+    if (origin == null) return;
+    _dragOrigin = null;
+    final velocity = details.primaryVelocity ?? 0;
+    final up = velocity < -300 || (velocity <= 300 && _dragDistance < -24);
+    if (!_exploreVisible) {
+      if (up) {
+        _openExploreDirectory();
+      } else {
+        _snapExplore(_compactExtent, compact: true);
+      }
       return;
     }
-    final velocity = details.primaryVelocity ?? 0;
-    final expand =
-        velocity < -300 ||
-        (velocity <= 300 &&
-            _dragDistance < 24 &&
-            (_dragDistance < -24 ||
-                _panelHeight > (_collapsedHeight + _expandedHeight) / 2));
-    _exploreHeight.value = expand ? _expandedHeight : _collapsedHeight;
+    final fromFull = origin > (_collapsedHeight + _expandedHeight) / 2;
+    final down = velocity > 300 || (velocity >= -300 && _dragDistance >= 24);
+    if (!fromFull && _dragDistance > 60 && velocity >= -300) {
+      _snapExplore(_compactExtent, compact: true);
+      return;
+    }
+    _snapExplore(
+      up || (fromFull && !down) ? _expandedHeight : _collapsedHeight,
+    );
+  }
+
+  void _cancelExploreDrag() {
+    final origin = _dragOrigin;
+    if (origin == null) return;
+    _dragOrigin = null;
+    if (!_exploreVisible) {
+      _snapExplore(_compactExtent, compact: true);
+    } else {
+      _snapExplore(
+        origin > (_collapsedHeight + _expandedHeight) / 2
+            ? _expandedHeight
+            : _collapsedHeight,
+      );
+    }
   }
 
   Widget _exploreDragArea(Widget child) => GestureDetector(
@@ -227,28 +312,17 @@ class _Building3DPageState extends State<Building3DPage> {
     onVerticalDragStart: _startExploreDrag,
     onVerticalDragUpdate: _updateExploreDrag,
     onVerticalDragEnd: _endExploreDrag,
+    onVerticalDragCancel: _cancelExploreDrag,
     child: child,
   );
 
-  void _startCollapsedExploreDrag(DragStartDetails details) {
-    _dragDistance = 0;
+  void _openExploreDirectory() {
+    if (_exploreVisible) return;
+    _measureCompactDirectory();
+    _exploreMotion.value = _panelHeight / _availableHeight;
+    setState(() => _exploreVisible = true);
+    _snapExplore(_collapsedHeight);
   }
-
-  void _updateCollapsedExploreDrag(DragUpdateDetails details) {
-    _dragDistance += details.delta.dy;
-  }
-
-  void _endCollapsedExploreDrag(DragEndDetails details) {
-    final velocity = details.primaryVelocity ?? 0;
-    if (_dragDistance < -24 || velocity < -300) {
-      _openExploreDirectory();
-    }
-  }
-
-  void _openExploreDirectory() => setState(() {
-    _exploreVisible = true;
-    _exploreHeight.value = null;
-  });
 
   /// The way-finding in progress; the panels and the setup page all read it.
   RouteController? _route;
@@ -346,7 +420,10 @@ class _Building3DPageState extends State<Building3DPage> {
 
   @override
   void dispose() {
-    _exploreHeight.dispose();
+    _exploreMotionController?.dispose();
+    _directoryCoversMap.dispose();
+    _poiSheetController.dispose();
+    _poiCoversMap.dispose();
     _route?.removeListener(_onRouteChanged);
     _controller.dispose();
     _catalogSearchFocus.dispose();
@@ -627,6 +704,15 @@ class _Building3DPageState extends State<Building3DPage> {
             PoiStartSource(
               pois: _controller.allPois,
               floors: _controller.floors,
+              loadLogo: (poiId) async {
+                final brand = _controller.poiBrand(poiId);
+                final url = brand.url;
+                if (url != null && url.trim().isNotEmpty) return url;
+                final brandId = brand.brandId;
+                return brandId == null || brandId.isEmpty
+                    ? null
+                    : _controller.getBrandLogo(brandId);
+              },
               excludePoiId: route.destination.poiId,
             ),
             QrStartSource(
@@ -878,21 +964,12 @@ class _Building3DPageState extends State<Building3DPage> {
     builder: (_) => const IndoorMapHelp(),
   );
 
-  void _focusDirectory() {
-    setState(() {
-      _exploreVisible = true;
-      _exploreHeight.value = _expandedHeight;
-    });
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _catalogSearchFocus.requestFocus();
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
     // Read before Scaffold/SafeArea remove the system top inset from descendants.
-    final headerInset =
-        MediaQuery.paddingOf(context).top + _headerHeight(context);
+    final statusBarInset = MediaQuery.paddingOf(context).top;
+    final headerInset = statusBarInset + _headerHeight(context);
+    final insetBodyTop = _routeActive && !_visitorGuidance;
     return ListenableBuilder(
       listenable: _controller,
       builder: (context, _) => LiquidGlassPerformanceScope(
@@ -901,7 +978,7 @@ class _Building3DPageState extends State<Building3DPage> {
           // Edge swipes on the map must not navigate away. Use the visible back control.
           canPop: !TickerMode.of(context),
           child: DashVisitorTheme(
-            child: Scaffold(
+            child: VisitorFlowScaffold(
               backgroundColor: WayFloTokens.mapCanvas,
               extendBodyBehindAppBar: true,
               appBar:
@@ -912,51 +989,50 @@ class _Building3DPageState extends State<Building3DPage> {
                   ? null
                   : _buildAppBar(context),
               body: SafeArea(
-                top: _routeActive && _route?.phase != RoutePhase.guidance,
+                top: insetBodyTop,
                 child: LayoutBuilder(
                   builder: (context, constraints) {
                     _availableHeight =
                         constraints.maxHeight -
                         MediaQuery.paddingOf(context).top;
-                    return Stack(
-                      children: [
-                        // POI and directory panels must not resize the native map.
-                        if (_controller.status == Building3DStatus.ready)
-                          Positioned.fill(child: _buildMapSurface(context)),
-                        Column(
-                          children: [
-                            Expanded(
-                              child: _buildCanvas(
-                                context,
-                                headerInset: headerInset,
+                    return ClipRect(
+                      child: Stack(
+                        children: [
+                          // POI and directory panels must not resize the native map.
+                          if (_controller.status == Building3DStatus.ready)
+                            Positioned.fill(child: _buildMapSurface(context)),
+                          Column(
+                            children: [
+                              Expanded(
+                                child: _buildCanvas(
+                                  context,
+                                  topInset: insetBodyTop ? 0 : statusBarInset,
+                                ),
                               ),
+                              _buildBottom(),
+                            ],
+                          ),
+                          if (!_routeActive &&
+                              (_controller.detailPoiId != null ||
+                                  _directoryOverlay))
+                            Positioned(
+                              top: 0,
+                              left: 0,
+                              right: 0,
+                              height: headerInset,
+                              child: _buildAppBar(context),
                             ),
-                            _buildBottom(),
-                          ],
-                        ),
-                        if (!_routeActive &&
-                            (_controller.detailPoiId != null ||
-                                _directoryOverlay))
-                          Positioned(
-                            top: 0,
-                            left: 0,
-                            right: 0,
-                            height: headerInset,
-                            child: _buildAppBar(context),
-                          ),
-                        if (_directoryOverlay)
-                          Positioned(
-                            left: 0,
-                            right: 0,
-                            bottom: 0,
-                            child: _buildExplore(),
-                          ),
-                        ?_buildPoiSheet(),
-                        ?_buildKioskSheet(),
-                        ?_buildAmenitySheet(),
-                        if (_preparingDirections)
-                          const Positioned.fill(child: DirectionsLoadingView()),
-                      ],
+                          if (_directoryOverlay)
+                            Positioned.fill(child: _buildExplore()),
+                          ?_buildPoiSheet(),
+                          ?_buildKioskSheet(),
+                          ?_buildAmenitySheet(),
+                          if (_preparingDirections)
+                            const Positioned.fill(
+                              child: DirectionsLoadingView(),
+                            ),
+                        ],
+                      ),
                     );
                   },
                 ),
@@ -994,17 +1070,12 @@ class _Building3DPageState extends State<Building3DPage> {
   PreferredSizeWidget _buildAppBar(BuildContext context) {
     if (_route == null) {
       return IndoorMapHeader(
-        buildingName: building.name,
         backLabel: _controller.detailPoiId == null
             ? 'Quay lại tòa nhà'
             : 'Đóng thông tin địa điểm',
         height: _headerHeight(context),
         onBack: _handleMapBack,
-        onSearch: _focusDirectory,
-        onQr: _showQrPreview,
-        onHelp: () => _showHelp(context),
-        onOverview: _showBuildingOverview,
-        onReport: _reportIncident,
+        onReport: _routeActive ? null : _reportIncident,
       );
     }
     return MapFlowAppBar(
@@ -1062,11 +1133,16 @@ class _Building3DPageState extends State<Building3DPage> {
 
   Widget _buildMapSurface(BuildContext context) =>
       widget.mapBuilder?.call(context, _controller, _onMapTap) ??
-      ValueListenableBuilder<double?>(
-        valueListenable: _exploreHeight,
-        builder: (context, height, _) => OwnerThreeMapView(
+      ListenableBuilder(
+        listenable: Listenable.merge([_directoryCoversMap, _poiCoversMap]),
+        builder: (context, _) => OwnerThreeMapView(
           renderingEnabled:
-              !(_directoryOverlay && _panelHeight >= _expandedHeight - 1),
+              !(_directoryOverlay && _directoryCoversMap.value) &&
+              !(!_routeActive &&
+                  _controller.detailPoiId != null &&
+                  _poiCoversMap.value &&
+                  _poiSheetController.isAttached &&
+                  _poiSheetController.size >= 1),
           controller: _controller,
           building: widget.building,
           onSpaceTap: _onMapTap,
@@ -1081,7 +1157,7 @@ class _Building3DPageState extends State<Building3DPage> {
         ),
       );
 
-  Widget _buildCanvas(BuildContext context, {required double headerInset}) {
+  Widget _buildCanvas(BuildContext context, {required double topInset}) {
     switch (_controller.status) {
       case Building3DStatus.loading:
         return const ColoredBox(
@@ -1105,73 +1181,33 @@ class _Building3DPageState extends State<Building3DPage> {
           onRetry: _controller.load,
         );
       case Building3DStatus.ready:
-        return LayoutBuilder(
-          builder: (context, _) => Stack(
-            fit: StackFit.expand,
-            children: [
-              Column(
-                children: [
-                  if (!_routeActive) SizedBox(height: headerInset),
-                  if (_visitorGuidance)
-                    SizedBox(height: MediaQuery.paddingOf(context).top)
-                  else if (_route?.phase == RoutePhase.guidance)
-                    SafeArea(
-                      bottom: false,
-                      child: RouteInstructionBanner(
-                        controller: _route!,
-                        onBack: _handleMapBack,
-                        journeyTitle: widget.journeyTitle,
-                      ),
-                    ),
-                  Expanded(
-                    child: LayoutBuilder(
-                      builder: (context, controls) {
-                        if (_visitorGuidance) {
-                          return Stack(
-                            children: [
-                              Positioned(
-                                top: WayFloTokens.space12,
-                                left: WayFloTokens.pageInset,
-                                child: AppBackButton(
-                                  tooltip: 'Quay lại',
-                                  onPressed: _handleMapBack,
-                                ),
-                              ),
-                              _buildCompactDisplayControl(),
-                              if (_displayOptionsOpen)
-                                _buildDisplayPopover(controls.maxHeight),
-                              _buildCompactRecenterControl(),
-                            ],
-                          );
-                        }
-                        return Stack(
-                          children: [
-                            if (_routeActive &&
-                                _route?.phase != RoutePhase.arrived)
-                              Positioned(
-                                top: WayFloTokens.space12,
-                                left: WayFloTokens.pageInset,
-                                child: AppBackButton(
-                                  tooltip:
-                                      _route?.phase == RoutePhase.overview &&
-                                          _route?.status == RouteStatus.ready
-                                      ? 'Thiết lập lộ trình'
-                                      : 'Đóng lộ trình',
-                                  onPressed: _handleMapBack,
-                                ),
-                              ),
-                            _buildCompactDisplayControl(),
-                            _buildCompactRecenterControl(),
-                            if (_displayOptionsOpen)
-                              _buildDisplayPopover(controls.maxHeight),
-                          ],
-                        );
-                      },
+        return Padding(
+          padding: EdgeInsets.only(top: topInset),
+          child: LayoutBuilder(
+            builder: (context, controls) => Stack(
+              fit: StackFit.expand,
+              children: [
+                if (_visitorGuidance ||
+                    (_routeActive && _route?.phase != RoutePhase.arrived))
+                  Positioned(
+                    top: WayFloTokens.space12,
+                    left: WayFloTokens.pageInset,
+                    child: AppBackButton(
+                      tooltip: _visitorGuidance
+                          ? 'Quay lại'
+                          : _route?.phase == RoutePhase.overview &&
+                                _route?.status == RouteStatus.ready
+                          ? 'Thiết lập lộ trình'
+                          : 'Đóng lộ trình',
+                      onPressed: _handleMapBack,
                     ),
                   ),
-                ],
-              ),
-            ],
+                _buildCompactDisplayControl(),
+                _buildCompactRecenterControl(),
+                if (_displayOptionsOpen)
+                  _buildDisplayPopover(controls.maxHeight),
+              ],
+            ),
           ),
         );
     }
@@ -1184,8 +1220,8 @@ class _Building3DPageState extends State<Building3DPage> {
   }
 
   Widget _buildCompactDisplayControl() => Positioned(
-    top: 12,
-    right: 16,
+    top: WayFloTokens.space12,
+    right: WayFloTokens.pageInset,
     child: LiquidGlassSurface(
       key: const ValueKey('map-display-control'),
       borderRadius: BorderRadius.circular(24),
@@ -1263,8 +1299,11 @@ class _Building3DPageState extends State<Building3DPage> {
       setState(() => _displayOptionsOpen = !_displayOptionsOpen);
 
   Widget _buildDisplayPopover(double availableHeight) => Positioned(
-    top: 68,
-    right: 16,
+    top:
+        WayFloTokens.space12 +
+        WayFloTokens.mapControlSize +
+        WayFloTokens.space8,
+    right: WayFloTokens.pageInset,
     child: LiquidGlassSurface(
       borderRadius: WayFloTokens.radiusCard,
       blurSigma: 22,
@@ -1563,8 +1602,13 @@ class _Building3DPageState extends State<Building3DPage> {
       }
     }
     if (_controller.detailPoiId != null) return const SizedBox.shrink();
-    if (_directoryOverlay) return const SizedBox.shrink();
-    return _buildExplore();
+    if (_controller.status != Building3DStatus.ready) {
+      return const SizedBox.shrink();
+    }
+    return Offstage(
+      offstage: _directoryOverlay,
+      child: _buildCompactDirectory(),
+    );
   }
 
   Future<void> _openArrivalReview(RouteController route, int rating) async {
@@ -1594,6 +1638,7 @@ class _Building3DPageState extends State<Building3DPage> {
     return Positioned.fill(
       top: MediaQuery.paddingOf(context).top,
       child: PoiDetailSheet(
+        controller: _poiSheetController,
         restingSize: _poiRestingSize(poi),
         key: ValueKey(_controller.detailPoiId),
         name: detail?.name ?? space?.title ?? '',
@@ -1737,149 +1782,182 @@ class _Building3DPageState extends State<Building3DPage> {
     );
   }
 
-  Widget _buildExplore() {
-    if (_controller.status != Building3DStatus.ready) {
-      return const SizedBox.shrink();
-    }
-    if (!_exploreVisible) {
-      return Semantics(
-        key: const ValueKey('indoor-directory-open'),
-        label: 'Danh sách ${_controller.pois.length} địa điểm',
-        hint: 'Vuốt lên để mở',
-        onIncrease: _openExploreDirectory,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onVerticalDragStart: _startCollapsedExploreDrag,
-          onVerticalDragUpdate: _updateCollapsedExploreDrag,
-          onVerticalDragEnd: _endCollapsedExploreDrag,
-          child: Material(
-            color: WayFloTokens.bgPrimary,
-            elevation: 8,
-            shadowColor: WayFloTokens.shadowFloating,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-            child: SafeArea(
-              top: false,
-              minimum: const EdgeInsets.fromLTRB(20, 10, 16, 12),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 36,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: WfDashColors.cardBorder,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          building.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: WayFloTypography.headline.copyWith(
-                            color: _ink,
-                          ),
+  Widget _buildCompactDirectory() => AnimatedBuilder(
+    animation: _exploreMotion,
+    builder: (context, child) {
+      final travel = _exploreVisible ? 0.0 : _panelHeight - _compactExtent;
+      return Transform.translate(offset: Offset(0, -travel), child: child);
+    },
+    child: Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Positioned(
+          top: WayFloTokens.space24,
+          bottom: -_collapsedHeight,
+          left: 0,
+          right: 0,
+          child: const IgnorePointer(
+            child: ColoredBox(color: WayFloTokens.bgPrimary),
+          ),
+        ),
+        KeyedSubtree(
+          key: _compactDirectoryKey,
+          child: Semantics(
+            key: const ValueKey('indoor-directory-open'),
+            label: 'Danh sách ${_controller.pois.length} địa điểm',
+            hint: 'Vuốt lên để mở',
+            onIncrease: _openExploreDirectory,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: _openExploreDirectory,
+              onVerticalDragStart: _startExploreDrag,
+              onVerticalDragUpdate: _updateExploreDrag,
+              onVerticalDragEnd: _endExploreDrag,
+              onVerticalDragCancel: _cancelExploreDrag,
+              child: Material(
+                color: WayFloTokens.bgPrimary,
+                elevation: 8,
+                shadowColor: WayFloTokens.shadowFloating,
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(28),
+                ),
+                child: SafeArea(
+                  top: false,
+                  minimum: const EdgeInsets.fromLTRB(20, 10, 16, 12),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 36,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: WfDashColors.cardBorder,
+                          borderRadius: BorderRadius.circular(2),
                         ),
-                        const SizedBox(height: 4),
-                        Row(
+                      ),
+                      const SizedBox(height: 10),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Icon(
-                              Icons.list_rounded,
-                              color: _blue,
-                              size: 18,
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                '${_controller.pois.length} địa điểm',
-                                style: WayFloTypography.button.copyWith(
-                                  color: _blue,
-                                ),
+                            Text(
+                              building.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: WayFloTypography.headline.copyWith(
+                                color: _ink,
                               ),
+                            ),
+                            const SizedBox(height: 4),
+                            Row(
+                              children: [
+                                const Icon(
+                                  Icons.list_rounded,
+                                  color: _blue,
+                                  size: 18,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    '${_controller.pois.length} địa điểm',
+                                    style: WayFloTypography.button.copyWith(
+                                      color: _blue,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ],
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
           ),
         ),
-      );
-    }
-    return ValueListenableBuilder<double?>(
-      valueListenable: _exploreHeight,
-      builder: (context, value, child) => SizedBox(
-        height: _panelHeight,
-        child: WayFloRefreshScope(
-          enabled: _panelHeight >= _expandedHeight - 1,
-          child: child!,
-        ),
-      ),
-      child: Material(
-        key: const ValueKey('building-3d-explore-sheet'),
-        color: WayFloTokens.bgPrimary,
-        borderRadius: WayFloTokens.radiusSheet,
-        clipBehavior: Clip.antiAlias,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            Positioned.fill(
-              child: OverflowBox(
-                alignment: Alignment.bottomCenter,
-                minHeight: _availableHeight,
-                maxHeight: _availableHeight,
-                child: const RepaintBoundary(child: ApprovedEntryBackground()),
+      ],
+    ),
+  );
+
+  Widget _buildExplore() => ClipRect(
+    child: AnimatedBuilder(
+      animation: _exploreMotion,
+      builder: (context, child) {
+        final height = _panelHeight;
+        final viewport = height > _collapsedHeight
+            ? _expandedHeight
+            : _collapsedHeight;
+        return Align(
+          alignment: Alignment.bottomCenter,
+          child: Transform.translate(
+            offset: Offset(0, viewport - height),
+            child: SizedBox(
+              height: viewport,
+              width: double.infinity,
+              child: WayFloRefreshScope(
+                enabled: height >= _expandedHeight - 1,
+                child: child!,
               ),
             ),
-            Column(
-              children: [
-                _exploreDragArea(
-                  SizedBox(
-                    width: double.infinity,
-                    child: IconButton(
-                      tooltip: 'Đổi chiều cao danh sách',
-                      onPressed: _toggleExplore,
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(
-                        minWidth: WayFloTokens.space40,
-                        minHeight: WayFloTokens.controlHeight,
-                      ),
-                      style: const ButtonStyle(
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      ),
-                      icon: const AppSheetHandle(height: WayFloTokens.space24),
-                    ),
+          ),
+        );
+      },
+      child: RepaintBoundary(child: _buildDirectoryContent()),
+    ),
+  );
+
+  Widget _buildDirectoryContent() => Material(
+    key: const ValueKey('building-3d-explore-sheet'),
+    color: WayFloTokens.bgPrimary,
+    borderRadius: WayFloTokens.radiusSheet,
+    clipBehavior: Clip.antiAlias,
+    child: Stack(
+      fit: StackFit.expand,
+      children: [
+        const Positioned.fill(child: IndoorMapSheetBackground()),
+        Column(
+          children: [
+            _exploreDragArea(
+              SizedBox(
+                width: double.infinity,
+                child: IconButton(
+                  tooltip: 'Đổi chiều cao danh sách',
+                  onPressed: _toggleExplore,
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(
+                    minWidth: WayFloTokens.space40,
+                    minHeight: WayFloTokens.controlHeight,
                   ),
-                ),
-                Expanded(
-                  child: BuildingPoiListPage(
-                    building: building,
-                    embedded: true,
-                    headerDragBuilder: _exploreDragArea,
-                    onSelectOnMap: _selectCatalogPoi,
-                    amenitySource:
-                        widget.searchSource ?? AppDependencies.searchSource,
-                    onSelectAmenity: (item) => unawaited(_openAmenity(item)),
-                    searchFocusNode: _catalogSearchFocus,
-                    initialTab: widget.initialCatalogTab ?? 0,
-                    recommendationSource: widget.recommendationSource,
+                  style: const ButtonStyle(
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
+                  icon: const AppSheetHandle(height: WayFloTokens.space24),
                 ),
-              ],
+              ),
+            ),
+            Expanded(
+              child: BuildingPoiListPage(
+                building: building,
+                embedded: true,
+                headerDragBuilder: _exploreDragArea,
+                onSelectOnMap: _selectCatalogPoi,
+                amenitySource:
+                    widget.searchSource ?? AppDependencies.searchSource,
+                onSelectAmenity: (item) => unawaited(_openAmenity(item)),
+                searchFocusNode: _catalogSearchFocus,
+                onScanQr: _showQrPreview,
+                initialTab: widget.initialCatalogTab ?? 0,
+                recommendationSource: widget.recommendationSource,
+              ),
             ),
           ],
         ),
-      ),
-    );
-  }
+      ],
+    ),
+  );
 }
 
 /// What the amenity sheet shows and where a route to it ends.

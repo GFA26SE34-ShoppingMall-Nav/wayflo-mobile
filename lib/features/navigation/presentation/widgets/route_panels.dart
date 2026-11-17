@@ -1,5 +1,6 @@
 import 'package:wayflo_mobile/core/widgets/sheet_scroll_content.dart';
 import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
+import 'package:wayflo_mobile/core/widgets/app_primary_button.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_components.dart';
 import 'package:wayflo_mobile/core/widgets/app_sheet_handle.dart';
 import 'package:wayflo_mobile/features/building/presentation/pages/building_poi_list_page.dart'
@@ -80,459 +81,435 @@ class RouteOverviewPanel extends StatefulWidget {
 }
 
 class _RouteOverviewPanelState extends State<RouteOverviewPanel> {
-  bool _expanded = false;
+  late bool _expanded = widget.initiallyExpanded;
+  bool _showModes = false;
   double _drag = 0;
-  @override
-  void initState() {
-    super.initState();
-    _expanded = widget.initiallyExpanded;
-  }
 
-  @override
-  Widget build(BuildContext context) => Semantics(
-    label: 'Bảng lộ trình',
-    onIncrease: () => setState(() => _expanded = true),
-    onDecrease: () => setState(() => _expanded = false),
-    child: GestureDetector(
-      key: const ValueKey('route-sheet-gesture'),
-      onTap: () => setState(() => _expanded = !_expanded),
-      behavior: HitTestBehavior.opaque,
-      onVerticalDragStart: (_) => _drag = 0,
-      onVerticalDragUpdate: (details) => _drag += details.delta.dy,
-      onVerticalDragEnd: (details) {
-        final velocity = details.primaryVelocity ?? 0;
-        if (_drag.abs() > 28 || velocity.abs() > 250) {
-          setState(
-            () => _expanded = velocity.abs() > 250 ? velocity < 0 : _drag < 0,
-          );
-        }
-      },
-      // Switch immediately between the compact and detailed sheets. Animating
-      // their height constrained the larger child to an in-between height and
-      // could briefly overflow on narrow phones.
-      child: _expanded
-          ? _RouteOverviewDetails(
-              controller: widget.controller,
-              route: widget.route,
-              floorTitles: widget.floorTitles,
-              shownFloorId: widget.shownFloorId,
-              onFloor: widget.onFloor,
-              onStart: widget.onStart,
-              onChange: widget.onChange,
-              onClose: widget.onClose,
-            )
-          : NavPanel(
-              maxHeight: 300,
-              child: SingleChildScrollView(
-                child: Column(
-                  key: const ValueKey('route-sheet-expand'),
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Tooltip(
-                      message: 'Thay đổi lộ trình',
-                      child: InkWell(
-                        onTap: widget.onChange,
-                        borderRadius: WayFloTokens.radiusControl,
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: WayFloTokens.space8,
-                            vertical: WayFloTokens.space8,
-                          ),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.center,
-                            children: [
-                              Expanded(
-                                child: _OverviewEndpoint(
-                                  label: 'Điểm đi',
-                                  name: widget.route.from,
-                                ),
-                              ),
-                              const Padding(
-                                padding: EdgeInsets.symmetric(
-                                  horizontal: WayFloTokens.space16,
-                                ),
-                                child: Icon(
-                                  Icons.arrow_forward_rounded,
-                                  color: WayFloTokens.brandBlue,
-                                ),
-                              ),
-                              Expanded(
-                                child: _OverviewEndpoint(
-                                  label: 'Điểm đến',
-                                  name: widget.route.to,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                    const Divider(
-                      height: WayFloTokens.space24,
-                      color: WayFloTokens.borderSubtle,
-                    ),
-                    RouteModeBar(controller: widget.controller),
-                    const SizedBox(height: WayFloTokens.space16),
-                    Wrap(
-                      spacing: WayFloTokens.space24,
-                      runSpacing: WayFloTokens.space12,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      alignment: WrapAlignment.spaceBetween,
-                      children: [
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(
-                              Icons.schedule_rounded,
-                              color: WayFloTokens.brandBlue,
-                            ),
-                            const SizedBox(width: WayFloTokens.space8),
-                            Text(
-                              widget.route.durationLabel,
-                              style: WayFloTypography.body,
-                            ),
-                          ],
-                        ),
-                        Text(
-                          widget.route.distanceLabel,
-                          style: WayFloTypography.body,
-                        ),
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(
-                              Icons.elevator_outlined,
-                              color: WayFloTokens.brandBlue,
-                            ),
-                            const SizedBox(width: WayFloTokens.space8),
-                            Flexible(
-                              child: Text(
-                                '${widget.route.transitions.length} lần chuyển tầng',
-                                style: WayFloTypography.caption,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                    if (widget.route.notices.isNotEmpty)
-                      RouteNoticeBanner(notices: widget.route.notices),
-                    const SizedBox(height: WayFloTokens.space24),
-                    FilledButton.icon(
-                      onPressed: widget.onStart,
-                      style: FilledButton.styleFrom(
-                        minimumSize: const Size.fromHeight(48),
-                        backgroundColor: WayFloTokens.brandBlue,
-                        foregroundColor: WayFloTokens.textInverse,
-                        textStyle: WayFloTypography.button,
-                        shape: const RoundedRectangleBorder(
-                          borderRadius: WayFloTokens.radiusControl,
-                        ),
-                      ),
-                      icon: const Icon(Icons.near_me_outlined),
-                      label: const Text('Bắt đầu'),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-    ),
-  );
-}
-
-class _OverviewEndpoint extends StatelessWidget {
-  const _OverviewEndpoint({required this.label, required this.name});
-  final String label, name;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(label, style: WayFloTypography.caption),
-      const SizedBox(height: WayFloTokens.space4),
-      Text(name, style: WayFloTypography.headline),
-    ],
-  );
-}
-
-class _RouteOverviewDetails extends StatelessWidget {
-  const _RouteOverviewDetails({
-    required this.controller,
-    required this.route,
-    required this.floorTitles,
-    required this.shownFloorId,
-    required this.onFloor,
-    required this.onStart,
-    required this.onChange,
-    required this.onClose,
+  void _setExpanded(bool expanded) => setState(() {
+    _expanded = expanded;
+    _showModes = false;
   });
 
-  final RouteController controller;
-  final RouteResult route;
-  final Map<String, String> floorTitles;
-  final String? shownFloorId;
-  final ValueChanged<String> onFloor;
-  final VoidCallback onStart;
-  final VoidCallback onChange;
-  final VoidCallback onClose;
-
-  @override
-  Widget build(BuildContext context) => NavPanel(
-    maxHeight: MediaQuery.sizeOf(context).height < 740 ? 340 : 380,
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Flexible(
-          child: SheetScrollContent(
-            header: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      '${route.distanceLabel} · ${route.durationLabel}',
-                      style: WayFloTypography.title1.copyWith(
-                        color: NavColors.ink,
-                      ),
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: 'Đóng lộ trình',
-                    onPressed: onClose,
-                    icon: const Icon(Icons.close_rounded),
-                  ),
-                ],
-              ),
-              Text(
-                '${route.from} → ${route.to}',
-                style: WayFloTypography.caption.copyWith(
-                  color: NavColors.muted,
-                ),
-              ),
-              if (route.transitions.isNotEmpty)
-                Text(
-                  '· ${route.transitions.length} lần đổi tầng',
-                  style: WayFloTypography.caption.copyWith(
-                    color: NavColors.muted,
-                  ),
-                ),
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: RouteModeBar(controller: controller),
-              ),
-              if (route.floorIds.length > 1)
-                Wrap(
-                  spacing: 8,
-                  children: [
-                    for (final id in route.floorIds)
-                      ChoiceChip(
-                        label: Text(floorTitles[id] ?? 'Tầng'),
-                        selected: id == shownFloorId,
-                        onSelected: (_) => onFloor(id),
-                        showCheckmark: false,
-                      ),
-                  ],
-                ),
-            ],
-            children: [
-              if (route.notices.isNotEmpty)
-                RouteNoticeBanner(notices: route.notices),
-              if (route.endsBeside)
-                Padding(
-                  padding: EdgeInsets.only(top: 8),
-                  child: Text(
-                    'Bản vẽ không có lối vào địa điểm này, đường dẫn tới ngay bên cạnh.',
-                    style: WayFloTypography.caption.copyWith(
-                      color: NavColors.muted,
-                    ),
-                  ),
-                ),
-              const SizedBox(height: 8),
-              for (var index = 0; index < route.steps.length; index++) ...[
-                _StepRow(step: route.steps[index]),
-                if (index < route.steps.length - 1)
-                  Padding(
-                    padding: const EdgeInsets.only(left: 21),
-                    child: Container(
-                      width: 2,
-                      height: 14,
-                      color: NavColors.line,
-                    ),
-                  ),
-              ],
-            ],
-          ),
-        ),
-        const SizedBox(height: 8),
-        Row(
-          children: [
-            TextButton(onPressed: onChange, child: const Text('Thay đổi')),
-            const SizedBox(width: 8),
-            Expanded(
-              child: FilledButton.icon(
-                onPressed: onStart,
-                icon: const Icon(Icons.navigation_rounded, size: 20),
-                label: const Text('Bắt đầu', style: WayFloTypography.button),
-              ),
-            ),
-          ],
-        ),
-      ],
-    ),
-  );
-}
-
-class RouteModeBar extends StatelessWidget {
-  const RouteModeBar({super.key, required this.controller});
-
-  final RouteController controller;
+  String _floorTitle(String id) =>
+      catalogFloorLabel(widget.floorTitles[id] ?? 'Tầng');
 
   @override
   Widget build(BuildContext context) {
-    final error = controller.modeError;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final mode in RouteMode.values) ...[
-                if (mode != RouteMode.values.first) const SizedBox(width: 6),
-                Expanded(
-                  child: _RouteModeButton(
-                    mode: mode,
-                    selected: controller.mode == mode,
-                    available: controller.isModeAvailable(mode),
-                    busy: controller.switchingTo == mode,
-                    onTap: () => controller.switchMode(mode),
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-        if (error != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Text(
-              error,
-              style: WayFloTypography.caption.copyWith(color: NavColors.red),
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-class _RouteModeButton extends StatelessWidget {
-  const _RouteModeButton({
-    required this.mode,
-    required this.selected,
-    required this.available,
-    required this.busy,
-    required this.onTap,
-  });
-
-  final RouteMode mode;
-  final bool selected;
-  final bool available;
-  final bool busy;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final ink = selected ? WayFloTokens.textInverse : NavColors.ink;
-    final button = Material(
-      color: selected ? NavColors.blue : NavColors.tint,
-      borderRadius: WayFloTokens.radiusControl,
-      child: InkWell(
-        key: ValueKey('route-mode-${mode.code}'),
-        onTap: available ? onTap : null,
-        borderRadius: WayFloTokens.radiusControl,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+    final route = widget.route;
+    return Semantics(
+      label: 'Bảng lộ trình',
+      onIncrease: () => _setExpanded(true),
+      onDecrease: () => _setExpanded(false),
+      child: GestureDetector(
+        key: const ValueKey('route-sheet-gesture'),
+        behavior: HitTestBehavior.opaque,
+        onTap: () => _setExpanded(!_expanded),
+        onVerticalDragStart: (_) => _drag = 0,
+        onVerticalDragUpdate: (details) => _drag += details.delta.dy,
+        onVerticalDragEnd: (details) {
+          final velocity = details.primaryVelocity ?? 0;
+          if (_drag.abs() > 28 || velocity.abs() > 250) {
+            _setExpanded(velocity.abs() > 250 ? velocity < 0 : _drag < 0);
+          }
+        },
+        child: NavPanel(
+          maxHeight:
+              MediaQuery.sizeOf(context).height * (_expanded ? .68 : .46),
           child: Column(
             mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              SizedBox(
-                height: 22,
-                child: busy
-                    ? Center(
-                        child: SizedBox.square(
-                          dimension: 16,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: ink,
+              Flexible(
+                child: SingleChildScrollView(
+                  key: ValueKey(_expanded),
+                  primary: false,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: InkWell(
+                              key: _expanded
+                                  ? null
+                                  : const ValueKey('route-sheet-expand'),
+                              borderRadius: WayFloTokens.radiusControl,
+                              onTap: () => _setExpanded(!_expanded),
+                              child: Text(
+                                _expanded
+                                    ? 'Chi tiết lộ trình'
+                                    : '${route.from} → ${route.to}',
+                                style: WayFloTypography.title2,
+                              ),
+                            ),
                           ),
+                          if (_expanded)
+                            IconButton(
+                              tooltip: 'Đóng lộ trình',
+                              onPressed: widget.onClose,
+                              icon: const Icon(Icons.close_rounded),
+                            ),
+                        ],
+                      ),
+                      Text(
+                        '${route.durationLabel} · ${route.distanceLabel} · '
+                        '${route.transitions.length} lần chuyển tầng',
+                        style: WayFloTypography.body.copyWith(
+                          color: WfDashColors.textSecondary,
                         ),
-                      )
-                    : Icon(mode.icon, size: 22, color: ink),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                mode.label,
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                style: WayFloTypography.caption.copyWith(
-                  color: ink,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              if (!available)
-                Text(
-                  'Không có đường',
-                  textAlign: TextAlign.center,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: WayFloTypography.caption.copyWith(
-                    color: NavColors.muted,
-                    fontSize: 11,
+                      ),
+                      const SizedBox(height: WayFloTokens.space12),
+                      _RouteModeSelector(
+                        controller: widget.controller,
+                        detailed: _expanded,
+                        open: _showModes,
+                        onToggle: () => setState(() {
+                          _expanded = true;
+                          _showModes = !_showModes;
+                        }),
+                        onSelected: (mode) {
+                          setState(() => _showModes = false);
+                          widget.controller.switchMode(mode);
+                        },
+                      ),
+                      if (route.notices.isNotEmpty) ...[
+                        const SizedBox(height: WayFloTokens.space8),
+                        RouteNoticeBanner(notices: route.notices),
+                      ],
+                      if (_expanded) ...[
+                        const SizedBox(height: WayFloTokens.space12),
+                        if (route.endsBeside)
+                          const Text(
+                            'Bản vẽ không có lối vào địa điểm này, đường dẫn tới ngay bên cạnh.',
+                            style: WayFloTypography.caption,
+                          ),
+                        _buildFloorDetails(),
+                      ] else if (route.floorIds.isNotEmpty) ...[
+                        const SizedBox(height: WayFloTokens.space8),
+                        _RouteFloorTimeline(
+                          floors: route.floorIds,
+                          floorTitle: _floorTitle,
+                          shownFloorId: widget.shownFloorId,
+                          onFloor: widget.onFloor,
+                        ),
+                      ],
+                    ],
                   ),
                 ),
+              ),
+              const SizedBox(height: WayFloTokens.space8),
+              if (_expanded)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton(
+                    onPressed: widget.onChange,
+                    child: const Text('Thay đổi'),
+                  ),
+                ),
+              AppPrimaryButton(
+                text: 'Bắt đầu',
+                onPressed: widget.controller.switchingTo == null
+                    ? widget.onStart
+                    : null,
+              ),
             ],
           ),
         ),
       ),
     );
-    return Semantics(
-      button: true,
-      selected: selected,
-      enabled: available,
-      inMutuallyExclusiveGroup: true,
-      child: available
-          ? button
-          : GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () {},
-              child: Opacity(opacity: 0.45, child: button),
+  }
+
+  Widget _buildFloorDetails() {
+    final route = widget.route;
+    final floors = route.floorIds;
+    var currentFloor = floors.firstOrNull;
+    String? previousHeading;
+    final instructions = <Widget>[];
+    if (currentFloor != null) {
+      instructions.add(_floorHeading(currentFloor, 0));
+      previousHeading = currentFloor;
+    }
+    instructions.add(
+      _RouteDetailRow(
+        icon: Icons.location_on_outlined,
+        label: 'Xuất phát từ ${route.from}',
+      ),
+    );
+    var transferIndex = 0;
+    for (var index = 0; index < route.steps.length; index++) {
+      final step = route.steps[index];
+      final transfer = step.kind == RouteStepKind.vertical
+          ? route.transitions.elementAtOrNull(transferIndex++)
+          : null;
+      final legIndex = route.legIndexOfStep(index);
+      currentFloor =
+          step.floorId ??
+          transfer?.fromFloorId ??
+          (legIndex == null ? null : route.legs[legIndex].floorId) ??
+          (step.kind == RouteStepKind.arrive
+              ? floors.lastOrNull
+              : currentFloor);
+      if (currentFloor != null && currentFloor != previousHeading) {
+        instructions.add(
+          _floorHeading(currentFloor, floors.indexOf(currentFloor)),
+        );
+        previousHeading = currentFloor;
+      }
+      instructions.add(_RouteDetailRow(icon: stepIcon(step), label: step.text));
+      currentFloor = transfer?.toFloorId ?? currentFloor;
+    }
+    if (!route.steps.any((step) => step.kind == RouteStepKind.arrive)) {
+      final lastFloor = floors.lastOrNull;
+      if (lastFloor != null && lastFloor != previousHeading) {
+        instructions.add(_floorHeading(lastFloor, floors.length - 1));
+      }
+      instructions.add(
+        _RouteDetailRow(icon: Icons.flag_outlined, label: 'Đến ${route.to}'),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: instructions,
+    );
+  }
+
+  Widget _floorHeading(String id, int index) => Padding(
+    padding: const EdgeInsets.only(top: WayFloTokens.space8),
+    child: Semantics(
+      header: true,
+      child: Material(
+        color: index == 0
+            ? WfDashColors.selectedBackground
+            : index.isOdd
+            ? WayFloTokens.successFill
+            : WayFloTokens.bgTint,
+        borderRadius: WayFloTokens.radiusControl,
+        child: InkWell(
+          borderRadius: WayFloTokens.radiusControl,
+          onTap: () => widget.onFloor(id),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: WayFloTokens.space12,
+              vertical: WayFloTokens.space8,
             ),
+            child: Text(_floorTitle(id), style: WayFloTypography.headline),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+class _RouteModeSelector extends StatelessWidget {
+  const _RouteModeSelector({
+    required this.controller,
+    required this.detailed,
+    required this.open,
+    required this.onToggle,
+    required this.onSelected,
+  });
+
+  final RouteController controller;
+  final bool detailed;
+  final bool open;
+  final VoidCallback onToggle;
+  final ValueChanged<RouteMode> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final busy = controller.switchingTo;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        OutlinedButton(
+          key: const ValueKey('route-mode-selector'),
+          onPressed: onToggle,
+          style: OutlinedButton.styleFrom(
+            backgroundColor: detailed
+                ? WfDashColors.selectedBackground
+                : WayFloTokens.bgPrimary,
+            foregroundColor: WayFloTokens.actionBlue,
+            side: detailed
+                ? BorderSide.none
+                : const BorderSide(color: WayFloTokens.actionBlue),
+            minimumSize: const Size(0, WayFloTokens.minimumTouchTarget),
+            padding: const EdgeInsets.symmetric(
+              horizontal: WayFloTokens.space12,
+              vertical: WayFloTokens.space8,
+            ),
+            shape: const RoundedRectangleBorder(
+              borderRadius: WayFloTokens.radiusControl,
+            ),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  detailed && open
+                      ? 'Cách di chuyển'
+                      : (busy ?? controller.mode).label,
+                  style: WayFloTypography.button,
+                ),
+              ),
+              if (busy != null)
+                const SizedBox.square(
+                  dimension: WayFloTokens.space16,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+              Icon(open ? Icons.expand_less : Icons.expand_more),
+            ],
+          ),
+        ),
+        if (open)
+          for (final mode in RouteMode.values)
+            Semantics(
+              selected: controller.mode == mode,
+              child: TextButton(
+                key: ValueKey('route-mode-${mode.code}'),
+                onPressed: controller.isModeAvailable(mode)
+                    ? () => onSelected(mode)
+                    : null,
+                style: TextButton.styleFrom(
+                  minimumSize: const Size(0, WayFloTokens.minimumTouchTarget),
+                  backgroundColor: controller.mode == mode
+                      ? WfDashColors.selectedBackground
+                      : null,
+                  shape: const RoundedRectangleBorder(
+                    borderRadius: WayFloTokens.radiusControl,
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        controller.isModeAvailable(mode)
+                            ? mode.label
+                            : '${mode.label} · Không có đường',
+                        style: WayFloTypography.body.copyWith(
+                          color: controller.isModeAvailable(mode)
+                              ? WfDashColors.text
+                              : WfDashColors.textSecondary,
+                        ),
+                      ),
+                    ),
+                    if (controller.mode == mode)
+                      const Icon(Icons.check, color: WayFloTokens.actionBlue),
+                  ],
+                ),
+              ),
+            ),
+        if (controller.modeError case final error?)
+          Text(
+            error,
+            style: WayFloTypography.caption.copyWith(
+              color: WfDashColors.danger,
+            ),
+          ),
+      ],
     );
   }
 }
 
-class _StepRow extends StatelessWidget {
-  const _StepRow({required this.step});
+class _RouteFloorTimeline extends StatelessWidget {
+  const _RouteFloorTimeline({
+    required this.floors,
+    required this.floorTitle,
+    required this.shownFloorId,
+    required this.onFloor,
+  });
 
-  final RouteStep step;
+  final List<String> floors;
+  final String Function(String) floorTitle;
+  final String? shownFloorId;
+  final ValueChanged<String> onFloor;
 
   @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        NavBadge(stepIcon(step), size: 44),
-        const SizedBox(width: 14),
-        Expanded(
-          child: Text(
-            step.text,
-            style: WayFloTypography.body.copyWith(color: NavColors.ink),
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final width = (floors.length * 80.0)
+          .clamp(constraints.maxWidth, double.infinity)
+          .toDouble();
+      final lineInset = width / floors.length / 2;
+      return SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: SizedBox(
+          width: width,
+          child: Stack(
+            children: [
+              if (floors.length > 1)
+                Positioned(
+                  left: lineInset,
+                  right: lineInset,
+                  top: WayFloTokens.space12,
+                  child: const ColoredBox(
+                    color: WayFloTokens.actionBlue,
+                    child: SizedBox(height: 2),
+                  ),
+                ),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final id in floors)
+                    Expanded(
+                      child: Semantics(
+                        selected: id == shownFloorId,
+                        button: true,
+                        child: InkWell(
+                          onTap: () => onFloor(id),
+                          borderRadius: WayFloTokens.radiusControl,
+                          child: Padding(
+                            padding: const EdgeInsets.all(WayFloTokens.space4),
+                            child: Column(
+                              children: [
+                                Icon(
+                                  id == shownFloorId
+                                      ? Icons.radio_button_checked
+                                      : Icons.circle,
+                                  size: WayFloTokens.space16,
+                                  color: WayFloTokens.actionBlue,
+                                ),
+                                const SizedBox(height: WayFloTokens.space4),
+                                Text(
+                                  floorTitle(id),
+                                  textAlign: TextAlign.center,
+                                  style: WayFloTypography.caption,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ],
           ),
         ),
+      );
+    },
+  );
+}
+
+class _RouteDetailRow extends StatelessWidget {
+  const _RouteDetailRow({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(
+      horizontal: WayFloTokens.space12,
+      vertical: WayFloTokens.space8,
+    ),
+    child: Row(
+      children: [
+        Icon(icon, size: WayFloTokens.space20, color: WayFloTokens.actionBlue),
+        const SizedBox(width: WayFloTokens.space12),
+        Expanded(child: Text(label, style: WayFloTypography.body)),
       ],
-    );
-  }
+    ),
+  );
 }
 
 /// The next instruction stays above the map, not buried in the bottom sheet.
