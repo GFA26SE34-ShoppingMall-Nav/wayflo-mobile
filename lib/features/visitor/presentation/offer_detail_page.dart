@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/analytics/view_source.dart';
 import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
 import 'dart:async';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
@@ -8,12 +9,19 @@ import 'package:wayflo_mobile/core/widgets/app_design_widgets.dart';
 import 'package:wayflo_mobile/core/widgets/discovery_ui.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_components.dart';
 import '../data/visitor_offer.dart';
+import '../data/visitor_poi_source.dart';
 import 'visitor_offer_poi_page.dart';
 import 'visitor_event_building_page.dart';
 
 class OfferDetailPage extends StatefulWidget {
-  const OfferDetailPage({super.key, required this.offer, this.onOpenBuilding});
+  const OfferDetailPage({
+    super.key,
+    required this.offer,
+    this.onOpenBuilding,
+    this.viewSource = ViewSource.list,
+  });
   final VisitorOffer offer;
+  final ViewSource viewSource;
   final VoidCallback? onOpenBuilding;
   @override
   State<OfferDetailPage> createState() => _OfferDetailPageState();
@@ -21,26 +29,50 @@ class OfferDetailPage extends StatefulWidget {
 
 class _OfferDetailPageState extends State<OfferDetailPage> {
   VisitorOffer get offer => widget.offer;
+  late Future<String?> _poiLogo;
+
+  Future<String?> _loadPoiLogo() async {
+    if (!_linked) return null;
+    final source = VisitorPoiSource(AppDependencies.dioClient.dio);
+    try {
+      final poi = await source.detail(
+        VisitorPoi(
+          id: offer.poiId!,
+          name: offer.merchantName,
+          buildingId: offer.buildingId,
+        ),
+      );
+      return await source.logoFor(poi);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant OfferDetailPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.offer.poiId != offer.poiId ||
+        oldWidget.offer.buildingId != offer.buildingId ||
+        oldWidget.offer.isDemo != offer.isDemo) {
+      _poiLogo = _loadPoiLogo();
+    }
+  }
+
   @override
   void initState() {
     super.initState();
+    _poiLogo = _loadPoiLogo();
     unawaited(_track());
   }
 
   Future<void> _track() async {
-    if (offer.isDemo ||
-        offer.buildingId?.isNotEmpty != true ||
-        offer.id.isEmpty) {
-      return;
-    }
-    try {
-      await AppDependencies.dioClient.dio.post<void>(
-        '/api/v1/buildings/${Uri.encodeComponent(offer.buildingId!)}/views',
-        data: {'targetType': 'PROMOTION', 'targetId': offer.id},
-      );
-    } catch (_) {
-      /* Analytics never blocks browsing or retries the UI operation. */
-    }
+    if (offer.isDemo) return;
+    await trackView(
+      offer.buildingId,
+      ViewTarget.promotion,
+      offer.id,
+      widget.viewSource,
+    );
   }
 
   bool get _linked =>
@@ -55,6 +87,7 @@ class _OfferDetailPageState extends State<OfferDetailPage> {
     context,
     MaterialPageRoute<void>(
       builder: (_) => VisitorEventBuildingPage(
+        viewSource: ViewSource.promotion,
         buildingId: offer.buildingId!,
         poiId: offer.poiId!,
         openDirections: true,
@@ -99,21 +132,28 @@ class _OfferDetailPageState extends State<OfferDetailPage> {
             _OfferTicket(key: ValueKey(offer.id), offer: offer),
             const SizedBox(height: 16),
             Material(
-              color: WayFloTokens.glassTint,
+              color: WayFloTokens.bgPrimary,
               borderRadius: WayFloTokens.radiusCard,
-              elevation: 0,
-              shadowColor: WayFloTokens.shadowFloating,
+              elevation: 5,
+              surfaceTintColor: WayFloTokens.transparent,
+              shadowColor: WayFloTokens.textPrimary.withValues(alpha: .20),
               clipBehavior: Clip.antiAlias,
               child: ListTile(
                 contentPadding: const EdgeInsets.symmetric(
                   horizontal: 12,
                   vertical: 6,
                 ),
-                leading: const CircleAvatar(
-                  radius: 22,
-                  backgroundColor: WayFloTokens.selectedFill,
-                  foregroundColor: WayFloTokens.brandBlue,
-                  child: Icon(Icons.storefront_outlined),
+                leading: FutureBuilder<String?>(
+                  future: _poiLogo,
+                  builder: (context, snapshot) => AppImageThumbnail(
+                    key: ValueKey('offer-poi-logo-${offer.poiId}'),
+                    isLogo: true,
+                    url: snapshot.data,
+                    width: 44,
+                    height: 44,
+                    radius: WayFloTokens.radiusControlValue,
+                    decodeWidth: 176,
+                  ),
                 ),
                 title: Text(
                   offer.merchantName,
@@ -137,24 +177,45 @@ class _OfferDetailPageState extends State<OfferDetailPage> {
                 onTap: _linked ? () => _shop(context) : null,
               ),
             ),
-            const SizedBox(height: 24),
-            const Text(
-              'Thông tin chương trình',
-              style: WayFloTypography.headline,
+            const SizedBox(height: 16),
+            Material(
+              color: WayFloTokens.bgPrimary,
+              surfaceTintColor: WayFloTokens.transparent,
+              borderRadius: WayFloTokens.radiusCard,
+              elevation: 5,
+              shadowColor: WayFloTokens.textPrimary.withValues(alpha: .20),
+              child: Padding(
+                padding: const EdgeInsets.all(WayFloTokens.space16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Thông tin chương trình',
+                      style: WayFloTypography.headline,
+                    ),
+                    const Divider(
+                      height: 16,
+                      color: WayFloTokens.separatorOpaque,
+                    ),
+                    Text(
+                      offer.description.isEmpty
+                          ? 'Chưa có mô tả ưu đãi.'
+                          : offer.description,
+                      style: WayFloTypography.body,
+                    ),
+                    if (offer.terms.trim().isNotEmpty) ...[
+                      const SizedBox(height: 24),
+                      const Text(
+                        'Điều kiện áp dụng',
+                        style: WayFloTypography.headline,
+                      ),
+                      const SizedBox(height: 8),
+                      Text(offer.terms, style: WayFloTypography.body),
+                    ],
+                  ],
+                ),
+              ),
             ),
-            const Divider(height: 16, color: WayFloTokens.separatorOpaque),
-            Text(
-              offer.description.isEmpty
-                  ? 'Chưa có mô tả ưu đãi.'
-                  : offer.description,
-              style: WayFloTypography.body,
-            ),
-            if (offer.terms.trim().isNotEmpty) ...[
-              const SizedBox(height: 24),
-              const Text('Điều kiện áp dụng', style: WayFloTypography.headline),
-              const SizedBox(height: 8),
-              Text(offer.terms, style: WayFloTypography.body),
-            ],
             if (widget.onOpenBuilding != null)
               TextButton(
                 onPressed: widget.onOpenBuilding,
@@ -222,8 +283,8 @@ class _OfferTicket extends StatelessWidget {
         datePainter.dispose();
         return PhysicalShape(
           clipper: _OfferTicketOutline(hasValidity ? footerHeight : null),
-          elevation: 8,
-          shadowColor: WayFloTokens.shadowFloating,
+          elevation: 12,
+          shadowColor: WayFloTokens.textPrimary.withValues(alpha: .24),
           color: WayFloTokens.bgPrimary,
           clipBehavior: Clip.antiAlias,
           child: Column(
@@ -276,7 +337,7 @@ class _OfferTicket extends StatelessWidget {
                 CustomPaint(
                   foregroundPainter: const _OfferTicketSeam(),
                   child: Container(
-                    color: WayFloTokens.bgTint,
+                    color: WayFloTokens.bgPrimary,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 20,
                       vertical: 20,

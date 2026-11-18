@@ -1,3 +1,5 @@
+import 'package:wayflo_mobile/core/analytics/view_source.dart';
+import 'package:wayflo_mobile/core/widgets/wayflo_network_image.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:flutter/material.dart';
 import 'dart:async';
@@ -53,7 +55,6 @@ class _BuildingFeaturedPoisState extends State<BuildingFeaturedPois>
     surface: RecommendationSurface.building,
     buildingId: widget.building.id,
     limit: 5,
-    attribution: AppDependencies.recommendationAttribution,
   );
 
   @override
@@ -141,7 +142,6 @@ class _BuildingFeaturedPoisState extends State<BuildingFeaturedPois>
   String? _photo(PoiRecommendation poi) => poi.imageUrl ?? _photos[poi.id];
 
   void _open(PoiRecommendation poi, RecommendationSectionKind kind) {
-    _controller.pick(poi, kind);
     if (widget.onOpenPoi != null) {
       widget.onOpenPoi!(poi);
       return;
@@ -152,6 +152,7 @@ class _BuildingFeaturedPoisState extends State<BuildingFeaturedPois>
           poi: poi.toVisitorPoi(),
           building: widget.building,
           imageUrl: _photo(poi),
+          viewSource: ViewSource.recommendation,
         ),
       ),
     );
@@ -332,7 +333,7 @@ class _BuildingFeaturedPoisState extends State<BuildingFeaturedPois>
                       fit: StackFit.expand,
                       children: [
                         if (_photo(poi)?.isNotEmpty == true)
-                          Image.network(
+                          WayFloNetworkImage(
                             _photo(poi)!,
                             fit: BoxFit.cover,
                             errorBuilder: (_, _, _) => _fallback(),
@@ -427,7 +428,7 @@ class _BuildingFeaturedPoisState extends State<BuildingFeaturedPois>
                           fit: StackFit.expand,
                           children: [
                             if (_photo(poi)?.isNotEmpty == true)
-                              Image.network(
+                              WayFloNetworkImage(
                                 _photo(poi)!,
                                 fit: BoxFit.cover,
                                 errorBuilder: (_, _, _) => _fallback(),
@@ -531,7 +532,7 @@ class _BuildingFeaturedPoisState extends State<BuildingFeaturedPois>
       fit: StackFit.expand,
       children: [
         _photo(poi)?.isNotEmpty == true
-            ? Image.network(
+            ? WayFloNetworkImage(
                 _photo(poi)!,
                 fit: BoxFit.cover,
                 errorBuilder: (_, _, _) => _fallback(),

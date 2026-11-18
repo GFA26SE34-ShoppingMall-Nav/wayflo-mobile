@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/analytics/view_source.dart';
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -18,9 +19,12 @@ class Building3DController extends ChangeNotifier {
     required this.buildingId,
     required this.anchor,
     required BuildingMapRemoteDataSource dataSource,
+    this.viewSource,
   }) : _dataSource = dataSource;
 
   final String buildingId;
+  final ViewSource? viewSource;
+  ViewSource _poiSource = ViewSource.map;
 
   /// Where the building sits, centred on its floors once known.
   GeoAnchor anchor;
@@ -224,7 +228,7 @@ class Building3DController extends ChangeNotifier {
     errorMessage = null;
     _notify();
     try {
-      final map = await _dataSource.getMap(buildingId);
+      final map = await _dataSource.getMap(buildingId, source: viewSource);
       if (generation != _generation) return;
       floors = map.floors;
       anchor = anchor.centredOn(floors);
@@ -404,16 +408,23 @@ class Building3DController extends ChangeNotifier {
     _notify();
   }
 
-  Future<void> openPoi(MapSpace space) async {
+  Future<void> openPoi(MapSpace space, {ViewSource? source}) async {
     final poiId = space.poiId;
     if (poiId == null) return;
+    if (source != null) {
+      _poiSource = source;
+    }
     detailPoiId = poiId;
     poiDetail = null;
     poiDetailError = null;
     poiDetailStatus = PoiDetailStatus.loading;
     _notify();
     try {
-      final detail = await _dataSource.getPoi(buildingId, poiId);
+      final detail = await _dataSource.getPoi(
+        buildingId,
+        poiId,
+        source: _poiSource,
+      );
       if (detailPoiId != poiId) return;
       poiDetail = detail;
       poiDetailStatus = PoiDetailStatus.ready;

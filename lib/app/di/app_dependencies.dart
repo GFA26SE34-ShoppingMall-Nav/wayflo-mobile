@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/features/visitor/data/visitor_poi_source.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wayflo_mobile/core/location/device_location_service.dart';
@@ -40,7 +41,6 @@ import 'package:wayflo_mobile/features/incidents/data/incident_source.dart';
 import 'package:wayflo_mobile/features/notifications/data/notification_source.dart';
 import 'package:wayflo_mobile/features/notifications/data/android_push_notifications.dart';
 import 'package:wayflo_mobile/features/reviews/data/review_source.dart';
-import 'package:wayflo_mobile/features/recommendation/data/recommendation_attribution.dart';
 import 'package:wayflo_mobile/features/recommendation/data/recommendation_source.dart';
 import 'package:wayflo_mobile/features/profile/data/repositories/profile_repository_impl.dart';
 import 'package:wayflo_mobile/features/profile/domain/usecases/delete_avatar_use_case.dart';
@@ -101,16 +101,40 @@ abstract final class AppDependencies {
   static NotificationSource notifications = ApiNotificationSource(
     dioClient.dio,
   );
-  static final androidPush = AndroidPushNotifications(() => notifications);
+  static final androidPush = AndroidPushNotifications(
+    () => notifications,
+    resolveLogo: (data) async {
+      if (data['targetType'] != 'REVIEW') return null;
+      final id = data['targetId']?.toString();
+      if (id == null || id.isEmpty) return null;
+      final review = await reviews.detail(id);
+      final reply = review['reply'];
+      if (reply is! Map || reply['by'] != 'STORE') return null;
+      final poiId = review['poiId']?.toString();
+      final buildingId = review['buildingId']?.toString();
+      if (poiId == null ||
+          poiId.isEmpty ||
+          buildingId == null ||
+          buildingId.isEmpty) {
+        return null;
+      }
+      final source = VisitorPoiSource(dioClient.dio);
+      final poi = await source.detail(
+        VisitorPoi(
+          id: poiId,
+          name: review['poiName']?.toString() ?? '',
+          buildingId: buildingId,
+        ),
+      );
+      return source.logoFor(poi);
+    },
+  );
   static final qr_start.StartPointRemoteDataSource startPoints =
       qr_start.StartPointRemoteDataSource(dioClient.dio);
   static RecommendationSource recommendations = ApiRecommendationSource(
     dioClient.dio,
     locate: locationService.lastKnownLocation,
   );
-
-  static final RecommendationAttribution recommendationAttribution =
-      RecommendationAttribution();
 
   /// The version of the blocks in force on a building's map; it changes when one starts, ends or is lifted.
   static Future<String?> blocksVersion(String buildingId) async =>

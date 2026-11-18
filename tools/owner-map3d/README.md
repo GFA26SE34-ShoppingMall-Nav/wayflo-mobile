@@ -20,6 +20,14 @@ Test on an Android device with current Android System WebView.
 Desktop/web use the existing MapLibre renderer; a visible notice
 identifies the fallback when WebGL fails on mobile.
 
+Mobile 3D floor presentation: the all-floor overview shows no floor badges and no
+floating POI/event labels. Selecting a floor shows that floor's logo-and-name
+POI labels; other floors become faint, non-interactive slab silhouettes.
+The camera still frames the selected floor. Active navigation retains its
+isolated-floor rendering. Label collision handling remains enabled, without
+switching to a logo-only style at distant zoom. Run `node --test
+floor-presentation.test.mjs scene-polish.test.mjs` for the floor/label policy.
+
 Mobile camera controls use OwnerOrbitControls and TouchOrbitControls
 from the same Three.js release as the renderer, instead of the copied
 view's three-stdlib OrbitControls. This fixes a captured touch-zoom
@@ -179,15 +187,21 @@ over the changing native view; tint, borders and controls stay in place. 2D
 and other pages retain their existing blur. Context antialiasing is disabled
 on mobile: the target phone otherwise allocates 4x MSAA in its default
 framebuffer. Desktop antialiasing remains enabled. Native text/DOM labels keep
-their own resolution, while 3D edges trade some smoothness for interaction speed.
+their own resolution. `NativeQuality` renders at up to 1.75 DPR during gestures,
+then restores screen resolution (up to 3 DPR / 2.4 million pixels) after camera
+damping settles. It reapplies the desired resolution after Canvas updates.
 
 Surface quality: `CameraDepthRig` tightens near/far clipping around the visible
 building to retain depth-buffer precision in overview. The previous 0.1–3092 m
 range caused broken/stippled seams between close CAD surfaces on the test map.
 Near clipping stays small inside/near the building bounds so detail zoom is
-retained. FXAA smooths remaining raster edges without 4x MSAA. Tests cover
+retained. During gestures FXAA smooths raster edges. At rest the scene target
+uses up to 4x MSAA when supported and bypasses FXAA to preserve fine details;
+the default WebGL framebuffer remains single-sampled. Native lighting uses a
+lower ambient fill and directional key to retain floor/wall contrast. Tests cover
 interior/overview visibility and exactly one building render per output frame:
 `node --test camera-depth.test.mjs native-fxaa.test.mjs`.
+Quality budgets and GPU sample limits: `node --test native-quality.test.mjs`.
 
 Static elevator stacks share one prepared asset/material set across shafts.
 Cabins, landing frames and guide rails are baked into batches for the whole

@@ -9,12 +9,19 @@ void main() {
     'Default, legacy, missing and unknown route modes serialize to FASTEST',
     () {
       expect(UserPreferences.defaultPreferences().routeMode, 'FASTEST');
-      for (final code in [null, '', 'ELEVATOR', 'STAIRS', 'UNKNOWN']) {
+      for (final code in [
+        null,
+        '',
+        'ELEVATOR',
+        'STAIRS',
+        'UNKNOWN',
+        'FEWEST_TRANSFERS',
+      ]) {
         final model = UserPreferencesModel.fromJson({'routeMode': code});
         expect(model.routeMode, 'FASTEST');
         expect(model.toJson()['routeMode'], 'FASTEST');
       }
-      for (final code in ['FASTEST', 'ACCESSIBLE', 'FEWEST_TRANSFERS']) {
+      for (final code in ['FASTEST', 'AVOID_STAIRS', 'ACCESSIBLE']) {
         final model = UserPreferencesModel.fromJson({'routeMode': code});
         expect(model.toJson()['routeMode'], code);
       }
@@ -35,9 +42,10 @@ void main() {
         );
       for (final code in [
         'ELEVATOR',
-        'FASTEST',
-        'ACCESSIBLE',
         'FEWEST_TRANSFERS',
+        'FASTEST',
+        'AVOID_STAIRS',
+        'ACCESSIBLE',
       ]) {
         await PersonalizationRemoteDataSource(dio).updatePreferences(
           routeMode: code,
@@ -48,7 +56,7 @@ void main() {
         );
         expect(
           requests.last.data['routeMode'],
-          code == 'ELEVATOR' ? 'FASTEST' : code,
+          code == 'ELEVATOR' || code == 'FEWEST_TRANSFERS' ? 'FASTEST' : code,
         );
         expect(requests.last.data['preferredCategories'], ['category-uuid']);
         expect(requests.last.data['description'], {

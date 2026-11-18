@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:wayflo_mobile/core/analytics/view_source.dart';
 import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -13,9 +16,14 @@ import 'visitor_event_building_page.dart';
 import 'visitor_events_page.dart' show VisitorEventPoiPage;
 
 class VisitorEventDetailsPage extends StatefulWidget {
-  const VisitorEventDetailsPage({super.key, required this.event});
+  const VisitorEventDetailsPage({
+    super.key,
+    required this.event,
+    this.viewSource = ViewSource.list,
+  });
 
   final VisitorEvent event;
+  final ViewSource viewSource;
 
   @override
   State<VisitorEventDetailsPage> createState() =>
@@ -26,6 +34,20 @@ class _VisitorEventDetailsPageState extends State<VisitorEventDetailsPage> {
   bool _descriptionExpanded = false;
 
   VisitorEvent get event => widget.event;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(
+      trackView(
+        event.buildingId,
+        ViewTarget.event,
+        event.id,
+        widget.viewSource,
+      ),
+    );
+  }
+
   bool get _hasPoi => event.poiId?.trim().isNotEmpty == true;
   bool get _hasBuilding => event.buildingId?.trim().isNotEmpty == true;
 
@@ -105,19 +127,6 @@ class _VisitorEventDetailsPageState extends State<VisitorEventDetailsPage> {
     }
   }
 
-  Future<void> _share() async {
-    final text = [
-      event.title,
-      _schedule,
-      _placeName,
-      if (event.description.trim().isNotEmpty) event.description.trim(),
-    ].join('\n');
-    await Clipboard.setData(ClipboardData(text: text));
-    if (mounted) {
-      AppTopNotification.showSuccess(context, 'Đã sao chép thông tin sự kiện.');
-    }
-  }
-
   @override
   Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
     value: SystemUiOverlayStyle.light.copyWith(
@@ -143,6 +152,25 @@ class _VisitorEventDetailsPageState extends State<VisitorEventDetailsPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(event.title, style: WayFloTypography.title1),
+                if (event.typeLabel case final label?) ...[
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    decoration: const BoxDecoration(
+                      color: WayFloTokens.accentOverlay,
+                      borderRadius: WayFloTokens.radiusControl,
+                    ),
+                    child: Text(
+                      label,
+                      style: WayFloTypography.caption.copyWith(
+                        color: WayFloTokens.brandBlue,
+                      ),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 26),
                 PlaceDetailExpandableIntro(
                   description: event.description.trim().isEmpty
@@ -168,16 +196,7 @@ class _VisitorEventDetailsPageState extends State<VisitorEventDetailsPage> {
                 const SizedBox(height: 24),
                 _EventActions(
                   onDirections: _hasBuilding ? _openPlace : null,
-                  onShare: _share,
-                ),
-                const SizedBox(height: 8),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: TextButton.icon(
-                    onPressed: _saveCalendar,
-                    icon: const Icon(Icons.calendar_month_outlined, size: 18),
-                    label: const Text('Lưu vào lịch'),
-                  ),
+                  onSaveCalendar: _saveCalendar,
                 ),
               ],
             ),
@@ -353,39 +372,48 @@ class _EventInfoRow extends StatelessWidget {
 }
 
 class _EventActions extends StatelessWidget {
-  const _EventActions({required this.onDirections, required this.onShare});
+  const _EventActions({
+    required this.onDirections,
+    required this.onSaveCalendar,
+  });
 
   final VoidCallback? onDirections;
-  final VoidCallback onShare;
+  final VoidCallback onSaveCalendar;
 
   @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      Expanded(
-        child: WayFloButton(
-          key: const ValueKey('event-directions'),
-          onPressed: onDirections,
-          icon: Icons.near_me_outlined,
-          label: 'Chỉ đường',
-        ),
-      ),
-      const SizedBox(width: WayFloTokens.space8),
-      IconButton.outlined(
-        tooltip: 'Chia sẻ sự kiện',
-        onPressed: onShare,
-        icon: const Icon(Icons.ios_share_outlined),
-        style: IconButton.styleFrom(
-          minimumSize: const Size(
-            WayFloTokens.controlHeight,
-            WayFloTokens.controlHeight,
-          ),
-          foregroundColor: WayFloTokens.brandBlue,
-          side: const BorderSide(color: WayFloTokens.borderSubtle),
-          shape: const RoundedRectangleBorder(
-            borderRadius: WayFloTokens.radiusButton,
-          ),
-        ),
-      ),
-    ],
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final directions = WayFloButton(
+        key: const ValueKey('event-directions'),
+        onPressed: onDirections,
+        icon: Icons.near_me_outlined,
+        label: 'Chỉ đường',
+      );
+      final calendar = WayFloButton(
+        key: const ValueKey('event-save-calendar'),
+        onPressed: onSaveCalendar,
+        icon: Icons.calendar_month_outlined,
+        label: 'Lưu vào lịch',
+        tone: WayFloButtonTone.secondary,
+      );
+      if (constraints.maxWidth < 340 ||
+          MediaQuery.textScalerOf(context).scale(16) > 20) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            directions,
+            const SizedBox(height: WayFloTokens.space12),
+            calendar,
+          ],
+        );
+      }
+      return Row(
+        children: [
+          Expanded(child: directions),
+          const SizedBox(width: WayFloTokens.space12),
+          Expanded(child: calendar),
+        ],
+      );
+    },
   );
 }

@@ -116,14 +116,19 @@ class _SplashPageState extends State<SplashPage> {
             borderRadius: BorderRadius.circular(20),
             child: Image.asset(
               'assets/images/wayflo_mark.png',
-              width: 88,
-              height: 88,
+              width: _restoreFailed ? 64 : 88,
+              height: _restoreFailed ? 64 : 88,
               fit: BoxFit.contain,
             ),
           ),
         ),
-        const SizedBox(height: 20),
-        Text('WayFlo', style: WayFloTypography.largeTitle),
+        const SizedBox(height: 16),
+        Text(
+          'WayFlo',
+          style: _restoreFailed
+              ? WayFloTypography.title2
+              : WayFloTypography.largeTitle,
+        ),
         const SizedBox(height: 8),
         Text(
           'Mọi điểm đến, trong tầm tay.',
@@ -132,42 +137,57 @@ class _SplashPageState extends State<SplashPage> {
           ),
           textAlign: TextAlign.center,
         ),
-        const SizedBox(height: 48),
+        SizedBox(height: _restoreFailed ? 40 : 48),
         AnimatedSwitcher(
           duration: WfDashMotion.duration(
             WfDashMotion.normal,
             reduceMotion: MediaQuery.disableAnimationsOf(context),
           ),
           child: _restoreFailed
-              ? Container(
+              ? Padding(
                   key: const ValueKey('splash-error'),
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    color: WfDashColors.tint50,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const Icon(
-                        Icons.wifi_off_rounded,
-                        color: WfDashColors.textSecondary,
+                      Center(
+                        child: Container(
+                          width: 64,
+                          height: 64,
+                          decoration: const BoxDecoration(
+                            color: WayFloTokens.accentOverlay,
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.cloud_off_rounded,
+                            color: WayFloTokens.brandBlue,
+                            size: 28,
+                          ),
+                        ),
                       ),
-                      const SizedBox(height: 12),
-                      const Text(
-                        'Chưa thể mở WayFlo',
-                        style: WayFloTypography.headline,
-                        textAlign: TextAlign.center,
+                      const SizedBox(height: 20),
+                      Semantics(
+                        header: true,
+                        liveRegion: true,
+                        child: const Text(
+                          'Chưa thể mở WayFlo',
+                          style: WayFloTypography.title2,
+                          textAlign: TextAlign.center,
+                        ),
                       ),
                       const SizedBox(height: 8),
                       Text(
                         _restoreFailureMessage,
-                        style: WayFloTypography.body,
+                        style: WayFloTypography.body.copyWith(
+                          color: WayFloTokens.textSecondary,
+                        ),
                         textAlign: TextAlign.center,
                       ),
-                      const SizedBox(height: 20),
+                      const SizedBox(height: 28),
                       DashEntryButton(
                         'Thử lại',
+                        icon: const Icon(Icons.refresh_rounded, size: 20),
                         onPressed: _isRestoring ? null : _navigateToApp,
                       ),
                       const SizedBox(height: 12),

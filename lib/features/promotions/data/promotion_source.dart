@@ -1,6 +1,23 @@
 import 'package:dio/dio.dart';
 import 'package:wayflo_mobile/core/network/api_response_decoder.dart';
 
+Map<String, dynamic>? promotionStore(
+  Object? pois, {
+  String? buildingId,
+  String? poiId,
+}) {
+  if (pois is! List) return null;
+  for (final raw in pois) {
+    final store = ApiResponseDecoder.tryDecodeMap(raw);
+    if (store == null) continue;
+    final matches = poiId != null
+        ? store['poiId'] == poiId
+        : buildingId == null || store['buildingId'] == buildingId;
+    if (matches) return store;
+  }
+  return null;
+}
+
 class StorePromotion {
   const StorePromotion({
     required this.id,
@@ -22,9 +39,14 @@ class StorePromotion {
   final String poiName;
   final String buildingName;
   final DateTime? startTime, endTime;
-  factory StorePromotion.fromJson(Map<String, dynamic> j) {
+  factory StorePromotion.fromJson(
+    Map<String, dynamic> j, {
+    String? buildingId,
+    String? poiId,
+  }) {
     final poi =
-        ApiResponseDecoder.tryDecodeMap(j['poi']) ?? const <String, dynamic>{};
+        promotionStore(j['pois'], buildingId: buildingId, poiId: poiId) ??
+        const <String, dynamic>{};
     return StorePromotion(
       id: j['promotionId']?.toString() ?? '',
       title: j['title']?.toString() ?? '',
@@ -81,7 +103,10 @@ class ApiPromotionSource implements PromotionSource {
       [
             for (final raw in data!['content'] as List)
               if (raw is Map)
-                StorePromotion.fromJson(Map<String, dynamic>.from(raw)),
+                StorePromotion.fromJson(
+                  Map<String, dynamic>.from(raw),
+                  buildingId: buildingId,
+                ),
           ]
           .where(
             (p) =>
@@ -122,7 +147,11 @@ class ApiPromotionSource implements PromotionSource {
     return [
           for (final raw in data!['content'] as List)
             if (raw is Map)
-              StorePromotion.fromJson(Map<String, dynamic>.from(raw)),
+              StorePromotion.fromJson(
+                Map<String, dynamic>.from(raw),
+                buildingId: buildingId,
+                poiId: poiId,
+              ),
         ]
         .where(
           (p) =>

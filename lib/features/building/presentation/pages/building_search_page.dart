@@ -1,3 +1,6 @@
+import 'package:wayflo_mobile/core/analytics/view_source.dart';
+import 'package:flutter/rendering.dart' show ScrollDirection;
+import 'package:wayflo_mobile/features/visitor/presentation/visitor_discovery_pages.dart';
 import 'package:wayflo_mobile/features/recommendation/presentation/home_recommendations_page.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_components.dart';
@@ -35,6 +38,7 @@ Widget searchPoiDetailsDestination(
   VisitorPoi poi,
   List<BuildingModel> buildings, {
   Future<String?>? previewPhoto,
+  ViewSource viewSource = ViewSource.search,
 }) {
   BuildingModel? building;
   for (final candidate in buildings) {
@@ -47,6 +51,7 @@ Widget searchPoiDetailsDestination(
     poi: poi,
     building: building,
     previewPhoto: previewPhoto,
+    viewSource: viewSource,
   );
 }
 
@@ -163,6 +168,9 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
   }
 
   Future<String?> _photoFor(VisitorPoi poi) {
+    if (poi.metadata.logoUrl != null) {
+      return Future.value(poi.metadata.logoUrl);
+    }
     if (poi.metadata.images.isNotEmpty) {
       return Future.value(poi.metadata.images.first);
     }
@@ -170,10 +178,22 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
     if (id == null || id.isEmpty) return Future.value(null);
     return _poiPhotos.putIfAbsent('$id/${poi.id}', () async {
       try {
+        final source = VisitorPoiSource(AppDependencies.dioClient.dio);
+        final logo = await source.logoFor(poi);
+        if (logo != null) return logo;
         final detail = await ApiBuildingPoiSource.visitor(
           AppDependencies.dioClient.dio,
         ).detail(id, poi.id);
-        return detail.id == poi.id ? detail.metadata.images.firstOrNull : null;
+        if (detail.id != poi.id) return null;
+        return detail.metadata.logoUrl ??
+            detail.metadata.images.firstOrNull ??
+            await source.logoFor(
+              VisitorPoi(
+                id: detail.id,
+                name: detail.name,
+                metadata: detail.metadata,
+              ),
+            );
       } catch (_) {
         return null;
       }
@@ -241,7 +261,6 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
   Future<void> _openBuilding(BuildingModel building) async {
     if (_openingBuilding) return;
     FocusScope.of(context).unfocus();
-    _report(SearchResultType.building, building.id);
     final open = widget.onOpenBuilding;
     if (open == null) {
       Navigator.of(context).pop(building);
@@ -395,6 +414,7 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
   }
 
   Future<void> _refresh() async {
+    _debounce?.cancel();
     _promotionFeeds.clear();
     _liveOffers.clear();
     // The event feed is independent: a slow building must not block keyword
@@ -559,7 +579,10 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
 
   void _loadNearEnd() {
     if (!_resultsScroll.hasClients ||
-        _resultsScroll.position.extentAfter > 300 ||
+        _resultsScroll.position.userScrollDirection !=
+            ScrollDirection.reverse ||
+        _resultsScroll.position.extentBefore <= 0 ||
+        _resultsScroll.position.extentAfter > 48 ||
         _loading ||
         _error != null) {
       return;
@@ -605,7 +628,6 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
       setState(() {
         _buildingSearchPage++;
         _result = SearchResult(
-          searchId: old.searchId,
           query: old.query,
           sections: [
             for (final s in old.sections)
@@ -628,12 +650,6 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
     } finally {
       if (mounted) setState(() => _loadingMoreBuildings = false);
     }
-  }
-
-  /// Tells the server what the visitor picked from the search shown.
-  void _report(SearchResultType type, String id) {
-    final searchId = _result?.searchId;
-    if (searchId != null) unawaited(_source.select(searchId, type, id));
   }
 
   void _searchQuery(String query) {
@@ -774,23 +790,23 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
       MaterialPageRoute<void>(
         builder: (_) => HomeRecommendationsPage(
           source: widget.recommendationSource,
-          onPoiSelected: (item) => _openPoi(item.toVisitorPoi()),
+          onPoiSelected: (item) =>
+              _openPoi(item.toVisitorPoi(), source: ViewSource.recommendation),
         ),
       ),
     );
   }
 
   /// The building of a result, with the position known from the full list.
-  void _openPoi(VisitorPoi poi) {
+  void _openPoi(VisitorPoi poi, {ViewSource source = ViewSource.search}) {
     FocusScope.of(context).unfocus();
     Navigator.of(context).push<void>(
-      PageRouteBuilder<void>(
-        transitionDuration: Duration.zero,
-        reverseTransitionDuration: Duration.zero,
-        pageBuilder: (_, _, _) => searchPoiDetailsDestination(
+      MaterialPageRoute<void>(
+        builder: (_) => searchPoiDetailsDestination(
           poi,
           _buildings,
           previewPhoto: _poiPhotos['${poi.buildingId}/${poi.id}'],
+          viewSource: source,
         ),
       ),
     );
@@ -988,6 +1004,7 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
                             ),
                             buildingId: _filterBuildingId,
                             loader: widget.promotionSearchLoader,
+                            onViewAll: _openAllOffers,
                           ),
                         if (_showRecent && _kind != 1) ...[
                           if (_recent.isNotEmpty) ...[
@@ -1048,8 +1065,10 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
                             showSectionTitles: false,
                             padding: EdgeInsets.zero,
                             onQuery: _searchQuery,
-                            onPoiSelected: (item) =>
-                                _openPoi(item.toVisitorPoi()),
+                            onPoiSelected: (item) => _openPoi(
+                              item.toVisitorPoi(),
+                              source: ViewSource.recommendation,
+                            ),
                           ),
                         if (_kind == 1) ...[
                           Text('Tòa nhà', style: WayFloTypography.headline),
@@ -1123,10 +1142,7 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
                               poi: poi,
                               promotions: _offersFor(poi),
                               photo: _photoFor(poi),
-                              onTap: () {
-                                _report(SearchResultType.poi, poi.id);
-                                _openPoi(poi);
-                              },
+                              onTap: () => _openPoi(poi),
                             ),
                           if (_kind == 0 && (pois.length > 2 || _poiTotal > 2))
                             TextButton(
@@ -1138,7 +1154,7 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
                           const SizedBox(height: 16),
                           _section('Sự kiện', events.length),
                           for (final event
-                              in (_kind == 0 ? events.take(2) : events))
+                              in (_kind == 0 ? events.take(3) : events))
                             VisitorPlaceTile(
                               title: event.title,
                               subtitle: '${event.building} · ${event.schedule}',
@@ -1149,9 +1165,9 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
                                 showVisitorEventDetails(context, event);
                               },
                             ),
-                          if (_kind == 0 && events.length > 2)
+                          if (_kind == 0 && events.length > 3)
                             TextButton(
-                              onPressed: () => _selectKind(3),
+                              onPressed: _openAllEvents,
                               child: const Text('Xem tất cả sự kiện'),
                             ),
                         ],
@@ -1311,24 +1327,64 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
     );
   }
 
+  void _openAllEvents() {
+    FocusScope.of(context).unfocus();
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => VisitorEventsPage(
+          live: true,
+          buildings: _buildings,
+          source: widget.eventSource,
+        ),
+      ),
+    );
+  }
+
+  void _openAllOffers() {
+    FocusScope.of(context).unfocus();
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (context) => VisitorOffersPage(
+          live: true,
+          buildings: _buildings,
+          onExplore: () => Navigator.of(context).pop(),
+        ),
+      ),
+    );
+  }
+
   Widget _quickDestinationPanel() {
     switch (_kind) {
       case 4:
         return SearchPromotionResults(
           key: ValueKey('search-quick-offers-$_recommendationRefresh'),
           loader: widget.promotionSearchLoader,
-          compactPreview: true,
+          onViewAll: _openAllOffers,
         );
       case 3:
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Sự kiện sắp tới', style: WayFloTypography.headline),
+            Row(
+              children: [
+                const Expanded(
+                  child: Text(
+                    'Sự kiện sắp tới',
+                    style: WayFloTypography.headline,
+                  ),
+                ),
+                if (_events.isNotEmpty)
+                  TextButton(
+                    onPressed: _openAllEvents,
+                    child: const Text('Xem tất cả'),
+                  ),
+              ],
+            ),
             const SizedBox(height: 10),
             if (_eventsLoading && _events.isEmpty)
               const Center(child: WayFloLoading(label: 'Đang tải sự kiện…'))
             else if (_events.isNotEmpty)
-              for (final event in _events.take(6))
+              for (final event in _events.take(3))
                 VisitorPlaceTile(
                   title: event.title,
                   subtitle:
@@ -1430,7 +1486,7 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
     return SearchBuildingResult(
       name: building.name,
       address: subtitle,
-      imageUrl: building.images.firstOrNull ?? building.logoUrl,
+      imageUrl: building.logoUrl,
       onTap: () => unawaited(_openBuilding(building)),
     );
   }

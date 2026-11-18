@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_network_image.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
@@ -23,12 +24,14 @@ class ReferenceSurface extends StatelessWidget {
     this.color = WayFloTokens.bgPrimary,
     this.radius = WfDashRadius.base,
     this.featured = false,
+    this.controlShadow = false,
   });
   final Widget child;
   final VoidCallback? onTap;
   final Color color;
   final double radius;
   final bool featured;
+  final bool controlShadow;
   @override
   Widget build(BuildContext context) => SkyPress(
     enabled: onTap != null,
@@ -38,7 +41,7 @@ class ReferenceSurface extends StatelessWidget {
         radius: WfDashRadius.base,
         color: featured || color == WayFloTokens.bgPrimary ? null : color,
         featured: featured,
-      ),
+      ).copyWith(boxShadow: controlShadow ? WayFloTokens.shadowControl : null),
       child: Material(
         color: WayFloTokens.transparent,
         borderRadius: BorderRadius.circular(
@@ -109,6 +112,7 @@ class ReferenceSearchField extends StatelessWidget {
   final ValueChanged<String>? onChanged, onSubmitted;
   @override
   Widget build(BuildContext context) => ReferenceSurface(
+    controlShadow: true,
     radius: 14,
     child: ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 50),
@@ -248,11 +252,13 @@ class ReferenceChip extends StatelessWidget {
 class ReferenceMedia extends StatelessWidget {
   const ReferenceMedia({
     super.key,
+    this.isLogo = false,
     this.url,
     this.icon = Icons.storefront_outlined,
     this.width = 100,
     this.height = 110,
   });
+  final bool isLogo;
   final String? url;
   final IconData icon;
   final double width, height;
@@ -291,8 +297,9 @@ class ReferenceMedia extends StatelessWidget {
             uri != null &&
                 ['http', 'https'].contains(uri.scheme) &&
                 uri.host.isNotEmpty
-            ? Image.network(
+            ? WayFloNetworkImage(
                 uri.toString(),
+                isLogo: isLogo,
                 fit: BoxFit.cover,
                 cacheWidth: 360,
                 errorBuilder: (_, error, stack) => fallback,
@@ -308,6 +315,7 @@ class ReferenceMedia extends StatelessWidget {
 class ReferenceDestinationCard extends StatelessWidget {
   const ReferenceDestinationCard({
     super.key,
+    this.isLogo = false,
     required this.title,
     required this.subtitle,
     required this.onTap,
@@ -317,6 +325,7 @@ class ReferenceDestinationCard extends StatelessWidget {
     this.action,
     this.compact = false,
   });
+  final bool isLogo;
   final String title, subtitle;
   final String? imageUrl, reason, action;
   final bool? open;
@@ -333,6 +342,7 @@ class ReferenceDestinationCard extends StatelessWidget {
           children: [
             ReferenceMedia(
               url: imageUrl,
+              isLogo: isLogo,
               width: compact ? 60 : 112,
               height: compact
                   ? 70

@@ -9,50 +9,85 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/features/incidents/data/incident_source.dart';
+import 'package:wayflo_mobile/features/incidents/data/incident_location.dart';
+import 'package:wayflo_mobile/features/building/data/datasources/building_map_remote_data_source.dart';
+import 'incident_location_picker_page.dart';
 import 'package:wayflo_mobile/core/widgets/app_primary_button.dart';
-import '../../building/presentation/pages/building_poi_list_page.dart'
+import 'package:wayflo_mobile/features/building/presentation/pages/building_poi_list_page.dart'
     show catalogFloorLabel;
 
 typedef IncidentPhotoPicker = Future<List<XFile>> Function(ImageSource source);
 typedef IncidentReportSender = Future<void> Function(IncidentReportDraft draft);
+typedef IncidentLocationPicker =
+    Future<IncidentLocation?> Function(
+      BuildContext context,
+      IncidentLocation? current,
+    );
 
 class IncidentReportDraft {
   IncidentReportDraft({
-    required this.poiId,
-    this.buildingId,
+    required this.location,
+    this.locationNote,
     required this.type,
     required this.description,
     required List<Uint8List> photos,
   }) : photos = List.unmodifiable(photos.map(Uint8List.fromList));
-  final String poiId, type, description;
-  final String? buildingId;
+  final String type, description;
+  final IncidentLocation location;
+  final String? locationNote;
   final List<Uint8List> photos;
 }
 
-class PoiIncidentReportPage extends StatefulWidget {
-  const PoiIncidentReportPage({
+class IncidentReportPage extends StatefulWidget {
+  const IncidentReportPage({
     super.key,
-    required this.poiId,
-    required this.poiName,
     this.buildingId,
     this.buildingName,
-    this.floorName,
+    this.initialFloorId,
+    this.initialFloorName,
+    this.focusPoiId,
+    this.initialLocation,
+    this.locationPicker,
+    this.mapSource,
     this.photoPicker,
     this.demoSender,
   });
-  final String poiId, poiName;
-  final String? buildingId, buildingName, floorName;
+  final String? buildingId, buildingName, initialFloorId, initialFloorName;
+
+  final String? focusPoiId;
+  final IncidentLocation? initialLocation;
+  final IncidentLocationPicker? locationPicker;
+  final BuildingMapRemoteDataSource? mapSource;
   final IncidentPhotoPicker? photoPicker;
 
-  /// Test seam; production submits through [AppDependencies.incidents].
   final IncidentReportSender? demoSender;
   @override
-  State<PoiIncidentReportPage> createState() => _PoiIncidentReportPageState();
+  State<IncidentReportPage> createState() => _IncidentReportPageState();
 }
 
-class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
+class _IncidentReportPageState extends State<IncidentReportPage> {
+  static const _incidentTypes = <String, IconData>{
+    'Vệ sinh': Icons.cleaning_services_outlined,
+    'Thiết bị hỏng': Icons.build_outlined,
+    'An toàn': Icons.shield_outlined,
+    'Bản đồ sai': Icons.map_outlined,
+    'Cửa hàng đóng cửa': Icons.storefront_outlined,
+    'Lối đi bị cản / khó tiếp cận': Icons.accessible_outlined,
+    'Đồ thất lạc': Icons.search_outlined,
+    'Sự cố khác': Icons.more_horiz,
+  };
+
   final _form = GlobalKey<FormState>();
+  final _scroll = ScrollController();
   final _description = TextEditingController();
+  final _locationNote = TextEditingController();
+  late IncidentLocation? _location =
+      widget.initialLocation?.isValid == true &&
+          widget.initialLocation?.buildingId == widget.buildingId
+      ? widget.initialLocation
+      : null;
+  bool _selectingLocation = false;
+  String? _locationError;
   final _photos = <Uint8List>[];
   final _picker = ImagePicker();
   String? _type, _photoError;
@@ -60,16 +95,22 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
   bool _sending = false, _sent = false;
   String? _sendError, _createdReportId;
   bool get _dirty =>
-      _type != null || _description.text.isNotEmpty || _photos.isNotEmpty;
+      _type != null ||
+      _description.text.isNotEmpty ||
+      _photos.isNotEmpty ||
+      _location != null ||
+      _locationNote.text.isNotEmpty;
 
   @override
   void dispose() {
     _description.dispose();
+    _locationNote.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
   Future<void> _leave() async {
-    if (_confirmingLeave || _picking || _sending) return;
+    if (_confirmingLeave || _picking || _sending || _selectingLocation) return;
     _confirmingLeave = true;
     final discard =
         _sent ||
@@ -198,12 +239,30 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
   }
 
   Future<void> _submit() async {
-    if (_sending || _picking || _sent) return;
+    if (_sending || _picking || _selectingLocation || _sent) return;
     FocusScope.of(context).unfocus();
-    if (!(_form.currentState?.validate() ?? false)) return;
+    final valid = _form.currentState?.validate() ?? false;
+    setState(
+      () => _locationError = _location == null
+          ? 'Vui lòng chọn điểm xảy ra sự cố trên bản đồ.'
+          : null,
+    );
+    if (_location == null) {
+      if (_scroll.hasClients) {
+        await _scroll.animateTo(
+          0,
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOut,
+        );
+      }
+      return;
+    }
+    if (!valid) return;
     final draft = IncidentReportDraft(
-      poiId: widget.poiId,
-      buildingId: widget.buildingId,
+      location: _location!,
+      locationNote: _locationNote.text.trim().isEmpty
+          ? null
+          : _locationNote.text.trim(),
       type: _type!,
       description: _description.text.trim(),
       photos: _photos,
@@ -226,11 +285,10 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
           IncidentCreateInput(
             category: _category(draft.type),
             description: draft.description,
-            poiId: draft.poiId,
-            locationNote: [widget.floorName, widget.poiName]
-                .whereType<String>()
-                .where((value) => value.isNotEmpty)
-                .join(' · '),
+            floorId: draft.location.floorId,
+            x: draft.location.x,
+            y: draft.location.y,
+            locationNote: draft.locationNote,
             photos: draft.photos,
           ),
         );
@@ -252,8 +310,58 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
     }
   }
 
+  Future<void> _chooseLocation() async {
+    if (_selectingLocation ||
+        _sending ||
+        widget.buildingId?.isNotEmpty != true) {
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    setState(() => _selectingLocation = true);
+    try {
+      final point = widget.locationPicker != null
+          ? await widget.locationPicker!(context, _location)
+          : await Navigator.of(context).push<IncidentLocation>(
+              MaterialPageRoute(
+                builder: (_) => IncidentLocationPickerPage(
+                  buildingId: widget.buildingId!,
+                  buildingName: widget.buildingName,
+                  initialFloorId: widget.initialFloorId,
+                  initialFloorName: widget.initialFloorName,
+                  focusPoiId: widget.focusPoiId,
+                  initialLocation: _location,
+                  dataSource: widget.mapSource,
+                ),
+              ),
+            );
+      if (!mounted || point == null) return;
+      if (!point.isValid || point.buildingId != widget.buildingId) {
+        setState(
+          () => _locationError = 'Vị trí không hợp lệ. Vui lòng chọn lại điểm.',
+        );
+        return;
+      }
+      setState(() {
+        _location = point;
+        _locationError = null;
+        _sendError = null;
+      });
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => _locationError =
+              'Chưa mở được bộ chọn vị trí. Nội dung vẫn được giữ, vui lòng thử lại.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _selectingLocation = false);
+    }
+  }
+
   String _category(String type) {
     final normalized = type.toLowerCase();
+    if (normalized.contains('thiết bị')) return 'FACILITY_BROKEN';
+    if (normalized.contains('an toàn')) return 'SAFETY';
     if (normalized.contains('bản đồ') || normalized.contains('thông tin')) {
       return 'MAP_WRONG';
     }
@@ -338,6 +446,7 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
                   key: _form,
                   child: SingleChildScrollView(
                     key: const ValueKey('incident-report-scroll'),
+                    controller: _scroll,
                     keyboardDismissBehavior:
                         ScrollViewKeyboardDismissBehavior.onDrag,
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
@@ -345,12 +454,45 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         VisitorFlowCard(child: _placeContext()),
+                        const SizedBox(height: 10),
+                        OutlinedButton.icon(
+                          onPressed:
+                              widget.buildingId?.isNotEmpty == true &&
+                                  !_selectingLocation
+                              ? _chooseLocation
+                              : null,
+                          icon: const Icon(Icons.add_location_alt_outlined),
+                          label: Text(
+                            _location == null
+                                ? 'Chọn điểm trên bản đồ'
+                                : 'Đổi vị trí',
+                          ),
+                        ),
+                        if (_locationError != null)
+                          Text(
+                            _locationError!,
+                            style: WayFloTypography.caption.copyWith(
+                              color: WfDashColors.danger,
+                            ),
+                          ),
+                        const SizedBox(height: 10),
+                        TextFormField(
+                          key: const ValueKey('incident-location-note'),
+                          controller: _locationNote,
+                          maxLength: 255,
+                          onChanged: (_) => setState(() {}),
+                          decoration: const InputDecoration(
+                            labelText: 'Ghi chú vị trí (không bắt buộc)',
+                            hintText:
+                                'Ví dụ: Dưới chân thang cuốn, cạnh cửa ra vào…',
+                          ),
+                        ),
                         const Divider(height: 28),
                         const Text(
-                          'Bạn gặp vấn đề gì? *',
+                          'Loại sự cố *',
                           style: WayFloTypography.headline,
                         ),
-                        const SizedBox(height: 10),
+                        const SizedBox(height: WayFloTokens.space8),
                         FormField<String>(
                           validator: (_) => _type == null
                               ? 'Vui lòng chọn loại sự cố.'
@@ -358,22 +500,7 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
                           builder: (field) => Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              for (final (type, icon) in const [
-                                (
-                                  'Thông tin địa điểm không đúng',
-                                  Icons.info_outline,
-                                ),
-                                (
-                                  'Cửa hàng đóng cửa',
-                                  Icons.storefront_outlined,
-                                ),
-                                (
-                                  'Lối đi bị cản / khó tiếp cận',
-                                  Icons.accessible_outlined,
-                                ),
-                                ('Sự cố khác', Icons.more_horiz),
-                              ])
-                                _typeOption(type, icon, field),
+                              _typeDropdown(field),
                               if (field.hasError)
                                 Padding(
                                   padding: const EdgeInsets.only(top: 8),
@@ -411,6 +538,7 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
                               TextFormField(
+                                key: const ValueKey('incident-description'),
                                 controller: _description,
                                 minLines: 3,
                                 maxLines: 6,
@@ -425,7 +553,7 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
                                     : null,
                                 decoration: InputDecoration(
                                   hintText:
-                                      'Ví dụ: Thông tin tầng của cửa hàng chưa đúng…',
+                                      'Ví dụ: Sàn cạnh thang cuốn bị đổ nước, rất trơn…',
                                   hintStyle: WayFloTypography.body.copyWith(
                                     color: WfDashInput.placeholder,
                                   ),
@@ -543,7 +671,7 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
           borderRadius: BorderRadius.circular(16),
         ),
         child: const Icon(
-          Icons.storefront_outlined,
+          Icons.location_on_outlined,
           color: WfDashColors.primary,
           size: 25,
         ),
@@ -553,18 +681,32 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(widget.poiName, style: WayFloTypography.headline),
+            Text(
+              _location == null
+                  ? 'Vị trí xảy ra sự cố *'
+                  : 'Điểm đã chọn · ${catalogFloorLabel(_location!.floorName)}',
+              style: WayFloTypography.headline,
+            ),
             const SizedBox(height: 4),
             Text(
               [
                     widget.buildingName,
-                    if (widget.floorName != null)
-                      catalogFloorLabel(widget.floorName!),
+                    if (_location == null && widget.initialFloorName != null)
+                      catalogFloorLabel(widget.initialFloorName!),
                   ]
                   .whereType<String>()
                   .where((text) => text.trim().isNotEmpty)
                   .join(' · '),
               style: WayFloTypography.body.copyWith(
+                color: WfDashColors.textSecondary,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              _location == null
+                  ? 'Chọn một điểm cụ thể trên mặt bằng. Báo cáo không gắn với gian hàng.'
+                  : 'Vị trí do bạn xác nhận trên bản đồ, không phải định vị GPS.',
+              style: WayFloTypography.caption.copyWith(
                 color: WfDashColors.textSecondary,
               ),
             ),
@@ -574,59 +716,104 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
     ],
   );
 
-  Widget _typeOption(String type, IconData icon, FormFieldState<String> field) {
-    final selected = _type == type;
-    return Semantics(
-      checked: selected,
-      inMutuallyExclusiveGroup: true,
-      button: true,
-      child: Material(
-        color: selected ? WfDashColors.tint50 : WayFloTokens.transparent,
-        borderRadius: BorderRadius.circular(16),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: () {
-            setState(() => _type = type);
-            field.didChange(type);
-          },
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 44),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-            decoration: selected
-                ? null
-                : const BoxDecoration(
-                    border: Border(
-                      bottom: BorderSide(color: WfDashColors.cardBorder),
-                    ),
-                  ),
-            child: Row(
-              children: [
-                Icon(
-                  icon,
-                  size: 21,
-                  color: selected
-                      ? WfDashColors.primary
-                      : WfDashColors.textSecondary,
-                ),
-                const SizedBox(width: 12),
-                Expanded(child: Text(type, style: WayFloTypography.body)),
-                const SizedBox(width: 10),
-                Icon(
-                  selected
-                      ? Icons.radio_button_checked
-                      : Icons.radio_button_off,
-                  size: 22,
-                  color: selected
-                      ? WfDashColors.primary
-                      : WfDashColors.textSecondary,
-                ),
-              ],
-            ),
-          ),
+  Widget _typeDropdown(FormFieldState<String> field) => LayoutBuilder(
+    builder: (context, constraints) => MenuAnchor(
+      consumeOutsideTap: true,
+      crossAxisUnconstrained: false,
+      alignmentOffset: const Offset(0, WayFloTokens.space4),
+      style: MenuStyle(
+        backgroundColor: const WidgetStatePropertyAll(WayFloTokens.bgPrimary),
+        surfaceTintColor: const WidgetStatePropertyAll(
+          WayFloTokens.transparent,
+        ),
+        padding: const WidgetStatePropertyAll(
+          EdgeInsets.all(WayFloTokens.space4),
+        ),
+        shape: const WidgetStatePropertyAll(
+          RoundedRectangleBorder(borderRadius: WayFloTokens.radiusControl),
+        ),
+        minimumSize: WidgetStatePropertyAll(Size(constraints.maxWidth, 0)),
+        maximumSize: WidgetStatePropertyAll(
+          Size(constraints.maxWidth, double.infinity),
         ),
       ),
-    );
-  }
+      menuChildren: [
+        for (final type in _incidentTypes.keys)
+          MenuItemButton(
+            style: MenuItemButton.styleFrom(
+              minimumSize: const Size(0, WayFloTokens.minimumTouchTarget),
+              padding: const EdgeInsets.symmetric(
+                horizontal: WayFloTokens.space12,
+                vertical: WayFloTokens.space8,
+              ),
+              backgroundColor: _type == type ? WfDashColors.tint50 : null,
+            ),
+            onPressed: () {
+              setState(() => _type = type);
+              field.didChange(type);
+            },
+            child: Semantics(
+              selected: _type == type,
+              child: Row(
+                children: [
+                  Expanded(child: Text(type, style: WayFloTypography.body)),
+                  if (_type == type) ...[
+                    const SizedBox(width: WayFloTokens.space8),
+                    const Icon(Icons.check, color: WfDashColors.primary),
+                  ],
+                ],
+              ),
+            ),
+          ),
+      ],
+      builder: (context, controller, child) => OutlinedButton(
+        style: OutlinedButton.styleFrom(
+          backgroundColor: WayFloTokens.bgPrimary,
+          minimumSize: const Size(0, WayFloTokens.minimumTouchTarget),
+          padding: const EdgeInsets.all(WayFloTokens.space12),
+          shape: const RoundedRectangleBorder(
+            borderRadius: WayFloTokens.radiusControl,
+          ),
+          side: BorderSide(
+            color: field.hasError
+                ? WfDashColors.danger
+                : controller.isOpen
+                ? WfDashColors.primary
+                : WfDashColors.cardBorder,
+          ),
+        ),
+        onPressed: () =>
+            controller.isOpen ? controller.close() : controller.open(),
+        child: Row(
+          children: [
+            Icon(
+              _incidentTypes[_type] ?? Icons.info_outline,
+              size: 20,
+              color: WfDashColors.textSecondary,
+            ),
+            const SizedBox(width: WayFloTokens.space8),
+            Expanded(
+              child: Text(
+                _type ?? 'Chọn loại sự cố',
+                style: WayFloTypography.body.copyWith(
+                  color: _type == null
+                      ? WfDashColors.textSecondary
+                      : WfDashColors.text,
+                ),
+              ),
+            ),
+            const SizedBox(width: WayFloTokens.space8),
+            Icon(
+              controller.isOpen
+                  ? Icons.keyboard_arrow_up_rounded
+                  : Icons.keyboard_arrow_down_rounded,
+              color: WfDashColors.textSecondary,
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 
   Widget _photoPreviews() => Wrap(
     spacing: 8,
@@ -816,7 +1003,10 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
                   ? 'Gửi báo cáo'
                   : 'Chưa thể gửi báo cáo',
               icon: Icons.flag_outlined,
-              onPressed: _picking || _sending || !_canSubmit ? null : _submit,
+              onPressed:
+                  _picking || _sending || _selectingLocation || !_canSubmit
+                  ? null
+                  : _submit,
             ),
             if (!_compactActions) ...[
               const SizedBox(height: 6),
@@ -861,12 +1051,15 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
               ),
             ),
             const SizedBox(height: 24),
-            Text(widget.poiName, style: WayFloTypography.button),
+            Text(
+              'Điểm đã chọn · ${catalogFloorLabel(_location!.floorName)}',
+              style: WayFloTypography.button,
+            ),
             const SizedBox(height: 6),
             Text(
               [
                 widget.buildingName,
-                widget.floorName,
+                _location?.floorName,
               ].whereType<String>().join(' · '),
             ),
             const Divider(height: 28),
@@ -892,7 +1085,7 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
             OutlinedButton.icon(
               onPressed: _leave,
               icon: const Icon(Icons.arrow_back_rounded),
-              label: const Text('Quay lại chi tiết POI'),
+              label: const Text('Quay lại'),
             ),
           ],
         ),
@@ -912,8 +1105,8 @@ class _PoiIncidentReportPageState extends State<PoiIncidentReportPage> {
   );
 }
 
-class PoiIncidentReportButton extends StatelessWidget {
-  const PoiIncidentReportButton({super.key, required this.onPressed});
+class IncidentReportButton extends StatelessWidget {
+  const IncidentReportButton({super.key, required this.onPressed});
   final VoidCallback onPressed;
   @override
   Widget build(BuildContext context) => OutlinedButton.icon(

@@ -6,6 +6,17 @@ import 'package:wayflo_mobile/core/errors/route_notice.dart';
 import 'package:wayflo_mobile/core/network/api_response_decoder.dart';
 import 'package:wayflo_mobile/features/navigation/data/models/route_models.dart';
 
+final class RouteModeUnavailableException extends RouteException {
+  const RouteModeUnavailableException(
+    String message, {
+    required this.availableModes,
+    this.notices = const [],
+  }) : super('NO_ROUTE_FOR_MODE', message);
+
+  final Set<RouteMode> availableModes;
+  final List<RouteNotice> notices;
+}
+
 /// Walking routes over a building's published map (`POST /buildings/{id}/map/routes`).
 class RouteRemoteDataSource {
   RouteRemoteDataSource(this._dio);
@@ -37,7 +48,7 @@ class RouteRemoteDataSource {
       }
       return RouteResult.fromJson(Map<String, dynamic>.from(data));
     } on DioException catch (error) {
-      throw _failure(error);
+      throw _failure(error, mode);
     }
   }
 
@@ -52,7 +63,7 @@ class RouteRemoteDataSource {
     'PLACE_NOT_REACHABLE': 'Khu vực này không mở cho khách.',
   };
 
-  AppException _failure(DioException error) {
+  AppException _failure(DioException error, RouteMode mode) {
     if (error.type == DioExceptionType.connectionError ||
         error.type == DioExceptionType.connectionTimeout ||
         error.type == DioExceptionType.receiveTimeout ||
@@ -65,15 +76,24 @@ class RouteRemoteDataSource {
     final failure = body?['error'];
     final details = failure is Map ? failure['details'] : body?['details'];
     final code = details is Map ? details['code']?.toString() : null;
+    final blocks = details is Map ? details['blocks'] : null;
+    final notices = blocks is List
+        ? [
+            for (final block in blocks.whereType<Map>())
+              RouteNotice.fromJson(Map<String, dynamic>.from(block)),
+          ]
+        : const <RouteNotice>[];
+    if (status == 409 && code == 'NO_ROUTE_FOR_MODE' && details is Map) {
+      return RouteModeUnavailableException(
+        notices.isEmpty
+            ? mode.noRoute
+            : '${notices.first.sentence} ${mode.noRoute}',
+        availableModes: RouteMode.availableIn(details['modes']) ?? const {},
+        notices: notices,
+      );
+    }
     if (status == 409 && code != null && _messages.containsKey(code)) {
       if (code == 'DESTINATION_BLOCKED' || code == 'ROUTE_BLOCKED') {
-        final blocks = details is Map ? details['blocks'] : null;
-        final notices = blocks is List
-            ? [
-                for (final block in blocks.whereType<Map>())
-                  RouteNotice.fromJson(Map<String, dynamic>.from(block)),
-              ]
-            : const <RouteNotice>[];
         return RouteBlockedException(
           code,
           notices.isEmpty

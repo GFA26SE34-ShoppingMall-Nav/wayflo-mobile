@@ -10,7 +10,6 @@ class IncidentCreateInput {
     required this.category,
     required this.description,
     this.floorId,
-    this.poiId,
     this.locationNote,
     this.x,
     this.y,
@@ -18,7 +17,7 @@ class IncidentCreateInput {
   });
 
   final String category, description;
-  final String? floorId, poiId, locationNote;
+  final String? floorId, locationNote;
   final double? x, y;
   final List<Uint8List> photos;
 }
@@ -47,7 +46,6 @@ class ApiIncidentSource implements IncidentSource {
       'category': input.category,
       'description': input.description,
       'floorId': ?input.floorId,
-      'poiId': ?input.poiId,
       'locationNote': ?input.locationNote,
       'x': ?input.x,
       'y': ?input.y,

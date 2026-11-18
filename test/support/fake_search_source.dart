@@ -32,7 +32,6 @@ class FakeSearchSource implements SearchSource {
   final List<RecentSearch> recentItems;
   final bool failHide;
   final calls = <SearchCall>[];
-  final picks = <(String, SearchResultType, String)>[];
   final hidden = <String>[];
   var cleared = false;
 
@@ -49,11 +48,6 @@ class FakeSearchSource implements SearchSource {
     final call = SearchCall(query, trigger, buildingId, types, page);
     calls.add(call);
     return respond(call);
-  }
-
-  @override
-  Future<void> select(String searchId, SearchResultType type, String id) async {
-    picks.add((searchId, type, id));
   }
 
   @override
@@ -75,13 +69,11 @@ class FakeSearchSource implements SearchSource {
 /// A search answer with the given sections.
 SearchResult searchResult(
   String query, {
-  String? searchId = 'search-1',
   List<SearchItem> buildings = const [],
   List<SearchItem> pois = const [],
   List<SearchItem> categories = const [],
   int? poiTotal,
 }) => SearchResult(
-  searchId: searchId,
   query: query,
   sections: [
     SearchSection(SearchResultType.building, buildings.length, buildings),

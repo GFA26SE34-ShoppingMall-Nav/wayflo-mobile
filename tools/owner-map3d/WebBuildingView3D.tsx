@@ -12,8 +12,10 @@ import { OwnerOrbitControls } from "./OwnerOrbitControls";
 import { SceneFitRig } from "./SceneFitRig";
 import { CameraDepthRig } from "./CameraDepthRig";
 import { NativeFxaa } from "./NativeFxaa";
+import { NativeQuality } from "./NativeQuality";
 import { sceneFrame } from "./scene-framing.mjs";
 import { routePath } from "./route-path.mjs";
+import { floorPresentation, overviewRouteFloors } from "./floor-presentation.mjs";
 import type { Feature, Geometry, Space } from "@/lib/api/floor-maps";
 import { spaceKind, spaceTitle, type SpaceKind } from "./space-kinds";
 import { floorColors } from "./category-colors";
@@ -584,7 +586,7 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
   // Các mesh đổi độ cao theo khoảng cách camera (RealismRig).
   const [realism] = useState<RealismRegistry>(() => new Map());
   // Hiệu ứng ánh sáng: người xem bật / tắt; máy yếu (khung hình tụt khi xoay) thì tự chuyển sang chế độ nhẹ cho phiên này.
-  const [quality, setQuality] = useState<SceneQuality>(() => chrome ? storedQuality() : "high");
+  const [quality, setQuality] = useState<SceneQuality>(() => chrome ? storedQuality() : "low");
   const [degraded, setDegraded] = useState(false);
   const effective: SceneQuality = degraded ? "low" : quality;
   const toggleQuality = () => {
@@ -600,8 +602,16 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
   // Nền của khung quản trị (--wf-bg-subtle) cho sương theo khoảng cách; kiosk để nền trong suốt nên không dùng sương.
   const [background] = useState(() => (typeof document === "undefined" ? "" : getComputedStyle(document.documentElement).getPropertyValue("--wf-bg-subtle").trim()));
 
-  const visible = useMemo(() => models.filter((model) => !hidden.has(model.floorId) && (!onlySelected || touring || model.floorId === selectedFloorId)), [models, hidden, onlySelected, touring, selectedFloorId]);
   const hasRoute = Object.values(routes ?? {}).some((lines) => lines.length > 0);
+  // While browsing, retain quiet silhouettes of other floors for context.
+  // Navigation keeps its existing isolated-floor view.
+  const contextFloors = !chrome && !hasRoute && !followingMilestone;
+  const visible = useMemo(() => models.filter((model) => !hidden.has(model.floorId) && (!onlySelected || contextFloors || touring || model.floorId === selectedFloorId)), [models, hidden, onlySelected, contextFloors, touring, selectedFloorId]);
+  const routeOverviewFloors = !chrome && !selectedFloorId && !followingMilestone && orderedRouteLegs
+    ? overviewRouteFloors(visible, orderedRouteLegs)
+    : null;
+  const cameraModels = selectedFloorId && contextFloors
+    ? visible.filter(model => model.floorId === selectedFloorId) : visible;
   const poiLogos = usePoiLogos();
   const logosBySpace = useMemo(() => Object.fromEntries(models.flatMap(model =>
     model.spaces.flatMap(space => {
@@ -820,9 +830,6 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
   const baseTarget: [number, number, number] = [cx + dx, midY, -cy + dz];
   const homePosition: [number, number, number] = [cx + reach * 0.62 + dx, topY + reach * 0.72, -cy + reach * 0.92 + dz];
   const selectedModel = models.find((model) => model.floorId === selectedFloorId) ?? null;
-  const poiFloorId = selectedFloorId ??
-    visible.find(model => routes?.[model.floorId]?.length)?.floorId ??
-    visible[0]?.floorId;
   // Phòng đang chọn (toạ độ cảnh: mặt bằng nằm trên mặt phẳng xz, y hướng lên) để camera lia tới.
   const focusSpace = selectedSpaceId ? selectedModel?.spaces.find((space) => space.spaceId === selectedSpaceId) : undefined;
   const focus: [number, number, number] | null = focusSpace && selectedModel ? [focusSpace.anchorX, selectedModel.elevation * factor, -focusSpace.anchorY] : null;
@@ -853,7 +860,7 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
         // Bóng lọc PCF thường: bóng chỉ tính một lần nên đã mịn, lọc mềm (PCFSoft) tốn hơn nhiều ở màn độ phân giải cao.
         shadows={chrome && high}
         // Stable mobile budget: native text overlays stay at their own resolution.
-        dpr={chrome ? [1, 1.75] : 1.25}
+        dpr={chrome ? [1, 1.75] : 1.75}
         // Android's default MSAA uses four samples per pixel on the target phone.
         gl={{ alpha: true, antialias: chrome }}
         camera={{ position: homePosition, fov: 42, near: 0.1, far: reach * 30 }}
@@ -866,10 +873,10 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
       >
         {/* Chế độ nhẹ: ánh sáng phẳng như cũ. Hiệu ứng ánh sáng: ánh sáng môi trường + đèn chính có bóng (SceneEffects) gánh
             phần lớn, đèn nền giảm xuống để màu không bị bệt. */}
-        <ambientLight intensity={high ? 0.75 : palette.ambient} />
-        <hemisphereLight args={["#ffffff", "#9aa3b2", high ? 0.55 : palette.hemisphere]} />
-        {!high && <directionalLight position={[cx + reach, topY + reach * 1.4, -cy + reach * 0.6]} intensity={1.7} />}
-        <directionalLight position={[cx - reach, topY + reach * 0.6, -cy - reach]} intensity={high ? 0.35 : 0.5} />
+        <ambientLight intensity={chrome ? (high ? 0.75 : palette.ambient) : 0.85} />
+        <hemisphereLight args={["#ffffff", "#9aa3b2", chrome ? (high ? 0.55 : palette.hemisphere) : 0.65]} />
+        {!high && <directionalLight position={[cx + reach, topY + reach * 1.4, -cy + reach * 0.6]} intensity={chrome ? 1.7 : 2.2} />}
+        <directionalLight position={[cx - reach, topY + reach * 0.6, -cy - reach]} intensity={chrome ? (high ? 0.35 : 0.5) : 0.45} />
         <SceneEffects
           quality={effective}
           shadows={chrome}
@@ -878,10 +885,11 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
           background={exterior ? SKY_HORIZON : background}
           onSlow={chrome ? () => setDegraded(true) : undefined}
         />
-        <OwnerOrbitControls target={followingMilestone ? undefined : baseTarget} frame={sceneFrame(visible, factor)} maxPolarAngle={Math.PI * 0.85} dragMode={viewMode === "2d" ? "pan" : dragMode} flat={viewMode === "2d"} onGestureChange={onGestureChange} />
-        <SceneFitRig frame={sceneFrame(visible, factor)} flat={viewMode === "2d"} nonce={`${resetKey}:${homeNonce}`} paused={followingMilestone} />
+        <OwnerOrbitControls target={followingMilestone ? undefined : baseTarget} frame={sceneFrame(cameraModels, factor)} maxPolarAngle={Math.PI * 0.85} dragMode={viewMode === "2d" ? "pan" : dragMode} flat={viewMode === "2d"} onGestureChange={onGestureChange} />
+        <SceneFitRig frame={sceneFrame(cameraModels, factor)} flat={viewMode === "2d"} nonce={`${resetKey}:${homeNonce}`} paused={followingMilestone} />
         {!chrome && <CameraDepthRig frame={sceneFrame(visible, factor)} />}
         {!chrome && <NativeFxaa />}
+        {!chrome && <NativeQuality />}
         {/* Lưới nền theo mét dưới chân toà (ô 5 m, ô lớn 25 m), nhạt dần theo khoảng cách. Một mặt phẳng shader, một lệnh vẽ. */}
         {!exterior && (
           <Grid
@@ -905,14 +913,43 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
         <RealismRig registry={realism} reach={reach} wallScale={WALL_SCALE} exterior={exterior} />
         <group rotation={[-Math.PI / 2, 0, 0]}>
           {site && <SiteGround site={site} shadows={high} />}
-          {liftModel && <Elevators3D model={liftModel} levels={models} spread={factor}
-            visibleFloorIds={visible.filter((model) => !touring || onTour(model)).map((model) => model.floorId)}
-            lightweight={!chrome} shadows={chrome && high} animate={!onlySelected && !touring && !hasRoute} />}
+          {liftModel && !routeOverviewFloors && <Elevators3D model={liftModel} levels={models} spread={factor}
+            visibleFloorIds={visible.filter((model) => (!touring || onTour(model)) &&
+              (!contextFloors || !selectedFloorId || model.floorId === selectedFloorId)).map((model) => model.floorId)}
+            lightweight={!chrome} shadows={chrome && high} animate={chrome && !onlySelected && !touring && !hasRoute} />}
           {built.map(({ model, walls, glass, base, rooms, roofSpaces, roofs, doorways, kiosks, railings, glossy, matte, canopies, ao }) => {
             const selected = model.floorId === selectedFloorId;
             const z = model.elevation * factor;
             // Đang đi theo lộ trình: ẩn các tầng không có đường đi, nếu không tầng phía trên che mất đường.
             if (touring && !onTour(model)) return null;
+            const presentation = floorPresentation(model.floorId, selectedFloorId);
+            if (routeOverviewFloors?.has(model.floorId)) {
+              // A low-contrast floor plan keeps the route and transfer pins legible
+              // from any angle without a separate blur pass.
+              return <group key={model.floorId} position={[0, 0, z]}>
+                {base && <mesh geometry={base} raycast={noRaycast}>
+                  <meshBasicMaterial color="#e2e9f3" />
+                </mesh>}
+                {walls && <mesh geometry={walls} scale={[1, 1, 0.12]} raycast={noRaycast}>
+                  <meshBasicMaterial color="#c5d0e0" />
+                </mesh>}
+                <Label3D
+                  text={model.label}
+                  position={[model.bounds[0], model.bounds[1], WALL_TOP + 0.4]}
+                  height={reach * 0.035}
+                  background="#e4e6eb"
+                  color="#3c4350"
+                />
+              </group>;
+            }
+            if (routeOverviewFloors || (contextFloors && presentation.dimmed)) {
+              return <group key={model.floorId} position={[0, 0, z]}>
+                {base && <mesh geometry={base} raycast={noRaycast}>
+                  <meshBasicMaterial color="#b8cbe3" transparent opacity={0.10}
+                    depthWrite={false} side={THREE.DoubleSide} toneMapped={false} />
+                </mesh>}
+              </group>;
+            }
             const labeledEvents = new Set(!hasRoute ? kiosks.map(({ space }) => space.spaceId) : []);
             return (
               <group key={model.floorId} position={[0, 0, z]}>
@@ -1015,7 +1052,8 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
                   </mesh>
                 )}
                 {/* Mặt tiền kính của gian hàng (khối tường vật liệu "glass" trong bản vẽ). */}
-                <StorefrontDoors3D doors={doorways} logos={logosBySpace} shadows={high} realism={realism} wallScale={WALL_SCALE} />
+                <StorefrontDoors3D doors={doorways} logos={logosBySpace} shadows={high} realism={realism} wallScale={WALL_SCALE}
+                  detailDistance={chrome ? undefined : reach * 0.65} />
                 {glass && (
                   <mesh ref={registerIn(realism, WALL_ROLE)} geometry={glass} scale={[1, 1, WALL_SCALE]} raycast={noRaycast} renderOrder={2}>
                     <meshStandardMaterial color={palette.glass} roughness={0.08} metalness={0.15} transparent opacity={0.38} depthWrite={false} />
@@ -1058,7 +1096,7 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
                     <Line points={line.map(([x,y]) => [x-line[0][0],y-line[0][1],0])} color="#1664FF" lineWidth={5} depthTest={false} renderOrder={1001} />
                   </group>
                 ))}
-                {chrome && (
+                {(chrome || presentation.showFloorLabel) && (
                   <Label3D
                     text={model.label}
                     position={[model.bounds[0], model.bounds[1], WALL_TOP + 0.4]}
@@ -1068,7 +1106,7 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
                   />
                 )}
                 <Fixtures3D spaces={model.spaces} rises={rises} shadows={high} hasElevators={Boolean(liftModel)} escalatorLandings={escalatorLinks.landings} />
-                {!hasRoute && <EventKiosks3D placements={kiosks} showLabels={showPois && model.floorId === poiFloorId}
+                {!hasRoute && <EventKiosks3D placements={kiosks} showLabels={showPois && presentation.showPois}
                   onSelect={(ids) => { if (!gestureMoved.current) onSelectEvents?.(ids); }} />}
                 {/* No generated lobby furniture: the deployed web reference has no benches here. */}
                 {/* Đèn âm trần trên mặt dưới bản sàn của tầng này (trần của tầng ngay dưới). */}
@@ -1083,7 +1121,7 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
                     <Label3D text={marker.label} position={[0, 0, Math.max(reach * 0.03, 2.6) + 2]} height={reach * 0.03} background={palette.selected} color="#ffffff" />
                   </group>
                 )}
-                {model.floorId === poiFloorId && showPois && !exterior && (
+                {presentation.showPois && showPois && !exterior && (
                   <PoiLabels
                     selectedId={selectedSpaceId ?? null}
                     guiding={hasRoute || followingMilestone}

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wayflo_mobile/core/errors/app_exception.dart';
+import 'package:wayflo_mobile/features/navigation/data/datasources/route_remote_data_source.dart';
 import 'package:wayflo_mobile/features/navigation/data/models/route_models.dart';
 import 'package:wayflo_mobile/features/navigation/presentation/controllers/route_controller.dart';
 
@@ -110,7 +111,7 @@ void main() {
       final controller = _controller(FakeRouteSource())..setStart(_start);
       await controller.findRoute();
 
-      controller.setMode(RouteMode.fewestTransfers);
+      controller.setMode(RouteMode.avoidStairs);
 
       expect(controller.result, isNull);
       expect(controller.phase, RoutePhase.setup);
@@ -238,5 +239,141 @@ void main() {
     final to = source.asked.single.to;
     expect(to, isA<ConnectorStopEndpoint>());
     expect(to.toJson(), {'connectorStopId': 'stop-2'});
+  });
+
+  group('switching the mode on the overview', () {
+    const wheelchairOnly = {RouteMode.fastest, RouteMode.avoidStairs};
+
+    Future<RouteController> onOverview(FakeRouteSource source) async {
+      final controller = _controller(source)..setStart(_start);
+      addTearDown(controller.dispose);
+      expect(await controller.findRoute(), isTrue);
+      return controller;
+    }
+
+    test('without the list every mode can be picked', () async {
+      final controller = await onOverview(FakeRouteSource());
+
+      expect(RouteMode.values.every(controller.isModeAvailable), isTrue);
+    });
+
+    test('another mode finds its route and stays on the overview', () async {
+      final source = FakeRouteSource();
+      final controller = await onOverview(source);
+      final first = controller.result;
+      final revision = controller.revision;
+      source.byMode[RouteMode.avoidStairs] = twoFloorRoute(to: 'Lotteria');
+
+      expect(await controller.switchMode(RouteMode.avoidStairs), isTrue);
+
+      expect(source.asked.last.mode, RouteMode.avoidStairs);
+      expect(controller.mode, RouteMode.avoidStairs);
+      expect(controller.phase, RoutePhase.overview);
+      expect(controller.result, isNot(same(first)));
+      expect(controller.result!.to, 'Lotteria');
+      expect(controller.revision, revision + 1);
+      expect(controller.switchingTo, isNull);
+    });
+
+    test('a failure keeps the route and the mode it had', () async {
+      final source = FakeRouteSource();
+      final controller = await onOverview(source);
+      final first = controller.result;
+      source.byMode[RouteMode.avoidStairs] = const NetworkException();
+
+      expect(await controller.switchMode(RouteMode.avoidStairs), isFalse);
+
+      expect(controller.mode, RouteMode.fastest);
+      expect(controller.result, same(first));
+      expect(controller.phase, RoutePhase.overview);
+      expect(controller.modeError, const NetworkException().message);
+    });
+
+    test('a mode found to have no route is greyed out', () async {
+      final source = FakeRouteSource();
+      final controller = await onOverview(source);
+      source.byMode[RouteMode.accessible] = const RouteModeUnavailableException(
+        'Không có đường chỉ dùng thang máy tới đây.',
+        availableModes: wheelchairOnly,
+      );
+
+      expect(await controller.switchMode(RouteMode.accessible), isFalse);
+
+      expect(controller.isModeAvailable(RouteMode.accessible), isFalse);
+      expect(controller.mode, RouteMode.fastest);
+      expect(controller.modeError, contains('thang máy'));
+    });
+
+    test('only the last mode tapped is kept', () async {
+      final source = FakeRouteSource();
+      final controller = await onOverview(source);
+      final hold = source.holds[RouteMode.avoidStairs] = Completer<void>();
+      source.byMode[RouteMode.accessible] = twoFloorRoute(to: 'Thang máy');
+
+      final first = controller.switchMode(RouteMode.avoidStairs);
+      expect(await controller.switchMode(RouteMode.accessible), isTrue);
+      hold.complete();
+
+      expect(await first, isFalse);
+      expect(controller.mode, RouteMode.accessible);
+      expect(controller.result!.to, 'Thang máy');
+    });
+
+    test('tapping the current mode again cancels the search', () async {
+      final source = FakeRouteSource();
+      final controller = await onOverview(source);
+      final hold = source.holds[RouteMode.avoidStairs] = Completer<void>();
+
+      final switching = controller.switchMode(RouteMode.avoidStairs);
+      await controller.switchMode(RouteMode.fastest);
+      expect(controller.switchingTo, isNull);
+      hold.complete();
+
+      expect(await switching, isFalse);
+      expect(controller.mode, RouteMode.fastest);
+    });
+
+    test('setting off drops a mode still being looked for', () async {
+      final source = FakeRouteSource();
+      final controller = await onOverview(source);
+      final first = controller.result;
+      final hold = source.holds[RouteMode.avoidStairs] = Completer<void>();
+
+      final switching = controller.switchMode(RouteMode.avoidStairs);
+      controller.begin();
+      hold.complete();
+
+      expect(await switching, isFalse);
+      expect(controller.phase, RoutePhase.guidance);
+      expect(controller.result, same(first));
+      expect(controller.mode, RouteMode.fastest);
+    });
+
+    test(
+      'on setup, a mode with no route is greyed until the start changes',
+      () async {
+        final source = FakeRouteSource()
+          ..byMode[RouteMode.accessible] = const RouteModeUnavailableException(
+            'Không có đường chỉ dùng thang máy tới đây.',
+            availableModes: wheelchairOnly,
+          );
+        final controller = _controller(source)
+          ..setStart(_start)
+          ..setMode(RouteMode.accessible);
+        addTearDown(controller.dispose);
+
+        expect(await controller.findRoute(), isFalse);
+        expect(controller.errorMessage, contains('thang máy'));
+        expect(controller.isModeAvailable(RouteMode.accessible), isFalse);
+
+        controller.setMode(RouteMode.fastest);
+        expect(controller.isModeAvailable(RouteMode.accessible), isFalse);
+
+        controller.setStart(
+          const StartPoint(endpoint: PoiEndpoint('katinat'), title: 'Katinat'),
+        );
+        expect(controller.isModeAvailable(RouteMode.accessible), isTrue);
+      },
+    );
   });
 }

@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_network_image.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
@@ -147,7 +148,7 @@ class _BuildingEventsSectionState extends State<BuildingEventsSection>
         fit: StackFit.expand,
         children: [
           if (event.bannerUrl?.isNotEmpty == true)
-            Image.network(
+            WayFloNetworkImage(
               event.bannerUrl!,
               fit: BoxFit.cover,
               errorBuilder: (_, _, _) => _placeholder(),

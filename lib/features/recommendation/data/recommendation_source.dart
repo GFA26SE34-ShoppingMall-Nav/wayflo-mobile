@@ -13,8 +13,6 @@ abstract class RecommendationSource {
     String? poiId,
     int? limit,
   });
-
-  Future<void> click(String recommendationId, String poiId);
 }
 
 class ApiRecommendationSource implements RecommendationSource {
@@ -71,18 +69,6 @@ class ApiRecommendationSource implements RecommendationSource {
       return await locate?.call();
     } on Object {
       return null;
-    }
-  }
-
-  @override
-  Future<void> click(String recommendationId, String poiId) async {
-    try {
-      await _dio.post<Object?>(
-        '$_path/${Uri.encodeComponent(recommendationId)}/click',
-        data: {'poiId': poiId},
-      );
-    } on Object {
-      return;
     }
   }
 }

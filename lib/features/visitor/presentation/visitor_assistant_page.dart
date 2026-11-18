@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/analytics/view_source.dart';
 import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
 import 'package:wayflo_mobile/core/widgets/sheet_scroll_content.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
@@ -34,7 +35,11 @@ import 'package:wayflo_mobile/features/visit_plan/data/visit_plan_source.dart';
 import 'package:wayflo_mobile/features/visit_plan/data/visit_plan_models.dart';
 
 Widget assistantBuildingDetailsDestination(BuildingModel building) =>
-    BuildingDetailsPage(building: building, backLabel: 'Quay lại trợ lý');
+    BuildingDetailsPage(
+      building: building,
+      backLabel: 'Quay lại trợ lý',
+      openedFrom: ViewSource.assistant,
+    );
 
 class VisitorChatMessage {
   const VisitorChatMessage(
@@ -649,6 +654,7 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
         await Navigator.of(context).push<void>(
           MaterialPageRoute(
             builder: (_) => VisitorPoiDetailPage(
+              viewSource: ViewSource.assistant,
               poi: VisitorPoi(
                 id: card.poiId,
                 name: card.title,
@@ -749,6 +755,7 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
       MaterialPageRoute(
         builder: (_) => VisitorEventDetailsPage(
           event: visitorEventFromAssistant(card, detail: detail),
+          viewSource: ViewSource.assistant,
         ),
       ),
     );
@@ -851,6 +858,7 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
             initialPoiId: poiId,
             initialSpaceId: spaceId,
             preparedRoute: route,
+            openedFrom: ViewSource.assistant,
           ),
         ),
       );

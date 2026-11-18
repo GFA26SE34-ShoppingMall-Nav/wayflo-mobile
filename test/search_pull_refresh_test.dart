@@ -32,6 +32,20 @@ void main() {
     expect(recommendations.fetches.length, 1);
     await tester.drag(
       find.byKey(const ValueKey('place-search-scroll')),
+      const Offset(0, -150),
+    );
+    await tester.pumpAndSettle();
+    expect(categoryLoads, 1);
+    expect(recommendations.fetches.length, 1);
+    expect(find.bySemanticsLabel('Đang làm mới'), findsNothing);
+    // An upward scroll may leave the header; return before a fresh pull.
+    tester
+        .widget<ListView>(find.byKey(const ValueKey('place-search-scroll')))
+        .controller!
+        .jumpTo(0);
+    await tester.pump();
+    await tester.drag(
+      find.byKey(const ValueKey('place-search-scroll')),
       const Offset(0, 350),
     );
     await tester.pumpAndSettle();
@@ -100,6 +114,8 @@ void main() {
     );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Ăn uống'));
+    // Let the initial category search debounce finish before measuring refresh.
+    await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
     final before = loads;
     await tester.drag(
@@ -108,7 +124,14 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(loads, before + 1);
-    expect(find.widgetWithText(InputChip, 'Ăn uống'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byTooltip('Mở danh mục'),
+        matching: find.text('Ăn uống'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.byTooltip('Bỏ lọc'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

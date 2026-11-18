@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_network_image.dart';
 import 'package:wayflo_mobile/core/widgets/sheet_content_layout.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_components.dart';
@@ -34,6 +35,7 @@ class PoiDetailSheet extends StatefulWidget {
     this.poiId,
     this.favorites,
     this.contentBuilder,
+    this.controller,
     this.restingSize = .5,
   });
 
@@ -51,6 +53,7 @@ class PoiDetailSheet extends StatefulWidget {
   final String? poiId;
   final FavoritesSource? favorites;
   final ScrollableWidgetBuilder? contentBuilder;
+  final DraggableScrollableController? controller;
   final double restingSize;
 
   @override
@@ -63,7 +66,9 @@ class _PoiDetailSheetState extends State<PoiDetailSheet> {
   final _extent = ValueNotifier<double?>(null);
 
   bool _onExtentChanged(DraggableScrollableNotification notification) {
-    if (notification.depth == 0) _extent.value = notification.extent;
+    if (notification.depth == 0) {
+      _extent.value = notification.extent.clamp(0.0, widget.restingSize);
+    }
     if (notification.depth == 0 && notification.extent <= 0.02 && !_closing) {
       _closing = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -87,6 +92,7 @@ class _PoiDetailSheetState extends State<PoiDetailSheet> {
         final sheet = NotificationListener<DraggableScrollableNotification>(
           onNotification: _onExtentChanged,
           child: DraggableScrollableSheet(
+            controller: widget.controller,
             initialChildSize: rest,
             minChildSize: 0,
             maxChildSize: 1,
@@ -131,7 +137,7 @@ class _PoiDetailSheetState extends State<PoiDetailSheet> {
               ? Duration.zero
               : WayFloTokens.motionStandard,
           curve: WayFloTokens.motionCurve,
-          child: sheet,
+          child: RepaintBoundary(child: sheet),
           builder: (context, progress, child) => Stack(
             fit: StackFit.expand,
             children: [
@@ -380,7 +386,7 @@ class _Sheet extends StatelessWidget {
                             padding: const EdgeInsets.only(top: 16),
                             child: ClipRRect(
                               borderRadius: MapGeometry.control,
-                              child: Image.network(
+                              child: WayFloNetworkImage(
                                 detail.images.first,
                                 height: 160,
                                 width: double.infinity,

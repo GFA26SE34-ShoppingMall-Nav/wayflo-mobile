@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/analytics/view_source.dart';
 import 'package:wayflo_mobile/core/widgets/continuous_page_background.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
@@ -44,8 +45,10 @@ class BuildingDetailsPage extends StatelessWidget {
     this.eventSource,
     this.profileLoader,
     this.buildingLoader,
+    this.openedFrom = ViewSource.home,
   });
   final BuildingModel building;
+  final ViewSource openedFrom;
   final double? distanceMeters;
   final VoidCallback? onStartDirections;
   final VoidCallback? onStartNavigation;
@@ -72,6 +75,7 @@ class BuildingDetailsPage extends StatelessWidget {
           favorites: favorites,
           recommendationSource: recommendationSource,
           fullPage: true,
+          openedFrom: openedFrom,
           backLabel: backLabel,
           reviews: reviews,
           reviewSource: reviewSource,
@@ -220,9 +224,11 @@ class BuildingDetailsSheet extends StatefulWidget {
     this.eventSource,
     this.profileLoader,
     this.buildingLoader,
+    this.openedFrom = ViewSource.home,
   });
 
   final BuildingModel building;
+  final ViewSource openedFrom;
   final BuildingReviewCollection? reviews;
   final ReviewSource? reviewSource;
   final VisitorEventSource? eventSource;
@@ -366,18 +372,13 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
 
   Future<void> _writeBuildingReview([int rating = 5]) async {
     if (_reviewsLoading) return;
-    final changed = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(
-        builder: (_) => VisitorReviewComposerPage(
-          buildingId: _building.id,
-          placeName: _building.name,
-          placeImageUrl: _building.images.isEmpty
-              ? null
-              : _building.images.first,
-          initialRating: _reviews.myReview?.stars ?? rating,
-          source: widget.reviewSource,
-        ),
-      ),
+    final changed = await openVisitorReviewComposer(
+      context,
+      buildingId: _building.id,
+      placeName: _building.name,
+      placeImageUrl: _building.images.isEmpty ? null : _building.images.first,
+      initialRating: _reviews.myReview?.stars ?? rating,
+      source: widget.reviewSource,
     );
     if (changed == true && mounted) await _loadReviews();
   }
@@ -505,7 +506,10 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
   }
 
   void _openMap() => Navigator.of(context).push<void>(
-    MaterialPageRoute(builder: (_) => Building3DPage(building: _building)),
+    MaterialPageRoute(
+      builder: (_) =>
+          Building3DPage(building: _building, openedFrom: widget.openedFrom),
+    ),
   );
 
   void _openShops({int tab = 0}) => Navigator.of(context).push<void>(
@@ -513,6 +517,7 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
       builder: (_) => Building3DPage(
         initialCatalogTab: tab,
         building: _building,
+        openedFrom: widget.openedFrom,
         recommendationSource: widget.recommendationSource,
       ),
     ),
@@ -579,8 +584,9 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
                         DateTime.now().toUtc().add(const Duration(hours: 7)),
                       ),
                       distance: _distance,
-                      imageUrl: building.images.firstOrNull ?? building.logoUrl,
+                      imageUrl: building.logoUrl,
                       on3d: _openMap,
+                      onShare: _share,
                       onDirections:
                           widget.onStartDirections ??
                           (_directions == null
@@ -780,14 +786,7 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
               style: WayFloTypography.headline,
             ),
           ),
-          IconButton(
-            tooltip: 'Chia sẻ',
-            onPressed: _share,
-            icon: const Icon(
-              Icons.ios_share_outlined,
-              color: WayFloTokens.brandBlue,
-            ),
-          ),
+          const SizedBox(width: WayFloTokens.minimumTouchTarget),
         ],
       ),
       const SizedBox(height: 12),
@@ -795,7 +794,7 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
     MapBuildingPreview(
       name: _building.name,
       address: _address,
-      imageUrl: _building.images.firstOrNull ?? _building.logoUrl,
+      imageUrl: _building.logoUrl,
       hours: _hours,
       distance: _distance,
       isOpen: buildingIsOpen(
@@ -804,6 +803,7 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
         DateTime.now().toUtc().add(const Duration(hours: 7)),
       ),
       on3d: _openMap,
+      onShare: _share,
       onDirections:
           widget.onStartDirections ??
           (_directions == null ? null : () => _open(_directions!)),
@@ -824,6 +824,7 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
       if (includeHeader) ..._detailHeader(),
       BuildingRatingSummary(
         buildingName: building.name,
+        buildingLogoUrl: building.logoUrl,
         reviews: _reviews,
         padding: const EdgeInsets.symmetric(vertical: 4),
       ),
@@ -847,15 +848,6 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
       ],
       const SizedBox(height: 18),
       _contactSection(hotline),
-      if (!widget.fullPage)
-        Align(
-          alignment: Alignment.centerRight,
-          child: TextButton.icon(
-            onPressed: _share,
-            icon: const Icon(Icons.ios_share_outlined, size: 18),
-            label: const Text('Chia sẻ tòa nhà'),
-          ),
-        ),
       const SizedBox(height: 28),
       const Divider(height: 1, color: WayFloTokens.borderSubtle),
       const SizedBox(height: 24),
@@ -877,6 +869,7 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
       BuildingReviewsSection(
         key: const ValueKey('building-reviews-section'),
         buildingName: building.name,
+        buildingLogoUrl: building.logoUrl,
         reviews: _reviews,
         myReviewId: _reviews.myReview?.id,
         onWriteReview: _reviewsLoading ? null : () => _writeBuildingReview(),

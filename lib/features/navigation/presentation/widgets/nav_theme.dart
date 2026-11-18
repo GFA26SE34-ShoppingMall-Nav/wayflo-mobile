@@ -4,6 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/core/widgets/app_sheet_handle.dart';
 import 'package:wayflo_mobile/features/navigation/data/models/route_models.dart';
 
+extension RouteModeIcon on RouteMode {
+  IconData get icon => switch (this) {
+    RouteMode.fastest => Icons.timer_outlined,
+    RouteMode.avoidStairs => Icons.escalator_rounded,
+    RouteMode.accessible => Icons.accessible_rounded,
+  };
+}
+
 /// Colours of the way-finding screens: the same as the 3D page they sit on.
 abstract final class NavColors {
   static const blue = WfDashColors.primary;

@@ -1,3 +1,5 @@
+import 'package:wayflo_mobile/core/analytics/view_source.dart';
+import 'package:wayflo_mobile/features/building/presentation/controllers/building_3d_controller.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -24,7 +26,8 @@ class _PendingMapSource extends FakeMapSource {
   final _map = Completer<BuildingMap>();
 
   @override
-  Future<BuildingMap> getMap(String buildingId) => _map.future;
+  Future<BuildingMap> getMap(String buildingId, {ViewSource? source}) =>
+      _map.future;
 }
 
 Widget _app(FakeMapSource source, {FakeSearchSource? search}) => MaterialApp(
@@ -38,6 +41,78 @@ Widget _app(FakeMapSource source, {FakeSearchSource? search}) => MaterialApp(
 );
 
 void main() {
+  testWidgets(
+    'POI open and close preserve native map surface size and identity',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      Building3DController? controller;
+      const surfaceKey = ValueKey('stable-native-map-surface');
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Building3DPage(
+            building: building,
+            dataSource: FakeMapSource(),
+            searchSource: FakeSearchSource(),
+            mapBuilder: (context, current, onTap) {
+              controller = current;
+              return const ColoredBox(key: surfaceKey, color: Colors.white);
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final surface = find.byKey(surfaceKey);
+      final size = tester.getSize(surface);
+      final element = tester.element(surface);
+      await controller!.openPoi(controller!.spaceById('a')!);
+      await tester.pump();
+      expect(controller!.detailPoiId, isNotNull);
+      expect(tester.getSize(surface), size);
+      expect(tester.element(surface), same(element));
+      await tester.tap(find.byTooltip('Đóng thông tin địa điểm'));
+      await tester.pump();
+      expect(controller!.detailPoiId, isNull);
+      expect(tester.getSize(surface), size);
+      expect(tester.element(surface), same(element));
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(minutes: 1));
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('switching POI while its sheet is open keeps one sheet', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    Building3DController? controller;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Building3DPage(
+          building: building,
+          dataSource: FakeMapSource(),
+          searchSource: FakeSearchSource(),
+          mapBuilder: (context, current, onTap) {
+            controller = current;
+            return const ColoredBox(color: Colors.white);
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await controller!.openPoi(controller!.spaceById('a')!);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    await controller!.openPoi(controller!.spaceById('b')!);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(tester.takeException(), isNull);
+    expect(controller!.detailPoiId, 'Zara');
+    expect(find.byType(DraggableScrollableSheet), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(minutes: 1));
+    expect(tester.takeException(), isNull);
+  });
+
   for (final (tab, size) in [
     (0, const Size(320, 740)),
     (1, const Size(412, 915)),
@@ -71,10 +146,8 @@ void main() {
       expect(blueSurface, findsOneWidget);
       expect(tester.getRect(blueSurface), Offset.zero & size);
       expect(tester.getCenter(label).dx, size.width / 2);
-      expect(
-        find.text('Tìm gian hàng, tiện ích…').hitTestable(),
-        findsOneWidget,
-      );
+      expect(find.byTooltip('Quét QR điểm xuất phát'), findsNothing);
+      expect(find.text('Tìm gian hàng, tiện ích…'), findsNothing);
       expect(tester.takeException(), isNull);
     });
   }
@@ -119,6 +192,31 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('the directory offers QR beside its search field', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_app(FakeMapSource()));
+    await tester.pumpAndSettle();
+
+    final qr = find.byTooltip('Quét QR điểm xuất phát');
+    expect(qr, findsNothing);
+    await tester.drag(
+      find.byKey(const ValueKey('indoor-directory-open')),
+      const Offset(0, -120),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    final search = find.byType(TextField).hitTestable();
+    expect(search, findsOneWidget);
+    expect(qr.hitTestable(), findsOneWidget);
+    expect(tester.getCenter(qr).dy, closeTo(tester.getCenter(search).dy, 1));
+    await tester.tap(qr);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('Định vị bằng QR'), findsOneWidget);
+  });
 
   testWidgets('a building without a published map says so', (tester) async {
     await tester.pumpWidget(_app(FakeMapSource(floors: const [])));

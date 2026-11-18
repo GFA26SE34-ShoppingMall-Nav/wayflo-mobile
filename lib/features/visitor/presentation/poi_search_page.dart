@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/analytics/view_source.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
 import 'package:wayflo_mobile/features/building/presentation/widgets/building_sky_background.dart';
@@ -9,8 +10,6 @@ import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/core/errors/app_exception.dart';
 import 'package:wayflo_mobile/core/widgets/reference_ui.dart';
 import '../data/visitor_poi_source.dart';
-import 'package:wayflo_mobile/features/search/data/search_models.dart';
-import 'package:wayflo_mobile/features/search/data/search_source.dart';
 import 'visitor_poi_detail_page.dart';
 import 'visitor_widgets.dart';
 
@@ -42,7 +41,6 @@ class _PoiSearchPageState extends State<PoiSearchPage> {
   bool _loading = false, _more = false;
   String? _error;
   List<VisitorPoi> _items = [];
-  String? _searchId;
 
   @override
   void initState() {
@@ -95,7 +93,6 @@ class _PoiSearchPageState extends State<PoiSearchPage> {
         final all = [if (next) ..._items, ...result.items];
         _items = {for (final item in all) item.id: item}.values.toList();
         _page = page;
-        if (!next) _searchId = result.searchId;
         _more = result.hasMore;
         _loading = false;
       });
@@ -238,17 +235,12 @@ class _PoiSearchPageState extends State<PoiSearchPage> {
                   subtitle: poi.locationLabel,
                   onTap: () {
                     FocusScope.of(context).unfocus();
-                    final searchId = _searchId;
-                    if (searchId != null) {
-                      unawaited(
-                        ApiSearchSource(
-                          AppDependencies.dioClient.dio,
-                        ).select(searchId, SearchResultType.poi, poi.id),
-                      );
-                    }
                     Navigator.of(context).push(
                       MaterialPageRoute<void>(
-                        builder: (_) => VisitorPoiDetailPage(poi: poi),
+                        builder: (_) => VisitorPoiDetailPage(
+                          poi: poi,
+                          viewSource: ViewSource.search,
+                        ),
                       ),
                     );
                   },

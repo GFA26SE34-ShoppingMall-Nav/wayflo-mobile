@@ -73,7 +73,6 @@ void main() {
         );
         final source = FakeRecommendationSource(
           const Recommendations(
-            recommendationId: 'rec',
             sections: [
               RecommendationSection(
                 kind: RecommendationSectionKind.popular,
@@ -142,7 +141,6 @@ void main() {
         await t.tap(find.text('Starbucks'));
         await t.pumpAndSettle();
         expect(opened, 'p');
-        expect(source.clicks, [('rec', 'p')]);
         await t.tap(find.text('Xem tất cả'));
         expect(all, isTrue);
         expect(t.takeException(), isNull);

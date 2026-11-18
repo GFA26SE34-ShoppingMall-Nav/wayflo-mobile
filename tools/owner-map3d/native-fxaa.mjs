@@ -4,11 +4,11 @@ import { FXAAShader } from 'three/examples/jsm/shaders/FXAAShader.js';
 export function createNativeFxaa() {
   const target = new THREE.WebGLRenderTarget(1,1,{samples:0,depthBuffer:true});
   const material = new THREE.ShaderMaterial({
-    uniforms: THREE.UniformsUtils.clone(FXAAShader.uniforms),
+    uniforms: {...THREE.UniformsUtils.clone(FXAAShader.uniforms), useFxaa: {value: true}},
     vertexShader: FXAAShader.vertexShader,
-    fragmentShader: FXAAShader.fragmentShader.replace(
+    fragmentShader: 'uniform bool useFxaa;\n' + FXAAShader.fragmentShader.replace(
       'gl_FragColor = ApplyFXAA( tDiffuse, resolution.xy, vUv );',
-      'gl_FragColor = ApplyFXAA( tDiffuse, resolution.xy, vUv );\n#include <colorspace_fragment>'),
+      'gl_FragColor = useFxaa ? ApplyFXAA( tDiffuse, resolution.xy, vUv ) : texture2D( tDiffuse, vUv );\n#include <colorspace_fragment>'),
     depthTest:false,depthWrite:false,blending:THREE.NoBlending,toneMapped:false,
   });
   material.uniforms.tDiffuse.value = target.texture;
@@ -18,9 +18,14 @@ export function createNativeFxaa() {
   return {target,material,scene,camera,geometry,clearColor:new THREE.Color()};
 }
 
-export function sizeNativeFxaa(resources,width,height) {
+export function sizeNativeFxaa(resources,width,height,samples=0) {
   const w=Math.max(1,Math.round(width)),h=Math.max(1,Math.round(height));
+  const changed=resources.target.samples!==samples;
+  const resized=resources.target.width!==w||resources.target.height!==h;
+  resources.target.samples=samples;
   resources.target.setSize(w,h);
+  if(changed&&!resized)resources.target.dispose();
+  resources.material.uniforms.useFxaa.value=samples===0;
   resources.material.uniforms.resolution.value.set(1/w,1/h);
 }
 

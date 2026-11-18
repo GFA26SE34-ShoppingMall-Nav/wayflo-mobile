@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/analytics/view_source.dart';
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
@@ -38,7 +39,6 @@ class _HomeRecommendationsPageState extends State<HomeRecommendationsPage> {
     _controller = RecommendationController(
       source: widget.source ?? AppDependencies.recommendations,
       surface: RecommendationSurface.home,
-      attribution: AppDependencies.recommendationAttribution,
     );
     unawaited(_controller.load());
   }
@@ -59,7 +59,6 @@ class _HomeRecommendationsPageState extends State<HomeRecommendationsPage> {
   }
 
   void _open(PoiRecommendation poi) {
-    _controller.pick(poi, _selected);
     if (widget.onPoiSelected case final select?) {
       select(poi);
       return;
@@ -70,6 +69,7 @@ class _HomeRecommendationsPageState extends State<HomeRecommendationsPage> {
           builder: (_) => VisitorPoiDetailPage(
             poi: poi.toVisitorPoi(),
             imageUrl: poi.imageUrl ?? poi.logoUrl,
+            viewSource: ViewSource.recommendation,
           ),
         ),
       ),

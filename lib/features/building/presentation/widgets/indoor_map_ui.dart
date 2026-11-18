@@ -24,18 +24,14 @@ class IndoorGlass extends StatelessWidget {
 class IndoorMapHeader extends StatelessWidget implements PreferredSizeWidget {
   const IndoorMapHeader({
     super.key,
-    required this.buildingName,
     required this.onBack,
-    required this.onSearch,
-    required this.onQr,
-    required this.onHelp,
-    required this.onOverview,
     required this.height,
     this.backLabel = 'Quay lại tòa nhà',
+    this.onReport,
   });
-  final String buildingName;
   final String backLabel;
-  final VoidCallback onBack, onSearch, onQr, onHelp, onOverview;
+  final VoidCallback onBack;
+  final VoidCallback? onReport;
   final double height;
   @override
   Size get preferredSize => Size.fromHeight(height);
@@ -43,64 +39,24 @@ class IndoorMapHeader extends StatelessWidget implements PreferredSizeWidget {
   Widget build(BuildContext context) => SafeArea(
     bottom: false,
     child: Padding(
-      padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
+      padding: const EdgeInsets.fromLTRB(
+        WayFloTokens.pageInset,
+        WayFloTokens.space12,
+        WayFloTokens.pageInset,
+        0,
+      ),
       child: Row(
         children: [
           AppBackButton(tooltip: backLabel, onPressed: onBack),
-          const SizedBox(width: 10),
-          Expanded(
-            child: LiquidGlassSurface(
-              borderRadius: BorderRadius.circular(28),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: InkWell(
-                      onTap: onSearch,
-                      child: SizedBox(
-                        height: 48,
-                        child: Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 14),
-                          child: Row(
-                            children: [
-                              Icon(
-                                Icons.search_rounded,
-                                size: 20,
-                                color: WayFloTokens.textMuted,
-                              ),
-                              SizedBox(width: 10),
-                              Expanded(
-                                child: Text(
-                                  'Tìm gian hàng, tiện ích…',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: WayFloTypography.body.copyWith(
-                                    color: WayFloTokens.textMuted,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: 'Quét QR điểm xuất phát',
-                    onPressed: onQr,
-                    constraints: const BoxConstraints(
-                      minWidth: 48,
-                      minHeight: 48,
-                    ),
-                    icon: const Icon(
-                      Icons.qr_code_scanner_rounded,
-                      size: 22,
-                      color: WayFloTokens.brandBlue,
-                    ),
-                  ),
-                ],
+          if (onReport != null)
+            IconButton(
+              tooltip: 'Báo cáo sự cố',
+              onPressed: onReport,
+              icon: const Icon(
+                Icons.flag_outlined,
+                color: WayFloTokens.brandBlue,
               ),
             ),
-          ),
         ],
       ),
     ),

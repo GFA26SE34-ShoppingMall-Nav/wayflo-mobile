@@ -56,11 +56,13 @@ Dùng `WayFloTypography.title1` cho tiêu đề chính của trang. Dùng `WayFl
 
 ### Nền chung
 
-Nền trang dùng artwork Splash do `ApprovedEntryBackground` cung cấp. `MaterialApp.builder` trong `lib/main.dart` đặt nền qua `ContinuousPageBackground`, phía sau Navigator. Khi sửa một màn toàn trang, kiểm tra cả `Scaffold` và các lớp `Material`, `Container` hoặc `ColoredBox` phủ toàn vùng nội dung để nền chung hiện xuyên suốt.
+Nền trang dùng artwork Splash do `ApprovedEntryBackground` cung cấp. `MaterialApp.builder` giữ nền dự phòng phía sau Navigator. Mỗi `MaterialPageRoute` có canvas riêng qua `WayFloPageTransitionsBuilder`, nằm bên trong animation để nội dung màn trước không xuyên qua màn mới. Dùng `MaterialPageRoute` cho trang toàn màn hình; route tùy chỉnh phải tự cung cấp canvas kín cùng chuyển động. Không đặt nền trang lên dialog hoặc modal sheet. Khi sửa một màn toàn trang, kiểm tra cả `Scaffold` và các lớp `Material`, `Container` hoặc `ColoredBox` phủ toàn vùng nội dung để artwork hiện xuyên suốt trong chính trang đó.
 
 Card, sheet trên bản đồ, hộp thoại, canvas bản đồ và trình xem ảnh dùng bề mặt phù hợp với nội dung. Với widget chi tiết dùng chung cho cả trang và sheet, chọn bề mặt theo ngữ cảnh hiển thị.
 
 ### Điểm chỉnh trong Flutter
+
+- Khi chuyển mockup của luồng Visitor sang Flutter, dùng `VisitorFlowScaffold` cho khung trang, `WayFloTokens` / `WfDashColors` cho màu và hình học, `WayFloTypography` cho chữ và `AppPrimaryButton` cho hành động chính.
 
 - Màu, chữ, khoảng cách và bo góc dùng `WayFloTokens` và `WayFloTypography` trong `lib/app/theme/wayflo_dash_tokens.dart`.
 - Theme mặc định và các trạng thái tương tác dùng `DashVisitorTheme.themeData` trong `lib/core/widgets/dash_visitor_ui.dart`.

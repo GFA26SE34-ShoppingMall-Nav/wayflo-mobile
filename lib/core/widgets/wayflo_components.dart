@@ -374,30 +374,36 @@ class WayFloButton extends StatelessWidget {
 
     final button = FilledButton(
       onPressed: loading ? null : onPressed,
-      style: FilledButton.styleFrom(
-        minimumSize: const Size(
-          WayFloTokens.minimumTouchTarget,
-          WayFloTokens.controlHeight,
-        ),
-        padding: EdgeInsets.symmetric(
-          horizontal: compact ? WayFloTokens.space12 : WayFloTokens.space24,
-          vertical: WayFloTokens.space12,
-        ),
-        foregroundColor: foreground,
-        backgroundColor: background,
-        disabledBackgroundColor: WayFloTokens.disabled,
-        disabledForegroundColor: WayFloTokens.disabledLabel,
-        side: secondary || destructive
-            ? BorderSide(color: colors.outlineVariant)
-            : BorderSide.none,
-        shape:
-            shape ??
-            const RoundedRectangleBorder(
-              borderRadius: WayFloTokens.radiusButton,
+      style:
+          FilledButton.styleFrom(
+            minimumSize: const Size(
+              WayFloTokens.minimumTouchTarget,
+              WayFloTokens.controlHeight,
             ),
-        elevation: 0,
-        textStyle: WayFloTypography.button,
-      ),
+            padding: EdgeInsets.symmetric(
+              horizontal: compact ? WayFloTokens.space12 : WayFloTokens.space24,
+              vertical: WayFloTokens.space12,
+            ),
+            foregroundColor: foreground,
+            backgroundColor: background,
+            disabledBackgroundColor: WayFloTokens.disabled,
+            disabledForegroundColor: WayFloTokens.disabledLabel,
+            side: secondary || destructive
+                ? BorderSide(color: colors.outlineVariant)
+                : BorderSide.none,
+            shape:
+                shape ??
+                const RoundedRectangleBorder(
+                  borderRadius: WayFloTokens.radiusButton,
+                ),
+            elevation: WayFloTokens.controlElevation,
+            shadowColor: WayFloTokens.shadowFloating,
+            textStyle: WayFloTypography.button,
+          ).copyWith(
+            // This component owns its tone; do not inherit the theme's blue paint.
+            backgroundBuilder: (context, states, child) =>
+                child ?? const SizedBox.shrink(),
+          ),
       child: child,
     );
     final control = SkyPress(
@@ -688,45 +694,54 @@ class WayFloSearchField extends StatelessWidget {
   final FocusNode? focusNode;
 
   @override
-  Widget build(BuildContext context) => TextField(
-    focusNode: focusNode,
-    controller: controller,
-    readOnly: readOnly,
-    onTap: onTap,
-    onChanged: onChanged,
-    onSubmitted: onSubmitted,
-    textInputAction: TextInputAction.search,
-    style: Theme.of(context).textTheme.bodyLarge,
-    decoration: InputDecoration(
-      hintText: hint,
-      hintStyle: pill
-          ? WayFloTypography.body.copyWith(color: WayFloTokens.textSecondary)
-          : null,
-      prefixIcon: Icon(
-        Icons.search_rounded,
-        color: pill ? WayFloTokens.brandBlue : null,
-      ),
-      suffixIcon: trailing,
-      constraints: const BoxConstraints(minHeight: WayFloTokens.searchHeight),
-      filled: true,
-      fillColor: floating ? WayFloTokens.glassSurface : WayFloTokens.bgTint,
-      border: OutlineInputBorder(
-        borderRadius: pill
-            ? const BorderRadius.all(Radius.circular(999))
-            : WayFloTokens.radiusControl,
-        borderSide: BorderSide.none,
-      ),
-      focusedBorder: pill
-          ? const OutlineInputBorder(
-              borderRadius: BorderRadius.all(Radius.circular(999)),
-              borderSide: BorderSide(color: WayFloTokens.brandBlue),
-            )
-          : null,
-      enabledBorder: OutlineInputBorder(
-        borderRadius: pill
-            ? const BorderRadius.all(Radius.circular(999))
-            : WayFloTokens.radiusControl,
-        borderSide: BorderSide.none,
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: floating ? WayFloTokens.glassSurface : WayFloTokens.bgTint,
+      borderRadius: pill
+          ? const BorderRadius.all(Radius.circular(999))
+          : WayFloTokens.radiusControl,
+      boxShadow: WayFloTokens.shadowControl,
+    ),
+    child: TextField(
+      focusNode: focusNode,
+      controller: controller,
+      readOnly: readOnly,
+      onTap: onTap,
+      onChanged: onChanged,
+      onSubmitted: onSubmitted,
+      textInputAction: TextInputAction.search,
+      style: Theme.of(context).textTheme.bodyLarge,
+      decoration: InputDecoration(
+        hintText: hint,
+        hintStyle: pill
+            ? WayFloTypography.body.copyWith(color: WayFloTokens.textSecondary)
+            : null,
+        prefixIcon: Icon(
+          Icons.search_rounded,
+          color: pill ? WayFloTokens.brandBlue : null,
+        ),
+        suffixIcon: trailing,
+        constraints: const BoxConstraints(minHeight: WayFloTokens.searchHeight),
+        filled: true,
+        fillColor: floating ? WayFloTokens.glassSurface : WayFloTokens.bgTint,
+        border: OutlineInputBorder(
+          borderRadius: pill
+              ? const BorderRadius.all(Radius.circular(999))
+              : WayFloTokens.radiusControl,
+          borderSide: BorderSide.none,
+        ),
+        focusedBorder: pill
+            ? const OutlineInputBorder(
+                borderRadius: BorderRadius.all(Radius.circular(999)),
+                borderSide: BorderSide(color: WayFloTokens.brandBlue),
+              )
+            : null,
+        enabledBorder: OutlineInputBorder(
+          borderRadius: pill
+              ? const BorderRadius.all(Radius.circular(999))
+              : WayFloTokens.radiusControl,
+          borderSide: BorderSide.none,
+        ),
       ),
     ),
   );
@@ -764,6 +779,7 @@ class WayFloFilterDropdown<T> extends StatelessWidget {
             ? WayFloTokens.selectedFill
             : WayFloTokens.bgTint,
         borderRadius: WayFloTokens.radiusControl,
+        boxShadow: onChanged == null ? null : WayFloTokens.shadowControl,
       ),
       child: DropdownButtonFormField<T>(
         key: ValueKey(value),
@@ -1220,7 +1236,7 @@ class WayFloSegmentedControl<T> extends StatelessWidget {
                   borderRadius: BorderRadius.circular(
                     WayFloTokens.radiusControlValue - 2,
                   ),
-                  boxShadow: isSelected ? WayFloTokens.shadowSoft : null,
+                  boxShadow: isSelected ? WayFloTokens.shadowControl : null,
                 ),
                 alignment: Alignment.center,
                 child: Text(

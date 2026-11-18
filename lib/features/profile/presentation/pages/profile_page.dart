@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_components.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'visitor_password_change_page.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_flow_ui.dart';
@@ -181,15 +182,16 @@ class _ProfilePageState extends State<ProfilePage> {
               child: Center(child: WayFloLoading(label: 'Đang tải hồ sơ…')),
             )
           else if (_account != null)
-            DashProfileCard(
-              padding: const EdgeInsets.all(16),
+            WayFloCard(
+              key: const ValueKey('profile-account-card'),
+              onTap: _openEditProfile,
+              semanticLabel: 'Mở thông tin cá nhân để chỉnh sửa',
               child: Row(
                 children: [
                   DashProfileAvatar(
                     url: _account!.avatarUrl,
                     initials: _initials,
                     size: 72,
-                    onEdit: _openEditProfile,
                   ),
                   const SizedBox(width: 16),
                   Expanded(
@@ -205,29 +207,18 @@ class _ProfilePageState extends State<ProfilePage> {
                         const SizedBox(height: 6),
                         Text(_account!.email, style: WayFloTypography.footnote),
                         const SizedBox(height: 4),
-                        InkWell(
-                          onTap: _openEditProfile,
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 4),
-                            child: Text(
-                              _account!.phoneNumber?.isNotEmpty == true
-                                  ? _account!.phoneNumber!
-                                  : 'Thêm số điện thoại',
-                              style: WayFloTypography.footnote.copyWith(
-                                color: WayFloTokens.brandBlue,
-                              ),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 4),
+                          child: Text(
+                            _account!.phoneNumber?.isNotEmpty == true
+                                ? _account!.phoneNumber!
+                                : 'Thêm số điện thoại',
+                            style: WayFloTypography.footnote.copyWith(
+                              color: WayFloTokens.brandBlue,
                             ),
                           ),
                         ),
                       ],
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: 'Chỉnh sửa hồ sơ',
-                    onPressed: _openEditProfile,
-                    icon: const Icon(
-                      Icons.edit_outlined,
-                      color: WfDashColors.primary,
                     ),
                   ),
                 ],

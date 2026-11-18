@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:wayflo_mobile/features/visitor/presentation/poi_incident_report_page.dart';
+import 'package:wayflo_mobile/features/incidents/presentation/incident_report_page.dart';
 import 'package:wayflo_mobile/core/widgets/app_primary_button.dart';
 
 void main() {
@@ -36,11 +36,9 @@ void main() {
           ),
           home: RepaintBoundary(
             key: const ValueKey('incident-form-preview'),
-            child: PoiIncidentReportPage(
-              poiId: 'p',
-              poiName: 'Cà phê Trung Nguyên',
+            child: IncidentReportPage(
               buildingName: 'Wayflo Demo Mall',
-              floorName: 'Second Floor',
+              initialFloorName: 'Second Floor',
               photoPicker: (_) async => [],
             ),
           ),
@@ -56,10 +54,15 @@ void main() {
         isNull,
       );
       expect(t.takeException(), isNull);
-      await t.ensureVisible(find.text('Thông tin địa điểm không đúng'));
+      await t.ensureVisible(find.text('Chọn loại sự cố'));
       await t.pumpAndSettle();
-      await t.tap(find.text('Thông tin địa điểm không đúng'));
+      expect(find.text('Bản đồ sai'), findsNothing);
+      await t.tap(find.text('Chọn loại sự cố'));
       await t.pumpAndSettle();
+      await t.tap(find.text('Bản đồ sai'));
+      await t.pumpAndSettle();
+      expect(find.text('Bản đồ sai'), findsOneWidget);
+      expect(find.text('Sự cố khác'), findsNothing);
       if (!large && const bool.fromEnvironment('INCIDENT_FORM_PREVIEW')) {
         await t.runAsync(() async {
           final frame = await t
@@ -92,9 +95,7 @@ void main() {
     var calls = 0;
     await t.pumpWidget(
       MaterialApp(
-        home: PoiIncidentReportPage(
-          poiId: 'p',
-          poiName: 'POI',
+        home: IncidentReportPage(
           demoSender: (_) async {
             calls++;
           },

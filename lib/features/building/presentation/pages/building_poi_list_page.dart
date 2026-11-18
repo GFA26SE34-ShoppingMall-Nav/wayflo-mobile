@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/analytics/view_source.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_components.dart';
@@ -52,8 +53,10 @@ class BuildingPoiListPage extends StatefulWidget {
     this.recommendationSource,
     this.initialTab = 0,
     this.embedded = false,
+    this.headerDragBuilder,
     this.onSelectOnMap,
     this.searchFocusNode,
+    this.onScanQr,
     this.amenitySource,
     this.onSelectAmenity,
   });
@@ -62,8 +65,12 @@ class BuildingPoiListPage extends StatefulWidget {
   final RecommendationSource? recommendationSource;
   final int initialTab;
   final bool embedded;
-  final Future<bool> Function(String poiId)? onSelectOnMap;
+
+  /// Makes the title a sheet drag target without stealing list refresh gestures.
+  final Widget Function(Widget child)? headerDragBuilder;
+  final Future<bool> Function(String poiId, ViewSource source)? onSelectOnMap;
   final FocusNode? searchFocusNode;
+  final VoidCallback? onScanQr;
 
   /// With [onSelectAmenity] (the map's catalog): from two characters the
   /// building search also lists restrooms, baby care rooms, info desks and
@@ -99,7 +106,6 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
           buildingId: widget.building.id,
           floorId: _floor,
           limit: 8,
-          attribution: AppDependencies.recommendationAttribution,
         );
         unawaited(controller.load());
         return controller;
@@ -123,7 +129,6 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
   }
 
   void _openAmenity(SearchItem item) {
-    _amenitySearch?.picked(item);
     widget.onSelectAmenity?.call(item);
   }
 
@@ -279,9 +284,13 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
     return (widget.building.id, poi.id, photo);
   }
 
-  Future<void> _open(BuildingPoi poi, {bool animatePhoto = false}) async {
+  Future<void> _open(
+    BuildingPoi poi, {
+    bool animatePhoto = false,
+    ViewSource source = ViewSource.list,
+  }) async {
     final selectOnMap = widget.onSelectOnMap;
-    if (selectOnMap != null && await selectOnMap(poi.id)) return;
+    if (selectOnMap != null && await selectOnMap(poi.id, source)) return;
     if (!mounted) return;
     final floor = _floors.where((f) => f.id == poi.floorId).firstOrNull?.name;
     await Navigator.push<void>(
@@ -291,7 +300,11 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
           building: widget.building,
           photoHeroTag: animatePhoto ? _photoHeroTag(poi) : null,
           detailLoader: (summary) async {
-            final detail = await _source.detail(widget.building.id, poi.id);
+            final detail = await _source.detail(
+              widget.building.id,
+              poi.id,
+              source: source,
+            );
             return VisitorPoi(
               id: detail.id,
               name: detail.name,
@@ -389,16 +402,15 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
           color: selected == null
-              ? (widget.embedded ? WayFloTokens.bgTint : WayFloTokens.bgPrimary)
+              ? WayFloTokens.bgPrimary
               : WfDashColors.selectedBackground,
           borderRadius: WayFloTokens.radiusControl,
-          border: widget.embedded
-              ? null
-              : Border.all(
-                  color: selected == null
-                      ? WayFloTokens.separator
-                      : WayFloTokens.brandBlue.withValues(alpha: .3),
-                ),
+          boxShadow: widget.embedded ? WayFloTokens.shadowControl : null,
+          border: Border.all(
+            color: selected == null
+                ? WayFloTokens.borderSubtle
+                : WayFloTokens.brandBlue.withValues(alpha: .3),
+          ),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -409,6 +421,7 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
                 maxLines: widget.embedded ? null : 1,
                 overflow: TextOverflow.ellipsis,
                 style: WayFloTypography.body.copyWith(
+                  fontWeight: widget.embedded ? WayFloTypography.medium : null,
                   color: selected == null
                       ? WayFloTokens.textPrimary
                       : WayFloTokens.brandBlue,
@@ -420,7 +433,9 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
               selected: selected != null,
               icon: Icons.keyboard_arrow_down_rounded,
               color: selected == null
-                  ? WayFloTokens.textSecondary
+                  ? (widget.embedded
+                        ? WayFloTokens.brandBlue
+                        : WayFloTokens.textSecondary)
                   : WayFloTokens.brandBlue,
             ),
           ],
@@ -446,6 +461,9 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
     if (tab == 0 && (_loadedQuery != _queryKey || _error != null)) _load();
   }
 
+  Widget _dragHeader(Widget child) =>
+      widget.headerDragBuilder?.call(child) ?? child;
+
   void _openRecommendation(PoiRecommendation item) {
     _open(
       BuildingPoi(
@@ -456,6 +474,7 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
         spaceId: item.spaceId,
         placed: item.spaceId != null,
       ),
+      source: ViewSource.recommendation,
     );
   }
 
@@ -473,44 +492,60 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (widget.embedded) ...[
-            Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: WayFloTokens.space12,
-              runSpacing: WayFloTokens.space4,
-              children: [
-                const Text('Địa điểm', style: WayFloTypography.title1),
-                if (_tab == 0 && !_loading)
-                  Text(
-                    '$_total địa điểm',
-                    style: WayFloTypography.caption.copyWith(
-                      color: WayFloTokens.textSecondary,
+            _dragHeader(
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: WayFloTokens.space12,
+                runSpacing: WayFloTokens.space4,
+                children: [
+                  const Text('Địa điểm', style: WayFloTypography.title1),
+                  if (_tab == 0 && !_loading)
+                    Text(
+                      '$_total địa điểm',
+                      style: WayFloTypography.caption.copyWith(
+                        color: WayFloTokens.textSecondary,
+                      ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
             const SizedBox(height: WayFloTokens.space12),
-            WayFloSearchField(
-              pill: true,
-              focusNode: widget.searchFocusNode,
-              controller: _text,
-              hint: 'Tìm cửa hàng, tiện ích…',
-              onChanged: (_) => _search(),
-              onSubmitted: (_) {
-                _debounce?.cancel();
-                _amenitySearch?.submit();
-                if (_tab == 0) _load();
-              },
-              trailing: _text.text.isEmpty
-                  ? null
-                  : WayFloIconButton(
-                      label: 'Xóa tìm kiếm',
-                      icon: Icons.cancel_rounded,
-                      onPressed: () {
-                        _text.clear();
-                        _search();
-                      },
-                    ),
+            Row(
+              children: [
+                Expanded(
+                  child: WayFloSearchField(
+                    pill: true,
+                    focusNode: widget.searchFocusNode,
+                    controller: _text,
+                    hint: 'Tìm cửa hàng, tiện ích…',
+                    onChanged: (_) => _search(),
+                    onSubmitted: (_) {
+                      _debounce?.cancel();
+                      _amenitySearch?.submit();
+                      if (_tab == 0) _load();
+                    },
+                    trailing: _text.text.isEmpty
+                        ? null
+                        : WayFloIconButton(
+                            label: 'Xóa tìm kiếm',
+                            icon: Icons.cancel_rounded,
+                            onPressed: () {
+                              _text.clear();
+                              _search();
+                            },
+                          ),
+                  ),
+                ),
+                if (widget.onScanQr != null) ...[
+                  const SizedBox(width: WayFloTokens.space8),
+                  WayFloIconButton(
+                    label: 'Quét QR điểm xuất phát',
+                    icon: Icons.qr_code_scanner_rounded,
+                    onPressed: widget.onScanQr,
+                  ),
+                ],
+              ],
             ),
           ] else
             DiscoverySearchField(

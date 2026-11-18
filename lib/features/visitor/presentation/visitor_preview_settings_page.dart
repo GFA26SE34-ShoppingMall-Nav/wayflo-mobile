@@ -1,3 +1,5 @@
+import 'package:wayflo_mobile/features/notifications/presentation/open_notification.dart';
+import 'package:wayflo_mobile/core/widgets/wayflo_components.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_flow_ui.dart';
@@ -52,7 +54,20 @@ class _VisitorPreviewSettingsPageState
   @override
   void initState() {
     super.initState();
-    if (widget.notifications) _load();
+    if (widget.notifications) {
+      _load();
+      notificationReadChanges.addListener(_refreshAfterPush);
+    }
+  }
+
+  void _refreshAfterPush() {
+    if (mounted) _load();
+  }
+
+  @override
+  void dispose() {
+    notificationReadChanges.removeListener(_refreshAfterPush);
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -148,7 +163,10 @@ class _VisitorPreviewSettingsPageState
     if (item.targetType == 'REVIEW' && item.targetId?.isNotEmpty == true) {
       await Navigator.of(context).push<void>(
         MaterialPageRoute(
-          builder: (_) => VisitorReviewDetailPage(reviewId: item.targetId!),
+          builder: (_) => VisitorReviewDetailPage(
+            reviewId: item.targetId!,
+            focusReply: true,
+          ),
         ),
       );
     } else if (item.targetType == 'INCIDENT_REPORT' &&
@@ -197,8 +215,200 @@ class _VisitorPreviewSettingsPageState
     }
   }
 
+  Widget _preferenceRow(
+    int index,
+    IconData icon,
+    String title,
+    String description,
+  ) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: WayFloTokens.space16),
+    child: Row(
+      children: [
+        ExcludeSemantics(
+          child: Container(
+            width: 36,
+            height: 36,
+            decoration: const BoxDecoration(
+              color: WayFloTokens.accentOverlay,
+              borderRadius: WayFloTokens.radiusControl,
+            ),
+            child: Icon(icon, size: 22, color: WayFloTokens.brandBlue),
+          ),
+        ),
+        const SizedBox(width: WayFloTokens.space12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: WayFloTypography.headline),
+              const SizedBox(height: WayFloTokens.space4),
+              Text(
+                description,
+                style: WayFloTypography.footnote.copyWith(
+                  color: WayFloTokens.textSecondary,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: WayFloTokens.space8),
+        Semantics(
+          label: title,
+          child: Switch.adaptive(
+            key: ValueKey('notification-preference-${_preferenceType(index)}'),
+            value: _enabled(index),
+            activeTrackColor: WayFloTokens.brandBlue,
+            onChanged: _saving || _loading || _loadError != null
+                ? null
+                : (value) => _toggle(_preferenceType(index), value),
+          ),
+        ),
+      ],
+    ),
+  );
+
+  Widget _preferenceGroup(String title, List<Widget> rows) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Padding(
+        padding: const EdgeInsets.only(
+          left: WayFloTokens.space16,
+          bottom: WayFloTokens.space8,
+        ),
+        child: Text(
+          title,
+          style: WayFloTypography.caption.copyWith(
+            color: WayFloTokens.textSecondary,
+          ),
+        ),
+      ),
+      WayFloCard(
+        padding: const EdgeInsets.symmetric(horizontal: WayFloTokens.space16),
+        child: Column(
+          children: [
+            for (var i = 0; i < rows.length; i++) ...[
+              if (i > 0)
+                const Divider(height: 1, color: WayFloTokens.borderSubtle),
+              rows[i],
+            ],
+          ],
+        ),
+      ),
+    ],
+  );
+
+  Widget _preferencesPage() => Scaffold(
+    backgroundColor: WayFloTokens.transparent,
+    appBar: const WayFloAppBar(backgroundColor: WayFloTokens.transparent),
+    body: SafeArea(
+      top: false,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text('Tùy chọn thông báo', style: WayFloTypography.title1),
+            const SizedBox(height: WayFloTokens.space12),
+            Text(
+              'Chọn những thông tin bạn muốn nhận từ WayFlo.',
+              style: WayFloTypography.body.copyWith(
+                color: WayFloTokens.textSecondary,
+              ),
+            ),
+            const SizedBox(height: WayFloTokens.space24),
+            if (_loading)
+              const Padding(
+                padding: EdgeInsets.only(bottom: WayFloTokens.space16),
+                child: WayFloLoading(label: 'Đang tải cài đặt…'),
+              ),
+            if (_loadError != null) ...[
+              VisitorConnectionNotice(
+                title: 'Không thể kết nối',
+                message: _loadError!,
+                onRetry: _loading ? null : _load,
+              ),
+              const SizedBox(height: WayFloTokens.space16),
+            ],
+            _preferenceGroup('KHÁM PHÁ', [
+              _preferenceRow(
+                0,
+                Icons.calendar_today_outlined,
+                'Sự kiện tại tòa nhà',
+                'Sự kiện và hoạt động đặc biệt.',
+              ),
+              _preferenceRow(
+                1,
+                Icons.sell_outlined,
+                'Ưu đãi cửa hàng',
+                'Khuyến mãi từ các cửa hàng.',
+              ),
+            ]),
+            const SizedBox(height: WayFloTokens.space20),
+            _preferenceGroup('HOẠT ĐỘNG CỦA BẠN', [
+              _preferenceRow(
+                2,
+                Icons.shield_outlined,
+                'Tài khoản',
+                'Thông tin bảo mật tài khoản.',
+              ),
+              _preferenceRow(
+                3,
+                Icons.assignment_outlined,
+                'Báo cáo sự cố',
+                'Tiến độ xử lý báo cáo.',
+              ),
+              _preferenceRow(
+                4,
+                Icons.chat_bubble_outline_rounded,
+                'Đánh giá',
+                'Phản hồi về đánh giá của bạn.',
+              ),
+            ]),
+            const SizedBox(height: WayFloTokens.space20),
+            WayFloCard(
+              onTap: () => Geolocator.openAppSettings(),
+              semanticLabel: 'Cài đặt trên điện thoại',
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.phone_iphone_rounded,
+                    color: WayFloTokens.brandBlue,
+                  ),
+                  SizedBox(width: WayFloTokens.space12),
+                  Expanded(
+                    child: Text(
+                      'Cài đặt trên điện thoại',
+                      style: WayFloTypography.headline.copyWith(
+                        color: WayFloTokens.brandBlue,
+                      ),
+                    ),
+                  ),
+                  SizedBox(width: WayFloTokens.space8),
+                  Icon(
+                    Icons.open_in_new_rounded,
+                    size: 20,
+                    color: WayFloTokens.brandBlue,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: WayFloTokens.space8),
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: WayFloTokens.space12),
+              child: Text(
+                'Quản lý quyền thông báo trong cài đặt hệ thống.',
+                style: WayFloTypography.caption,
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
+    if (widget.notifications && _showPreferences) return _preferencesPage();
     final items = widget.notifications
         ? const [
             (

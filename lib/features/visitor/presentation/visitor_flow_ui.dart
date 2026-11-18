@@ -5,12 +5,24 @@ import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 
 /// Visitor content chrome only. The Home shell owns the original tab bar.
 class VisitorFlowScaffold extends StatelessWidget {
-  const VisitorFlowScaffold({super.key, this.appBar, this.body, this.bottom});
+  const VisitorFlowScaffold({
+    super.key,
+    this.appBar,
+    this.body,
+    this.bottom,
+    this.backgroundColor = WayFloTokens.transparent,
+    this.extendBodyBehindAppBar = false,
+  });
+
   final PreferredSizeWidget? appBar;
   final Widget? body, bottom;
+  final Color backgroundColor;
+  final bool extendBodyBehindAppBar;
+
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: Colors.transparent,
+    backgroundColor: backgroundColor,
+    extendBodyBehindAppBar: extendBodyBehindAppBar,
     appBar: appBar,
     body: body,
     bottomNavigationBar: bottom,

@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/analytics/view_source.dart';
 import 'package:wayflo_mobile/features/personalization/data/models/poi_category_model.dart';
 import 'package:wayflo_mobile/features/search/presentation/search_discovery_ui.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
@@ -94,7 +95,11 @@ class _VisitorEventPoiPageState extends State<VisitorEventPoiPage> {
   Future<BuildingPoi> _read() =>
       (widget.source ??
               ApiBuildingPoiSource.visitor(AppDependencies.dioClient.dio))
-          .detail(widget.event.buildingId!, widget.event.poiId!);
+          .detail(
+            widget.event.buildingId!,
+            widget.event.poiId!,
+            source: ViewSource.event,
+          );
   @override
   Widget build(BuildContext context) => FutureBuilder<BuildingPoi>(
     future: _poi,
@@ -405,15 +410,7 @@ class _VisitorEventsPageState extends State<VisitorEventsPage> {
   }
 }
 
-String _eventTypeLabel(String type) => switch (type) {
-  'ENTERTAINMENT' => 'Giải trí',
-  'SALE' => 'Khuyến mãi',
-  'EXHIBITION' => 'Triển lãm',
-  'WORKSHOP' => 'Workshop',
-  'STORE_OPENING' => 'Khai trương',
-  'COMMUNITY' => 'Cộng đồng',
-  _ => type,
-};
+String _eventTypeLabel(String type) => visitorEventTypeLabel(type);
 
 IconData _eventTypeIcon(String? type) => switch (type) {
   'ENTERTAINMENT' => Icons.confirmation_number_outlined,
@@ -439,7 +436,10 @@ class _EventListingCard extends StatelessWidget {
       event.building,
     ].where((s) => s.isNotEmpty).join(' · '),
     schedule: event.schedule,
-    eyebrow: event.isOngoing ? 'Đang diễn ra' : 'Sắp diễn ra',
+    eyebrow: [
+      event.isOngoing ? 'Đang diễn ra' : 'Sắp diễn ra',
+      ?event.typeLabel,
+    ].join(' · '),
     date: event.startTime,
     onTap: () => showVisitorEventDetails(context, event),
   );

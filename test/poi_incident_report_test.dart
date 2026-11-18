@@ -1,11 +1,14 @@
 import 'dart:convert';
+import 'package:dio/dio.dart';
+import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:wayflo_mobile/core/widgets/app_primary_button.dart';
-import 'package:wayflo_mobile/features/visitor/presentation/poi_incident_report_page.dart';
+import 'package:wayflo_mobile/features/incidents/presentation/incident_report_page.dart';
+import 'package:wayflo_mobile/features/incidents/data/incident_location.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_poi_detail_page.dart';
 import 'package:wayflo_mobile/features/visitor/data/visitor_poi_source.dart';
 import 'package:wayflo_mobile/features/building/presentation/pages/building_3d_page.dart';
@@ -14,11 +17,19 @@ import 'support/fake_map_source.dart';
 
 Widget app({IncidentPhotoPicker? picker, IncidentReportSender? sender}) =>
     MaterialApp(
-      home: PoiIncidentReportPage(
-        poiId: 'p1',
-        poiName: 'Cửa hàng kiểm thử',
+      home: IncidentReportPage(
+        buildingId: sender != null ? 'b1' : null,
+        initialLocation: sender != null
+            ? const IncidentLocation(
+                buildingId: 'b1',
+                floorId: 'f1',
+                floorName: 'Tầng 1',
+                x: 12.5,
+                y: -3,
+              )
+            : null,
         buildingName: 'Tòa nhà A',
-        floorName: 'Tầng 1',
+        initialFloorName: 'Tầng 1',
         photoPicker: picker,
         demoSender: sender,
       ),
@@ -50,7 +61,16 @@ Future<void> pickPhoto(WidgetTester tester, String source) async {
 }
 
 void main() {
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    final interceptor = InterceptorsWrapper(
+      onRequest: (request, handler) =>
+          handler.reject(DioException(requestOptions: request)),
+    );
+    final dio = AppDependencies.dioClient.dio;
+    dio.interceptors.insert(0, interceptor);
+    addTearDown(() => dio.interceptors.remove(interceptor));
+  });
   for (final size in [const Size(320, 640), const Size(740, 360)]) {
     testWidgets('Report uses shared button and fits $size with large text', (
       tester,
@@ -67,22 +87,32 @@ void main() {
             ).copyWith(textScaler: const TextScaler.linear(1.3)),
             child: child!,
           ),
-          home: PoiIncidentReportPage(
-            poiId: 'p',
-            poiName: 'Cửa hàng',
+          home: IncidentReportPage(
             buildingName: 'Tòa nhà A',
-            floorName: 'Tầng 1',
+            initialFloorName: 'Tầng 1',
             photoPicker: (_) async => [],
           ),
         ),
       );
       await tester.pumpAndSettle();
       expect(find.byType(AppPrimaryButton), findsOneWidget);
+      await tapVisible(tester, find.text('Chọn loại sự cố'));
+      await tapVisible(tester, find.text('Lối đi bị cản / khó tiếp cận'));
       await tapVisible(tester, find.text('Lối đi bị cản / khó tiếp cận'));
       final selected = tester.widget<Icon>(
-        find.byIcon(Icons.radio_button_checked),
+        find.descendant(
+          of: find.byType(MenuItemButton),
+          matching: find.byIcon(Icons.check),
+        ),
       );
       expect(selected.color, WfDashColors.primary);
+      await tapVisible(
+        tester,
+        find.descendant(
+          of: find.byType(MenuItemButton),
+          matching: find.text('Lối đi bị cản / khó tiếp cận'),
+        ),
+      );
       await pickPhoto(tester, 'Thư viện');
       expect(tester.takeException(), isNull);
     });
@@ -115,15 +145,21 @@ void main() {
       app(
         picker: (_) async => [XFile.fromData(bytes, name: 'photo.png')],
         sender: (draft) async {
-          expect(draft.poiId, 'p1');
+          expect(draft.location.floorId, 'f1');
+          expect(draft.location.x, 12.5);
+          expect(draft.location.y, -3);
           expect(draft.description, 'Cửa bị khóa');
           expect(draft.photos.length, 1);
           if (++calls == 1) throw StateError('offline');
         },
       ),
     );
-    await tapVisible(tester, find.text('Cửa hàng đóng cửa'));
-    await tester.enterText(find.byType(TextFormField), 'Cửa bị khóa');
+    await tapVisible(tester, find.text('Chọn loại sự cố'));
+    await tapVisible(tester, find.text('Thiết bị hỏng'));
+    await tester.enterText(
+      find.byKey(const ValueKey('incident-description')),
+      'Cửa bị khóa',
+    );
     await pickPhoto(tester, 'Thư viện');
     await tapVisible(tester, find.text('Gửi báo cáo'));
     expect(find.textContaining('Nội dung và ảnh vẫn được giữ'), findsOneWidget);
@@ -173,7 +209,10 @@ void main() {
         },
       ),
     );
-    await tester.enterText(find.byType(TextFormField), 'Bản nháp');
+    await tester.enterText(
+      find.byKey(const ValueKey('incident-description')),
+      'Bản nháp',
+    );
     await pickPhoto(tester, 'Thư viện');
     expect(find.text('Ảnh đính kèm (0/3)'), findsOneWidget);
     fail = true;
@@ -191,8 +230,7 @@ void main() {
               onPressed: () => Navigator.push(
                 context,
                 MaterialPageRoute<void>(
-                  builder: (_) =>
-                      const PoiIncidentReportPage(poiId: 'p', poiName: 'POI'),
+                  builder: (_) => const IncidentReportPage(),
                 ),
               ),
               child: const Text('Mở'),
@@ -203,7 +241,10 @@ void main() {
     );
     await tester.tap(find.text('Mở'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextFormField), 'Bản nháp');
+    await tester.enterText(
+      find.byKey(const ValueKey('incident-description')),
+      'Bản nháp',
+    );
     await tester.pumpAndSettle();
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
@@ -234,12 +275,11 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Báo cáo sự cố'), findsOneWidget);
     await tester.tap(find.byTooltip('Tùy chọn địa điểm'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Báo cáo sự cố địa điểm'));
+    await tester.tap(find.text('Báo cáo sự cố'));
     await tester.pumpAndSettle();
-    expect(find.byType(PoiIncidentReportPage), findsOneWidget);
+    expect(find.byType(IncidentReportPage), findsOneWidget);
     expect(find.text('Tòa nhà A · Tầng 2'), findsOneWidget);
   });
 
@@ -265,8 +305,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.drag(find.text('Highlands Coffee'), const Offset(0, -400));
     await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Tùy chọn địa điểm'));
+    await tester.pumpAndSettle();
     await tapVisible(tester, find.text('Báo cáo sự cố'));
-    expect(find.byType(PoiIncidentReportPage), findsOneWidget);
+    expect(find.byType(IncidentReportPage), findsOneWidget);
     expect(find.text('Tòa nhà A · Tầng 1'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

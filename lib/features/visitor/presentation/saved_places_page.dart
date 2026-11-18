@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/analytics/view_source.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'visitor_flow_ui.dart';
 import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
@@ -197,6 +198,7 @@ class _SavedPlacesPageState extends State<SavedPlacesPage> {
                                   builder: (_) => VisitorPoiDetailPage(
                                     poi: poi,
                                     favorites: widget.favorites,
+                                    viewSource: ViewSource.saved,
                                   ),
                                 ),
                               );

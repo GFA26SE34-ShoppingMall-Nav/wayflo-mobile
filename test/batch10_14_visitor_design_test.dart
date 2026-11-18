@@ -18,7 +18,8 @@ import 'package:wayflo_mobile/features/incidents/presentation/visitor_incident_p
 import 'package:wayflo_mobile/features/reviews/presentation/review_report_sheet.dart';
 import 'package:wayflo_mobile/features/reviews/presentation/visitor_review_pages.dart';
 import 'package:wayflo_mobile/features/search/data/search_models.dart';
-import 'package:wayflo_mobile/features/visitor/presentation/poi_incident_report_page.dart';
+import 'package:wayflo_mobile/features/incidents/presentation/incident_report_page.dart';
+import 'package:wayflo_mobile/features/incidents/data/incident_location.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/saved_places_page.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_assistant_page.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_preview_settings_page.dart';
@@ -172,12 +173,10 @@ void main() {
         source: _ReviewReports(),
       ),
     ),
-    'incident-form': () => PoiIncidentReportPage(
-      poiId: 'store',
-      poiName: 'Highlands Coffee',
+    'incident-form': () => IncidentReportPage(
       buildingId: 'mall',
       buildingName: 'Vincom Grand Park',
-      floorName: 'Tầng G',
+      initialFloorName: 'Tầng G',
       demoSender: (_) async {},
     ),
     'incidents': () => VisitorIncidentListPage(source: Reports()),
@@ -424,33 +423,42 @@ void main() {
     },
   );
 
-  testWidgets(
-    'submitted confirmation closes without popping report owner or offering a fake ID',
-    (t) async {
-      var sends = 0;
-      await show(
-        t,
-        PoiIncidentReportPage(
-          poiId: 'p',
-          poiName: 'Cửa hàng',
+  testWidgets('submitted report stays open without offering a fake report ID', (
+    t,
+  ) async {
+    var sends = 0;
+    await show(
+      t,
+      IncidentReportPage(
+        buildingId: 'b',
+        initialLocation: const IncidentLocation(
           buildingId: 'b',
-          demoSender: (_) async {
-            sends++;
-          },
+          floorId: 'f',
+          floorName: 'Tầng 1',
+          x: 10,
+          y: 20,
         ),
-      );
-      await t.tap(find.text('Cửa hàng đóng cửa'));
-      await t.enterText(find.byType(TextFormField), 'Cửa đang đóng');
-      await t.tap(find.text('Gửi báo cáo'));
-      await t.pumpAndSettle();
-      expect(sends, 1);
-      expect(find.text('Đã tiếp nhận báo cáo'), findsOneWidget);
-      expect(find.text('Xem báo cáo'), findsNothing);
-      await t.tap(find.text('Đóng'));
-      await t.pumpAndSettle();
-      expect(find.byType(PoiIncidentReportPage), findsOneWidget);
-      expect(find.text('Đã gửi báo cáo'), findsOneWidget);
-      expect(find.text('Gửi báo cáo'), findsNothing);
-    },
-  );
+        demoSender: (_) async {
+          sends++;
+        },
+      ),
+    );
+    await t.ensureVisible(find.text('Chọn loại sự cố'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Chọn loại sự cố'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Thiết bị hỏng'));
+    await t.pumpAndSettle();
+    await t.enterText(
+      find.byKey(const ValueKey('incident-description')),
+      'Cửa đang đóng',
+    );
+    await t.tap(find.text('Gửi báo cáo'));
+    await t.pumpAndSettle();
+    expect(sends, 1);
+    expect(find.text('Xem báo cáo'), findsNothing);
+    expect(find.byType(IncidentReportPage), findsOneWidget);
+    expect(find.text('Đã gửi báo cáo'), findsOneWidget);
+    expect(find.text('Gửi báo cáo'), findsNothing);
+  });
 }

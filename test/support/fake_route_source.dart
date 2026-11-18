@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:wayflo_mobile/core/errors/app_exception.dart';
 import 'package:wayflo_mobile/core/errors/route_notice.dart';
 import 'package:wayflo_mobile/features/navigation/data/datasources/route_remote_data_source.dart';
 import 'package:wayflo_mobile/features/navigation/data/models/route_models.dart';
+import 'package:wayflo_mobile/features/navigation/presentation/controllers/route_controller.dart';
 
 /// A route over two floors: walk on f1, take the elevator, walk on f2.
 RouteResult twoFloorRoute({
@@ -10,11 +13,13 @@ RouteResult twoFloorRoute({
   String to = 'Haidilao',
   String arrival = 'inside',
   List<RouteNotice> notices = const [],
+  Set<RouteMode>? availableModes,
 }) => RouteResult(
   from: from,
   to: to,
   arrival: arrival,
   notices: notices,
+  availableModes: availableModes,
   distanceM: 120,
   durationS: 200,
   legs: const [
@@ -78,6 +83,10 @@ class FakeRouteSource extends RouteRemoteDataSource {
   /// Answers the next requests with this instead of [result] (a block started, say).
   RouteResult? next;
   AppException? failWith;
+
+  final byMode = <RouteMode, Object>{};
+
+  final holds = <RouteMode, Completer<void>>{};
   final asked =
       <
         ({
@@ -96,7 +105,18 @@ class FakeRouteSource extends RouteRemoteDataSource {
     RouteMode mode = RouteMode.fastest,
   }) async {
     asked.add((buildingId: buildingId, from: from, to: to, mode: mode));
+    final hold = holds[mode];
+    if (hold != null) await hold.future;
+    final answer = byMode[mode];
+    if (answer is AppException) throw answer;
+    if (answer is RouteResult) return answer;
     if (failWith != null) throw failWith!;
     return next ?? result;
   }
 }
+
+RouteController idleRouteController() => RouteController(
+  buildingId: 'b',
+  destination: const RouteDestination(poiId: 'p', name: 'Haidilao'),
+  dataSource: FakeRouteSource(),
+);

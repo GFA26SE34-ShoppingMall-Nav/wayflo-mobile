@@ -1,5 +1,4 @@
 import 'package:wayflo_mobile/core/widgets/liquid_glass_surface.dart';
-import 'package:wayflo_mobile/features/building/presentation/widgets/indoor_map_ui.dart';
 import 'support/indoor_directory_action.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -159,7 +158,7 @@ void main() {
   );
 
   testWidgets(
-    '2D and 3D extend canvas behind transparent header while controls stay below it',
+    '2D and 3D keep the canvas full bleed and align display control with Back',
     (tester) async {
       tester.view.padding = const FakeViewPadding(top: 24);
       tester.view.viewPadding = const FakeViewPadding(top: 24);
@@ -184,11 +183,9 @@ void main() {
         await pumpIndoorTransition(tester);
         expect(
           tester
-              .getTopLeft(find.byKey(const ValueKey('map-display-control')))
+              .getCenter(find.byKey(const ValueKey('map-display-control')))
               .dy,
-          greaterThanOrEqualTo(
-            tester.getBottomLeft(find.byType(IndoorMapHeader)).dy + 8,
-          ),
+          closeTo(tester.getCenter(find.byTooltip('Quay lại tòa nhà')).dy, 1),
         );
         expect(tester.takeException(), isNull);
       }
@@ -411,7 +408,7 @@ void main() {
 
     expect(find.textContaining('4 phút'), findsOneWidget);
     expect(find.textContaining('120 m'), findsOneWidget);
-    expect(find.text('· 1 lần đổi tầng'), findsOneWidget);
+    expect(find.textContaining('1 lần chuyển tầng'), findsOneWidget);
     expect(find.text('Đi 80 m tại Tầng 1'), findsOneWidget);
     expect(find.textContaining('Dùng thang máy lên Tầng 2'), findsOneWidget);
 

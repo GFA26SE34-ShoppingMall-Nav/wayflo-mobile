@@ -154,13 +154,19 @@ void main() {
         expect(find.byType(RouteCalculationPanel), findsNothing);
         expect(find.byType(RouteOverviewPanel), findsOneWidget);
         if (scenario == 'success') {
+          final display = find.byKey(const ValueKey('map-display-control'));
+          final overviewPosition = t.getTopRight(display);
           Size? overviewMenu;
           for (final guidance in [false, true]) {
             if (guidance) {
-              await t.tap(find.text('Bắt đầu'));
+              final start = find.text('Bắt đầu');
+              await t.ensureVisible(start);
+              await t.tap(start);
               await pumpIndoorTransition(t);
+              expect(find.byType(RouteGuidancePanel), findsOneWidget);
             }
-            await t.tap(find.byKey(const ValueKey('map-display-control')));
+            expect(t.getTopRight(display), overviewPosition);
+            await t.tap(display);
             await pumpIndoorTransition(t);
             final menu = t.getSize(
               find.byKey(const ValueKey('map-display-popover')),

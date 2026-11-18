@@ -54,7 +54,10 @@ class SearchPoiResult extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               AppImageThumbnail(
+                isLogo:
+                    poi.metadata.logoUrl != null || poi.metadata.images.isEmpty,
                 url:
+                    poi.metadata.logoUrl ??
                     poi.metadata.images
                         .where((s) => s.trim().isNotEmpty)
                         .firstOrNull ??

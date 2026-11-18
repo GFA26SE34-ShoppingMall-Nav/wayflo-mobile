@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/theme/app_colors.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
@@ -358,7 +359,7 @@ class _Cover extends StatelessWidget {
         if (url == null)
           placeholder
         else
-          Image.network(
+          WayFloNetworkImage(
             url!,
             fit: BoxFit.cover,
             cacheWidth: 520,

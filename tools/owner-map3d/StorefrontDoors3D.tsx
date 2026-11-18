@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { useThree } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { glassDoorMatrices, prepareGlassDoorModel, storefrontHeader, type StorefrontDoor } from "./storefront-doors";
 import { registerIn, type RealismRegistry } from "./RealismRig";
 import { useFixtureModel } from "./fixture-models";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { detailedDoors } from "./door-detail.mjs";
 
 const noRaycast = () => null;
 const lintelGeometry = new THREE.BoxGeometry(1, 1, 1);
@@ -74,7 +75,7 @@ function DoorSign({ door, logo }: { door: StorefrontDoor; logo?: string }) {
 }
 
 /** Glass Doors by carlcapu9, CC-BY-4.0. Original attribution retained in public/models/glass-doors/license.txt. */
-function LoadedDoors({ asset, doors, shadows, realism, wallScale, logos }: Props & { asset: GLTF }) {
+function LoadedDoors({ asset, doors, shadows, realism, wallScale }: Props & { asset: GLTF }) {
   const { scene } = asset;
   const model = useMemo(() => prepareGlassDoorModel(scene), [scene]);
   const matrices = useMemo(() => glassDoorMatrices(doors.map((door) => ({ ...door, height: storefrontHeader(door).doorHeight })), model), [doors, model]);
@@ -93,9 +94,6 @@ function LoadedDoors({ asset, doors, shadows, realism, wallScale, logos }: Props
   return (
     <group ref={registerIn(realism, { role: "wall" })} scale={[1, 1, wallScale]}>
       <DoorPart geometry={lintelGeometry} material={lintelMaterial} matrices={lintels} shadows={shadows} />
-      {doors.filter((door) => door.name || (door.spaceId && logos?.[door.spaceId])).map((door) => (
-        <DoorSign key={door.id} door={door} logo={door.spaceId ? logos?.[door.spaceId] : undefined} />
-      ))}
       {model.parts.map((part, index) => <DoorPart key={index} {...part} matrices={matrices} shadows={shadows && !part.transparent} />)}
     </group>
   );
@@ -128,9 +126,23 @@ function SimpleDoors({ doors, realism, wallScale, shadows }: Props) {
   );
 }
 
-type Props = { doors: StorefrontDoor[]; shadows: boolean; realism: RealismRegistry; wallScale: number; logos?: Record<string, string> };
+type Props = { doors: StorefrontDoor[]; shadows: boolean; realism: RealismRegistry; wallScale: number; logos?: Record<string, string>; detailDistance?: number };
 export default function StorefrontDoors3D(props: Props) {
-  const asset = useFixtureModel("glass-doors", props.doors.length > 0);
+  const [detailed, setDetailed] = useState(props.detailDistance == null);
+  useFrame(({ camera, controls }) => {
+    const target = (controls as any)?.target;
+    if (!target || props.detailDistance == null) return;
+    const next = detailedDoors(camera.position.distanceTo(target), props.detailDistance, detailed);
+    if (next !== detailed) setDetailed(next);
+  });
+  const asset = useFixtureModel("glass-doors", detailed && props.doors.length > 0);
   if (!props.doors.length) return null;
-  return asset ? <LoadedDoors {...props} asset={asset} /> : <SimpleDoors {...props} />;
+  return <>
+    <group ref={registerIn(props.realism, { role: "wall" })} scale={[1, 1, props.wallScale]}>
+      {props.doors.filter((door) => door.name || (door.spaceId && props.logos?.[door.spaceId])).map((door) => (
+        <DoorSign key={door.id} door={door} logo={door.spaceId ? props.logos?.[door.spaceId] : undefined} />
+      ))}
+    </group>
+    {asset ? <LoadedDoors {...props} asset={asset} /> : <SimpleDoors {...props} />}
+  </>;
 }

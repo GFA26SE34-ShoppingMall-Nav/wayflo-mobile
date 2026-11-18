@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,7 +13,6 @@ import 'package:wayflo_mobile/features/recommendation/presentation/home_recommen
 import 'support/fake_recommendation_source.dart';
 
 Recommendations _data({int count = 4}) => Recommendations(
-  recommendationId: 'rank-home',
   personalized: true,
   sections: [
     RecommendationSection(
@@ -138,7 +138,6 @@ void main() {
     await tester.tap(first);
     await tester.pump();
     expect(selected?.id, 'personal-0');
-    expect(source.clicks, [('rank-home', 'personal-0')]);
   });
 
   testWidgets(
@@ -263,7 +262,7 @@ void main() {
     }
   }
 
-  testWidgets('logo artwork fills the card header without an inset frame', (
+  testWidgets('logo artwork fits inside the card header without cropping', (
     tester,
   ) async {
     final source = FakeRecommendationSource(
@@ -303,10 +302,14 @@ void main() {
     );
     expect(band, findsOneWidget);
     final image = find.descendant(of: tile, matching: find.byType(Image)).first;
-    expect(tester.getSize(image).width, tester.getSize(tile).width);
-    expect(tester.getSize(image), tester.getSize(band));
-    expect(tester.getTopLeft(image), tester.getTopLeft(tile));
-    expect(tester.widget<Image>(image).fit, BoxFit.cover);
+    expect(tester.getSize(image), const Size.square(80));
+    expect(tester.getSize(image).width, lessThan(tester.getSize(band).width));
+    expect(tester.getCenter(image), tester.getCenter(band));
+    expect(
+      find.ancestor(of: image, matching: find.byType(ClipRRect)),
+      findsWidgets,
+    );
+    expect(tester.widget<Image>(image).fit, BoxFit.contain);
     expect(
       tester.getSize(tile),
       tester.getSize(find.byKey(const ValueKey('home-poi-logo-b'))),
@@ -314,7 +317,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('photo preferred; logo fallback also fills the header', (
+  testWidgets('photo fills header; logo fallback keeps its full proportions', (
     tester,
   ) async {
     Future<void> card(PoiRecommendation poi) async {
@@ -353,7 +356,12 @@ void main() {
           )
           .first,
     );
-    expect((photo.image as ResizeImage).imageProvider, isA<NetworkImage>());
+    final provider = (photo.image as ResizeImage).imageProvider;
+    expect(provider, isA<CachedNetworkImageProvider>());
+    expect(
+      (provider as CachedNetworkImageProvider).url,
+      'https://example.com/photo.jpg',
+    );
     expect(photo.fit, BoxFit.cover);
     await card(
       const PoiRecommendation(
@@ -373,7 +381,7 @@ void main() {
                 .first,
           )
           .fit,
-      BoxFit.cover,
+      BoxFit.contain,
     );
     expect(tester.takeException(), isNull);
   });
