@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
 import 'package:wayflo_mobile/core/widgets/app_primary_button.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
+import 'package:wayflo_mobile/core/widgets/liquid_glass_surface.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
+import 'package:wayflo_mobile/core/widgets/wayflo_network_image.dart';
+import 'package:wayflo_mobile/features/building/presentation/widgets/indoor_map_ui.dart';
 import 'package:wayflo_mobile/features/building/data/datasources/building_map_remote_data_source.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_map_models.dart';
 import 'package:wayflo_mobile/features/incidents/data/incident_location.dart';
@@ -35,8 +39,20 @@ class _IncidentLocationPickerPageState
   late final _source =
       widget.dataSource ?? AppDependencies.buildingMapRemoteDataSource;
   late Future<BuildingMap> _map = _loadMap();
+  late final _poiPaint = _source.getPoiPaint(widget.buildingId);
   Future<IncidentFloorPlan>? _plan;
   MapFloor? _floor;
+  bool _floorOptionsOpen = false;
+  final _brandLogos = <String, Future<String?>>{};
+
+  Future<String?> _brandLogo(String id) =>
+      _brandLogos.putIfAbsent(id, () async {
+        try {
+          return await _source.getBrandLogo(id);
+        } on Object {
+          return null;
+        }
+      });
   IncidentLocation? _location;
 
   Future<BuildingMap> _loadMap() async {
@@ -92,8 +108,9 @@ class _IncidentLocationPickerPageState
   }
 
   void _selectFloor(MapFloor floor) {
-    if (_floor?.floorId == floor.floorId) return;
     setState(() {
+      _floorOptionsOpen = false;
+      if (_floor?.floorId == floor.floorId) return;
       _floor = floor;
       _location = null;
       _plan = null;
@@ -124,184 +141,313 @@ class _IncidentLocationPickerPageState
     ),
   );
 
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: WayFloTokens.transparent,
-    appBar: AppBar(
-      backgroundColor: WayFloTokens.transparent,
-      title: const Text(
-        'Chọn điểm xảy ra sự cố',
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
+  Widget _floorPicker(List<MapFloor> floors, double height) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.end,
+    children: [
+      LiquidGlassSurface(
+        borderRadius: BorderRadius.circular(24),
+        child: Tooltip(
+          message: 'Chọn tầng',
+          child: Semantics(
+            button: true,
+            expanded: _floorOptionsOpen,
+            child: Material(
+              color: WayFloTokens.transparent,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(24),
+                onTap: () =>
+                    setState(() => _floorOptionsOpen = !_floorOptionsOpen),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 48),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: WayFloTokens.space12,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.layers_outlined,
+                          color: WfDashColors.primary,
+                          size: 22,
+                        ),
+                        const SizedBox(width: WayFloTokens.space8),
+                        Flexible(
+                          child: Text(
+                            '2D · ${_floor!.title}',
+                            style: WayFloTypography.button,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        const SizedBox(width: WayFloTokens.space4),
+                        Icon(
+                          _floorOptionsOpen
+                              ? Icons.keyboard_arrow_up_rounded
+                              : Icons.keyboard_arrow_down_rounded,
+                          color: WfDashColors.primary,
+                          size: 20,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
-      leading: const AppBackButton(),
-    ),
-    body: SafeArea(
-      top: false,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final canvasHeight = (constraints.maxHeight - 260).clamp(
-            240.0,
-            650.0,
-          );
-          return SingleChildScrollView(
-            child: FutureBuilder<BuildingMap>(
-              future: _map,
-              builder: (context, snapshot) {
-                if (snapshot.connectionState != ConnectionState.done) {
-                  return const WayFloLoading(label: 'Đang tải các tầng…');
-                }
-                if (snapshot.hasError) {
-                  return _notice(
-                    'Không tải được bản đồ. Vui lòng thử lại.',
-                    retry: () => setState(() => _map = _loadMap()),
-                  );
-                }
-                final floors = snapshot.data?.floors ?? [];
-                if (floors.isEmpty) {
-                  return _notice(
-                    'Tòa nhà chưa có bản đồ được công bố để chọn điểm.',
-                  );
-                }
-                return Column(
+      if (_floorOptionsOpen) ...[
+        const SizedBox(height: WayFloTokens.space8),
+        LiquidGlassSurface(
+          borderRadius: WayFloTokens.radiusCard,
+          blurSigma: 22,
+          child: SizedBox(
+            width: 120,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: (height * .45).clamp(0.0, 320.0),
+              ),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(WayFloTokens.space8),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          if (widget.buildingName?.isNotEmpty == true)
-                            Text(
-                              widget.buildingName!,
-                              style: WayFloTypography.headline,
-                            ),
-                          const SizedBox(height: 8),
-                          DropdownButtonFormField<String>(
-                            key: ValueKey(_floor!.floorId),
-                            initialValue: _floor!.floorId,
-                            isExpanded: true,
-                            decoration: const InputDecoration(
-                              labelText: 'Tầng xảy ra sự cố',
-                            ),
-                            items: [
-                              for (final floor in floors)
-                                DropdownMenuItem(
-                                  value: floor.floorId,
-                                  child: Text(
-                                    floor.title,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                            ],
-                            onChanged: (id) => _selectFloor(
-                              floors.firstWhere((floor) => floor.floorId == id),
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          const Text(
-                            'Chạm để đặt ghim. Dùng hai ngón để phóng to, kéo để xem bản đồ.',
-                            style: WayFloTypography.caption,
-                          ),
-                        ],
+                    Text(
+                      'Tầng',
+                      style: WayFloTypography.caption.copyWith(
+                        color: WfDashColors.textSecondary,
                       ),
                     ),
-                    FutureBuilder<IncidentFloorPlan>(
-                      future: _plan ??= _loadPlan(_floor!),
-                      builder: (context, planSnapshot) {
-                        final plan =
-                            planSnapshot.connectionState == ConnectionState.done
-                            ? planSnapshot.data
-                            : null;
-                        final bounds = plan?.bounds;
-                        final ready = bounds != null;
-                        final selected = _location;
-                        final hasPoint =
-                            selected != null &&
-                            bounds != null &&
-                            selected.x >= bounds.left &&
-                            selected.x <= bounds.right &&
-                            selected.y >= bounds.top &&
-                            selected.y <= bounds.bottom;
-                        return Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            SizedBox(
-                              height: canvasHeight,
-                              child:
-                                  planSnapshot.connectionState !=
-                                      ConnectionState.done
-                                  ? const WayFloLoading(
-                                      label: 'Đang tải mặt bằng…',
-                                    )
-                                  : planSnapshot.hasError
-                                  ? _notice(
-                                      'Không tải được mặt bằng tầng này.',
-                                      retry: () => setState(() => _plan = null),
-                                    )
-                                  : !ready
-                                  ? _notice(
-                                      'Tầng này chưa có mặt bằng để chọn điểm. Vui lòng chọn tầng khác.',
-                                    )
-                                  : IncidentPlanView(
-                                      key: ValueKey(
-                                        '${_floor!.floorId}:${_floor!.floorVersionId}',
-                                      ),
-                                      plan: plan!,
-                                      focus: widget.focusPoiId == null
-                                          ? null
-                                          : plan.spaceOfPoi(widget.focusPoiId!),
-                                      point: _location == null
-                                          ? null
-                                          : Offset(_location!.x, _location!.y),
-                                      onPick: (point) => setState(
-                                        () => _location = IncidentLocation(
-                                          buildingId: widget.buildingId,
-                                          floorId: _floor!.floorId,
-                                          floorName: _floor!.title,
-                                          x: point.dx,
-                                          y: point.dy,
-                                        ),
-                                      ),
-                                    ),
-                            ),
-                            Padding(
-                              padding: const EdgeInsets.all(16),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    _location == null
-                                        ? 'Chưa chọn điểm trên ${_floor!.title}'
-                                        : 'Đã chọn điểm trên ${_floor!.title}',
-                                    style: WayFloTypography.body,
-                                  ),
-                                  const SizedBox(height: 10),
-                                  AppPrimaryButton(
-                                    text: 'Xác nhận vị trí',
-                                    icon: Icons.location_on_outlined,
-                                    onPressed: ready && hasPoint
-                                        ? () =>
-                                              Navigator.pop(context, _location)
-                                        : null,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        );
-                      },
-                    ),
+                    for (final floor in floors) ...[
+                      const SizedBox(height: WayFloTokens.space4),
+                      IndoorMapDisplayOption(
+                        key: ValueKey(
+                          'incident-display-floor-${floor.floorId}',
+                        ),
+                        label: floor.shortLabel,
+                        selected: _floor?.floorId == floor.floorId,
+                        onTap: () => _selectFloor(floor),
+                      ),
+                    ],
                   ],
-                );
-              },
+                ),
+              ),
             ),
-          );
-        },
+          ),
+        ),
+      ],
+    ],
+  );
+
+  Widget _confirmation(IncidentLocation? point, double maxHeight) => Material(
+    color: WayFloTokens.bgPrimary,
+    borderRadius: WayFloTokens.radiusSheet,
+    child: SafeArea(
+      top: false,
+      minimum: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: maxHeight * .48),
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                'Chọn điểm xảy ra sự cố',
+                style: WayFloTypography.headline,
+              ),
+              const SizedBox(height: 4),
+              Text(
+                point == null
+                    ? 'Chạm để đặt ghim · Dùng hai ngón để xoay hoặc thu phóng'
+                    : 'Đã chọn điểm trên ${_floor!.title}',
+                style: WayFloTypography.caption,
+              ),
+              const SizedBox(height: 12),
+              AppPrimaryButton(
+                text: 'Xác nhận vị trí',
+                onPressed: point == null
+                    ? null
+                    : () => Navigator.pop(context, point),
+              ),
+            ],
+          ),
+        ),
       ),
     ),
   );
+
+  @override
+  Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
+    value: SystemUiOverlayStyle.dark.copyWith(
+      statusBarColor: Colors.transparent,
+    ),
+    child: Scaffold(
+      body: LayoutBuilder(
+        builder: (context, constraints) => CustomPaint(
+          painter: const _IncidentMapGrid(),
+          child: FutureBuilder<BuildingMap>(
+            future: _map,
+            builder: (context, snapshot) {
+              final floors = snapshot.data?.floors ?? [];
+              final loaded = snapshot.connectionState == ConnectionState.done;
+              final hasFloors =
+                  loaded && !snapshot.hasError && floors.isNotEmpty;
+              return Stack(
+                fit: StackFit.expand,
+                children: [
+                  if (!loaded)
+                    const WayFloLoading(label: 'Đang tải các tầng…')
+                  else if (snapshot.hasError)
+                    _notice(
+                      'Không tải được bản đồ. Vui lòng thử lại.',
+                      retry: () => setState(() => _map = _loadMap()),
+                    )
+                  else if (!hasFloors)
+                    _notice('Tòa nhà chưa có bản đồ được công bố để chọn điểm.')
+                  else
+                    _floorMap(constraints.maxHeight),
+                  Positioned(
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    child: SafeArea(
+                      bottom: false,
+                      minimum: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const AppBackButton(),
+                            const SizedBox(width: 16),
+                            if (hasFloors)
+                              Expanded(
+                                child: Align(
+                                  alignment: AlignmentDirectional.centerEnd,
+                                  child: _floorPicker(
+                                    floors,
+                                    constraints.maxHeight,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
+    ),
+  );
+
+  Widget _floorMap(double height) => FutureBuilder<IncidentFloorPlan>(
+    future: _plan ??= _loadPlan(_floor!),
+    builder: (context, snapshot) {
+      final loaded = snapshot.connectionState == ConnectionState.done;
+      final plan = loaded ? snapshot.data : null;
+      final bounds = plan?.bounds;
+      final selected = _location;
+      final point = selected == null ? null : Offset(selected.x, selected.y);
+      final validPoint =
+          point != null &&
+          bounds != null &&
+          point.dx >= bounds.left &&
+          point.dx <= bounds.right &&
+          point.dy >= bounds.top &&
+          point.dy <= bounds.bottom;
+      return Stack(
+        fit: StackFit.expand,
+        children: [
+          if (!loaded)
+            const WayFloLoading(label: 'Đang tải mặt bằng…')
+          else if (snapshot.hasError)
+            _notice(
+              'Không tải được mặt bằng tầng này.',
+              retry: () => setState(() => _plan = null),
+            )
+          else if (bounds == null)
+            _notice(
+              'Tầng này chưa có mặt bằng để chọn điểm. Vui lòng chọn tầng khác.',
+            )
+          else
+            FutureBuilder(
+              future: _poiPaint,
+              builder: (context, paint) => IncidentPlanView(
+                key: ValueKey('${_floor!.floorId}:${_floor!.floorVersionId}'),
+                plan: plan!,
+                poiColors: paint.data?.colors ?? const {},
+                poiLogos: paint.data?.logos ?? const {},
+                poiPhotos: paint.data?.photos ?? const {},
+                poiBrands: paint.data?.brands ?? const {},
+                loadBrandLogo: _brandLogo,
+                focus: widget.focusPoiId == null
+                    ? null
+                    : plan.spaceOfPoi(widget.focusPoiId!),
+                point: validPoint ? point : null,
+                onPick: (point) => setState(
+                  () => _location = IncidentLocation(
+                    buildingId: widget.buildingId,
+                    floorId: _floor!.floorId,
+                    floorName: _floor!.title,
+                    x: point.dx,
+                    y: point.dy,
+                  ),
+                ),
+              ),
+            ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: _confirmation(validPoint ? selected : null, height),
+          ),
+        ],
+      );
+    },
+  );
+}
+
+class _IncidentMapGrid extends CustomPainter {
+  const _IncidentMapGrid();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawColor(const Color(0xFFF4F6FB), BlendMode.src);
+    const step = 16.0;
+    final minor = Paint()
+      ..color = const Color(0xFFE3EAF4)
+      ..strokeWidth = .5;
+    final major = Paint()
+      ..color = const Color(0xFFCDD9E9)
+      ..strokeWidth = .7;
+    for (var i = 0; i * step < size.width; i++) {
+      final x = i * step;
+      canvas.drawLine(
+        Offset(x, 0),
+        Offset(x, size.height),
+        i % 5 == 0 ? major : minor,
+      );
+    }
+    for (var i = 0; i * step < size.height; i++) {
+      final y = i * step;
+      canvas.drawLine(
+        Offset(0, y),
+        Offset(size.width, y),
+        i % 5 == 0 ? major : minor,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_IncidentMapGrid oldDelegate) => false;
 }
 
 class IncidentPlanView extends StatefulWidget {
@@ -312,6 +458,11 @@ class IncidentPlanView extends StatefulWidget {
     this.point,
     this.focus,
     this.transformationController,
+    this.poiColors = const {},
+    this.poiLogos = const {},
+    this.poiPhotos = const {},
+    this.poiBrands = const {},
+    this.loadBrandLogo,
   });
   final IncidentFloorPlan plan;
   final ValueChanged<Offset> onPick;
@@ -319,15 +470,62 @@ class IncidentPlanView extends StatefulWidget {
 
   final MapSpace? focus;
   final TransformationController? transformationController;
+  final Map<String, String> poiColors, poiLogos, poiPhotos, poiBrands;
+  final Future<String?> Function(String)? loadBrandLogo;
 
   @override
   State<IncidentPlanView> createState() => _IncidentPlanViewState();
 }
 
 class _IncidentPlanViewState extends State<IncidentPlanView> {
+  static const _maxZoom = 3.0;
   late final TransformationController _controller =
       widget.transformationController ?? TransformationController();
   bool _focused = false;
+  Matrix4? _gestureStart;
+  Offset _gestureFocalPoint = Offset.zero;
+  double _gestureScale = 1;
+
+  void _startGesture(ScaleStartDetails details) {
+    _gestureStart = _controller.value.clone();
+    _gestureScale = _controller.value.getMaxScaleOnAxis();
+    _gestureFocalPoint = details.localFocalPoint;
+  }
+
+  void _updateGesture(ScaleUpdateDetails details, Size size) {
+    final start = _gestureStart;
+    if (start == null) return;
+    final zoom = (_gestureScale * details.scale).clamp(1.0, _maxZoom);
+    final ratio = zoom / _gestureScale;
+    final focal = details.localFocalPoint;
+    final delta = Matrix4.identity()
+      ..setTranslationRaw(focal.dx, focal.dy, 0)
+      ..rotateZ(details.rotation)
+      ..multiply(Matrix4.diagonal3Values(ratio, ratio, 1))
+      ..multiply(
+        Matrix4.identity()..setTranslationRaw(
+          -_gestureFocalPoint.dx,
+          -_gestureFocalPoint.dy,
+          0,
+        ),
+      )
+      ..multiply(start);
+    if (details.pointerCount == 1) {
+      final bounds = MatrixUtils.transformRect(delta, Offset.zero & size);
+      final dx = bounds.width >= size.width
+          ? bounds.left.clamp(size.width - bounds.width, 0.0) - bounds.left
+          : (size.width - bounds.width) / 2 - bounds.left;
+      final dy = bounds.height >= size.height
+          ? bounds.top.clamp(size.height - bounds.height, 0.0) - bounds.top
+          : (size.height - bounds.height) / 2 - bounds.top;
+      delta.setTranslationRaw(
+        delta.storage[12] + dx,
+        delta.storage[13] + dy,
+        0,
+      );
+    }
+    _controller.value = delta;
+  }
 
   @override
   void dispose() {
@@ -349,12 +547,15 @@ class _IncidentPlanViewState extends State<IncidentPlanView> {
       size.width / area.width.clamp(1, double.infinity),
       size.height / area.height.clamp(1, double.infinity),
     ].reduce((a, b) => a < b ? a : b);
-    final scale = (fit * .6).clamp(1.0, 8.0);
-    final dx = (size.width / 2 - area.center.dx * scale).clamp(
+    _centerOn(area.center, (fit * .6).clamp(1.0, _maxZoom), size);
+  }
+
+  void _centerOn(Offset point, double scale, Size size) {
+    final dx = (size.width / 2 - point.dx * scale).clamp(
       size.width - size.width * scale,
       0.0,
     );
-    final dy = (size.height / 2 - area.center.dy * scale).clamp(
+    final dy = (size.height / 2 - point.dy * scale).clamp(
       size.height - size.height * scale,
       0.0,
     );
@@ -371,51 +572,202 @@ class _IncidentPlanViewState extends State<IncidentPlanView> {
         _focused = true;
         _zoomTo(widget.focus!, projection, size);
       }
-      return ColoredBox(
-        color: WayFloTokens.mapCanvas,
-        child: ClipRect(
-          child: Stack(
-            children: [
-              InteractiveViewer(
-                transformationController: _controller,
-                minScale: 1,
-                maxScale: 8,
-                child: GestureDetector(
-                  key: const ValueKey('incident-plan-canvas'),
-                  behavior: HitTestBehavior.opaque,
-                  onTapUp: (event) {
-                    final point = projection.toPlan(event.localPosition);
-                    if (point != null) widget.onPick(point);
-                  },
-                  child: CustomPaint(
-                    size: size,
-                    painter: _IncidentPlanPainter(widget.plan, projection),
-                  ),
-                ),
+      return ClipRect(
+        child: GestureDetector(
+          key: const ValueKey('incident-plan-canvas'),
+          behavior: HitTestBehavior.opaque,
+          onScaleStart: _startGesture,
+          onScaleUpdate: (details) => _updateGesture(details, size),
+          onScaleEnd: (_) => _gestureStart = null,
+          onTapUp: (event) {
+            final point = projection.toPlan(
+              _controller.toScene(event.localPosition),
+            );
+            if (point != null) widget.onPick(point);
+          },
+          child: ValueListenableBuilder<Matrix4>(
+            valueListenable: _controller,
+            child: CustomPaint(
+              size: size,
+              painter: _IncidentPlanPainter(
+                widget.plan,
+                projection,
+                widget.poiColors,
               ),
-              if (widget.point case final point?)
-                IgnorePointer(
-                  child: CustomPaint(
-                    key: const ValueKey('incident-plan-pin'),
-                    size: size,
-                    painter: _IncidentPinPainter(
-                      projection.toCanvas(point),
-                      _controller,
-                    ),
-                  ),
+            ),
+            builder: (context, transform, drawing) => Stack(
+              fit: StackFit.expand,
+              children: [
+                Transform(
+                  key: const ValueKey('incident-plan-transform'),
+                  transform: transform,
+                  child: drawing,
                 ),
-            ],
+                IgnorePointer(child: _poiLabels(projection, size, transform)),
+              ],
+            ),
           ),
         ),
       );
     },
   );
+
+  Widget _poiLabels(
+    IncidentPlanProjection projection,
+    Size size,
+    Matrix4 transform,
+  ) {
+    final viewport = Offset.zero & size;
+    final marker = widget.point;
+    final pinCenter = marker == null
+        ? null
+        : MatrixUtils.transformPoint(transform, projection.toCanvas(marker));
+    final pin = pinCenter == null
+        ? null
+        : Rect.fromLTWH(pinCenter.dx - 12, pinCenter.dy - 18, 24, 30);
+    final occupied = <Rect>[if (pin != null) pin];
+    final labels = <Widget>[];
+    final textStyle = WayFloTypography.caption.copyWith(
+      color: WfDashColors.text,
+    );
+    const badgeSize = 20.0;
+    final labelHeight = MediaQuery.textScalerOf(context).scale(13) * 1.4 + 8;
+    final height = labelHeight.clamp(28.0, double.infinity);
+    for (final space in widget.plan.spaces) {
+      if (!space.hasPoi) continue;
+      final id = space.poiId!;
+      final name = space.poiName!;
+      final anchor = MatrixUtils.transformPoint(
+        transform,
+        projection.toCanvas(Offset(space.anchorX, space.anchorY)),
+      );
+      if (!viewport.contains(anchor)) continue;
+      final measurement = TextPainter(
+        text: TextSpan(text: name, style: textStyle),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+        maxLines: 1,
+      )..layout(maxWidth: 104);
+      final width = measurement.width + badgeSize + 16;
+      measurement.dispose();
+      var rect = Rect.fromCenter(center: anchor, width: width, height: height);
+      if (pin != null && pin.overlaps(rect.inflate(2))) {
+        rect = rect.shift(Offset(0, pin.bottom - rect.top + 4));
+      }
+      if (!viewport.contains(rect.topLeft) ||
+          !viewport.contains(rect.bottomRight) ||
+          occupied.any((other) => other.overlaps(rect.inflate(2))))
+        continue;
+      occupied.add(rect);
+      labels.add(
+        Positioned.fromRect(
+          key: ValueKey('incident-poi-$id'),
+          rect: rect,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: WayFloTokens.bgPrimary,
+              border: Border.all(color: WfDashColors.cardBorder),
+              borderRadius: WayFloTokens.radiusControl,
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: WayFloTokens.space4,
+              ),
+              child: Row(
+                children: [
+                  SizedBox.square(dimension: badgeSize, child: _poiBadge(id)),
+                  const SizedBox(width: WayFloTokens.space4),
+                  Expanded(
+                    child: Text(
+                      name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textStyle,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+    return Stack(
+      clipBehavior: Clip.hardEdge,
+      children: [
+        ...labels,
+        if (pin != null)
+          Positioned.fromRect(
+            rect: pin,
+            child: const CustomPaint(
+              key: ValueKey('incident-plan-pin'),
+              painter: _IncidentPinPainter(),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _poiBadge(String id) {
+    final photo = widget.poiPhotos[id];
+    final placeholder = Icon(
+      Icons.place_outlined,
+      size: 16,
+      color: WfDashColors.primary,
+    );
+    Widget fallback() => photo == null
+        ? placeholder
+        : WayFloNetworkImage(
+            photo,
+            cacheWidth: 64,
+            fit: BoxFit.cover,
+            excludeFromSemantics: true,
+            errorBuilder: (_, _, _) => placeholder,
+          );
+    Widget logo(String url) => WayFloNetworkImage(
+      url,
+      isLogo: true,
+      cacheWidth: 64,
+      excludeFromSemantics: true,
+      errorBuilder: (_, _, _) => fallback(),
+    );
+
+    final url = widget.poiLogos[id];
+    if (url != null) return logo(url);
+    final brand = widget.poiBrands[id];
+    final load = widget.loadBrandLogo;
+    if (brand == null || load == null) return fallback();
+    return FutureBuilder<String?>(
+      future: load(brand),
+      builder: (context, snapshot) =>
+          snapshot.data == null ? fallback() : logo(snapshot.data!),
+    );
+  }
 }
 
 class _IncidentPlanPainter extends CustomPainter {
-  _IncidentPlanPainter(this.plan, this.projection);
+  _IncidentPlanPainter(this.plan, this.projection, this.poiColors);
   final IncidentFloorPlan plan;
   final IncidentPlanProjection projection;
+
+  final Map<String, String> poiColors;
+
+  // Match the floor types and POI colors used by the main 2D map.
+  Color _spaceFill(MapSpace space) {
+    if (poiColors[space.poiId] case final hex?) {
+      final value = int.tryParse(hex.replaceFirst('#', ''), radix: 16);
+      if (value != null) return Color(0xFF000000 | value);
+    }
+    return switch (space.spaceType) {
+      'corridor' || 'lobby' => const Color(0xFFF6F2E9),
+      'restroom' => const Color(0xFFC4B5FD),
+      'stair' || 'lift_shaft' || 'escalator' => const Color(0xFFF7CDD6),
+      'counter' || 'column' => const Color(0xFF9AA3AF),
+      _ when space.hasPoi => const Color(0xFF93B8F8),
+      'room' => const Color(0xFFDBE1EA),
+      _ => const Color(0xFFC4CBD6),
+    };
+  }
 
   void _geometry(Canvas canvas, Map<String, dynamic> geometry, Color color) {
     final path = Path()..fillType = PathFillType.evenOdd;
@@ -432,7 +784,7 @@ class _IncidentPlanPainter extends CustomPainter {
     canvas.drawPath(
       path,
       Paint()
-        ..color = WfDashColors.cardBorder
+        ..color = const Color(0xFF64748B)
         ..style = PaintingStyle.stroke
         ..strokeWidth = .7,
     );
@@ -441,7 +793,7 @@ class _IncidentPlanPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     for (final space in plan.spaces) {
-      _geometry(canvas, space.geometry, WfDashColors.tint50);
+      _geometry(canvas, space.geometry, _spaceFill(space));
     }
     for (final feature in plan.structure.solids) {
       if (feature['geometry'] is Map) {
@@ -457,7 +809,7 @@ class _IncidentPlanPainter extends CustomPainter {
         _geometry(
           canvas,
           Map<String, dynamic>.from(feature['geometry'] as Map),
-          WayFloTokens.mapCanvas,
+          const Color(0xFFD87B16),
         );
       }
     }
@@ -470,59 +822,36 @@ class _IncidentPlanPainter extends CustomPainter {
         );
       }
     }
-    for (final space in plan.spaces) {
-      if (!space.hasPoi && !space.isAmenity) continue;
-      final text = TextPainter(
-        text: TextSpan(
-          text: space.title,
-          style: const TextStyle(fontSize: 10, color: WfDashColors.text),
-        ),
-        textDirection: TextDirection.ltr,
-        maxLines: 1,
-        ellipsis: '…',
-      )..layout(maxWidth: 90);
-      final anchor = projection.toCanvas(Offset(space.anchorX, space.anchorY));
-      text.paint(canvas, anchor - Offset(text.width / 2, text.height / 2));
-    }
   }
 
   @override
   bool shouldRepaint(_IncidentPlanPainter old) =>
-      old.plan != plan || old.projection.size != projection.size;
+      old.plan != plan ||
+      old.projection.size != projection.size ||
+      old.poiColors != poiColors;
 }
 
 class _IncidentPinPainter extends CustomPainter {
-  _IncidentPinPainter(this.point, this.transform) : super(repaint: transform);
-  final Offset point;
-  final TransformationController transform;
+  const _IncidentPinPainter();
 
   @override
   void paint(Canvas canvas, Size size) {
-    final center = MatrixUtils.transformPoint(transform.value, point);
+    const center = Offset(12, 18);
+    final blue = Paint()..color = WfDashColors.primary;
     canvas.drawCircle(
       center,
-      15,
-      Paint()..color = WfDashColors.danger.withValues(alpha: .18),
+      11,
+      Paint()..color = WfDashColors.primary.withValues(alpha: .18),
     );
-    canvas.drawCircle(center, 8, Paint()..color = WfDashColors.danger);
-    canvas.drawCircle(
-      center,
-      8,
-      Paint()
-        ..color = Colors.white
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2,
-    );
+    canvas.drawCircle(center, 7, Paint()..color = WayFloTokens.bgPrimary);
+    canvas.drawCircle(center, 5.5, blue);
     canvas.drawLine(
-      center - const Offset(0, 23),
-      center - const Offset(0, 12),
-      Paint()
-        ..color = WfDashColors.danger
-        ..strokeWidth = 2,
+      center - const Offset(0, 17),
+      center - const Offset(0, 10),
+      blue..strokeWidth = 1.5,
     );
   }
 
   @override
-  bool shouldRepaint(_IncidentPinPainter old) =>
-      old.point != point || old.transform != transform;
+  bool shouldRepaint(_IncidentPinPainter oldDelegate) => false;
 }

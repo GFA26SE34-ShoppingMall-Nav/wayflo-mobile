@@ -80,14 +80,22 @@ class Building3DController extends ChangeNotifier {
   Map<String, String> _poiColors = const {};
   Map<String, String> _poiLogoUrls = const {};
   Map<String, String> _poiBrands = const {};
+  Map<String, String> _poiPhotos = const {};
 
   String? get logoFloorId => selectedFloorId ?? floors.firstOrNull?.floorId;
 
-  Map<String, ({String? url, String? brandId})> get visiblePoiLogos => {
+  Map<String, ({String? url, String? brandId, String? photo})>
+  get visiblePoiLogos => {
     for (final space in _spaces[logoFloorId] ?? const <MapSpace>[])
       if (space.poiId case final id?)
-        if (_poiLogoUrls.containsKey(id) || _poiBrands.containsKey(id))
-          id: poiBrand(id),
+        if (_poiLogoUrls.containsKey(id) ||
+            _poiBrands.containsKey(id) ||
+            _poiPhotos.containsKey(id))
+          id: (
+            url: _poiLogoUrls[id],
+            brandId: _poiBrands[id],
+            photo: _poiPhotos[id],
+          ),
   };
 
   ({String? url, String? brandId}) poiBrand(String poiId) =>
@@ -103,6 +111,7 @@ class Building3DController extends ChangeNotifier {
         _poiColors = paint.colors;
         _poiLogoUrls = paint.logos;
         _poiBrands = paint.brands;
+        _poiPhotos = paint.photos;
         _geoCache = null;
         _ownerModelsCache = null;
         if (status == Building3DStatus.ready) _notify();

@@ -248,7 +248,7 @@ class RouteSetupPage extends StatelessWidget {
                         onTap: loading ? null : () => _choose(context, source),
                       ),
                     const SizedBox(height: WayFloTokens.space28),
-                    const _Caption('Cách di chuyển'),
+                    const _Caption('Tùy chọn lộ trình'),
                     for (final mode in RouteMode.values)
                       _ModeTile(
                         mode: mode,
@@ -534,8 +534,6 @@ class _ModeTile extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  Icon(mode.icon, color: WayFloTokens.brandBlue, size: 28),
-                  const SizedBox(width: WayFloTokens.space16),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,

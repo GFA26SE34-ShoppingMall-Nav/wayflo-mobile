@@ -3,20 +3,20 @@ import 'package:wayflo_mobile/core/errors/route_notice.dart';
 enum RouteMode {
   fastest(
     'FASTEST',
-    'Nhanh nhất',
-    'Đi mọi loại thang',
+    'Lộ trình đề xuất',
+    'Có thể đi thang bộ, thang cuốn hoặc thang máy',
     'Không có đường tới đây.',
   ),
   avoidStairs(
     'AVOID_STAIRS',
-    'Không đi thang bộ',
-    'Thang cuốn hoặc thang máy, hợp khi xách đồ hay đi cùng người lớn tuổi',
+    'Tránh thang bộ',
+    'Chuyển tầng bằng thang cuốn hoặc thang máy',
     'Không có đường tránh thang bộ tới đây.',
   ),
   accessible(
     'ACCESSIBLE',
-    'Xe lăn, xe đẩy',
     'Chỉ dùng thang máy',
+    'Chuyển tầng bằng thang máy, phù hợp xe lăn và xe đẩy',
     'Không có đường chỉ dùng thang máy tới đây.',
   );
 

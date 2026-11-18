@@ -133,7 +133,7 @@ void main() {
       expect(source.asked.last.mode, RouteMode.avoidStairs);
       expect(controller.mode, RouteMode.avoidStairs);
       expect(controller.phase, RoutePhase.overview);
-      expect(find.text('Không đi thang bộ'), findsOneWidget);
+      expect(find.text('Tránh thang bộ'), findsOneWidget);
       expect(find.textContaining('Không có đường'), findsNothing);
       expect(tester.takeException(), isNull);
     },

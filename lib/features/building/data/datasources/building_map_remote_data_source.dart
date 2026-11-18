@@ -23,6 +23,7 @@ class BuildingMapRemoteDataSource {
       Map<String, String> colors,
       Map<String, String> logos,
       Map<String, String> brands,
+      Map<String, String> photos,
     })
   >
   getPoiPaint(String buildingId) async {
@@ -31,6 +32,7 @@ class BuildingMapRemoteDataSource {
         colors: const <String, String>{},
         logos: const <String, String>{},
         brands: const <String, String>{},
+        photos: const <String, String>{},
       );
     }
     const palette = [
@@ -56,6 +58,7 @@ class BuildingMapRemoteDataSource {
     final poiColors = <String, String>{};
     final logos = <String, String>{};
     final brands = <String, String>{};
+    final photos = <String, String>{};
     for (var page = 0; page < 100; page++) {
       final batch = page == 0
           ? firstPage
@@ -65,11 +68,14 @@ class BuildingMapRemoteDataSource {
         if (color != null) poiColors[poi.id] = color;
         final logo = poi.metadata.logoUrl;
         if (logo != null) logos[poi.id] = logo;
+        if (poi.metadata.images.firstOrNull case final photo?) {
+          photos[poi.id] = photo;
+        }
         if (poi.metadata.brandId case final brandId?) brands[poi.id] = brandId;
       }
       if (!batch.hasMore || batch.items.isEmpty) break;
     }
-    return (colors: poiColors, logos: logos, brands: brands);
+    return (colors: poiColors, logos: logos, brands: brands, photos: photos);
   }
 
   Future<String?> getBrandLogo(String brandId) async {

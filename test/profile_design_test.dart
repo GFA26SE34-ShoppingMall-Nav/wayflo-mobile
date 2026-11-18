@@ -118,12 +118,12 @@ void main() {
     expect(find.byIcon(Icons.badge_outlined), findsOneWidget);
     await t.tap(find.text('Sinh viên'));
     await t.scrollUntilVisible(
-      find.text('Nhanh nhất').hitTestable(),
+      find.text('Lộ trình đề xuất').hitTestable(),
       100,
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.byIcon(Icons.schedule_outlined), findsOneWidget);
-    await t.tap(find.text('Nhanh nhất'));
+    await t.tap(find.text('Lộ trình đề xuất'));
     await t.pump();
     await t.tap(find.text('Lưu thay đổi'));
     await t.pumpAndSettle();

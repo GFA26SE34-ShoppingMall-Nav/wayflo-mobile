@@ -910,7 +910,7 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
         {touring && tourPath.length >= 2 && <TourRig path={tourPath} back={tourBack} height={tourHeight} onDone={stopTour} />}
         {chrome && <IntroRig home={{ target: baseTarget, position: homePosition }} />}
         {chrome && <FocusRig point={focus} near={reach * 0.95} home={{ target: baseTarget, position: homePosition }} homeNonce={homeNonce} />}
-        <RealismRig registry={realism} reach={reach} wallScale={WALL_SCALE} exterior={exterior} />
+        <RealismRig registry={realism} reach={reach} wallScale={WALL_SCALE} exterior={exterior} guiding={followingMilestone && viewMode === "3d"} />
         <group rotation={[-Math.PI / 2, 0, 0]}>
           {site && <SiteGround site={site} shadows={high} />}
           {liftModel && !routeOverviewFloors && <Elevators3D model={liftModel} levels={models} spread={factor}
@@ -924,14 +924,15 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
             if (touring && !onTour(model)) return null;
             const presentation = floorPresentation(model.floorId, selectedFloorId);
             if (routeOverviewFloors?.has(model.floorId)) {
-              // A low-contrast floor plan keeps the route and transfer pins legible
-              // from any angle without a separate blur pass.
+              // Keep route floors readable; only non-route floors become ghosts below.
               return <group key={model.floorId} position={[0, 0, z]}>
                 {base && <mesh geometry={base} raycast={noRaycast}>
-                  <meshBasicMaterial color="#e2e9f3" />
+                  <meshBasicMaterial color="#e2e9f3" transparent opacity={0.85}
+                    depthWrite={false} side={THREE.DoubleSide} toneMapped={false} />
                 </mesh>}
                 {walls && <mesh geometry={walls} scale={[1, 1, 0.12]} raycast={noRaycast}>
-                  <meshBasicMaterial color="#c5d0e0" />
+                  <meshBasicMaterial color="#c5d0e0" transparent opacity={0.70}
+                    depthWrite={false} toneMapped={false} />
                 </mesh>}
                 <Label3D
                   text={model.label}

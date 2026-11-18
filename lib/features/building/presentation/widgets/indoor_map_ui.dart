@@ -27,11 +27,9 @@ class IndoorMapHeader extends StatelessWidget implements PreferredSizeWidget {
     required this.onBack,
     required this.height,
     this.backLabel = 'Quay lại tòa nhà',
-    this.onReport,
   });
   final String backLabel;
   final VoidCallback onBack;
-  final VoidCallback? onReport;
   final double height;
   @override
   Size get preferredSize => Size.fromHeight(height);
@@ -46,18 +44,55 @@ class IndoorMapHeader extends StatelessWidget implements PreferredSizeWidget {
         0,
       ),
       child: Row(
-        children: [
-          AppBackButton(tooltip: backLabel, onPressed: onBack),
-          if (onReport != null)
-            IconButton(
-              tooltip: 'Báo cáo sự cố',
-              onPressed: onReport,
-              icon: const Icon(
-                Icons.flag_outlined,
-                color: WayFloTokens.brandBlue,
+        children: [AppBackButton(tooltip: backLabel, onPressed: onBack)],
+      ),
+    ),
+  );
+}
+
+class IndoorMapDisplayOption extends StatelessWidget {
+  const IndoorMapDisplayOption({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    selected: selected,
+    child: Material(
+      color: selected
+          ? WayFloTokens.brandBlue
+          : WayFloTokens.bgPrimary.withValues(alpha: .48),
+      borderRadius: WayFloTokens.radiusControl,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: WayFloTokens.radiusControl,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            minHeight: WayFloTokens.minimumTouchTarget,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(WayFloTokens.space8),
+            child: Center(
+              child: Text(
+                label,
+                textAlign: TextAlign.center,
+                style: WayFloTypography.caption.copyWith(
+                  color: selected
+                      ? WayFloTokens.bgPrimary
+                      : WayFloTokens.textPrimary,
+                ),
               ),
             ),
-        ],
+          ),
+        ),
       ),
     ),
   );

@@ -141,6 +141,7 @@ class _Building3DPageState extends State<Building3DPage>
   bool _initialDataReady = false;
   bool _scenePresented = false;
   bool _poiPresented = false;
+  Timer? _initialLoadingDeadline;
 
   void _releaseInitialLoading() {
     if (!mounted || !_preparingDirections || !_initialDataReady) return;
@@ -149,6 +150,13 @@ class _Building3DPageState extends State<Building3DPage>
         _controller.detailPoiId == null;
     if (failed ||
         ((_scenePresented || widget.mapBuilder != null) && _poiPresented)) {
+      _dismissInitialLoading();
+    }
+  }
+
+  void _dismissInitialLoading() {
+    _initialLoadingDeadline?.cancel();
+    if (mounted && _preparingDirections) {
       setState(() => _preparingDirections = false);
     }
   }
@@ -358,6 +366,14 @@ class _Building3DPageState extends State<Building3DPage>
           widget.dataSource ?? AppDependencies.buildingMapRemoteDataSource,
       viewSource: widget.openedFrom,
     );
+    if (_preparingDirections) {
+      // Let the map and POI show their own loading or error states if the
+      // combined presentation is delayed or the WebView misses a frame.
+      _initialLoadingDeadline = Timer(
+        const Duration(seconds: 12),
+        _dismissInitialLoading,
+      );
+    }
     unawaited(_loadInitialMap());
   }
 
@@ -436,6 +452,7 @@ class _Building3DPageState extends State<Building3DPage>
 
   @override
   void dispose() {
+    _initialLoadingDeadline?.cancel();
     _exploreMotionController?.dispose();
     _directoryCoversMap.dispose();
     _poiSheetController.dispose();
@@ -1091,7 +1108,6 @@ class _Building3DPageState extends State<Building3DPage>
             : 'Đóng thông tin địa điểm',
         height: _headerHeight(context),
         onBack: _handleMapBack,
-        onReport: _routeActive ? null : _reportIncident,
       );
     }
     return MapFlowAppBar(
@@ -1292,22 +1308,42 @@ class _Building3DPageState extends State<Building3DPage>
         (_controller.detailPoiId != null && !_routeActive
             ? _availableHeight * _poiRestingSize(_selectedVisitorPoi())
             : 0),
-    child: Material(
-      color: WayFloTokens.glassSurface,
-      elevation: 2,
-      shadowColor: WayFloTokens.shadowFloating,
-      shape: const CircleBorder(),
-      child: IconButton(
-        key: const ValueKey('map-recenter-control'),
-        tooltip: 'Vừa màn hình',
-        onPressed: _controller.resetCamera,
-        constraints: const BoxConstraints(minWidth: 52, minHeight: 52),
-        icon: const Icon(
-          Icons.center_focus_strong_rounded,
-          color: _blue,
-          size: 22,
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _buildMapActionButton(
+          key: const ValueKey('map-incident-control'),
+          tooltip: 'Báo cáo sự cố',
+          icon: Icons.feedback_outlined,
+          onPressed: _reportIncident,
         ),
-      ),
+        const SizedBox(height: WayFloTokens.space8),
+        _buildMapActionButton(
+          key: const ValueKey('map-recenter-control'),
+          tooltip: 'Vừa màn hình',
+          icon: Icons.center_focus_strong_rounded,
+          onPressed: _controller.resetCamera,
+        ),
+      ],
+    ),
+  );
+
+  Widget _buildMapActionButton({
+    required Key key,
+    required String tooltip,
+    required IconData icon,
+    required VoidCallback onPressed,
+  }) => Material(
+    color: WayFloTokens.glassSurface,
+    elevation: 2,
+    shadowColor: WayFloTokens.shadowFloating,
+    shape: const CircleBorder(),
+    child: IconButton(
+      key: key,
+      tooltip: tooltip,
+      onPressed: onPressed,
+      constraints: const BoxConstraints(minWidth: 52, minHeight: 52),
+      icon: Icon(icon, color: _blue, size: 22),
     ),
   );
 
@@ -1412,29 +1448,11 @@ class _Building3DPageState extends State<Building3DPage>
     bool selected,
     VoidCallback onTap, {
     Key? key,
-  }) => Semantics(
+  }) => IndoorMapDisplayOption(
     key: key,
-    button: true,
+    label: label,
     selected: selected,
-    child: Material(
-      color: selected ? _blue : WayFloTokens.bgPrimary.withValues(alpha: .48),
-      borderRadius: BorderRadius.circular(12),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: SizedBox(
-          height: MediaQuery.textScalerOf(context).scale(14) > 20 ? 60 : 44,
-          child: Center(
-            child: Text(
-              label,
-              style: WayFloTypography.caption.copyWith(
-                color: selected ? WayFloTokens.bgPrimary : _ink,
-              ),
-            ),
-          ),
-        ),
-      ),
-    ),
+    onTap: onTap,
   );
 
   bool _relocating = false;

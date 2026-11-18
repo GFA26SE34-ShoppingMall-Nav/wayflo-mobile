@@ -17,6 +17,7 @@ class MapFlowAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.height = 64,
     this.backgroundColor,
     this.titleStyle = WayFloTypography.title3,
+    this.centerTitle,
   });
   final String title, backLabel;
   final String? subtitle;
@@ -25,6 +26,7 @@ class MapFlowAppBar extends StatelessWidget implements PreferredSizeWidget {
   final double height;
   final Color? backgroundColor;
   final TextStyle titleStyle;
+  final bool? centerTitle;
 
   static double heightFor(BuildContext context) =>
       64 + (MediaQuery.textScalerOf(context).scale(20) - 20).clamp(0, 80);
@@ -50,6 +52,7 @@ class MapFlowAppBar extends StatelessWidget implements PreferredSizeWidget {
     elevation: 0,
     scrolledUnderElevation: 0,
     toolbarHeight: height,
+    centerTitle: centerTitle,
     titleSpacing: 0,
     leading: AppBackButton(tooltip: backLabel, onPressed: onBack),
     title: Column(

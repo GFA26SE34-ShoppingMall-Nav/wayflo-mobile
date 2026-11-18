@@ -23,9 +23,11 @@ export function registerIn(registry: RealismRegistry, role: RealismRole) {
 }
 
 /** Gán độ cao theo độ thật t (0: kiểu bản đồ, 1: như thật) cho mọi mesh đã đăng ký. */
-function applyHeights(registry: RealismRegistry, t: number, wallScale: number) {
+function applyHeights(registry: RealismRegistry, t: number, wallScale: number, guiding: boolean) {
   for (const [node, role] of registry) {
-    node.scale.z = role.role === "wall" ? wallScale + (1 - wallScale) * t : role.base * (1 - 0.96 * t);
+    node.scale.z = role.role === "wall"
+      ? guiding ? 1 : wallScale + (1 - wallScale) * t
+      : guiding ? role.base : role.base * (1 - 0.96 * t);
   }
 }
 
@@ -34,7 +36,7 @@ const smoothstep = (edge0: number, edge1: number, x: number) => {
   return t * t * (3 - 2 * t);
 };
 
-export default function RealismRig({ registry, reach, wallScale, exterior }: { registry: RealismRegistry; reach: number; wallScale: number; exterior: boolean }) {
+export default function RealismRig({ registry, reach, wallScale, exterior, guiding = false }: { registry: RealismRegistry; reach: number; wallScale: number; exterior: boolean; guiding?: boolean }) {
   const get = useThree((state) => state.get);
   const controls = useThree((state) => state.controls) as (THREE.EventDispatcher<{ end: object }> & { target: THREE.Vector3 }) | null;
   const applied = useRef(-1);
@@ -59,7 +61,7 @@ export default function RealismRig({ registry, reach, wallScale, exterior }: { r
     const { gl, invalidate } = get();
     gl.shadowMap.needsUpdate = true;
     invalidate();
-  }, [exterior, get]);
+  }, [exterior, guiding, get]);
 
   useFrame(({ camera }) => {
     const target = controls?.target;
@@ -68,7 +70,8 @@ export default function RealismRig({ registry, reach, wallScale, exterior }: { r
     const t = exterior ? 1 : smoothstep(reach * 0.62, reach * 0.3, distance);
     applied.current = t;
     // Gán mỗi khung vẽ (cảnh chỉ vẽ khi có thao tác; vài chục mesh): mesh mới gắn vào (đổi phòng đang chọn…) cũng đúng độ cao.
-    applyHeights(registry, t, wallScale);
+    // Guidance keeps the active floor volumetric at every camera distance.
+    applyHeights(registry, t, wallScale, guiding);
   });
 
   return null;
