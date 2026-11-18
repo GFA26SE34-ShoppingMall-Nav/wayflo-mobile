@@ -80,6 +80,39 @@ void main() {
     },
   );
 
+  testWidgets('switching POI while its sheet is open keeps one sheet', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    Building3DController? controller;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Building3DPage(
+          building: building,
+          dataSource: FakeMapSource(),
+          searchSource: FakeSearchSource(),
+          mapBuilder: (context, current, onTap) {
+            controller = current;
+            return const ColoredBox(color: Colors.white);
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await controller!.openPoi(controller!.spaceById('a')!);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    await controller!.openPoi(controller!.spaceById('b')!);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(tester.takeException(), isNull);
+    expect(controller!.detailPoiId, 'Zara');
+    expect(find.byType(DraggableScrollableSheet), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(minutes: 1));
+    expect(tester.takeException(), isNull);
+  });
+
   for (final (tab, size) in [
     (0, const Size(320, 740)),
     (1, const Size(412, 915)),

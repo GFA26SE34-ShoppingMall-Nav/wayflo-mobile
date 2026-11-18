@@ -200,6 +200,57 @@ void main() {
     expect(picked!.dy, closeTo(point.dy, .00001));
   });
 
+  testWidgets('pin keeps its size and stays on the point when zoomed', (
+    tester,
+  ) async {
+    final source = PointMapSource();
+    final floor = FakeMapSource.defaultFloors.first;
+    final plan = IncidentFloorPlan(
+      spaces: await source.getSpaces('b', floor),
+      structure: await source.getStructure('b', floor),
+    );
+    final camera = TransformationController();
+    addTearDown(camera.dispose);
+    const point = Offset(180, -140);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Center(
+            child: SizedBox(
+              width: 360,
+              height: 400,
+              child: IncidentPlanView(
+                plan: plan,
+                point: point,
+                onPick: (_) {},
+                transformationController: camera,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final pin = find.byKey(const ValueKey('incident-plan-pin'));
+    expect(
+      find.descendant(of: find.byType(InteractiveViewer), matching: pin),
+      findsNothing,
+    );
+    final inCanvas = IncidentPlanProjection(
+      plan.bounds!,
+      const Size(360, 400),
+    ).toCanvas(point);
+    camera.value = Matrix4.diagonal3Values(2, 2, 1)
+      ..setTranslationRaw(-100, -80, 0);
+    await tester.pump();
+    expect(
+      pin,
+      paints
+        ..circle(x: inCanvas.dx * 2 - 100, y: inCanvas.dy * 2 - 80, radius: 15)
+        ..circle(x: inCanvas.dx * 2 - 100, y: inCanvas.dy * 2 - 80, radius: 8),
+    );
+  });
+
   testWidgets(
     'building map exposes a point-only report action without selecting a POI',
     (tester) async {

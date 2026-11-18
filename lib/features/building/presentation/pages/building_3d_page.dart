@@ -158,10 +158,26 @@ class _Building3DPageState extends State<Building3DPage>
   final _compactDirectoryKey = GlobalKey();
   final _directoryCoversMap = ValueNotifier(false);
   final _poiCoversMap = ValueNotifier(false);
-  late final _poiSheetController = DraggableScrollableController()
-    ..addListener(_updatePoiMapVisibility);
+  late DraggableScrollableController _poiSheetController =
+      _newPoiSheetController();
+  String? _poiSheetPoiId;
+
+  DraggableScrollableController _newPoiSheetController() =>
+      DraggableScrollableController()..addListener(_updatePoiMapVisibility);
+
+  DraggableScrollableController _poiSheetControllerFor(String poiId) {
+    if (_poiSheetPoiId != null && _poiSheetPoiId != poiId) {
+      final old = _poiSheetController
+        ..removeListener(_updatePoiMapVisibility);
+      _poiSheetController = _newPoiSheetController();
+      WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
+    }
+    _poiSheetPoiId = poiId;
+    return _poiSheetController;
+  }
 
   void _updatePoiMapVisibility() {
+    if (!_poiSheetController.isAttached) return;
     final coversMap = _poiSheetController.size >= 1;
     if (_poiCoversMap.value == coversMap) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -1638,7 +1654,7 @@ class _Building3DPageState extends State<Building3DPage>
     return Positioned.fill(
       top: MediaQuery.paddingOf(context).top,
       child: PoiDetailSheet(
-        controller: _poiSheetController,
+        controller: _poiSheetControllerFor(_controller.detailPoiId!),
         restingSize: _poiRestingSize(poi),
         key: ValueKey(_controller.detailPoiId),
         name: detail?.name ?? space?.title ?? '',
