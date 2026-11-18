@@ -1,5 +1,137 @@
 # Quy ước thiết kế WayFlo Mobile
 
+## Quy ước làm việc và duy trì ngữ cảnh
+
+- Trao đổi bằng tiếng Việt, ngắn gọn. Đọc code hệ thống trước khi sửa UI; dùng skill `flutter-apple-ui` khi sửa Flutter UI.
+- Chỉ commit, push hoặc tạo sub-agent khi người dùng yêu cầu.
+- Theo yêu cầu ngày 18/11/2026, cập nhật **liên tục chính file `Codex.md` này** sau mỗi quyết định hoặc thay đổi quan trọng: yêu cầu đã chốt, phạm vi sửa, file liên quan, kết quả kiểm tra, tình trạng build/cài và việc còn chờ. Cập nhật trước khi kết thúc lượt làm việc có thay đổi; không chỉ giữ thông tin trong chat.
+- Duy trì một bản trạng thái mới nhất, thay thế thông tin đã lỗi thời; phân biệt kết quả trực tiếp kiểm tra với thông tin bàn giao. Không ghi đã xác minh trên thiết bị nếu mới chỉ build, cài hoặc chạy test.
+
+## Trạng thái bàn giao — 18/11/2026, 11:44 (Asia/Saigon)
+
+### Phạm vi và môi trường
+
+- Chat này tập trung sheet Địa điểm, nền chi tiết POI và bản đồ chỉ đường 3D.
+- Repo: `C:\Users\huybe\Desktop\BE_AI\wayflo-mobile`; nhánh đã kiểm tra: `feat/handle-3D`.
+- Redmi Note 8: ADB serial `16729b3d`, package `com.wayflo.wayflo_mobile`.
+- Các thay đổi đang local; chưa commit hoặc push trong chat này. Trước khi sửa tiếp phải kiểm tra `git status` và diff; không ghi đè thay đổi sẵn có.
+
+### Phương thức chỉ đường: BE và tên trên app
+
+- Đã đọc BE local tại `../wayflo-backend`: `RouteMode.java`, `ModeRules.java`, `RoutePlanner.java`, `RouteReq.java`, `MapRouteController.java`. Chưa xác minh phiên bản BE triển khai trên server.
+- API: `POST /api/v1/buildings/{buildingId}/map/routes`; `mode` mặc định `FASTEST`.
+- `FASTEST`: cho phép mọi loại thang. Dijkstra chọn tổng chi phí thấp nhất, cộng 20 đơn vị tương đương mét mỗi lần vào connector và 50 cho mỗi tầng thang bộ sau tầng đầu trong cùng lượt đi. Không phải tối ưu thời gian chờ thang thực tế.
+- `AVOID_STAIRS`: loại thang bộ; cho phép thang cuốn và thang máy.
+- `ACCESSIBLE`: loại thang bộ và thang cuốn; chuyển tầng bằng thang máy. Không suy diễn thành chứng nhận toàn tuyến phù hợp xe lăn.
+- Đã chốt và sửa tên dùng chung trong `lib/features/navigation/data/models/route_models.dart`:
+  - **Lộ trình đề xuất** — Có thể đi thang bộ, thang cuốn hoặc thang máy (`FASTEST`).
+  - **Tránh thang bộ** — Chuyển tầng bằng thang cuốn hoặc thang máy (`AVOID_STAIRS`).
+  - **Chỉ dùng thang máy** — Chuyển tầng bằng thang máy, phù hợp xe lăn và xe đẩy (`ACCESSIBLE`).
+- Tiêu đề đổi từ “Cách di chuyển” thành **“Tùy chọn lộ trình”** ở `route_setup_page.dart` và `route_panels.dart`.
+- Theo yêu cầu, bỏ icon bên trái ba lựa chọn trên trang thiết lập, giữ dấu chọn bên phải. Các mã enum, payload, thuật toán và luồng chỉ đường không đổi.
+- Cập nhật nhãn trong `route_setup_design_test.dart`, `route_overview_sheet_test.dart`, `profile_design_test.dart`. Lượt test ban đầu treo và đã dừng; sau đó `route_setup_design_test` và `route_overview_sheet_test` đã qua trong lượt 16 test khi triển khai nút báo sự cố. `profile_design_test` chưa chạy lại thành công. Format `route_setup_page.dart` đã chạy thành công.
+
+### Hiển thị 3D: tách dẫn đường theo mốc và tổng quan nhiều tầng
+
+- Người dùng chốt rõ: **khi dẫn đường, chỉ hiện tầng đang đi nhưng giữ tường và gian hàng thành khối 3D**.
+- `RealismRig.tsx` trước đây hạ tường khi camera xa và hạ khối gian hàng gần phẳng khi camera gần. Đã thêm `guiding`; trong chế độ này, tường giữ scale chiều cao 1, khối gian hàng giữ `role.base`, không thay đổi theo khoảng cách camera.
+- `WebBuildingView3D.tsx` truyền `guiding={followingMilestone && viewMode === "3d"}`. Cơ chế chọn riêng tầng hiện có được giữ. Không tuyên bố đã sửa camera/tuyến đi: chưa xác định lỗi ở các phần đó.
+- **Tổng quan nhiều tầng là chế độ khác**: tầng có tuyến dùng mặt bằng xanh xám nhạt và vách thấp; tầng ngoài tuyến dùng bóng sàn mờ. Không áp yêu cầu chỉ hiện một tầng cho màn tổng quan.
+- Người dùng phản hồi tổng quan bị mờ gần hết. Nguyên nhân đã đọc trong code: opacity sàn 0.22, tường 0.14. Đã tăng lên **sàn 0.85, tường 0.70** ở tầng có tuyến; tầng ngoài tuyến vẫn opacity 0.10.
+- Hiệu ứng này là giảm màu/độ trong suốt và giản lược hình học, **chưa có blur nhòe viền thực sự**. Không gọi đó là blur đã hoàn tất.
+- Nguồn sửa: `tools/owner-map3d/RealismRig.tsx`, `tools/owner-map3d/WebBuildingView3D.tsx`; bundle: `assets/owner_map3d/scene.js`.
+- Đã chạy `npm run build`; **69 test JavaScript qua** sau lần sửa độ rõ cuối. APK debug build thành công và `adb install -r` lên Redmi trả `Success`. Chưa trực tiếp xác minh hình ảnh sau lần cài cuối; cần mở lại app để nạp bundle mới.
+
+### Sheet Địa điểm và nền POI — thông tin từ bàn giao đầu chat
+
+- Sheet được mô tả đã bám tay và snap ba nấc (gọn, nửa, toàn màn hình), dùng `Transform.translate`; tránh rebuild bản đồ mỗi nhịp kéo.
+- Nền được mô tả đã dùng chung `IndoorMapSheetBackground`, neo mép trên, tông trắng xanh nhẹ và mây hiện dần bên dưới.
+- Bàn giao báo 24 test liên quan sheet, 17 test nền/POI và analyzer đã qua; **không chạy xác nhận lại trong chat này**.
+- Số liệu 46,23% jank là bộ đếm gộp nhiều thao tác ở bản debug, không đại diện riêng thao tác kéo sheet. Chưa đo lại riêng trên Redmi.
+- Đầu chat kiểm tra chỉ thấy hai file 3D dirty, khác mô tả bàn giao có Flutter dirty; chưa đối chiếu đầy đủ lịch sử các sửa sheet/nền. Không mặc định chúng đang nằm trong diff local.
+- Bàn giao còn nhắc test cũ tìm nhãn “Địa điểm tầng 1”; chưa xử lý trong chat này.
+
+### Việc tiếp theo
+
+- Tích hợp `origin/develop` tại `27002ae` vào `feat/handle-3D`. Xử lý xung đột bộ chọn điểm sự cố bằng cách giữ ghim nhỏ cố định theo màn hình, cử chỉ xoay và nhãn POI. Giữ kiểm tra ghim bám tọa độ từ develop và điều chỉnh cho lớp ghim mới. 34 widget test bản đồ và báo cáo qua sau tích hợp. Các dòng trạng thái local bên dưới ghi lại những lượt làm việc trước khi đồng bộ nhánh.
+
+- Đã triển khai popup xác nhận Báo cáo sự cố theo ảnh người dùng chọn (bản dấu tích tròn đơn, hộp trắng ở giữa). Dùng `Dialog`, `WayFloTokens`, `WfDashColors`, `WayFloTypography`, `AppPrimaryButton`; form nằm sau lớp phủ tối. Hiện loại sự cố và tòa nhà/tầng; Xem báo cáo khi có ID, Quay lại đóng form đã gửi. Bỏ toast thành công trùng với popup. 23 widget test báo cáo đã qua. Chưa cài lên Redmi.
+
+- Người dùng thích pop-up xác nhận ở giữa nhưng muốn thêm điểm nhấn. Mockup mới thêm vòng xanh mảnh quanh dấu tích, nền xanh nhạt ở đầu hộp và icon vị trí trong thẻ tóm tắt. Preview: `C:\Users\huybe\.codex\generated_images\01a1ecbd-9d13-7f61-aa84-42df31bc0b99\exec-2fb7c838-0835-47ee-936d-9f9f3b6e7575.png`. Chưa chuyển sang Flutter.
+
+- Mockup thứ hai cho trạng thái Đã gửi báo cáo dùng sheet từ đáy, tiêu đề cạnh dấu tích và hai nút Xem báo cáo, Quay lại. Preview: `C:\Users\huybe\.codex\generated_images\01a1ecbd-9d13-7f61-aa84-42df31bc0b99\exec-7efaf1d4-71ac-4f9f-95c9-944fac3ced0f.png`. Chưa chốt phương án triển khai.
+
+- Mockup xác nhận gửi báo cáo dạng pop-up giữa màn hình: nền form phủ lớp tối nhẹ, hộp trắng có dấu tích xanh, tóm tắt loại sự cố và tòa nhà/tầng, hai thao tác Xem báo cáo và Quay lại. Ảnh xem lại: `C:\Users\huybe\.codex\generated_images\01a1ecbd-9d13-7f61-aa84-42df31bc0b99\exec-82a041f2-065b-4bdb-9e2e-70665036d31a.png`. Chưa triển khai trong Flutter.
+
+- Đã bỏ icon minh họa cạnh tên loại sự cố trong dropdown. Giữ mũi tên mở/đóng và dấu tích mục đã chọn. Ba widget test form đã qua. Chưa cài bản này lên Redmi.
+
+- Màn chọn vị trí báo cáo có ghim nhỏ vẽ ở lớp phủ kích thước cố định, không phình khi zoom. Đã thêm xoay/thu phóng bằng hai ngón quanh tâm cử chỉ, nhãn POI giữ hướng đọc, tọa độ chạm được đổi ngược về mặt bằng trước khi xác nhận. Đã qua 20 widget test, gồm xoay hai ngón và kiểm tra tọa độ đặt ghim. APK đã build và cài lên Redmi (`Success`). Chưa xác minh cử chỉ trực tiếp trên máy.
+
+- Theo ảnh đối chiếu 3D, bản đồ 2D nay dùng cùng kiểu nhãn viên trắng `wayflo-poi-label` với logo trái và tên phải. Nhãn giữ hướng ngang khi xoay, ưu tiên POI có ảnh và tránh chồng nhau. Tải logo thử URL POI, logo thương hiệu rồi ảnh POI; logo lớn trong giới hạn cũng được thu nhỏ. Bundle đã build, 69 test JavaScript qua gồm kiểm tra SVG có cả ảnh và tên. APK debug đã build và cài lên Redmi (`adb install -r`: `Success`). Chưa xác minh trực quan logo thực tế trên thiết bị.
+
+- Bộ chọn điểm trong Báo cáo sự cố đã hiện tên POI kèm logo từ metadata tòa nhà. Dùng logo thương hiệu nếu POI thiếu logo trực tiếp, rồi ảnh POI hoặc icon nếu thiếu ảnh. Nhãn theo bản đồ khi kéo/zoom, tránh chồng nhau và tránh che ghim. Bộ chọn tầng đã dùng panel kính mở dưới nút, tầng đang chọn màu xanh và dùng chung `IndoorMapDisplayOption` với bản đồ ngoài. Bộ chọn điểm vẫn ở mặt bằng 2D từng tầng. 21 widget test chọn vị trí và giao diện bản đồ đã qua. Chưa cài lên Redmi hoặc đối chiếu logo từ BE đang chạy.
+
+- Bản đồ 2D đã nối kho ảnh POI của WebView vào mặt bằng SVG. Ưu tiên logo POI/logo thương hiệu, dùng ảnh đầu tiên từ metadata làm thumbnail khi không tải được logo. Thumbnail ảnh thu nhỏ tối đa 96 px, tải theo đợt cho tầng hiện tại sau khi đồng bộ cảnh. Ở toàn cảnh, lọc các badge ảnh chồng nhau; khi zoom gần, hiện thêm tên POI. Đã build lại `scene.js`; 69 test JavaScript qua và test SVG cập nhật xác nhận ảnh ở toàn cảnh, các test Flutter liên quan dữ liệu POI và mô hình cũng qua. Hai test khác trong `web_sky_redesign_test.dart` lỗi ở chiều cao nút và hiệu ứng reduced motion. Chưa cài bản có thay đổi này lên Redmi hoặc xác minh ảnh từ BE đang chạy.
+
+- Sửa màn “Đang tải bản đồ…” có thể chờ mãi khi mở POI/chỉ đường. Ghi nhận khóa đồng bộ trước khi gửi dữ liệu sang WebView để nhận được phản hồi vẽ đến sớm. Lớp chờ tổng tự nhường chỗ cho trạng thái bản đồ/POI sau 12 giây; tải thông tin tòa nhà từ sự kiện cũng có timeout 12 giây và nút thử lại. Đã qua 5 widget test tải/điều hướng. Log Redmi chưa xác nhận nguyên nhân của lần treo cụ thể. APK đã build và cài thành công lên Redmi. Chưa xác minh lại đúng luồng gây treo trên thiết bị.
+
+- Đã triển khai toàn màn Báo cáo sự cố theo mockup mới bằng `VisitorFlowScaffold`, `WayFloTokens`, `WfDashColors`, `WayFloTypography` và `AppPrimaryButton`. Tên tòa nhà/tầng gợi ý dưới tiêu đề, chọn vị trí gộp một hàng, bỏ dấu sao và chữ dưới nút gửi. Phần Ảnh hiện trường theo màn đánh giá: tiêu đề không có bộ đếm, nút Thêm ảnh viền xanh, thông báo giới hạn ngay dưới nút khi đủ 3 ảnh hoặc có lỗi, thumbnail bo góc có nút xóa. Mockup mới: `C:\Users\huybe\.codex\generated_images\01a1ecbd-9d13-7f61-aa84-42df31bc0b99\exec-9527ae83-0718-4675-b17e-9f4da15f42c9.png`. Đã qua 23 widget test form, ảnh và chọn vị trí. Chưa cài lên Redmi.
+
+- Mockup Báo cáo sự cố mới nhất bỏ thêm dòng “Nội dung chỉ giữ khi trang còn mở.” dưới nút Gửi báo cáo. Ba tiêu đề không có dấu sao, nút Thêm ảnh theo mẫu viền xanh. Preview: `C:\Users\huybe\.codex\generated_images\01a1ecbd-9d13-7f61-aa84-42df31bc0b99\exec-08b8da5d-fae2-4372-9221-20c89dc55cc3.png`. Đây là bản mockup mới nhất, chưa áp dụng bố cục toàn màn vào code.
+
+- Mockup Báo cáo sự cố mới nhất bỏ dấu sao ở ba tiêu đề Vị trí xảy ra sự cố, Loại sự cố và Mô tả sự cố theo yêu cầu. Giữ nút Thêm ảnh nền xanh nhạt, viền xanh. Preview: `C:\Users\huybe\.codex\generated_images\01a1ecbd-9d13-7f61-aa84-42df31bc0b99\exec-93615adf-aa2c-4c41-b056-918077a81129.png`. Thay đổi này áp dụng cho ảnh mockup.
+
+- Mockup toàn màn Báo cáo sự cố mới nhất đã cập nhật nút **Thêm ảnh** theo ảnh mẫu: nền xanh nhạt, viền xanh, icon máy ảnh kèm dấu cộng và chữ căn giữa. Ảnh xem lại: `C:\Users\huybe\.codex\generated_images\01a1ecbd-9d13-7f61-aa84-42df31bc0b99\exec-ddd15a75-72d4-4b47-9641-548752184ed2.png`. Dùng ảnh này thay bản preview form cũ. Trong app hiện mới triển khai riêng nút Thêm ảnh.
+
+- Đã sửa riêng nút **Thêm ảnh** trên form Báo cáo sự cố theo ảnh mẫu. Nút rộng hết form, nền xanh nhạt, viền xanh, bo 12, icon máy ảnh có dấu cộng và nhãn căn giữa. Vùng chạm tối thiểu 44. Nút mở lựa chọn Chụp ảnh hoặc Thư viện và hiện “Đã đủ 3 ảnh” khi đạt giới hạn. Chỉnh `incident_report_page.dart` và cập nhật nhãn trong hai bộ test form. Cả 12 widget test trong `incident_form_design_test.dart` và `poi_incident_report_test.dart` đã qua. Chưa cài lên Redmi.
+
+- **Mockup lại form Báo cáo sự cố theo yêu cầu MobileMockup + flutter-apple-ui**: đã đọc form hiện có và dựng ảnh, chưa sửa code form. Hướng mới: bỏ card giải thích vị trí dài và nút chọn riêng, gom thành một ô chọn vị trí có chevron; tên tòa nhà dưới tiêu đề; ghi chú tùy chọn ngay dưới; giữ dropdown loại sự cố, textarea có đếm 0/1000; gom thêm ảnh thành một hàng gọn; giữ thông báo quyền riêng tư và nút Gửi cố định. Giữ theme mây xanh nhạt WayFlo, chữ navy, input trắng, accent #0066F5. Preview: `C:\Users\huybe\.codex\generated_images\01a1ecbd-9d13-7f61-aa84-42df31bc0b99\exec-1edcd833-d150-4c1f-9203-2f6ba1622db1.png`. Chưa được duyệt triển khai. Vẫn form một màn và dropdown đã chốt từ trước; khi triển khai phải giữ chọn điểm cụ thể, giới hạn ảnh, xác nhận bỏ bản nháp và giữ dữ liệu khi gửi lỗi.
+
+- **Đã được yêu cầu triển khai nút mockup**: chọn bản bong bóng thoại có chấm than (bản đầu đã hiện lúc người dùng yêu cầu chuyển code), dùng `Icons.feedback_outlined`. Đã đặt nút tròn trắng 52 × 52 bên phải, trên nút về tâm 8 px; dùng chung helper `_buildMapActionButton`, tooltip “Báo cáo sự cố”. Xóa nút cờ cạnh Back và API `onReport` không còn dùng ở `IndoorMapHeader`. Các mô tả “chưa sửa UI” bên dưới là lịch sử đề xuất trước triển khai.
+- Nút mới dùng nguyên `_reportIncident`, giữ ngữ cảnh tòa nhà/tầng và form chọn vị trí hiện có. Có mặt trong nhóm control của canvas, bao gồm lúc chỉ đường; các overlay sheet vẫn giữ cơ chế che control hiện có. Chưa triển khai thêm lối vào trong sheet phủ kín.
+- File triển khai: `lib/features/building/presentation/pages/building_3d_page.dart`, `lib/features/building/presentation/widgets/indoor_map_ui.dart`; thêm kiểm tra nút nằm trên/cùng trục với recenter và không còn icon cờ trong test mở báo cáo tại `test/incident_location_picker_test.dart`.
+- Lượt kiểm tra mới nhất: **16 widget test qua** (`incident_location_picker_test`, `route_setup_design_test`, `route_overview_sheet_test`), xác nhận cả nhãn mới của tùy chọn lộ trình. Analyzer ba file sửa không báo lỗi; format hoàn tất. APK debug có nút bong bóng chấm than đã build thành công và cài lên Redmi (`adb install -r`: `Success`). Chưa trực tiếp xác minh hình ảnh nút trên thiết bị; cần mở lại app. Chưa commit/push.
+- Hai biến thể icon đã tạo: bong bóng thoại `exec-3ffbdb1f-3dcc-4f86-ba54-247bcd1fce58.png`, tam giác `exec-45d9bdc7-b59a-482d-8409-fe9e3ae84eb0.png`, cùng thư mục preview dưới đây. Triển khai hiện dùng bong bóng thoại.
+
+- Cập nhật mockup Báo sự cố: người dùng yêu cầu gọn hơn bản capsule có chữ. Đã tạo biến thể nút tròn chỉ có cờ xanh, xếp trên nút về tâm cùng trục phải; bỏ nhãn thường trực, khi triển khai vẫn cần tooltip/semantic “Báo cáo sự cố” và vùng chạm tối thiểu 44. Preview mới: `C:\Users\huybe\.codex\generated_images\01a1ecbd-9d13-7f61-aa84-42df31bc0b99\exec-b22015fb-ac73-437e-9acc-6f4d6d5bbde0.png`. Chưa được duyệt triển khai; chưa sửa UI app. Biến thể này là đề xuất mới nhất thay bản capsule ở dưới.
+
+- Nghiên cứu vị trí Báo cáo sự cố (18/11/2026): người dùng cung cấp ảnh nút cờ nằm cạnh Back ở góc trên trái. Đã đọc `IndoorMapHeader`, `_reportIncident` và form `IncidentReportPage`: đây là báo cáo vấn đề trong tòa nhà (vệ sinh, thiết bị, an toàn, bản đồ, lối đi…), mở form có ngữ cảnh tòa nhà/tầng; chưa tự có vị trí cụ thể nếu chưa chọn điểm.
+- **Đề xuất, chưa được người dùng chốt và chưa sửa UI**: đưa Báo cáo sự cố sang cạnh phải bản đồ, ngay trên nút đưa bản đồ về tâm; dùng nút trắng nhẹ với cờ xanh và nhãn “Báo sự cố”, giữ vùng chạm tối thiểu 44 và khoảng cách 8–12. Nhóm nút nổi đi theo mép trên sheet khi sheet đổi nấc; ẩn khi sheet phủ kín. Giữ lối vào trong sheet mở rộng khi không còn chỗ hiển thị nút nổi. Khi dẫn đường, vẫn cần lối báo cáo, không làm mất trạng thái tuyến khi mở/đóng form. Không tự coi tâm bản đồ là vị trí sự cố.
+- Đã tạo mockup ảnh theo yêu cầu: bỏ cờ cạnh Back, đặt capsule “Báo sự cố” phía trên nút về tâm ở góc dưới phải. Ảnh preview: `C:\Users\huybe\.codex\generated_images\01a1ecbd-9d13-7f61-aa84-42df31bc0b99\exec-6cc96d24-ea52-443d-b79a-98f355074da6.png`. Đây là ảnh ý tưởng, chưa phải UI đã triển khai và chưa được người dùng duyệt.
+- Tham khảo chính thức: Apple Maps có nút báo sự cố ở cạnh bản đồ trong lúc dẫn đường (`https://support.apple.com/en-in/105024`). Vị trí đề xuất cho WayFlo là suy luận từ bố cục hiện có, chưa kiểm thử người dùng. Bước tiếp theo nếu được yêu cầu là dựng hoặc triển khai vị trí này, xác minh mọi nấc sheet và chế độ dẫn đường.
+
+- Xác minh trực quan trên Redmi sau lần cài cuối: tầng đang dẫn đường giữ khối 3D; tổng quan nhiều tầng đủ rõ ở nhiều góc xoay; tuyến và mốc còn dễ đọc.
+- Còn chạy lại `profile_design_test` đã cập nhật nhãn; không gộp kết quả 69 test JavaScript hoặc 16 widget test thành xác nhận trực quan trên thiết bị.
+- Kiểm tra thực tế nền sheet/POI và đo độ mượt riêng thao tác kéo sheet.
+- Cập nhật mục trạng thái này sau mỗi thay đổi hoặc kết quả mới.
+
+### Lệnh môi trường đã dùng
+
+- Đặt `APPDATA=C:\Users\huybe\Desktop\BE_AI\.dart_appdata` khi chạy Dart/Flutter.
+- Sau sửa nguồn 3D, chạy `npm run build` trong `tools/owner-map3d` trước khi build APK.
+- Build: `flutter build apk --debug --no-pub --dart-define-from-file=env/web-local.json`.
+- `flutter.bat` từng không trả đầu ra trong sandbox; đã build thành công bằng `C:/SDK_Flutter_ ADR/flutter/bin/cache/dart-sdk/bin/dart.exe` chạy `C:/SDK_Flutter_ ADR/flutter/bin/cache/flutter_tools.snapshot` với các đối số build trên. Cache SDK cần quyền ghi ngoài workspace.
+- ADB tại `C:/Users/huybe/AppData/Local/Android/Sdk/platform-tools/adb.exe`; kết nối thành công khi chạy với quyền cần thiết. Cài giữ dữ liệu: `adb -s 16729b3d install -r build/app/outputs/flutter-apk/app-debug.apk`.
+
+## Chọn điểm xảy ra sự cố — 18/11/2026
+
+- Đã chuyển mockup được chốt sang Flutter tại `lib/features/incidents/presentation/incident_location_picker_page.dart`. Bản đồ 2D phủ toàn màn hình, nút quay lại và bộ chọn `2D · Tầng 1` nổi phía trên, bảng xác nhận gọn ở đáy.
+- Mặt bằng lấy hình học tầng thực tế, tô màu theo loại khu vực và dùng dữ liệu màu gian hàng từ cùng nguồn với bản đồ chính khi tải được. Nền lưới, nét tường và cửa màu cam theo ảnh tham chiếu. Ẩn nhãn gian hàng.
+- Chụm hoặc tách hai ngón để thu phóng 1×–3×. Chạm để đặt ghim theo tọa độ X/Y, đổi tầng sẽ xóa ghim cũ. Tọa độ vẫn do bộ vẽ Flutter xử lý.
+- Đã format Dart. 24 test qua trong `incident_location_picker_test.dart`, `incident_location_test.dart` và `poi_incident_report_test.dart`, gồm bố cục toàn màn hình, đổi tầng và tọa độ sau thu phóng. Chưa build, cài hoặc xác minh trực quan trên điện thoại.
+
+## Biểu mẫu báo cáo sự cố — 18/11/2026
+
+- Đã bỏ icon thông tin ở ô “Chọn loại sự cố” khi chưa chọn và dòng nhắc quyền riêng tư dưới mục “Ảnh hiện trường” trong `incident_report_page.dart`.
+- Đã chạy Dart format và `git diff --check` cho thay đổi này. Chưa kiểm tra trên thiết bị.
+
+## Chi tiết báo cáo — 18/11/2026
+
+- Đã dựng mockup MobileMockup cho trạng thái “Chờ tiếp nhận”. Đưa loại sự cố và trạng thái lên trên, gom tên tòa nhà và tầng thành một mục, giữ mô tả và thời gian gửi trong cùng nhóm. Nút “Hủy báo cáo” có viền đỏ ở đáy màn hình.
+- Phương án 2 đưa trạng thái “Chờ tiếp nhận” lên một dải vàng nhạt riêng. Bên dưới là danh sách hai cột gồm loại sự cố, địa điểm, tầng và thời gian gửi, tiếp theo là mục mô tả. Nút “Hủy báo cáo” dùng nền hồng nhạt ở đáy.
+- Đã triển khai phương án 1 theo ảnh người dùng chọn trong `visitor_incident_pages.dart`: tiêu đề căn giữa, nút làm mới dạng tròn, loại sự cố và trạng thái đặt trên card, tòa nhà và tầng chung một mục, nút “Hủy báo cáo” viền đỏ trên nền trắng ở đáy. Dùng tùy chọn căn giữa của `MapFlowAppBar` và chấm trạng thái của `VisitorStatusBadge`.
+- Đã format Dart, kiểm tra diff và chạy 17 test trong `visitor_incident_pages_test.dart`, tất cả đều qua. Chưa build, cài hoặc kiểm tra trực quan trên điện thoại.
+
 ## Bước 0
 
 Lấy Building Detail, POI Detail và Search làm chuẩn tham chiếu. Giao diện theo phong cách iPhone, bố cục phẳng, khoảng cách gọn, đường phân cách mảnh và chữ xanh đậm. Dùng xanh WayFlo làm màu nhấn chính. Dành màu trạng thái cho thông báo thành công, cảnh báo và lỗi.

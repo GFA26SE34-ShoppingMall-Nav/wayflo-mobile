@@ -6,7 +6,7 @@ import { useThree, useFrame } from "@react-three/fiber";
 import { Line } from "@react-three/drei";
 import * as THREE from "three";
 import BuildingView3D from "./WebBuildingView3D";
-import { addPoiLogos } from "./PoiLabels";
+import { addPoiLogos, usePoiLogos } from "./PoiLabels";
 import { supportsWebGL } from "./webgl";
 import { BUILDING_SPREAD } from "./scene-framing.mjs";
 import { nativeRoutes } from "./native-routes.mjs";
@@ -308,6 +308,7 @@ function RoutePins({ data, models, spread }: any) {
 }
 
 function NativePlan({ data, models, routes, colors }: any) {
+  const poiImages = usePoiLogos();
   const plan = useRef<PlanHandle>(null);
   const following = useRef(true);
   const lastFocus = useRef(data.focus);
@@ -341,7 +342,7 @@ function NativePlan({ data, models, routes, colors }: any) {
     onManual={() => { following.current = false; }}
     structure={model.structure} spaces={model.spaces} label={`Mặt bằng tầng ${model.label}`}
     selectedSpaceId={data.selectedSpaceId} onSelectSpace={id => send('space',id)}
-    spaceColors={colors} route={routes[model.floorId]} pins={pins}
+    spaceColors={colors} poiImages={poiImages} route={routes[model.floorId]} pins={pins}
     activeRoute={(data.routes ?? []).find((r: any) => r.kind === 'step')?.points} />;
 }
 

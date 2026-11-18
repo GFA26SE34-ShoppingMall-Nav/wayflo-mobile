@@ -5,7 +5,7 @@ const React = require('react');
 const { renderToStaticMarkup } = require('react-dom/server');
 const { buildSync } = require('esbuild');
 
-test('web SVG plan renders visitor data without optional walls and preserves route vertices', () => {
+test('web SVG plan renders POI images at full view and preserves route vertices', () => {
   const compiled = buildSync({
     entryPoints: [path.join(__dirname, 'FloorPlanView.tsx')], bundle: true,
     write: false, platform: 'node', format: 'cjs', jsx: 'automatic',
@@ -15,7 +15,10 @@ test('web SVG plan renders visitor data without optional walls and preserves rou
   new Function('require', 'module', 'exports', compiled)(require, module, module.exports);
   const empty = { type: 'FeatureCollection', features: [] };
   const html = renderToStaticMarkup(React.createElement(module.exports.default, {
-    bounds: [0,0,100,80], spaces: [], label: 'Test floor',
+    bounds: [0,0,100,80], label: 'Test floor',
+    spaces: [{ spaceId: 'room', poiId: 'store', poiName: 'Store', anchorX: 50, anchorY: 40,
+      geometry: { type: 'Polygon', coordinates: [[[45,35],[55,35],[55,45],[45,35]]] } }],
+    poiImages: { store: 'data:image/png;base64,AA==' },
     structure: { solids: empty, columns: empty, openings: empty },
     route: [[[1,2],[4,2],[4,9]]],
     pins: [{ x:1,y:2,color:'#16a34a',text:'A' }],
@@ -24,5 +27,7 @@ test('web SVG plan renders visitor data without optional walls and preserves rou
   assert.match(html, /M1 -2L4 -2L4 -9/);
   assert.match(html, /#1664FF/);
   assert.match(html, />A<\/text>/);
+  assert.match(html, /<img src="data:image\/png;base64,AA=="/);
+  assert.match(html, /class="wayflo-poi-name">Store<\/span>/);
   assert.doesNotMatch(html, /NaN|undefined|#f97316/);
 });

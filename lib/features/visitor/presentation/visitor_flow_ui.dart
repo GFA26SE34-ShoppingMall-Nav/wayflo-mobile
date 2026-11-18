@@ -215,8 +215,10 @@ class VisitorStatusBadge extends StatelessWidget {
     super.key,
     required this.label,
     required this.status,
+    this.showDot = false,
   });
   final String label, status;
+  final bool showDot;
   @override
   Widget build(BuildContext context) {
     final color = switch (status) {
@@ -232,12 +234,28 @@ class VisitorStatusBadge extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
           color: color.withValues(alpha: .08),
-          borderRadius: WayFloTokens.radiusControl,
+          borderRadius: showDot
+              ? BorderRadius.circular(999)
+              : WayFloTokens.radiusControl,
         ),
-        child: Text(
-          label,
-          style: WayFloTypography.caption.copyWith(color: color),
-        ),
+        child: showDot
+            ? Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.circle, size: 8, color: color),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      label,
+                      style: WayFloTypography.caption.copyWith(color: color),
+                    ),
+                  ),
+                ],
+              )
+            : Text(
+                label,
+                style: WayFloTypography.caption.copyWith(color: color),
+              ),
       ),
     );
   }

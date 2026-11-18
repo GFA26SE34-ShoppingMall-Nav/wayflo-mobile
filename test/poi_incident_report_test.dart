@@ -56,7 +56,7 @@ Future<void> tapVisible(WidgetTester tester, Finder finder) async {
 }
 
 Future<void> pickPhoto(WidgetTester tester, String source) async {
-  await tapVisible(tester, find.text('Thêm ảnh hiện trường'));
+  await tapVisible(tester, find.text('Thêm ảnh'));
   await tapVisible(tester, find.text(source));
 }
 
@@ -164,9 +164,15 @@ void main() {
     await tapVisible(tester, find.text('Gửi báo cáo'));
     expect(find.textContaining('Nội dung và ảnh vẫn được giữ'), findsOneWidget);
     expect(find.text('Cửa bị khóa'), findsOneWidget);
-    expect(find.text('Ảnh đính kèm (1/3)'), findsOneWidget);
+    expect(find.byTooltip('Xóa ảnh 1'), findsOneWidget);
     await tapVisible(tester, find.text('Thử gửi lại'));
-    expect(find.text('Đã gửi báo cáo'), findsOneWidget);
+    final dialog = find.byType(Dialog);
+    expect(dialog, findsOneWidget);
+    expect(
+      find.descendant(of: dialog, matching: find.text('Đã gửi báo cáo')),
+      findsOneWidget,
+    );
+    expect(find.text('Gửi báo cáo').hitTestable(), findsNothing);
     expect(calls, 2);
   });
 
@@ -183,17 +189,22 @@ void main() {
       ),
     );
     await pickPhoto(tester, 'Thư viện');
-    expect(find.text('Ảnh đính kèm (3/3)'), findsOneWidget);
+    expect(find.byTooltip('Xóa ảnh 3'), findsOneWidget);
     final photos = find.byWidgetPredicate(
       (widget) => widget is Image && widget.image is! AssetImage,
     );
     expect(photos, findsNWidgets(3));
-    await tapVisible(tester, photos.first);
+    await tester.ensureVisible(photos.first);
+    await tester.pumpAndSettle();
+    await tester.tapAt(
+      tester.getBottomLeft(photos.first) + const Offset(20, -20),
+    );
+    await tester.pumpAndSettle();
     expect(find.byType(Dialog), findsOneWidget);
     await tester.tap(find.text('Đóng'));
     await tester.pumpAndSettle();
     await tapVisible(tester, find.byTooltip('Xóa ảnh 1'));
-    expect(find.text('Ảnh đính kèm (2/3)'), findsOneWidget);
+    expect(find.byTooltip('Xóa ảnh 2'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -214,7 +225,7 @@ void main() {
       'Bản nháp',
     );
     await pickPhoto(tester, 'Thư viện');
-    expect(find.text('Ảnh đính kèm (0/3)'), findsOneWidget);
+    expect(find.byTooltip('Xóa ảnh 1'), findsNothing);
     fail = true;
     await pickPhoto(tester, 'Chụp ảnh');
     expect(find.textContaining('Kiểm tra quyền truy cập'), findsOneWidget);

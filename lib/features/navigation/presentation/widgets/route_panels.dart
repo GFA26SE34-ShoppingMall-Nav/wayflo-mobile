@@ -346,7 +346,7 @@ class _RouteModeSelector extends StatelessWidget {
               Expanded(
                 child: Text(
                   detailed && open
-                      ? 'Cách di chuyển'
+                      ? 'Tùy chọn lộ trình'
                       : (busy ?? controller.mode).label,
                   style: WayFloTypography.button,
                 ),

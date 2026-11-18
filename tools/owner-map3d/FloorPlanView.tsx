@@ -33,15 +33,41 @@ type FloorPlanViewProps = {
   /** Mốc đánh dấu trên mặt bằng (điểm đi A, điểm đến B khi thử tìm đường). */
   pins?: { x: number; y: number; color: string; text: string; label?: string }[];
   spaceColors?: Record<string, string>;
+  poiImages?: Record<string, string>;
   ref?: Ref<PlanHandle>;
   onManual?: () => void;
 };
 
 // Mặt bằng 2D vẽ bằng SVG từ GeoJSON của backend (mét, y hướng lên: lật y trong geometry.ts).
-export default function FloorPlanView({ bounds, structure, spaces, selectedSpaceId = null, onSelectSpace, layers = allLayers, label, ghost = null, route, activeRoute, pins, spaceColors, ref, onManual }: FloorPlanViewProps) {
+export default function FloorPlanView({ bounds, structure, spaces, selectedSpaceId = null, onSelectSpace, layers = allLayers, label, ghost = null, route, activeRoute, pins, spaceColors, poiImages, ref, onManual }: FloorPlanViewProps) {
   const viewport = useViewport(bounds, onManual);
   const { view, home, size, frame, svg, flyTo, zoom, unit, scale, barMetres } = viewport;
   const [hovered, setHovered] = useState<string | null>(null);
+  const showPoiNames = view.width < home.width * .65;
+  const visiblePois: { space: Space; name: string; image?: string; width: number }[] = [];
+  const occupied: { x: number; y: number; halfWidth: number }[] = [];
+  const angle = viewport.rotation;
+  const cos = Math.cos(angle), sin = Math.sin(angle);
+  const centerX = view.x + view.width / 2, centerY = view.y + view.height / 2;
+  const orderedSpaces = layers.pois
+    ? [...spaces].sort((a, b) => Number(b.spaceId === selectedSpaceId) - Number(a.spaceId === selectedSpaceId) ||
+        Number(Boolean(b.poiId && poiImages?.[b.poiId])) - Number(Boolean(a.poiId && poiImages?.[a.poiId])))
+    : [];
+  for (const space of orderedSpaces) {
+    if (!space.poiId || !space.poiName) continue;
+    const selected = space.spaceId === selectedSpaceId;
+    const image = poiImages?.[space.poiId];
+    if (!selected && !showPoiNames && !image) continue;
+    const dx = space.anchorX - centerX, dy = -space.anchorY - centerY;
+    const x = centerX + dx * cos - dy * sin, y = centerY + dx * sin + dy * cos;
+    if (x < view.x || x > view.x + view.width || y < view.y || y > view.y + view.height) continue;
+    const width = Math.min(160, 43 + Array.from(space.poiName).length * 7);
+    const halfWidth = width * unit / 2;
+    if (occupied.some((other) => Math.abs(x - other.x) < halfWidth + other.halfWidth + 4 * unit &&
+      Math.abs(y - other.y) < 28 * unit)) continue;
+    occupied.push({ x, y, halfWidth });
+    visiblePois.push({ space, name: space.poiName, image, width });
+  }
 
   useImperativeHandle(
     ref,
@@ -213,29 +239,24 @@ export default function FloorPlanView({ bounds, structure, spaces, selectedSpace
               </text>
             ))}
 
-        {layers.pois &&
-          spaces
-            .filter((space) => space.poiId &&
-              (view.width < home.width * .65 || space.spaceId === selectedSpaceId) &&
-              space.anchorX >= view.x && space.anchorX <= view.x + view.width &&
-              -space.anchorY >= view.y && -space.anchorY <= view.y + view.height)
-            .map((space) => (
-              <g key={space.spaceId} data-poi-of={space.spaceId} data-poi-deleted={space.poiDeleted || undefined} opacity={space.poiDeleted ? 0.45 : 1} className="pointer-events-none" transform={`translate(${space.anchorX} ${-space.anchorY})`}>
-                <circle r={unit * 6} strokeWidth={unit * 2} style={{ fill: spaceColors?.[space.spaceId] ?? "var(--brand-600)", stroke: "var(--wf-bg-surface)" }} />
-                <text
-                  x={unit * 11}
-                  y={unit * 4.5}
-                  fontSize={unit * 15}
-                  strokeWidth={unit * 4}
-                  strokeLinejoin="round"
-                  paintOrder="stroke"
-                  className="font-semibold"
-                  style={{ fill: "var(--fg)", stroke: "var(--plan-bg)", textDecoration: space.poiDeleted ? "line-through" : undefined }}
-                >
-                  {space.poiName}
-                </text>
-              </g>
-            ))}
+        {visiblePois.map(({ space, name, image, width }) => (
+          <g key={space.spaceId} data-poi-of={space.spaceId}
+            opacity={space.poiDeleted ? .45 : 1} pointerEvents="none"
+            transform={`translate(${space.anchorX} ${-space.anchorY}) rotate(${-angle * 180 / Math.PI}) scale(${unit})`}>
+            <foreignObject x={-width / 2} y={-12.5} width={width} height={25}>
+              <div className={space.spaceId === selectedSpaceId ? "wayflo-poi-label selected" : "wayflo-poi-label"}
+                style={{ width: "100%" }}>
+                <span className="wayflo-poi-badge" style={image ? undefined : { backgroundColor: spaceColors?.[space.spaceId] ?? "#e2ebf9" }}>
+                  {image ? <img src={image} alt="" /> : (
+                    (name.match(/[\p{L}\p{N}]+/gu) ?? []).slice(0, 2)
+                      .map(word => Array.from(word)[0]).join("").toLocaleUpperCase("vi") || "•"
+                  )}
+                </span>
+                <span className="wayflo-poi-name">{name}</span>
+              </div>
+            </foreignObject>
+          </g>
+        ))}
         </g>
       </svg>
 
