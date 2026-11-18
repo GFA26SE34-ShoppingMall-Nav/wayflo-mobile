@@ -374,26 +374,37 @@ class _IncidentPlanViewState extends State<IncidentPlanView> {
       return ColoredBox(
         color: WayFloTokens.mapCanvas,
         child: ClipRect(
-          child: InteractiveViewer(
-            transformationController: _controller,
-            minScale: 1,
-            maxScale: 8,
-            child: GestureDetector(
-              key: const ValueKey('incident-plan-canvas'),
-              behavior: HitTestBehavior.opaque,
-              onTapUp: (event) {
-                final point = projection.toPlan(event.localPosition);
-                if (point != null) widget.onPick(point);
-              },
-              child: CustomPaint(
-                size: size,
-                painter: _IncidentPlanPainter(
-                  widget.plan,
-                  projection,
-                  widget.point,
+          child: Stack(
+            children: [
+              InteractiveViewer(
+                transformationController: _controller,
+                minScale: 1,
+                maxScale: 8,
+                child: GestureDetector(
+                  key: const ValueKey('incident-plan-canvas'),
+                  behavior: HitTestBehavior.opaque,
+                  onTapUp: (event) {
+                    final point = projection.toPlan(event.localPosition);
+                    if (point != null) widget.onPick(point);
+                  },
+                  child: CustomPaint(
+                    size: size,
+                    painter: _IncidentPlanPainter(widget.plan, projection),
+                  ),
                 ),
               ),
-            ),
+              if (widget.point case final point?)
+                IgnorePointer(
+                  child: CustomPaint(
+                    key: const ValueKey('incident-plan-pin'),
+                    size: size,
+                    painter: _IncidentPinPainter(
+                      projection.toCanvas(point),
+                      _controller,
+                    ),
+                  ),
+                ),
+            ],
           ),
         ),
       );
@@ -402,10 +413,9 @@ class _IncidentPlanViewState extends State<IncidentPlanView> {
 }
 
 class _IncidentPlanPainter extends CustomPainter {
-  _IncidentPlanPainter(this.plan, this.projection, this.point);
+  _IncidentPlanPainter(this.plan, this.projection);
   final IncidentFloorPlan plan;
   final IncidentPlanProjection projection;
-  final Offset? point;
 
   void _geometry(Canvas canvas, Map<String, dynamic> geometry, Color color) {
     final path = Path()..fillType = PathFillType.evenOdd;
@@ -474,35 +484,45 @@ class _IncidentPlanPainter extends CustomPainter {
       final anchor = projection.toCanvas(Offset(space.anchorX, space.anchorY));
       text.paint(canvas, anchor - Offset(text.width / 2, text.height / 2));
     }
-    if (point case final selected?) {
-      final center = projection.toCanvas(selected);
-      canvas.drawCircle(
-        center,
-        15,
-        Paint()..color = WfDashColors.danger.withValues(alpha: .18),
-      );
-      canvas.drawCircle(center, 8, Paint()..color = WfDashColors.danger);
-      canvas.drawCircle(
-        center,
-        8,
-        Paint()
-          ..color = Colors.white
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2,
-      );
-      canvas.drawLine(
-        center - const Offset(0, 23),
-        center - const Offset(0, 12),
-        Paint()
-          ..color = WfDashColors.danger
-          ..strokeWidth = 2,
-      );
-    }
   }
 
   @override
   bool shouldRepaint(_IncidentPlanPainter old) =>
-      old.plan != plan ||
-      old.projection.size != projection.size ||
-      old.point != point;
+      old.plan != plan || old.projection.size != projection.size;
+}
+
+class _IncidentPinPainter extends CustomPainter {
+  _IncidentPinPainter(this.point, this.transform) : super(repaint: transform);
+  final Offset point;
+  final TransformationController transform;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = MatrixUtils.transformPoint(transform.value, point);
+    canvas.drawCircle(
+      center,
+      15,
+      Paint()..color = WfDashColors.danger.withValues(alpha: .18),
+    );
+    canvas.drawCircle(center, 8, Paint()..color = WfDashColors.danger);
+    canvas.drawCircle(
+      center,
+      8,
+      Paint()
+        ..color = Colors.white
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2,
+    );
+    canvas.drawLine(
+      center - const Offset(0, 23),
+      center - const Offset(0, 12),
+      Paint()
+        ..color = WfDashColors.danger
+        ..strokeWidth = 2,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_IncidentPinPainter old) =>
+      old.point != point || old.transform != transform;
 }
