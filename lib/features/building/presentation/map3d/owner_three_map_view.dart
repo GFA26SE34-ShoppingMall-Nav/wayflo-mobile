@@ -20,6 +20,7 @@ import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
 import '../controllers/building_3d_controller.dart';
 import 'indoor_map_view.dart';
+import 'indoor_geojson.dart' show ownerRouteFeatures;
 
 /// Only the canvas is web-based; Flutter retains authentication, APIs and UI.
 class OwnerThreeMapView extends StatefulWidget {
@@ -427,29 +428,7 @@ class _OwnerThreeMapViewState extends State<OwnerThreeMapView> {
     widget.onPresentationChanged?.call(false);
     final key = _key;
     try {
-      final routes = <Map<String, dynamic>>[];
-      for (final f in (_c.routeGeoJson?['features'] as List? ?? [])) {
-        final g = f['geometry'];
-        routes.add({
-          'kind': f['properties']['kind'],
-          'type': g['type'],
-          'points': g['type'] == 'Point'
-              ? [
-                  _local(
-                    (g['coordinates'] as List)
-                        .cast<num>()
-                        .map((n) => n.toDouble())
-                        .toList(),
-                  ),
-                ]
-              : [
-                  for (final p in g['coordinates'] as List)
-                    _local(
-                      (p as List).cast<num>().map((n) => n.toDouble()).toList(),
-                    ),
-                ],
-        });
-      }
+      final routes = ownerRouteFeatures(_c.routeGeoJson, _local);
       final models = _c.ownerFloorModels;
       final payload = {
         if (!identical(models, _sentModels)) 'models': models,

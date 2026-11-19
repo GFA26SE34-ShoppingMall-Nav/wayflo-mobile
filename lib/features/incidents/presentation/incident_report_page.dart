@@ -496,6 +496,9 @@ class _IncidentReportPageState extends State<IncidentReportPage> {
                     onChanged: (_) => setState(() {}),
                     decoration: const InputDecoration(
                       counterText: '',
+                      filled: true,
+                      fillColor: WayFloTokens.bgPrimary,
+                      contentPadding: EdgeInsets.all(WayFloTokens.space16),
                       labelText: 'Ghi chú vị trí (không bắt buộc)',
                       hintText: 'Ví dụ: Dưới chân thang cuốn, cạnh cửa ra vào…',
                     ),
@@ -529,7 +532,7 @@ class _IncidentReportPageState extends State<IncidentReportPage> {
                   Container(
                     decoration: BoxDecoration(
                       color: WayFloTokens.bgPrimary,
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: WayFloTokens.radiusControl,
                       border: Border.all(color: WfDashColors.cardBorder),
                     ),
                     padding: const EdgeInsets.only(bottom: 8),
@@ -557,7 +560,9 @@ class _IncidentReportPageState extends State<IncidentReportPage> {
                             ),
                             counterText: '',
                             filled: false,
-                            contentPadding: EdgeInsets.all(12),
+                            contentPadding: EdgeInsets.all(
+                              WayFloTokens.space16,
+                            ),
                             border: InputBorder.none,
                             enabledBorder: InputBorder.none,
                             focusedBorder: InputBorder.none,
@@ -566,7 +571,9 @@ class _IncidentReportPageState extends State<IncidentReportPage> {
                           ),
                         ),
                         Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: WayFloTokens.space16,
+                          ),
                           child: Text(
                             '${_description.text.characters.length}/1000',
                             textAlign: TextAlign.right,
@@ -630,14 +637,9 @@ class _IncidentReportPageState extends State<IncidentReportPage> {
       child: InkWell(
         onTap: canChoose ? _chooseLocation : null,
         child: Padding(
-          padding: const EdgeInsets.all(WayFloTokens.space12),
+          padding: const EdgeInsets.all(WayFloTokens.space16),
           child: Row(
             children: [
-              const Icon(
-                Icons.location_on_outlined,
-                color: WfDashColors.primary,
-              ),
-              const SizedBox(width: WayFloTokens.space12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -646,15 +648,15 @@ class _IncidentReportPageState extends State<IncidentReportPage> {
                       location == null ? 'Chọn điểm trên bản đồ' : 'Đổi vị trí',
                       style: WayFloTypography.headline,
                     ),
-                    const SizedBox(height: WayFloTokens.space4),
-                    Text(
-                      location == null
-                          ? 'Chạm để xác định vị trí'
-                          : 'Điểm đã chọn · ${catalogFloorLabel(location.floorName)}',
-                      style: WayFloTypography.caption.copyWith(
-                        color: WfDashColors.textSecondary,
+                    if (location != null) ...[
+                      const SizedBox(height: WayFloTokens.space4),
+                      Text(
+                        'Điểm đã chọn · ${catalogFloorLabel(location.floorName)}',
+                        style: WayFloTypography.caption.copyWith(
+                          color: WfDashColors.textSecondary,
+                        ),
                       ),
-                    ),
+                    ],
                   ],
                 ),
               ),
@@ -717,21 +719,28 @@ class _IncidentReportPageState extends State<IncidentReportPage> {
           ),
       ],
       builder: (context, controller, child) => OutlinedButton(
-        style: OutlinedButton.styleFrom(
-          backgroundColor: WayFloTokens.bgPrimary,
-          minimumSize: const Size(0, WayFloTokens.minimumTouchTarget),
-          padding: const EdgeInsets.all(WayFloTokens.space12),
-          shape: const RoundedRectangleBorder(
-            borderRadius: WayFloTokens.radiusControl,
-          ),
-          side: BorderSide(
-            color: field.hasError
-                ? WfDashColors.danger
-                : controller.isOpen
-                ? WfDashColors.primary
-                : WfDashColors.cardBorder,
-          ),
-        ),
+        style:
+            OutlinedButton.styleFrom(
+              backgroundColor: WayFloTokens.bgPrimary,
+              minimumSize: const Size(0, WayFloTokens.minimumTouchTarget),
+              padding: const EdgeInsets.all(WayFloTokens.space16),
+              elevation: 0,
+              shadowColor: WayFloTokens.transparent,
+              surfaceTintColor: WayFloTokens.transparent,
+              shape: const RoundedRectangleBorder(
+                borderRadius: WayFloTokens.radiusControl,
+              ),
+              side: BorderSide(
+                color: field.hasError
+                    ? WfDashColors.danger
+                    : controller.isOpen
+                    ? WfDashColors.primary
+                    : WfDashColors.cardBorder,
+              ),
+            ).copyWith(
+              backgroundBuilder: (context, states, child) =>
+                  child ?? const SizedBox.shrink(),
+            ),
         onPressed: () =>
             controller.isOpen ? controller.close() : controller.open(),
         child: Row(
@@ -814,25 +823,32 @@ class _IncidentReportPageState extends State<IncidentReportPage> {
     final atLimit = _photos.length >= 3;
     return OutlinedButton.icon(
       onPressed: _picking || _sending || atLimit ? null : _choosePhotoSource,
-      style: OutlinedButton.styleFrom(
-        minimumSize: const Size(0, WayFloTokens.minimumTouchTarget),
-        padding: const EdgeInsets.symmetric(
-          horizontal: WayFloTokens.space12,
-          vertical: WayFloTokens.space8,
-        ),
-        foregroundColor: WayFloTokens.brandBlue,
-        backgroundColor: WayFloTokens.accentOverlay,
-        disabledBackgroundColor: WayFloTokens.accentOverlay,
-        side: BorderSide(
-          color: atLimit || _picking || _sending
-              ? WfDashColors.cardBorder
-              : WayFloTokens.brandBlue,
-        ),
-        shape: const RoundedRectangleBorder(
-          borderRadius: WayFloTokens.radiusControl,
-        ),
-        textStyle: WayFloTypography.button,
-      ),
+      style:
+          OutlinedButton.styleFrom(
+            minimumSize: const Size(0, WayFloTokens.minimumTouchTarget),
+            padding: const EdgeInsets.symmetric(
+              horizontal: WayFloTokens.space12,
+              vertical: WayFloTokens.space8,
+            ),
+            foregroundColor: WayFloTokens.brandBlue,
+            backgroundColor: WayFloTokens.bgPrimary,
+            disabledBackgroundColor: WayFloTokens.bgPrimary,
+            elevation: 0,
+            shadowColor: WayFloTokens.transparent,
+            surfaceTintColor: WayFloTokens.transparent,
+            side: BorderSide(
+              color: atLimit || _picking || _sending
+                  ? WfDashColors.cardBorder
+                  : WayFloTokens.brandBlue,
+            ),
+            shape: const RoundedRectangleBorder(
+              borderRadius: WayFloTokens.radiusControl,
+            ),
+            textStyle: WayFloTypography.button,
+          ).copyWith(
+            backgroundBuilder: (context, states, child) =>
+                child ?? const SizedBox.shrink(),
+          ),
       icon: const Icon(Icons.add_a_photo_outlined, size: 18),
       label: Text('Thêm ảnh'),
     );

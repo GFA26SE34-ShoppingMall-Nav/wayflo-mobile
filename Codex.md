@@ -1,5 +1,33 @@
 # Quy ước thiết kế WayFlo Mobile
 
+## Kính nút định vị báo cáo — 19/11/2026
+
+- Đổi nút về tâm trong bộ chọn vị trí sang `LiquidGlassSurface` tròn: nền kính, blur, viền sáng và bóng theo component chung. Giữ 52 × 52, icon xanh 22, vị trí và animation. Chưa xác minh trực quan trên thiết bị; hot reload để xem.
+
+## Bỏ nét thừa trên chấm chọn điểm — 19/11/2026
+
+- Bỏ `drawLine` trong `_IncidentPinPainter` ở `incident_location_picker_page.dart`, nguyên nhân tạo đoạn xanh nhô trên chấm. Giữ vòng sáng, viền trắng, chấm xanh và tọa độ/kích thước ghim. Kiểm tra diff, chưa xem trên thiết bị; hot reload để xem.
+
+## Vị trí nút về tâm — 19/11/2026
+
+- Đưa nút về tâm xuống góc phải, cách mép trên bảng xác nhận 12 và mép phải 16. Nút và bảng nằm chung Column để bám chiều cao nội dung thực tế, bỏ cách đặt theo 48% chiều cao màn hình khiến nút nằm giữa bản đồ. Giữ kích thước và animation. Chưa xem trực tiếp trên thiết bị.
+
+## Nút về tâm và thao tác bản đồ báo cáo — 19/11/2026
+
+- Thêm nút tròn Vừa màn hình trong bộ chọn điểm sự cố, đưa camera về hướng mặc định/zoom vừa mặt bằng bằng animation 380 ms; không thay đổi điểm đã chọn. Đây là về tâm mặt bằng, không xác định GPS trong nhà.
+- `incident_location_picker_page.dart`: tách lớp hình học bằng RepaintBoundary, cache kích thước chữ và badge POI để tránh đo/dựng lại mỗi nhịp xoay; thêm trượt giảm tốc khi thả tay. Animation dừng khi bắt đầu thao tác mới và được giải phóng khi đóng màn.
+- 12 widget test bộ chọn điểm đã qua, bổ sung kiểm tra về tâm sau xoay/zoom không đổi tọa độ đã chọn. Chưa đo FPS hoặc xác minh trực quan trên điện thoại, chưa khẳng định mượt ngang 3D. Cần hot restart để xem thay đổi State/ticker; chưa build/cài, commit/push.
+
+## Đồng nhất ô nhập báo cáo — 19/11/2026
+
+- Theo yêu cầu xem thử trên app, chỉnh riêng `incident_report_page.dart`: bỏ bóng và lớp nền trang trí kế thừa của ô chọn loại; nút Thêm ảnh nền trắng, viền/chữ xanh, không bóng. Ô mô tả dùng bo control 12; nội dung ô vị trí, ghi chú, chọn loại và mô tả cùng lề trong 16. Giữ thay đổi local có sẵn và luồng gửi/ảnh/vị trí.
+- Đã format Dart (formatter hoàn tất, sau đó báo lỗi quyền ghi telemetry); `git diff --check` qua và 9 test `poi_incident_report_test.dart` qua, gồm màn hẹp/chữ lớn, ảnh, gửi lại khi lỗi. Chưa kiểm tra trực quan trên thiết bị; hot reload để xem thử. Chưa commit/push.
+
+## Chọn icon báo cáo sự cố — 19/11/2026
+
+- Người dùng đã chọn mẫu 4: bát giác viền đỏ có dấu chấm than. Đã dùng `Icons.report_outlined` và `WayFloTokens.dangerText` trong `building_3d_page.dart`. Hai nút báo cáo và lấy vị trí dùng chung control 52 × 52, icon 22; giữ thao tác mở form.
+- Cập nhật kỳ vọng icon trong `incident_location_picker_test.dart`; 12 test trong file này đã qua, `git diff --check` qua. Dart đã format file nhưng lệnh thoát lỗi do không được ghi telemetry ngoài workspace. Chưa xác minh trên thiết bị; hot reload để xem thay đổi.
+
 ## Quy ước làm việc và duy trì ngữ cảnh
 
 - Trao đổi bằng tiếng Việt, ngắn gọn. Đọc code hệ thống trước khi sửa UI; dùng skill `flutter-apple-ui` khi sửa Flutter UI.
@@ -36,11 +64,12 @@
 - Người dùng chốt rõ: **khi dẫn đường, chỉ hiện tầng đang đi nhưng giữ tường và gian hàng thành khối 3D**.
 - `RealismRig.tsx` trước đây hạ tường khi camera xa và hạ khối gian hàng gần phẳng khi camera gần. Đã thêm `guiding`; trong chế độ này, tường giữ scale chiều cao 1, khối gian hàng giữ `role.base`, không thay đổi theo khoảng cách camera.
 - `WebBuildingView3D.tsx` truyền `guiding={followingMilestone && viewMode === "3d"}`. Cơ chế chọn riêng tầng hiện có được giữ. Không tuyên bố đã sửa camera/tuyến đi: chưa xác định lỗi ở các phần đó.
-- **Tổng quan nhiều tầng là chế độ khác**: tầng có tuyến dùng mặt bằng xanh xám nhạt và vách thấp; tầng ngoài tuyến dùng bóng sàn mờ. Không áp yêu cầu chỉ hiện một tầng cho màn tổng quan.
-- Người dùng phản hồi tổng quan bị mờ gần hết. Nguyên nhân đã đọc trong code: opacity sàn 0.22, tường 0.14. Đã tăng lên **sàn 0.85, tường 0.70** ở tầng có tuyến; tầng ngoài tuyến vẫn opacity 0.10.
-- Hiệu ứng này là giảm màu/độ trong suốt và giản lược hình học, **chưa có blur nhòe viền thực sự**. Không gọi đó là blur đã hoàn tất.
-- Nguồn sửa: `tools/owner-map3d/RealismRig.tsx`, `tools/owner-map3d/WebBuildingView3D.tsx`; bundle: `assets/owner_map3d/scene.js`.
-- Đã chạy `npm run build`; **69 test JavaScript qua** sau lần sửa độ rõ cuối. APK debug build thành công và `adb install -r` lên Redmi trả `Success`. Chưa trực tiếp xác minh hình ảnh sau lần cài cuối; cần mở lại app để nạp bundle mới.
+- Yêu cầu mới nhất 19/11 thay thế quy tắc làm mờ: tổng quan hiện đầy đủ các tầng với màu và khối 3D gốc. Chọn một tầng hiện tầng đó, bấm từng mốc lấy nét vào tầng tương ứng. Đã bỏ cơ chế ghost tầng trong tổng quan chỉ đường, giữ ghost khi duyệt tầng ngoài lộ trình như trước.
+- Đã đối chiếu nhánh `feat/UI-Promotion` theo yêu cầu. Camera theo mốc vẫn dùng phối cảnh 3D tiến gần từ phía sau mốc. Tổng quan dùng khung các điểm tuyến và cao độ tầng, bỏ lấy nét vào POI cũ. `showRoute`, `showRouteFloor`, `showWholeBuilding` xóa điểm lấy nét trước đó; NativeCamera không chạy animation POI trong tổng quan tuyến.
+- “Xem lộ trình” gọi lại tổng quan tuyến, không chỉ mở sheet. Giữ OwnerThreeMapView bằng GlobalKey khi chuyển bố cục để tránh tạo lại WebView giữa các trạng thái.
+- Đã xác định lỗi fallback `data`: `_sync` đọc Polygon vùng chặn như LineString rồi ép List thành num. Đã tách chuyển Point/LineString/Polygon bằng `ownerRouteFeatures` và có test vùng chặn đi cùng tuyến. Đây là nguyên nhân cụ thể tìm được khi đối chiếu ảnh có khu vực bị chặn.
+- Sheet tổng quan có thêm nấc thu gọn bằng kéo xuống, mở lại bằng “Xem lộ trình”. Sheet từng mốc cũng kéo thanh nắm xuống để thu gọn, kéo lên để mở lại.
+- Đã build bundle thành công, 69 test JavaScript qua. Flutter: 10 test model/sheet/guidance/loading qua; lượt bổ sung 17 test GeoJSON/model/sheet qua, có regression cho vùng chặn và xóa focus cũ. APK cuối đang build; chưa xác minh hình ảnh sau cài.
 
 ### Sheet Địa điểm và nền POI — thông tin từ bàn giao đầu chat
 
@@ -115,12 +144,20 @@
 
 ## Chọn điểm xảy ra sự cố — 18/11/2026
 
+- Cập nhật 19/11: tắt xoay bằng hai ngón trong bản đồ chọn điểm sự cố. Giữ kéo bản đồ và pinch zoom, cập nhật câu hướng dẫn. Test gesture xác nhận ma trận không xoay và tọa độ chọn vẫn đúng. 13 test `incident_location_picker_test.dart` qua, đã format và kiểm tra diff, chưa kiểm tra trên điện thoại.
+
+- Cập nhật 19/11 theo yêu cầu mới: khi xem tổng quan chỉ hiện logo POI trong ô 28 pt. Từ mức zoom 2.2× hiện thêm tên. Logo vẫn ở đúng điểm neo, không bị loại vì va chạm nhãn khác. Nhãn sát mép vẫn hiện phần còn trong màn hình.
+- Test Innisfree/Tous les Jours kiểm tra logo tồn tại và tên bật/tắt đúng khi zoom vào/ra. Đã chạy 13 test `incident_location_picker_test.dart`, tất cả qua, đã format và kiểm tra diff. Chưa kiểm tra trực tiếp trên điện thoại.
+
 - Đã chuyển mockup được chốt sang Flutter tại `lib/features/incidents/presentation/incident_location_picker_page.dart`. Bản đồ 2D phủ toàn màn hình, nút quay lại và bộ chọn `2D · Tầng 1` nổi phía trên, bảng xác nhận gọn ở đáy.
 - Mặt bằng lấy hình học tầng thực tế, tô màu theo loại khu vực và dùng dữ liệu màu gian hàng từ cùng nguồn với bản đồ chính khi tải được. Nền lưới, nét tường và cửa màu cam theo ảnh tham chiếu. Ẩn nhãn gian hàng.
 - Chụm hoặc tách hai ngón để thu phóng 1×–3×. Chạm để đặt ghim theo tọa độ X/Y, đổi tầng sẽ xóa ghim cũ. Tọa độ vẫn do bộ vẽ Flutter xử lý.
 - Đã format Dart. 24 test qua trong `incident_location_picker_test.dart`, `incident_location_test.dart` và `poi_incident_report_test.dart`, gồm bố cục toàn màn hình, đổi tầng và tọa độ sau thu phóng. Chưa build, cài hoặc xác minh trực quan trên điện thoại.
 
 ## Biểu mẫu báo cáo sự cố — 18/11/2026
+
+- Cập nhật 19/11: nút “Thêm ảnh” hiện nền xanh nhạt và viền xanh theo ảnh mẫu, bỏ lớp nền trắng do theme vẽ đè. Bỏ icon ghim bên trái ô chọn vị trí và câu “Chạm để xác định vị trí”.
+- Đã format, kiểm tra diff và chạy 12 test trong `incident_form_design_test.dart` và `poi_incident_report_test.dart`, tất cả qua. Chưa kiểm tra thay đổi trên điện thoại.
 
 - Đã bỏ icon thông tin ở ô “Chọn loại sự cố” khi chưa chọn và dòng nhắc quyền riêng tư dưới mục “Ảnh hiện trường” trong `incident_report_page.dart`.
 - Đã chạy Dart format và `git diff --check` cho thay đổi này. Chưa kiểm tra trên thiết bị.
@@ -131,6 +168,35 @@
 - Phương án 2 đưa trạng thái “Chờ tiếp nhận” lên một dải vàng nhạt riêng. Bên dưới là danh sách hai cột gồm loại sự cố, địa điểm, tầng và thời gian gửi, tiếp theo là mục mô tả. Nút “Hủy báo cáo” dùng nền hồng nhạt ở đáy.
 - Đã triển khai phương án 1 theo ảnh người dùng chọn trong `visitor_incident_pages.dart`: tiêu đề căn giữa, nút làm mới dạng tròn, loại sự cố và trạng thái đặt trên card, tòa nhà và tầng chung một mục, nút “Hủy báo cáo” viền đỏ trên nền trắng ở đáy. Dùng tùy chọn căn giữa của `MapFlowAppBar` và chấm trạng thái của `VisitorStatusBadge`.
 - Đã format Dart, kiểm tra diff và chạy 17 test trong `visitor_incident_pages_test.dart`, tất cả đều qua. Chưa build, cài hoặc kiểm tra trực quan trên điện thoại.
+
+## Bóng thẻ thông tin tòa nhà — 19/11/2026
+
+- Thêm bóng nhẹ từ `WayFloTokens.shadowControl` cho các thẻ trạng thái mở cửa, giờ hoạt động, khoảng cách và các nút Chỉ đường, Xem 3D, Chia sẻ trong `map_building_preview.dart` để nổi trên nền artwork.
+- Đã format Dart, kiểm tra diff và chạy 7 test trong `building_details_page_test.dart`, tất cả qua. Chưa kiểm tra trực quan trên điện thoại.
+
+## Thanh tab và nút quay lại kính — 19/11/2026
+
+- Tăng bóng đổ riêng cho nút quay lại, bộ chọn 2D/3D/tầng, báo sự cố và vừa màn hình trên bản đồ trong nhà bằng `shadowRaisedControl` (hai lớp bóng sát và lan). `LiquidGlassSurface` nhận tùy chọn `boxShadow`; `AppBackButton` nhận `raised`. Đã format, kiểm tra diff và chạy 14 test nút quay lại/chọn điểm, tất cả qua. Chưa kiểm tra trực quan trên thiết bị.
+
+- Nút “Cập nhật vị trí của tôi” trên bản đồ Home đã dùng kính qua tùy chọn `glass` của `WayFloMapControl`, blur 22, giữ icon xanh và trạng thái theo dõi. Đã format, kiểm tra diff và chạy 9 test `wayflo_components_test.dart`, tất cả qua. Chưa kiểm tra trực quan trên thiết bị.
+
+- Hai nút nổi Báo cáo sự cố và Vừa màn hình trong `building_3d_page.dart` đã dùng `LiquidGlassSurface`, blur 22, góc tròn 26 pt và nền Material trong suốt. Đã format, kiểm tra diff và chạy 12 test `incident_location_picker_test.dart`, tất cả qua. Chưa kiểm tra trực quan trên điện thoại.
+
+- Thanh tab Visitor trong `app_bottom_navigation.dart` dùng chung `LiquidGlassSurface` với thanh tìm kiếm, blur 22 và viền phản sáng. Nền chọn trượt nhẹ 180 ms theo tab, tôn trọng Reduce Motion.
+- `AppBackButton` dùng cùng bề mặt kính, áp dụng cho các màn sử dụng nút quay lại chung. Cỡ nút 48 pt.
+- Đã format và kiểm tra diff. Test thanh tab và thanh tìm kiếm qua 12 ca, test nút quay lại qua 2 ca sau cập nhật kiểm tra bề mặt kính. Đã xem ảnh render nút quay lại từ widget test, chưa kiểm tra trên điện thoại.
+
+## Cài bản sửa 3D lên Redmi — 19/11/2026
+
+- Đã bỏ nhãn số tầng 1/2/3 khỏi cảnh 3D trong `WebBuildingView3D.tsx`. Quy tắc hiển thị tầng mới nhất được ghi tại mục Hiển thị 3D phía trên.
+- Lượt trước chỉ build JavaScript, chưa cập nhật APK nên reload bản đang cài chưa có bundle mới. Lượt này đã build bundle, 70 test JavaScript qua, build APK debug thành công, kiểm tra hash `scene.js` trong APK trùng bundle mới và cài lên Redmi `16729b3d` trả `Success`.
+- Đã mở lại app để nạp asset mới. Chưa trực tiếp xác minh hình ảnh lộ trình sau cài.
+
+## Git và trạng thái kiểm tra — 19/11/2026
+
+- Theo yêu cầu người dùng, tạo nhánh `feat/route-inmap` từ checkout `develop`, pull `origin develop` trả `Already up to date`, chuẩn bị commit/push toàn bộ thay đổi local.
+- APK cuối có sửa Polygon vùng chặn đã build và cài Redmi thành công. Log xác nhận WebView 3D khởi tạo và tải fixture/logo. Sau cài đã xem trực tiếp màn tổng quan Nike → KFC nhưng camera vẫn đang quá gần một góc; chưa kết luận sửa camera hoàn tất. Việc kiểm tra/sửa tiếp tạm dừng theo yêu cầu chuyển sang thao tác Git.
+- ADB chụp màn hình hoạt động, thao tác chạm bị thiết bị chặn bởi quyền `INJECT_EVENTS`. Cần thao tác trên máy để tái hiện từng mốc.
 
 ## Bước 0
 

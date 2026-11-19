@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
-import 'sky_glass_control.dart';
+import 'liquid_glass_surface.dart';
 
 /// Shared back control for full pages, sheets and map overlays.
 class AppBackButton extends StatelessWidget {
@@ -9,10 +9,12 @@ class AppBackButton extends StatelessWidget {
     this.onPressed,
     this.tooltip = 'Quay lại',
     this.enabled = true,
+    this.raised = false,
   });
   final VoidCallback? onPressed;
   final String tooltip;
   final bool enabled;
+  final bool raised;
 
   static const double targetSize = WayFloTokens.mapControlSize;
 
@@ -27,8 +29,10 @@ class AppBackButton extends StatelessWidget {
       ),
       child: AspectRatio(
         aspectRatio: 1,
-        child: DecoratedBox(
-          decoration: skyGlassControlSurface(circular: true),
+        child: LiquidGlassSurface(
+          borderRadius: BorderRadius.circular(targetSize / 2),
+          blurSigma: 22,
+          boxShadow: raised ? WayFloTokens.shadowRaisedControl : null,
           child: Material(
             type: MaterialType.transparency,
             child: IconButton(

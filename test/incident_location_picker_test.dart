@@ -207,7 +207,8 @@ void main() {
     await first.up();
     await second.up();
     await tester.pumpAndSettle();
-    expect(camera.value.storage[1].abs(), greaterThan(0.1));
+    expect(camera.value.storage[1], closeTo(0, .00001));
+    expect(camera.value.storage[4], closeTo(0, .00001));
     final projection = IncidentPlanProjection(
       plan.bounds!,
       const Size(360, 400),
@@ -222,6 +223,75 @@ void main() {
     await tester.pumpAndSettle();
     expect(picked!.dx, closeTo(point.dx, .00001));
     expect(picked!.dy, closeTo(point.dy, .00001));
+    final selectedBeforeReset = picked;
+    await tester.tap(find.byKey(const ValueKey('incident-recenter-control')));
+    await tester.pumpAndSettle();
+    expect(camera.value, Matrix4.identity());
+    expect(picked, selectedBeforeReset);
+  });
+
+  testWidgets('store logos stay visible and names appear only when zoomed in', (
+    tester,
+  ) async {
+    final source = PointMapSource();
+    final floor = FakeMapSource.defaultFloors.first;
+    final original = (await source.getSpaces('b', floor)).first;
+    final plan = IncidentFloorPlan(
+      spaces: [
+        for (final item in [
+          ('innisfree', 'Innisfree', 190.0),
+          ('tous', 'Tous les Jours', 150.0),
+        ])
+          MapSpace(
+            spaceId: item.$1,
+            engineKey: item.$1,
+            floorId: floor.floorId,
+            anchorX: item.$3,
+            anchorY: -150,
+            poiId: item.$1,
+            poiName: item.$2,
+            geometry: original.geometry,
+          ),
+      ],
+      structure: await source.getStructure('b', floor),
+    );
+    final camera = TransformationController();
+    addTearDown(camera.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Center(
+            child: SizedBox(
+              width: 360,
+              height: 400,
+              child: IncidentPlanView(
+                plan: plan,
+                onPick: (_) {},
+                transformationController: camera,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    for (final scale in [2.5, 1.4, 1.0, 2.5]) {
+      camera.value = Matrix4.diagonal3Values(scale, scale, 1)
+        ..setTranslationRaw(180 * (1 - scale), 200 * (1 - scale), 0);
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('incident-poi-innisfree')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('incident-poi-tous')), findsOneWidget);
+      expect(
+        find.text('Innisfree'),
+        scale >= 2.2 ? findsOneWidget : findsNothing,
+      );
+      expect(
+        find.text('Tous les Jours'),
+        scale >= 2.2 ? findsOneWidget : findsNothing,
+      );
+    }
   });
 
   testWidgets('pin keeps its size and stays on the point when zoomed', (
@@ -306,7 +376,7 @@ void main() {
       await tester.pumpAndSettle();
       final reportAction = find.byKey(const ValueKey('map-incident-control'));
       final recenterAction = find.byKey(const ValueKey('map-recenter-control'));
-      expect(find.byIcon(Icons.feedback_outlined), findsOneWidget);
+      expect(find.byIcon(Icons.report_outlined), findsOneWidget);
       expect(find.byIcon(Icons.flag_outlined), findsNothing);
       expect(
         tester.getCenter(reportAction).dx,
@@ -353,7 +423,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(canConfirm(tester), isFalse);
       expect(
-        find.text('Chạm để đặt ghim · Dùng hai ngón để xoay hoặc thu phóng'),
+        find.text('Chạm để đặt ghim · Kéo để di chuyển, hai ngón để thu phóng'),
         findsOneWidget,
       );
       expect(tester.takeException(), isNull);
@@ -422,7 +492,7 @@ void main() {
       await tester.pumpAndSettle();
       await tapVisible(tester, find.text('Chọn điểm trên bản đồ'));
       expect(
-        find.text('Chạm để đặt ghim · Dùng hai ngón để xoay hoặc thu phóng'),
+        find.text('Chạm để đặt ghim · Kéo để di chuyển, hai ngón để thu phóng'),
         findsOneWidget,
       );
       await tester.tapAt(

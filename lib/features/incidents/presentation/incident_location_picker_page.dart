@@ -43,6 +43,7 @@ class _IncidentLocationPickerPageState
   Future<IncidentFloorPlan>? _plan;
   MapFloor? _floor;
   bool _floorOptionsOpen = false;
+  final _planViewKey = GlobalKey<_IncidentPlanViewState>();
   final _brandLogos = <String, Future<String?>>{};
 
   Future<String?> _brandLogo(String id) =>
@@ -262,7 +263,7 @@ class _IncidentLocationPickerPageState
               const SizedBox(height: 4),
               Text(
                 point == null
-                    ? 'Chạm để đặt ghim · Dùng hai ngón để xoay hoặc thu phóng'
+                    ? 'Chạm để đặt ghim · Kéo để di chuyển, hai ngón để thu phóng'
                     : 'Đã chọn điểm trên ${_floor!.title}',
                 style: WayFloTypography.caption,
               ),
@@ -381,8 +382,9 @@ class _IncidentLocationPickerPageState
             FutureBuilder(
               future: _poiPaint,
               builder: (context, paint) => IncidentPlanView(
-                key: ValueKey('${_floor!.floorId}:${_floor!.floorVersionId}'),
+                key: _planViewKey,
                 plan: plan!,
+                showRecenter: false,
                 poiColors: paint.data?.colors ?? const {},
                 poiLogos: paint.data?.logos ?? const {},
                 poiPhotos: paint.data?.photos ?? const {},
@@ -407,7 +409,22 @@ class _IncidentLocationPickerPageState
             left: 0,
             right: 0,
             bottom: 0,
-            child: _confirmation(validPoint ? selected : null, height),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                if (bounds != null)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 16, bottom: 12),
+                    child: _recenterButton(
+                      () => _planViewKey.currentState?._animateTo(
+                        Matrix4.identity(),
+                      ),
+                    ),
+                  ),
+                _confirmation(validPoint ? selected : null, height),
+              ],
+            ),
           ),
         ],
       );
@@ -458,6 +475,7 @@ class IncidentPlanView extends StatefulWidget {
     this.point,
     this.focus,
     this.transformationController,
+    this.showRecenter = true,
     this.poiColors = const {},
     this.poiLogos = const {},
     this.poiPhotos = const {},
@@ -470,6 +488,7 @@ class IncidentPlanView extends StatefulWidget {
 
   final MapSpace? focus;
   final TransformationController? transformationController;
+  final bool showRecenter;
   final Map<String, String> poiColors, poiLogos, poiPhotos, poiBrands;
   final Future<String?> Function(String)? loadBrandLogo;
 
@@ -477,16 +496,61 @@ class IncidentPlanView extends StatefulWidget {
   State<IncidentPlanView> createState() => _IncidentPlanViewState();
 }
 
-class _IncidentPlanViewState extends State<IncidentPlanView> {
+class _IncidentPlanViewState extends State<IncidentPlanView>
+    with SingleTickerProviderStateMixin {
   static const _maxZoom = 3.0;
   late final TransformationController _controller =
       widget.transformationController ?? TransformationController();
+  late final AnimationController _motion;
+  Matrix4Tween? _motionTween;
+  final _labelWidths = <String, double>{};
+  final _badges = <String, Widget>{};
+  TextScaler? _labelScaler;
+  TextDirection? _labelDirection;
+
+  @override
+  void initState() {
+    super.initState();
+    _motion =
+        AnimationController(
+          vsync: this,
+          duration: const Duration(milliseconds: 380),
+        )..addListener(() {
+          final tween = _motionTween;
+          if (tween != null) {
+            _controller.value = tween.transform(
+              Curves.easeOutCubic.transform(_motion.value),
+            );
+          }
+        });
+  }
+
+  void _animateTo(Matrix4 target) {
+    _motion.stop();
+    _motionTween = Matrix4Tween(begin: _controller.value.clone(), end: target);
+    _motion.forward(from: 0);
+  }
+
+  void _endGesture(ScaleEndDetails details) {
+    _gestureStart = null;
+    final velocity = details.velocity.pixelsPerSecond;
+    if (velocity.distance < 80) return;
+    final target = _controller.value.clone();
+    target.setTranslationRaw(
+      target.storage[12] + velocity.dx.clamp(-1500.0, 1500.0) * .12,
+      target.storage[13] + velocity.dy.clamp(-1500.0, 1500.0) * .12,
+      0,
+    );
+    _animateTo(target);
+  }
+
   bool _focused = false;
   Matrix4? _gestureStart;
   Offset _gestureFocalPoint = Offset.zero;
   double _gestureScale = 1;
 
   void _startGesture(ScaleStartDetails details) {
+    _motion.stop();
     _gestureStart = _controller.value.clone();
     _gestureScale = _controller.value.getMaxScaleOnAxis();
     _gestureFocalPoint = details.localFocalPoint;
@@ -500,7 +564,6 @@ class _IncidentPlanViewState extends State<IncidentPlanView> {
     final focal = details.localFocalPoint;
     final delta = Matrix4.identity()
       ..setTranslationRaw(focal.dx, focal.dy, 0)
-      ..rotateZ(details.rotation)
       ..multiply(Matrix4.diagonal3Values(ratio, ratio, 1))
       ..multiply(
         Matrix4.identity()..setTranslationRaw(
@@ -528,7 +591,26 @@ class _IncidentPlanViewState extends State<IncidentPlanView> {
   }
 
   @override
+  void didUpdateWidget(covariant IncidentPlanView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.plan != widget.plan) {
+      _motion.stop();
+      _focused = false;
+      _controller.value = Matrix4.identity();
+      _labelWidths.clear();
+      _badges.clear();
+    }
+    if (oldWidget.poiLogos != widget.poiLogos ||
+        oldWidget.poiPhotos != widget.poiPhotos ||
+        oldWidget.poiBrands != widget.poiBrands ||
+        oldWidget.loadBrandLogo != widget.loadBrandLogo) {
+      _badges.clear();
+    }
+  }
+
+  @override
   void dispose() {
+    _motion.dispose();
     if (widget.transformationController == null) _controller.dispose();
     super.dispose();
   }
@@ -578,7 +660,7 @@ class _IncidentPlanViewState extends State<IncidentPlanView> {
           behavior: HitTestBehavior.opaque,
           onScaleStart: _startGesture,
           onScaleUpdate: (details) => _updateGesture(details, size),
-          onScaleEnd: (_) => _gestureStart = null,
+          onScaleEnd: _endGesture,
           onTapUp: (event) {
             final point = projection.toPlan(
               _controller.toScene(event.localPosition),
@@ -587,12 +669,14 @@ class _IncidentPlanViewState extends State<IncidentPlanView> {
           },
           child: ValueListenableBuilder<Matrix4>(
             valueListenable: _controller,
-            child: CustomPaint(
-              size: size,
-              painter: _IncidentPlanPainter(
-                widget.plan,
-                projection,
-                widget.poiColors,
+            child: RepaintBoundary(
+              child: CustomPaint(
+                size: size,
+                painter: _IncidentPlanPainter(
+                  widget.plan,
+                  projection,
+                  widget.poiColors,
+                ),
               ),
             ),
             builder: (context, transform, drawing) => Stack(
@@ -604,6 +688,14 @@ class _IncidentPlanViewState extends State<IncidentPlanView> {
                   child: drawing,
                 ),
                 IgnorePointer(child: _poiLabels(projection, size, transform)),
+                if (widget.showRecenter)
+                  Positioned(
+                    right: 16,
+                    bottom: 16,
+                    child: _recenterButton(
+                      () => _animateTo(Matrix4.identity()),
+                    ),
+                  ),
               ],
             ),
           ),
@@ -617,6 +709,13 @@ class _IncidentPlanViewState extends State<IncidentPlanView> {
     Size size,
     Matrix4 transform,
   ) {
+    final scaler = MediaQuery.textScalerOf(context);
+    final direction = Directionality.of(context);
+    if (_labelScaler != scaler || _labelDirection != direction) {
+      _labelWidths.clear();
+      _labelScaler = scaler;
+      _labelDirection = direction;
+    }
     final viewport = Offset.zero & size;
     final marker = widget.point;
     final pinCenter = marker == null
@@ -625,12 +724,12 @@ class _IncidentPlanViewState extends State<IncidentPlanView> {
     final pin = pinCenter == null
         ? null
         : Rect.fromLTWH(pinCenter.dx - 12, pinCenter.dy - 18, 24, 30);
-    final occupied = <Rect>[if (pin != null) pin];
     final labels = <Widget>[];
     final textStyle = WayFloTypography.caption.copyWith(
       color: WfDashColors.text,
     );
     const badgeSize = 20.0;
+    final showNames = transform.getMaxScaleOnAxis() >= 2.2;
     final labelHeight = MediaQuery.textScalerOf(context).scale(13) * 1.4 + 8;
     final height = labelHeight.clamp(28.0, double.infinity);
     for (final space in widget.plan.spaces) {
@@ -641,24 +740,27 @@ class _IncidentPlanViewState extends State<IncidentPlanView> {
         transform,
         projection.toCanvas(Offset(space.anchorX, space.anchorY)),
       );
-      if (!viewport.contains(anchor)) continue;
-      final measurement = TextPainter(
-        text: TextSpan(text: name, style: textStyle),
-        textDirection: Directionality.of(context),
-        textScaler: MediaQuery.textScalerOf(context),
-        maxLines: 1,
-      )..layout(maxWidth: 104);
-      final width = measurement.width + badgeSize + 16;
-      measurement.dispose();
-      var rect = Rect.fromCenter(center: anchor, width: width, height: height);
+      final width = _labelWidths.putIfAbsent(name, () {
+        final measurement = TextPainter(
+          text: TextSpan(text: name, style: textStyle),
+          textDirection: direction,
+          textScaler: scaler,
+          maxLines: 1,
+        )..layout(maxWidth: 104);
+        final width = measurement.width + badgeSize + 16;
+        measurement.dispose();
+        return width;
+      });
+      var rect = Rect.fromCenter(
+        center: anchor,
+        width: showNames ? width : badgeSize + 8,
+        height: showNames ? height : badgeSize + 8,
+      );
       if (pin != null && pin.overlaps(rect.inflate(2))) {
         rect = rect.shift(Offset(0, pin.bottom - rect.top + 4));
       }
-      if (!viewport.contains(rect.topLeft) ||
-          !viewport.contains(rect.bottomRight) ||
-          occupied.any((other) => other.overlaps(rect.inflate(2))))
-        continue;
-      occupied.add(rect);
+      // Keep every store label while zooming; only cull fully offscreen labels.
+      if (!viewport.overlaps(rect)) continue;
       labels.add(
         Positioned.fromRect(
           key: ValueKey('incident-poi-$id'),
@@ -675,16 +777,21 @@ class _IncidentPlanViewState extends State<IncidentPlanView> {
               ),
               child: Row(
                 children: [
-                  SizedBox.square(dimension: badgeSize, child: _poiBadge(id)),
-                  const SizedBox(width: WayFloTokens.space4),
-                  Expanded(
-                    child: Text(
-                      name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: textStyle,
-                    ),
+                  SizedBox.square(
+                    dimension: badgeSize,
+                    child: _badges.putIfAbsent(id, () => _poiBadge(id)),
                   ),
+                  if (showNames) ...[
+                    const SizedBox(width: WayFloTokens.space4),
+                    Expanded(
+                      child: Text(
+                        name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: textStyle,
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -845,13 +952,27 @@ class _IncidentPinPainter extends CustomPainter {
     );
     canvas.drawCircle(center, 7, Paint()..color = WayFloTokens.bgPrimary);
     canvas.drawCircle(center, 5.5, blue);
-    canvas.drawLine(
-      center - const Offset(0, 17),
-      center - const Offset(0, 10),
-      blue..strokeWidth = 1.5,
-    );
   }
 
   @override
   bool shouldRepaint(_IncidentPinPainter oldDelegate) => false;
 }
+
+Widget _recenterButton(VoidCallback onPressed) => LiquidGlassSurface(
+  borderRadius: BorderRadius.circular(26),
+  child: Material(
+    color: WayFloTokens.transparent,
+    shape: const CircleBorder(),
+    child: IconButton(
+      key: const ValueKey('incident-recenter-control'),
+      tooltip: 'Vừa màn hình',
+      constraints: const BoxConstraints(minWidth: 52, minHeight: 52),
+      onPressed: onPressed,
+      icon: const Icon(
+        Icons.center_focus_strong_rounded,
+        color: WfDashColors.primary,
+        size: 22,
+      ),
+    ),
+  ),
+);

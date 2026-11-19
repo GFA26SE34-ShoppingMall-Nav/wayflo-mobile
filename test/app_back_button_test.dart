@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
+import 'package:wayflo_mobile/core/widgets/liquid_glass_surface.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_components.dart';
 import 'package:wayflo_mobile/features/search/presentation/search_discovery_ui.dart';
 
@@ -49,14 +50,16 @@ void main() {
     final icon = t.widget<Icon>(find.byIcon(Icons.arrow_back_ios_new_rounded));
     expect(icon.size, 20);
     expect(t.getSize(find.byType(IconButton)), const Size(48, 48));
-    final face = _circularSurface(AppBackButton);
-    final shortcut = _circularSurface(SearchCategoryShortcut);
-    expect(t.getSize(face), const Size(48, 48));
-    expect(t.getSize(shortcut), const Size(56, 56));
-    expect(
-      t.widget<DecoratedBox>(face).decoration,
-      t.widget<DecoratedBox>(shortcut).decoration,
+    final glass = find.descendant(
+      of: find.byType(AppBackButton),
+      matching: find.byType(LiquidGlassSurface),
     );
+    expect(t.getSize(glass), const Size(48, 48));
+    expect(
+      t.getSize(_circularSurface(SearchCategoryShortcut)),
+      const Size(56, 56),
+    );
+    expect(t.widget<LiquidGlassSurface>(glass).blurSigma, 22);
     final target = t.getRect(find.byType(IconButton));
     await t.tapAt(Offset(target.left + 2, target.center.dy));
     expect(calls, 1);
@@ -102,7 +105,10 @@ void main() {
     );
     await t.tap(find.text('open'));
     await t.pumpAndSettle();
-    final face = _circularSurface(AppBackButton);
+    final face = find.descendant(
+      of: find.byType(AppBackButton),
+      matching: find.byType(LiquidGlassSurface),
+    );
     expect(t.getSize(face), const Size(48, 48));
     expect(t.getTopLeft(face).dx, WayFloTokens.pageInset);
     await t.tap(find.byTooltip('Quay lại'));
