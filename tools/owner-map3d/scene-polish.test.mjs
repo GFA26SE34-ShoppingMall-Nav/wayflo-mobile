@@ -1,10 +1,22 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { PerspectiveCamera, Vector3 } from 'three';
-import { sceneFrame, cameraPose, BUILDING_SPREAD } from './scene-framing.mjs';
+import { sceneFrame, routeFrame, cameraPose, BUILDING_SPREAD } from './scene-framing.mjs';
 import { fitLabelText, labelBudget, canShowLabel } from './label-layout.mjs';
 import { nativeRoutes } from './native-routes.mjs';
 import { routePath } from './route-path.mjs';
+
+test('route overview fits route points and floor elevations instead of a stale POI or whole footprint', () => {
+  const models = [
+    { floorId: '1', bounds: [-500, -500, 500, 500], elevation: 0 },
+    { floorId: '3', bounds: [-500, -500, 500, 500], elevation: 8 },
+  ];
+  const frame = routeFrame(models, { '1': [[[10, 20], [30, 20]]], '3': [[[30, 20], [40, 50]]] }, 2.8);
+  assert.deepEqual([frame.minX, frame.minY, frame.maxX, frame.maxY], [6, 16, 44, 54]);
+  assert.equal(frame.topY, 8 * 2.8 + 3);
+  assert.equal(frame.cx, 25);
+  assert.equal(routeFrame(models, {}), null);
+});
 
 test('continuous route preserves backend order including return to the same floor', () => {
   const models = [{ floorId: 'G', elevation: 0 }, { floorId: '1', elevation: 4 }];

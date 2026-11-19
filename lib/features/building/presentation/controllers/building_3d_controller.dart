@@ -480,6 +480,8 @@ class Building3DController extends ChangeNotifier {
     RouteResult result, {
     bool wholeBuilding = false,
   }) async {
+    focusTarget = null;
+    focusBearing = null;
     route = result;
     routeTouring = false;
     focusedStep = null;
@@ -504,6 +506,8 @@ class Building3DController extends ChangeNotifier {
 
   Future<void> showRouteFloor(String floorId) async {
     focusedStep = null;
+    focusTarget = null;
+    focusBearing = null;
     await selectFloor(floorId);
     resetCamera();
   }
@@ -590,6 +594,9 @@ class Building3DController extends ChangeNotifier {
   }
 
   void showWholeBuilding() {
+    focusedStep = null;
+    focusTarget = null;
+    focusBearing = null;
     selectedSpaceId = null;
     selectFloor(null);
     _notify();

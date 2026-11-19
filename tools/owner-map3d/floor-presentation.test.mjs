@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { floorPresentation, overviewRouteFloors } from './floor-presentation.mjs';
+import { floorPresentation } from './floor-presentation.mjs';
 
 const floors = ['ground', 'first', 'second'];
 
@@ -26,17 +26,4 @@ test('switching back to overview removes all POI labels', () => {
   const sequence = [null, 'first', 'second', null];
   assert.deepEqual(sequence.map(selected => floors.filter(floor =>
     floorPresentation(floor, selected).showPois)), [[], ['first'], ['second'], []]);
-});
-
-test('multi-floor overview retains endpoints and transfers, skipping empty or hidden legs', () => {
-  const visible = floors.map(floorId => ({ floorId }));
-  const start = { floorId: 'ground', points: [[1, 2]] };
-  const end = { floorId: 'second', points: [[4, 6], [7, 9]] };
-  const empty = { floorId: 'first', points: [] };
-  const hidden = { floorId: 'hidden', points: [[3, 4]] };
-
-  assert.deepEqual(overviewRouteFloors(visible, [start, empty, hidden, end]),
-    new Set(['ground', 'second']));
-  assert.equal(overviewRouteFloors(visible, [start, empty, hidden, start]), null);
-  assert.equal(overviewRouteFloors(visible), null);
 });

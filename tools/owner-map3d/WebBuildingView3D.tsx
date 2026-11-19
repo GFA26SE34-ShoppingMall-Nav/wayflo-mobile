@@ -13,9 +13,9 @@ import { SceneFitRig } from "./SceneFitRig";
 import { CameraDepthRig } from "./CameraDepthRig";
 import { NativeFxaa } from "./NativeFxaa";
 import { NativeQuality } from "./NativeQuality";
-import { sceneFrame } from "./scene-framing.mjs";
+import { routeFrame, sceneFrame } from "./scene-framing.mjs";
 import { routePath } from "./route-path.mjs";
-import { floorPresentation, overviewRouteFloors } from "./floor-presentation.mjs";
+import { floorPresentation } from "./floor-presentation.mjs";
 import type { Feature, Geometry, Space } from "@/lib/api/floor-maps";
 import { spaceKind, spaceTitle, type SpaceKind } from "./space-kinds";
 import { floorColors } from "./category-colors";
@@ -607,9 +607,6 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
   // Navigation keeps its existing isolated-floor view.
   const contextFloors = !chrome && !hasRoute && !followingMilestone;
   const visible = useMemo(() => models.filter((model) => !hidden.has(model.floorId) && (!onlySelected || contextFloors || touring || model.floorId === selectedFloorId)), [models, hidden, onlySelected, contextFloors, touring, selectedFloorId]);
-  const routeOverviewFloors = !chrome && !selectedFloorId && !followingMilestone && orderedRouteLegs
-    ? overviewRouteFloors(visible, orderedRouteLegs)
-    : null;
   const cameraModels = selectedFloorId && contextFloors
     ? visible.filter(model => model.floorId === selectedFloorId) : visible;
   const poiLogos = usePoiLogos();
@@ -824,6 +821,8 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
   const gaps = stacked.slice(1).map((model, index) => (model.elevation - stacked[index].elevation) * factor);
   const tourHeight = Math.min(Math.max(reach * 0.15, 10), gaps.length > 0 ? Math.max(Math.min(...gaps) * 0.65, 2.5) : Infinity);
   const tourBack = Math.min(Math.max(reach * 0.17, 12), tourHeight * 2.2);
+  const fitFrame = (!followingMilestone && hasRoute
+    ? routeFrame(cameraModels, routes, factor) : null) ?? sceneFrame(cameraModels, factor);
   const shift = screenShiftLeft * reach;
   const dx = shift * 0.83;
   const dz = shift * 0.56;
@@ -886,7 +885,7 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
           onSlow={chrome ? () => setDegraded(true) : undefined}
         />
         <OwnerOrbitControls target={followingMilestone ? undefined : baseTarget} frame={sceneFrame(cameraModels, factor)} maxPolarAngle={Math.PI * 0.85} dragMode={viewMode === "2d" ? "pan" : dragMode} flat={viewMode === "2d"} onGestureChange={onGestureChange} />
-        <SceneFitRig frame={sceneFrame(cameraModels, factor)} flat={viewMode === "2d"} nonce={`${resetKey}:${homeNonce}`} paused={followingMilestone} />
+        <SceneFitRig frame={fitFrame} flat={viewMode === "2d"} nonce={`${resetKey}:${homeNonce}`} paused={followingMilestone} />
         {!chrome && <CameraDepthRig frame={sceneFrame(visible, factor)} />}
         {!chrome && <NativeFxaa />}
         {!chrome && <NativeQuality />}
@@ -910,10 +909,10 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
         {touring && tourPath.length >= 2 && <TourRig path={tourPath} back={tourBack} height={tourHeight} onDone={stopTour} />}
         {chrome && <IntroRig home={{ target: baseTarget, position: homePosition }} />}
         {chrome && <FocusRig point={focus} near={reach * 0.95} home={{ target: baseTarget, position: homePosition }} homeNonce={homeNonce} />}
-        <RealismRig registry={realism} reach={reach} wallScale={WALL_SCALE} exterior={exterior} guiding={followingMilestone && viewMode === "3d"} />
+        <RealismRig registry={realism} reach={reach} wallScale={WALL_SCALE} exterior={exterior} guiding={(hasRoute || followingMilestone) && viewMode === "3d"} />
         <group rotation={[-Math.PI / 2, 0, 0]}>
           {site && <SiteGround site={site} shadows={high} />}
-          {liftModel && !routeOverviewFloors && <Elevators3D model={liftModel} levels={models} spread={factor}
+          {liftModel && <Elevators3D model={liftModel} levels={models} spread={factor}
             visibleFloorIds={visible.filter((model) => (!touring || onTour(model)) &&
               (!contextFloors || !selectedFloorId || model.floorId === selectedFloorId)).map((model) => model.floorId)}
             lightweight={!chrome} shadows={chrome && high} animate={chrome && !onlySelected && !touring && !hasRoute} />}
@@ -923,27 +922,7 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
             // Đang đi theo lộ trình: ẩn các tầng không có đường đi, nếu không tầng phía trên che mất đường.
             if (touring && !onTour(model)) return null;
             const presentation = floorPresentation(model.floorId, selectedFloorId);
-            if (routeOverviewFloors?.has(model.floorId)) {
-              // Keep route floors readable; only non-route floors become ghosts below.
-              return <group key={model.floorId} position={[0, 0, z]}>
-                {base && <mesh geometry={base} raycast={noRaycast}>
-                  <meshBasicMaterial color="#e2e9f3" transparent opacity={0.85}
-                    depthWrite={false} side={THREE.DoubleSide} toneMapped={false} />
-                </mesh>}
-                {walls && <mesh geometry={walls} scale={[1, 1, 0.12]} raycast={noRaycast}>
-                  <meshBasicMaterial color="#c5d0e0" transparent opacity={0.70}
-                    depthWrite={false} toneMapped={false} />
-                </mesh>}
-                <Label3D
-                  text={model.label}
-                  position={[model.bounds[0], model.bounds[1], WALL_TOP + 0.4]}
-                  height={reach * 0.035}
-                  background="#e4e6eb"
-                  color="#3c4350"
-                />
-              </group>;
-            }
-            if (routeOverviewFloors || (contextFloors && presentation.dimmed)) {
+            if (contextFloors && presentation.dimmed) {
               return <group key={model.floorId} position={[0, 0, z]}>
                 {base && <mesh geometry={base} raycast={noRaycast}>
                   <meshBasicMaterial color="#b8cbe3" transparent opacity={0.10}
@@ -1097,15 +1076,6 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
                     <Line points={line.map(([x,y]) => [x-line[0][0],y-line[0][1],0])} color="#1664FF" lineWidth={5} depthTest={false} renderOrder={1001} />
                   </group>
                 ))}
-                {(chrome || presentation.showFloorLabel) && (
-                  <Label3D
-                    text={model.label}
-                    position={[model.bounds[0], model.bounds[1], WALL_TOP + 0.4]}
-                    height={reach * 0.035}
-                    background={selected ? palette.selected : "#e4e6eb"}
-                    color={selected ? "#ffffff" : "#3c4350"}
-                  />
-                )}
                 <Fixtures3D spaces={model.spaces} rises={rises} shadows={high} hasElevators={Boolean(liftModel)} escalatorLandings={escalatorLinks.landings} />
                 {!hasRoute && <EventKiosks3D placements={kiosks} showLabels={showPois && presentation.showPois}
                   onSelect={(ids) => { if (!gestureMoved.current) onSelectEvents?.(ids); }} />}

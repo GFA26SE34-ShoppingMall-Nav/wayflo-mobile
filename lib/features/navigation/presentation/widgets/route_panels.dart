@@ -63,6 +63,7 @@ class RouteOverviewPanel extends StatefulWidget {
     required this.onChange,
     required this.onClose,
     this.initiallyExpanded = false,
+    this.onOverview,
   });
 
   final RouteController controller;
@@ -75,6 +76,7 @@ class RouteOverviewPanel extends StatefulWidget {
   final VoidCallback onChange;
   final VoidCallback onClose;
   final bool initiallyExpanded;
+  final VoidCallback? onOverview;
 
   @override
   State<RouteOverviewPanel> createState() => _RouteOverviewPanelState();
@@ -83,10 +85,12 @@ class RouteOverviewPanel extends StatefulWidget {
 class _RouteOverviewPanelState extends State<RouteOverviewPanel> {
   late bool _expanded = widget.initiallyExpanded;
   bool _showModes = false;
+  bool _collapsed = false;
   double _drag = 0;
 
   void _setExpanded(bool expanded) => setState(() {
     _expanded = expanded;
+    _collapsed = false;
     _showModes = false;
   });
 
@@ -109,112 +113,144 @@ class _RouteOverviewPanelState extends State<RouteOverviewPanel> {
         onVerticalDragEnd: (details) {
           final velocity = details.primaryVelocity ?? 0;
           if (_drag.abs() > 28 || velocity.abs() > 250) {
-            _setExpanded(velocity.abs() > 250 ? velocity < 0 : _drag < 0);
+            final expand = velocity.abs() > 250 ? velocity < 0 : _drag < 0;
+            if (!expand && !_expanded) {
+              setState(() {
+                _collapsed = true;
+                _showModes = false;
+              });
+            } else {
+              _setExpanded(expand);
+            }
           }
         },
-        child: NavPanel(
-          maxHeight:
-              MediaQuery.sizeOf(context).height * (_expanded ? .68 : .46),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Flexible(
-                child: SingleChildScrollView(
-                  key: ValueKey(_expanded),
-                  primary: false,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: InkWell(
-                              key: _expanded
-                                  ? null
-                                  : const ValueKey('route-sheet-expand'),
-                              borderRadius: WayFloTokens.radiusControl,
-                              onTap: () => _setExpanded(!_expanded),
-                              child: Text(
-                                _expanded
-                                    ? 'Chi tiết lộ trình'
-                                    : '${route.from} → ${route.to}',
-                                style: WayFloTypography.title2,
+        child: _collapsed
+            ? NavPanel(
+                maxHeight: 180,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        '${route.from} → ${route.to}',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: WayFloTypography.headline,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    TextButton(
+                      onPressed: () {
+                        widget.onOverview?.call();
+                        _setExpanded(false);
+                      },
+                      child: const Text('Xem lộ trình'),
+                    ),
+                  ],
+                ),
+              )
+            : NavPanel(
+                maxHeight:
+                    MediaQuery.sizeOf(context).height * (_expanded ? .68 : .46),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Flexible(
+                      child: SingleChildScrollView(
+                        key: ValueKey(_expanded),
+                        primary: false,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: InkWell(
+                                    key: _expanded
+                                        ? null
+                                        : const ValueKey('route-sheet-expand'),
+                                    borderRadius: WayFloTokens.radiusControl,
+                                    onTap: () => _setExpanded(!_expanded),
+                                    child: Text(
+                                      _expanded
+                                          ? 'Chi tiết lộ trình'
+                                          : '${route.from} → ${route.to}',
+                                      style: WayFloTypography.title2,
+                                    ),
+                                  ),
+                                ),
+                                if (_expanded)
+                                  IconButton(
+                                    tooltip: 'Đóng lộ trình',
+                                    onPressed: widget.onClose,
+                                    icon: const Icon(Icons.close_rounded),
+                                  ),
+                              ],
+                            ),
+                            Text(
+                              '${route.durationLabel} · ${route.distanceLabel} · '
+                              '${route.transitions.length} lần chuyển tầng',
+                              style: WayFloTypography.body.copyWith(
+                                color: WfDashColors.textSecondary,
                               ),
                             ),
-                          ),
-                          if (_expanded)
-                            IconButton(
-                              tooltip: 'Đóng lộ trình',
-                              onPressed: widget.onClose,
-                              icon: const Icon(Icons.close_rounded),
+                            const SizedBox(height: WayFloTokens.space12),
+                            _RouteModeSelector(
+                              controller: widget.controller,
+                              detailed: _expanded,
+                              open: _showModes,
+                              onToggle: () => setState(() {
+                                _expanded = true;
+                                _showModes = !_showModes;
+                              }),
+                              onSelected: (mode) {
+                                setState(() => _showModes = false);
+                                widget.controller.switchMode(mode);
+                              },
                             ),
-                        ],
-                      ),
-                      Text(
-                        '${route.durationLabel} · ${route.distanceLabel} · '
-                        '${route.transitions.length} lần chuyển tầng',
-                        style: WayFloTypography.body.copyWith(
-                          color: WfDashColors.textSecondary,
+                            if (route.notices.isNotEmpty) ...[
+                              const SizedBox(height: WayFloTokens.space8),
+                              RouteNoticeBanner(notices: route.notices),
+                            ],
+                            if (_expanded) ...[
+                              const SizedBox(height: WayFloTokens.space12),
+                              if (route.endsBeside)
+                                const Text(
+                                  'Bản vẽ không có lối vào địa điểm này, đường dẫn tới ngay bên cạnh.',
+                                  style: WayFloTypography.caption,
+                                ),
+                              _buildFloorDetails(),
+                            ] else if (route.floorIds.isNotEmpty) ...[
+                              const SizedBox(height: WayFloTokens.space8),
+                              _RouteFloorTimeline(
+                                floors: route.floorIds,
+                                floorTitle: _floorTitle,
+                                shownFloorId: widget.shownFloorId,
+                                onFloor: widget.onFloor,
+                              ),
+                            ],
+                          ],
                         ),
                       ),
-                      const SizedBox(height: WayFloTokens.space12),
-                      _RouteModeSelector(
-                        controller: widget.controller,
-                        detailed: _expanded,
-                        open: _showModes,
-                        onToggle: () => setState(() {
-                          _expanded = true;
-                          _showModes = !_showModes;
-                        }),
-                        onSelected: (mode) {
-                          setState(() => _showModes = false);
-                          widget.controller.switchMode(mode);
-                        },
-                      ),
-                      if (route.notices.isNotEmpty) ...[
-                        const SizedBox(height: WayFloTokens.space8),
-                        RouteNoticeBanner(notices: route.notices),
-                      ],
-                      if (_expanded) ...[
-                        const SizedBox(height: WayFloTokens.space12),
-                        if (route.endsBeside)
-                          const Text(
-                            'Bản vẽ không có lối vào địa điểm này, đường dẫn tới ngay bên cạnh.',
-                            style: WayFloTypography.caption,
-                          ),
-                        _buildFloorDetails(),
-                      ] else if (route.floorIds.isNotEmpty) ...[
-                        const SizedBox(height: WayFloTokens.space8),
-                        _RouteFloorTimeline(
-                          floors: route.floorIds,
-                          floorTitle: _floorTitle,
-                          shownFloorId: widget.shownFloorId,
-                          onFloor: widget.onFloor,
+                    ),
+                    const SizedBox(height: WayFloTokens.space8),
+                    if (_expanded)
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton(
+                          onPressed: widget.onChange,
+                          child: const Text('Thay đổi'),
                         ),
-                      ],
-                    ],
-                  ),
+                      ),
+                    AppPrimaryButton(
+                      text: 'Bắt đầu',
+                      onPressed: widget.controller.switchingTo == null
+                          ? widget.onStart
+                          : null,
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: WayFloTokens.space8),
-              if (_expanded)
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: TextButton(
-                    onPressed: widget.onChange,
-                    child: const Text('Thay đổi'),
-                  ),
-                ),
-              AppPrimaryButton(
-                text: 'Bắt đầu',
-                onPressed: widget.controller.switchingTo == null
-                    ? widget.onStart
-                    : null,
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }
@@ -588,7 +624,7 @@ class RouteInstructionBanner extends StatelessWidget {
 }
 
 /// Indoor progress is confirmed by the visitor, never inferred from GPS.
-class RouteGuidancePanel extends StatelessWidget {
+class RouteGuidancePanel extends StatefulWidget {
   const RouteGuidancePanel({
     super.key,
     required this.controller,
@@ -604,6 +640,37 @@ class RouteGuidancePanel extends StatelessWidget {
   final bool showInstruction;
   final VoidCallback? onRelocalize;
   final String? journeyTitle;
+
+  @override
+  State<RouteGuidancePanel> createState() => _RouteGuidancePanelState();
+}
+
+class _RouteGuidancePanelState extends State<RouteGuidancePanel> {
+  bool _collapsed = false;
+  double _drag = 0;
+  RouteController get controller => widget.controller;
+  String get floorTitle => widget.floorTitle;
+  VoidCallback get onClose => widget.onClose;
+  bool get showInstruction => widget.showInstruction;
+  VoidCallback? get onRelocalize => widget.onRelocalize;
+  String? get journeyTitle => widget.journeyTitle;
+
+  Widget _dragHandle() => GestureDetector(
+    key: const ValueKey('guidance-sheet-handle'),
+    behavior: HitTestBehavior.opaque,
+    onTap: () => setState(() => _collapsed = !_collapsed),
+    onVerticalDragStart: (_) => _drag = 0,
+    onVerticalDragUpdate: (details) => _drag += details.delta.dy,
+    onVerticalDragEnd: (details) {
+      final velocity = details.primaryVelocity ?? 0;
+      if (_drag.abs() > 24 || velocity.abs() > 250) {
+        setState(
+          () => _collapsed = velocity.abs() > 250 ? velocity > 0 : _drag > 0,
+        );
+      }
+    },
+    child: const Center(child: AppSheetHandle(height: 28)),
+  );
 
   Future<void> _steps(BuildContext context) => showModalBottomSheet<void>(
     context: context,
@@ -729,11 +796,7 @@ class RouteGuidancePanel extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (showInstruction) ...[
-                const Center(
-                  child: AppSheetHandle(height: WayFloTokens.space20),
-                ),
-              ],
+              if (showInstruction) ...[_dragHandle()],
               Row(
                 children: [
                   Expanded(
@@ -777,7 +840,7 @@ class RouteGuidancePanel extends StatelessWidget {
                   ),
                 ],
               ),
-              if (showInstruction && controller.stepCount > 1)
+              if (!_collapsed && showInstruction && controller.stepCount > 1)
                 LayoutBuilder(
                   builder: (context, box) {
                     final count = controller.stepCount;
@@ -838,7 +901,9 @@ class RouteGuidancePanel extends StatelessWidget {
                     );
                   },
                 ),
-              if (showInstruction)
+              if (_collapsed)
+                Text(shortInstruction, style: WayFloTypography.body)
+              else if (showInstruction)
                 AnimatedSwitcher(
                   duration: MediaQuery.disableAnimationsOf(context)
                       ? Duration.zero

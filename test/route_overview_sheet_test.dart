@@ -16,6 +16,7 @@ void main() {
         addTearDown(tester.view.resetDevicePixelRatio);
         var starts = 0;
         var closes = 0;
+        var overviews = 0;
         String? selectedFloor;
         await tester.pumpWidget(
           MaterialApp(
@@ -32,6 +33,7 @@ void main() {
                     onStart: () => starts++,
                     onChange: () {},
                     onClose: () => closes++,
+                    onOverview: () => overviews++,
                   ),
                 ],
               ),
@@ -59,6 +61,16 @@ void main() {
         expect(tester.getSize(sheet).height, compactHeight);
         expect(find.text('Thay đổi'), findsNothing);
         expect(closes, 0);
+        await tester.dragFrom(
+          tester.getTopLeft(sheet) + const Offset(140, 10),
+          const Offset(0, 100),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.getSize(sheet).height, lessThan(compactHeight));
+        expect(find.text('Xem lộ trình'), findsOneWidget);
+        await tester.tap(find.text('Xem lộ trình'));
+        await tester.pumpAndSettle();
+        expect(overviews, 1);
         await tester.tap(find.text('Bắt đầu'));
         expect(starts, 1);
         await tester.tap(find.byKey(const ValueKey('route-sheet-expand')));

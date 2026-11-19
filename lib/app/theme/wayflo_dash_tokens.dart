@@ -147,6 +147,11 @@ abstract final class WayFloTokens {
     BoxShadow(color: Color(0x08142540), blurRadius: 3, offset: Offset(0, 1)),
   ];
 
+  static const List<BoxShadow> shadowRaisedControl = [
+    BoxShadow(color: Color(0x33142540), blurRadius: 18, offset: Offset(0, 7)),
+    BoxShadow(color: Color(0x1A142540), blurRadius: 4, offset: Offset(0, 2)),
+  ];
+
   // Đổ bóng mờ dịu.
   static const List<BoxShadow> shadowSoft = <BoxShadow>[
     BoxShadow(

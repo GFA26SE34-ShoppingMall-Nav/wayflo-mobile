@@ -94,6 +94,16 @@ void main() {
       await controller.focusStep(0);
       expect(controller.selectedFloorId, 'f1');
       expect(controller.routeMilestone, [0.0, 0.0]);
+      await controller.showRoute(twoFloorRoute(), wholeBuilding: true);
+      expect(controller.selectedFloorId, isNull);
+      expect(controller.focusedStep, isNull);
+      expect(controller.focusTarget, isNull);
+      expect(controller.focusBearing, isNull);
+      expect(controller.routeMilestone, isNull);
+      await controller.focusStep(3);
+      await controller.showRouteFloor('f1');
+      expect(controller.focusTarget, isNull);
+      expect(controller.routeMilestone, isNull);
     },
   );
 

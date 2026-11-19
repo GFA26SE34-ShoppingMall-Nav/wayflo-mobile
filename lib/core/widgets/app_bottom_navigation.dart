@@ -1,5 +1,4 @@
 import 'package:wayflo_mobile/core/widgets/liquid_glass_surface.dart';
-import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -45,7 +44,6 @@ class AppBottomNavigation extends StatelessWidget {
           items: items,
           selectedIndex: selectedIndex,
           onSelected: onSelected,
-          translucent: mapStyle,
         )
       : _CompatibilityTabBar(
           items: items,
@@ -60,13 +58,11 @@ class _VisitorTabBar extends StatelessWidget {
     required this.items,
     required this.selectedIndex,
     required this.onSelected,
-    required this.translucent,
   });
 
   final List<AppNavItem> items;
   final int selectedIndex;
   final ValueChanged<int> onSelected;
-  final bool translucent;
 
   @override
   Widget build(BuildContext context) {
@@ -75,137 +71,143 @@ class _VisitorTabBar extends StatelessWidget {
     return SafeArea(
       top: false,
       minimum: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(32),
-          boxShadow: const [
-            BoxShadow(
-              color: WayFloTokens.shadowFloating,
-              blurRadius: 24,
-              offset: Offset(0, 8),
-            ),
-          ],
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(32),
-          child: BackdropFilter(
-            enabled: LiquidGlassPerformanceScope.allowsBackdropBlur(context),
-            filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    WayFloTokens.bgPrimary.withValues(
-                      alpha: translucent ? .88 : .96,
+      child: LiquidGlassSurface(
+        borderRadius: BorderRadius.circular(32),
+        blurSigma: 22,
+        child: SizedBox(
+          height: visitorTabBarHeight(context),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final weights = [
+                for (final item in items) item.label.length > 10 ? 3 : 2,
+              ];
+              final total = weights.fold<int>(0, (sum, value) => sum + value);
+              final before = weights
+                  .take(selectedIndex)
+                  .fold<int>(0, (sum, value) => sum + value);
+              return Stack(
+                children: [
+                  if (items.isNotEmpty)
+                    AnimatedPositionedDirectional(
+                      duration: reduceMotion
+                          ? Duration.zero
+                          : const Duration(milliseconds: 180),
+                      curve: Curves.easeOutCubic,
+                      start: constraints.maxWidth * before / total + 3,
+                      width:
+                          constraints.maxWidth *
+                              weights[selectedIndex] /
+                              total -
+                          6,
+                      top: 5,
+                      bottom: 5,
+                      child: IgnorePointer(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: WayFloTokens.brandBlue.withValues(
+                              alpha: .10,
+                            ),
+                            borderRadius: BorderRadius.circular(25),
+                          ),
+                        ),
+                      ),
                     ),
-                    (translucent ? WayFloTokens.bgPrimary : WayFloTokens.bgTint)
-                        .withValues(alpha: translucent ? .78 : .92),
-                    (translucent
-                            ? WayFloTokens.bgPrimary
-                            : WayFloTokens.selectedFill)
-                        .withValues(alpha: translucent ? .72 : .88),
-                  ],
-                ),
-                borderRadius: BorderRadius.circular(32),
-                border: Border.all(
-                  color: WayFloTokens.bgPrimary.withValues(alpha: .88),
-                  width: 1,
-                ),
-              ),
-              child: SizedBox(
-                height: visitorTabBarHeight(context),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: List.generate(items.length, (index) {
-                    final item = items[index];
-                    final selected = index == selectedIndex;
-                    final inactiveColor = Color.alphaBlend(
-                      WayFloTokens.textSecondary,
-                      colors.surface,
-                    );
-                    final color = selected
-                        ? WayFloTokens.brandBlue
-                        : inactiveColor;
-                    return Expanded(
-                      flex: item.label.length > 10 ? 3 : 2,
-                      child: Semantics(
-                        button: true,
-                        selected: selected,
-                        label:
-                            '${item.label}, tab ${index + 1} trên ${items.length}',
-                        child: GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onTap: () {
-                            if (!selected) HapticFeedback.selectionClick();
-                            onSelected(index);
-                          },
-                          child: SkyPress(
-                            child: Center(
-                              child: AnimatedContainer(
-                                duration: reduceMotion
-                                    ? Duration.zero
-                                    : WayFloTokens.motionStandard,
-                                curve: WayFloTokens.motionCurve,
-                                constraints: const BoxConstraints(
-                                  minWidth: 60,
-                                  minHeight: 58,
-                                ),
-                                padding: const EdgeInsets.fromLTRB(4, 5, 4, 3),
-                                decoration: BoxDecoration(
-                                  color: selected
-                                      ? WayFloTokens.brandBlue.withValues(
-                                          alpha: .10,
-                                        )
-                                      : WayFloTokens.transparent,
-                                  borderRadius: BorderRadius.circular(25),
-                                ),
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    AnimatedScale(
-                                      scale: selected ? 1 : .96,
-                                      duration: reduceMotion
-                                          ? Duration.zero
-                                          : WayFloTokens.motionFast,
-                                      curve: WayFloTokens.motionCurve,
-                                      child: Icon(
-                                        selected
-                                            ? item.activeIcon ?? item.icon
-                                            : item.icon,
-                                        size: selected ? 27 : 25,
-                                        color: color,
-                                      ),
+                  Positioned.fill(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: List.generate(items.length, (index) {
+                        final item = items[index];
+                        final selected = index == selectedIndex;
+                        final inactiveColor = Color.alphaBlend(
+                          WayFloTokens.textSecondary,
+                          colors.surface,
+                        );
+                        final color = selected
+                            ? WayFloTokens.brandBlue
+                            : inactiveColor;
+                        return Expanded(
+                          flex: item.label.length > 10 ? 3 : 2,
+                          child: Semantics(
+                            button: true,
+                            selected: selected,
+                            label:
+                                '${item.label}, tab ${index + 1} trên ${items.length}',
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: () {
+                                if (!selected) HapticFeedback.selectionClick();
+                                onSelected(index);
+                              },
+                              child: SkyPress(
+                                child: Center(
+                                  child: AnimatedContainer(
+                                    duration: reduceMotion
+                                        ? Duration.zero
+                                        : WayFloTokens.motionStandard,
+                                    curve: WayFloTokens.motionCurve,
+                                    constraints: const BoxConstraints(
+                                      minWidth: 60,
+                                      minHeight: 58,
                                     ),
-                                    const SizedBox(height: 3),
-                                    Flexible(
-                                      child: Text(
-                                        item.label,
-                                        maxLines: 2,
-                                        textAlign: TextAlign.center,
-                                        style: WayFloTypography.caption
-                                            .copyWith(
-                                              fontWeight: selected
-                                                  ? WayFloTypography.semibold
-                                                  : WayFloTypography.medium,
-                                              color: color,
-                                            ),
-                                      ),
+                                    padding: const EdgeInsets.fromLTRB(
+                                      4,
+                                      5,
+                                      4,
+                                      3,
                                     ),
-                                  ],
+                                    decoration: BoxDecoration(
+                                      color: WayFloTokens.transparent,
+                                      borderRadius: BorderRadius.circular(25),
+                                    ),
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        AnimatedScale(
+                                          scale: selected ? 1 : .96,
+                                          duration: reduceMotion
+                                              ? Duration.zero
+                                              : WayFloTokens.motionFast,
+                                          curve: WayFloTokens.motionCurve,
+                                          child: Icon(
+                                            selected
+                                                ? item.activeIcon ?? item.icon
+                                                : item.icon,
+                                            size: selected ? 27 : 25,
+                                            color: color,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 3),
+                                        Flexible(
+                                          child: Text(
+                                            item.label,
+                                            maxLines: 2,
+                                            textAlign: TextAlign.center,
+                                            style: WayFloTypography.caption
+                                                .copyWith(
+                                                  fontWeight: selected
+                                                      ? WayFloTypography
+                                                            .semibold
+                                                      : WayFloTypography.medium,
+                                                  color: color,
+                                                ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),
                           ),
-                        ),
-                      ),
-                    );
-                  }),
-                ),
-              ),
-            ),
+                        );
+                      }),
+                    ),
+                  ),
+                ],
+              );
+            },
           ),
         ),
       ),

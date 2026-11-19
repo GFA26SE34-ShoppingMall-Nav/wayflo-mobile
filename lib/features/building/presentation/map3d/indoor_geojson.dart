@@ -463,3 +463,32 @@ double _bearingDegrees(List<double> a, List<double> b) {
   final degrees = math.atan2(b[0] - a[0], b[1] - a[1]) * 180 / math.pi;
   return (degrees + 360) % 360;
 }
+
+/// Convert route features to local metres without treating polygon rings as points.
+List<Map<String, dynamic>> ownerRouteFeatures(
+  Map<String, dynamic>? geoJson,
+  List<double> Function(List<double>) toLocal,
+) {
+  List<double> point(Object? value) =>
+      toLocal((value as List).cast<num>().map((n) => n.toDouble()).toList());
+  return [
+    for (final feature in geoJson?['features'] as List? ?? const [])
+      if (feature['geometry'] case final Map geometry)
+        {
+          'kind': feature['properties']['kind'],
+          'type': geometry['type'],
+          'points': switch (geometry['type']) {
+            'Point' => [point(geometry['coordinates'])],
+            'LineString' => [
+              for (final p in geometry['coordinates'] as List) point(p),
+            ],
+            _ => <List<double>>[],
+          },
+          if (geometry['type'] == 'Polygon')
+            'rings': [
+              for (final ring in geometry['coordinates'] as List)
+                [for (final p in ring as List) point(p)],
+            ],
+        },
+  ];
+}

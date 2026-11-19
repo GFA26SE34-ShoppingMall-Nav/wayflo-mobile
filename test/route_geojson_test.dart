@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_map_models.dart';
 import 'package:wayflo_mobile/features/building/presentation/map3d/indoor_geojson.dart';
@@ -33,6 +34,54 @@ List<Map<String, dynamic>> _features(
 ];
 
 void main() {
+  test(
+    'Owner route serialization handles blocked polygon rings and route lines together',
+    () {
+      final converted = ownerRouteFeatures({
+        'features': [
+          {
+            'properties': {'kind': 'blocked'},
+            'geometry': {
+              'type': 'Polygon',
+              'coordinates': [
+                [
+                  [1, 2],
+                  [3, 2],
+                  [3, 4],
+                  [1, 2],
+                ],
+              ],
+            },
+          },
+          {
+            'properties': {'kind': 'line'},
+            'geometry': {
+              'type': 'LineString',
+              'coordinates': [
+                [1, 2],
+                [3, 4],
+              ],
+            },
+          },
+        ],
+      }, (p) => [p[0] + 10, p[1] + 20]);
+      expect(converted.first['points'], isEmpty);
+      expect(converted.first['rings'], [
+        [
+          [11.0, 22.0],
+          [13.0, 22.0],
+          [13.0, 24.0],
+          [11.0, 22.0],
+        ],
+      ]);
+      expect(converted.last['points'], [
+        [11.0, 22.0],
+        [13.0, 24.0],
+      ]);
+      expect(() => jsonEncode(converted), returnsNormally);
+    },
+  );
+
   const anchor = GeoAnchor(10.8, 106.7, originX: 100, originY: 50);
 
   test('draws the line and the marks of the floor it is asked for', () {
@@ -279,7 +328,8 @@ void main() {
       RouteKind.blocked,
     );
     expect(onF1, hasLength(1));
-    final ring = (onF1.single['geometry']['coordinates'] as List).single as List;
+    final ring =
+        (onF1.single['geometry']['coordinates'] as List).single as List;
     expect(ring, hasLength(5));
     expect(ring.first, ring.last);
     // drawn under the route, which is still there

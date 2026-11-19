@@ -128,6 +128,7 @@ class Building3DPage extends StatefulWidget {
 
 class _Building3DPageState extends State<Building3DPage>
     with SingleTickerProviderStateMixin {
+  final _nativeMapKey = GlobalKey();
   static const _blue = WfDashColors.primary;
   static const _ink = WfDashColors.text;
   static const _muted = WfDashColors.textSecondary;
@@ -175,8 +176,7 @@ class _Building3DPageState extends State<Building3DPage>
 
   DraggableScrollableController _poiSheetControllerFor(String poiId) {
     if (_poiSheetPoiId != null && _poiSheetPoiId != poiId) {
-      final old = _poiSheetController
-        ..removeListener(_updatePoiMapVisibility);
+      final old = _poiSheetController..removeListener(_updatePoiMapVisibility);
       _poiSheetController = _newPoiSheetController();
       WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
     }
@@ -1032,14 +1032,26 @@ class _Building3DPageState extends State<Building3DPage>
                       child: Stack(
                         children: [
                           // POI and directory panels must not resize the native map.
-                          if (_controller.status == Building3DStatus.ready)
+                          if (_controller.status == Building3DStatus.ready &&
+                              !_routeActive)
                             Positioned.fill(child: _buildMapSurface(context)),
                           Column(
                             children: [
                               Expanded(
-                                child: _buildCanvas(
-                                  context,
-                                  topInset: insetBodyTop ? 0 : statusBarInset,
+                                child: Stack(
+                                  fit: StackFit.expand,
+                                  children: [
+                                    if (_routeActive &&
+                                        _controller.status ==
+                                            Building3DStatus.ready)
+                                      _buildMapSurface(context),
+                                    _buildCanvas(
+                                      context,
+                                      topInset: insetBodyTop
+                                          ? 0
+                                          : statusBarInset,
+                                    ),
+                                  ],
                                 ),
                               ),
                               _buildBottom(),
@@ -1168,6 +1180,7 @@ class _Building3DPageState extends State<Building3DPage>
       ListenableBuilder(
         listenable: Listenable.merge([_directoryCoversMap, _poiCoversMap]),
         builder: (context, _) => OwnerThreeMapView(
+          key: _nativeMapKey,
           renderingEnabled:
               !(_directoryOverlay && _directoryCoversMap.value) &&
               !(!_routeActive &&
@@ -1225,6 +1238,7 @@ class _Building3DPageState extends State<Building3DPage>
                     top: WayFloTokens.space12,
                     left: WayFloTokens.pageInset,
                     child: AppBackButton(
+                      raised: true,
                       tooltip: _visitorGuidance
                           ? 'Quay lại'
                           : _route?.phase == RoutePhase.overview &&
@@ -1256,6 +1270,7 @@ class _Building3DPageState extends State<Building3DPage>
     right: WayFloTokens.pageInset,
     child: LiquidGlassSurface(
       key: const ValueKey('map-display-control'),
+      boxShadow: WayFloTokens.shadowRaisedControl,
       borderRadius: BorderRadius.circular(24),
       child: Material(
         color: WayFloTokens.transparent,
@@ -1314,7 +1329,8 @@ class _Building3DPageState extends State<Building3DPage>
         _buildMapActionButton(
           key: const ValueKey('map-incident-control'),
           tooltip: 'Báo cáo sự cố',
-          icon: Icons.feedback_outlined,
+          icon: Icons.report_outlined,
+          iconColor: WayFloTokens.dangerText,
           onPressed: _reportIncident,
         ),
         const SizedBox(height: WayFloTokens.space8),
@@ -1333,17 +1349,20 @@ class _Building3DPageState extends State<Building3DPage>
     required String tooltip,
     required IconData icon,
     required VoidCallback onPressed,
-  }) => Material(
-    color: WayFloTokens.glassSurface,
-    elevation: 2,
-    shadowColor: WayFloTokens.shadowFloating,
-    shape: const CircleBorder(),
-    child: IconButton(
-      key: key,
-      tooltip: tooltip,
-      onPressed: onPressed,
-      constraints: const BoxConstraints(minWidth: 52, minHeight: 52),
-      icon: Icon(icon, color: _blue, size: 22),
+    Color? iconColor,
+  }) => LiquidGlassSurface(
+    boxShadow: WayFloTokens.shadowRaisedControl,
+    borderRadius: BorderRadius.circular(26),
+    blurSigma: 22,
+    child: Material(
+      color: WayFloTokens.transparent,
+      child: IconButton(
+        key: key,
+        tooltip: tooltip,
+        onPressed: onPressed,
+        constraints: const BoxConstraints(minWidth: 52, minHeight: 52),
+        icon: Icon(icon, color: iconColor ?? _blue, size: 22),
+      ),
     ),
   );
 
@@ -1548,6 +1567,10 @@ class _Building3DPageState extends State<Building3DPage>
             floorTitles: titles,
             shownFloorId: _controller.selectedFloorId,
             onFloor: _controller.showRouteFloor,
+            onOverview: () {
+              _controller.setView2D(false);
+              _controller.showRoute(result, wholeBuilding: true);
+            },
             onStart: () {
               _controller.setView2D(false);
               route.begin();

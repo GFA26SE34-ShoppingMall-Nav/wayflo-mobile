@@ -53,6 +53,14 @@ void main() {
       );
       await t.pumpAndSettle();
       expect(find.text('Mốc 1/4 · Tầng G'), findsOneWidget);
+      final handle = find.byKey(const ValueKey('guidance-sheet-handle'));
+      await t.ensureVisible(handle);
+      await t.drag(handle, const Offset(0, 90));
+      await t.pumpAndSettle();
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+      expect(controller.stepIndex, 0);
+      await t.drag(handle, const Offset(0, -90));
+      await t.pumpAndSettle();
       expect(
         t
             .widget<LinearProgressIndicator>(
