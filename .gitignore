@@ -58,3 +58,7 @@ WAYFLO_MOBILE_SCREENS.md
 # Local env (dart-define-from-file)
 env/*.json
 !env/*.example.json
+
+# Local Codex instructions and coordination notes
+[Cc][Oo][Dd][Ee][Xx].md
+TO_[Cc][Oo][Dd][Ee][Xx].md
