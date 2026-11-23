@@ -9,6 +9,7 @@ import { planPaint } from "./plan-paint";
 import { spaceKind, spaceTitle, spaceTypeLabel } from "./space-kinds";
 import { isConnector } from "./stack";
 import { useViewport } from "./useViewport";
+import { isMapKiosk, kioskIcon, type MapKioskSpace } from './map-kiosks';
 
 export type PlanLayers = { rooms: boolean; walls: boolean; doors: boolean; columns: boolean; pois: boolean; labels: boolean };
 export const allLayers: PlanLayers = { rooms: true, walls: true, doors: true, columns: true, pois: true, labels: true };
@@ -54,19 +55,21 @@ export default function FloorPlanView({ bounds, structure, spaces, selectedSpace
         Number(Boolean(b.poiId && poiImages?.[b.poiId])) - Number(Boolean(a.poiId && poiImages?.[a.poiId])))
     : [];
   for (const space of orderedSpaces) {
-    if (!space.poiId || !space.poiName) continue;
+    const kiosk = isMapKiosk(space as Space & MapKioskSpace);
+    if (!kiosk && (!space.poiId || !space.poiName)) continue;
+    const name = kiosk ? (space as Space & MapKioskSpace).kioskName! : space.poiName!;
     const selected = space.spaceId === selectedSpaceId;
-    const image = poiImages?.[space.poiId];
+    const image = kiosk ? kioskIcon : poiImages?.[space.poiId!];
     if (!selected && !showPoiNames && !image) continue;
     const dx = space.anchorX - centerX, dy = -space.anchorY - centerY;
     const x = centerX + dx * cos - dy * sin, y = centerY + dx * sin + dy * cos;
     if (x < view.x || x > view.x + view.width || y < view.y || y > view.y + view.height) continue;
-    const width = Math.min(160, 43 + Array.from(space.poiName).length * 7);
+    const width = Math.min(160, 43 + Array.from(name).length * 7);
     const halfWidth = width * unit / 2;
-    if (occupied.some((other) => Math.abs(x - other.x) < halfWidth + other.halfWidth + 4 * unit &&
+    if (!kiosk && occupied.some((other) => Math.abs(x - other.x) < halfWidth + other.halfWidth + 4 * unit &&
       Math.abs(y - other.y) < 28 * unit)) continue;
     occupied.push({ x, y, halfWidth });
-    visiblePois.push({ space, name: space.poiName, image, width });
+    visiblePois.push({ space, name, image, width });
   }
 
   useImperativeHandle(
@@ -241,7 +244,9 @@ export default function FloorPlanView({ bounds, structure, spaces, selectedSpace
 
         {visiblePois.map(({ space, name, image, width }) => (
           <g key={space.spaceId} data-poi-of={space.spaceId}
-            opacity={space.poiDeleted ? .45 : 1} pointerEvents="none"
+            opacity={space.poiDeleted ? .45 : 1}
+            pointerEvents={isMapKiosk(space as Space & MapKioskSpace) ? 'auto' : 'none'}
+            onClick={event => select(event, space.spaceId)}
             transform={`translate(${space.anchorX} ${-space.anchorY}) rotate(${-angle * 180 / Math.PI}) scale(${unit})`}>
             <foreignObject x={-width / 2} y={-12.5} width={width} height={25}>
               <div className={space.spaceId === selectedSpaceId ? "wayflo-poi-label selected" : "wayflo-poi-label"}

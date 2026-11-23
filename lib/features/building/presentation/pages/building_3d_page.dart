@@ -930,9 +930,14 @@ class _Building3DPageState extends State<Building3DPage>
     if (start.endpoint case PointEndpoint(:final floorId)) {
       await _controller.selectFloor(floorId);
     }
-    if (mounted) {
-      AppTopNotification.showInfo(context, 'Điểm bắt đầu: ${start.title}');
-    }
+    if (!mounted) return;
+    final route = _newRoute(
+      const RouteDestination.unselected(),
+      widget.defaultRouteMode ?? RouteMode.fastest,
+    )..setStart(start);
+    setState(() => _attachRoute(route));
+    if (widget.defaultRouteMode == null) unawaited(_applyPreferredMode(route));
+    await _openSetup(route);
   }
 
   void _showQrPreview() => showDialog<void>(

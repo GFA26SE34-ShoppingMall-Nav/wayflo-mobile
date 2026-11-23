@@ -1425,6 +1425,7 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
                   width: itemWidth,
                   child: SearchCategoryShortcut(
                     label: category.name,
+                    category: category.toEntity(),
                     icon: searchCategoryIcon(category.name),
                     selected: _category?.categoryId == category.categoryId,
                     onTap: () => _selectCategory(category),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'dash_visitor_ui.dart';
+import 'wayflo_components.dart';
 
 /// Approved Visitor tab system, scoped independently of Staff and map canvases.
 const visitorTabBackground = WayFloTokens.bgTint;
@@ -70,118 +71,11 @@ class VisitorTextTabs extends StatelessWidget {
   final ValueChanged<int> onSelected;
   final bool underlined;
   @override
-  Widget build(BuildContext context) => underlined
-      ? Material(
-          color: WayFloTokens.transparent,
-          child: DecoratedBox(
-            decoration: const BoxDecoration(
-              border: Border(
-                bottom: BorderSide(color: WayFloTokens.separatorOpaque),
-              ),
-            ),
-            child: Row(
-              children: [
-                for (final (index, label) in labels.indexed)
-                  Expanded(
-                    child: Semantics(
-                      button: true,
-                      selected: index == selected,
-                      child: InkWell(
-                        onTap: index == selected
-                            ? null
-                            : () => onSelected(index),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            ConstrainedBox(
-                              constraints: const BoxConstraints(minHeight: 44),
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: WayFloTokens.space4,
-                                  vertical: WayFloTokens.space12,
-                                ),
-                                child: Text(
-                                  label,
-                                  textAlign: TextAlign.center,
-                                  style: WayFloTypography.body.copyWith(
-                                    fontWeight: WayFloTypography.semibold,
-                                    color: index == selected
-                                        ? WayFloTokens.brandBlue
-                                        : WayFloTokens.textSecondary,
-                                  ),
-                                ),
-                              ),
-                            ),
-                            FractionallySizedBox(
-                              widthFactor: .65,
-                              child: ColoredBox(
-                                color: index == selected
-                                    ? WayFloTokens.brandBlue
-                                    : WayFloTokens.transparent,
-                                child: const SizedBox(height: 2),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        )
-      : Material(
-          color: Theme.of(context).colorScheme.surfaceContainerHighest,
-          borderRadius: WayFloTokens.radiusControl,
-          clipBehavior: Clip.antiAlias,
-          child: Padding(
-            padding: const EdgeInsets.all(2),
-            child: Row(
-              children: [
-                for (final (index, label) in labels.indexed)
-                  Expanded(
-                    child: Semantics(
-                      button: true,
-                      selected: index == selected,
-                      child: InkWell(
-                        onTap: () => onSelected(index),
-                        borderRadius: WayFloTokens.radiusControl,
-                        child: AnimatedContainer(
-                          duration: MediaQuery.disableAnimationsOf(context)
-                              ? Duration.zero
-                              : WayFloTokens.motionFast,
-                          constraints: const BoxConstraints(minHeight: 44),
-                          alignment: Alignment.center,
-                          padding: const EdgeInsets.symmetric(horizontal: 4),
-                          decoration: BoxDecoration(
-                            color: index == selected
-                                ? Theme.of(context).colorScheme.surface
-                                : WayFloTokens.transparent,
-                            borderRadius: WayFloTokens.radiusControl,
-                            boxShadow: index == selected
-                                ? WayFloTokens.shadowSoft
-                                : null,
-                          ),
-                          child: Text(
-                            label,
-                            textAlign: TextAlign.center,
-                            style: WayFloTypography.caption.copyWith(
-                              fontWeight: WayFloTypography.semibold,
-                              color: index == selected
-                                  ? Theme.of(context).colorScheme.onSurface
-                                  : Theme.of(
-                                      context,
-                                    ).colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        );
+  Widget build(BuildContext context) => WayFloSegmentedControl<int>(
+    segments: {for (final (index, label) in labels.indexed) index: label},
+    selected: selected,
+    onSelectionChanged: onSelected,
+  );
 }
 
 enum VisitorArtworkKind { assistant, saved, offers }

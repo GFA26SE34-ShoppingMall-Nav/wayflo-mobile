@@ -374,6 +374,8 @@ class Building3DController extends ChangeNotifier {
                 'anchorY': s.anchorY,
                 'poiId': s.poiId,
                 'poiName': s.poiName,
+                'kioskId': s.kioskId,
+                'kioskName': s.kioskName,
                 'poiColor': _poiColors[s.poiId],
               },
           ],

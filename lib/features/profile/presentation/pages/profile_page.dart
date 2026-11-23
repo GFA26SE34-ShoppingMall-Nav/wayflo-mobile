@@ -27,6 +27,7 @@ class ProfilePage extends StatefulWidget {
 class _ProfilePageState extends State<ProfilePage> {
   bool _isLoading = true;
   bool _loggingOut = false;
+  bool _canChangePassword = false;
   String? _profileError;
   String? _preferencesError;
   UserAccount? _account;
@@ -44,6 +45,8 @@ class _ProfilePageState extends State<ProfilePage> {
 
     final profileFuture = AppDependencies.getProfile();
     final preferencesFuture = AppDependencies.getUserPreferences();
+    final canChangePassword = await AppDependencies.tokenStorage
+        .canChangePassword();
     final profileRes = await profileFuture;
     final prefRes = await preferencesFuture;
 
@@ -60,6 +63,7 @@ class _ProfilePageState extends State<ProfilePage> {
     }
 
     setState(() {
+      _canChangePassword = canChangePassword;
       _isLoading = false;
       _account = acc ?? _account;
       _preferences = prefs ?? _preferences;
@@ -264,19 +268,20 @@ class _ProfilePageState extends State<ProfilePage> {
             ),
           ],
           const SizedBox(height: 12),
-          DashProfileCard(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: DashProfileMenu(
-              icon: Icons.lock_outline,
-              title: 'Đổi mật khẩu',
-              subtitle: '',
-              onTap: () => Navigator.of(context).push<void>(
-                MaterialPageRoute(
-                  builder: (_) => const VisitorPasswordChangePage(),
+          if (_canChangePassword)
+            DashProfileCard(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: DashProfileMenu(
+                icon: Icons.lock_outline,
+                title: 'Đổi mật khẩu',
+                subtitle: '',
+                onTap: () => Navigator.of(context).push<void>(
+                  MaterialPageRoute(
+                    builder: (_) => const VisitorPasswordChangePage(),
+                  ),
                 ),
               ),
             ),
-          ),
           const DashProfileSection('Hoạt động'),
           DashProfileCard(
             padding: const EdgeInsets.symmetric(horizontal: 16),

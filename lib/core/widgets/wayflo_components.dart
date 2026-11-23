@@ -1225,9 +1225,11 @@ class WayFloSegmentedControl<T> extends StatelessWidget {
     required this.segments,
     required this.selected,
     required this.onSelectionChanged,
+    this.segmentKeys = const {},
   });
 
   final Map<T, String> segments;
+  final Map<T, Key> segmentKeys;
   final T selected;
   final ValueChanged<T> onSelectionChanged;
 
@@ -1248,33 +1250,47 @@ class WayFloSegmentedControl<T> extends StatelessWidget {
         children: segments.entries.map((entry) {
           final isSelected = entry.key == selected;
           return Expanded(
-            child: GestureDetector(
-              onTap: () => onSelectionChanged(entry.key),
-              child: AnimatedContainer(
-                duration: WayFloTokens.motionFast,
-                curve: WayFloTokens.motionCurve,
-                constraints: const BoxConstraints(
-                  minHeight: WayFloTokens.controlHeight - 4,
-                ),
-                decoration: BoxDecoration(
-                  color: isSelected ? colors.surface : WayFloTokens.transparent,
-                  borderRadius: BorderRadius.circular(
-                    WayFloTokens.radiusControlValue - 2,
+            child: Semantics(
+              selected: isSelected,
+              button: true,
+              inMutuallyExclusiveGroup: true,
+              child: GestureDetector(
+                key: segmentKeys[entry.key],
+                behavior: HitTestBehavior.opaque,
+                onTap: () => onSelectionChanged(entry.key),
+                child: AnimatedContainer(
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : WayFloTokens.motionFast,
+                  curve: WayFloTokens.motionCurve,
+                  constraints: const BoxConstraints(
+                    minHeight: WayFloTokens.controlHeight - 4,
                   ),
-                  boxShadow: isSelected ? WayFloTokens.shadowControl : null,
-                ),
-                alignment: Alignment.center,
-                child: Text(
-                  entry.value,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: WayFloTypography.body.copyWith(
-                    fontWeight: isSelected
-                        ? WayFloTypography.semibold
-                        : WayFloTypography.medium,
+                  decoration: BoxDecoration(
                     color: isSelected
-                        ? colors.primary
-                        : colors.onSurfaceVariant,
+                        ? colors.surface
+                        : WayFloTokens.transparent,
+                    borderRadius: BorderRadius.circular(
+                      WayFloTokens.radiusControlValue - 2,
+                    ),
+                    boxShadow: isSelected ? WayFloTokens.shadowControl : null,
+                  ),
+                  alignment: Alignment.center,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 8,
+                  ),
+                  child: Text(
+                    entry.value,
+                    textAlign: TextAlign.center,
+                    style: WayFloTypography.body.copyWith(
+                      fontWeight: isSelected
+                          ? WayFloTypography.semibold
+                          : WayFloTypography.medium,
+                      color: isSelected
+                          ? colors.primary
+                          : colors.onSurfaceVariant,
+                    ),
                   ),
                 ),
               ),

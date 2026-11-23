@@ -28,6 +28,8 @@ import { useFixtureModel } from "./fixture-models";
 import { interiorDisplayGeometry } from "./interior-display";
 import { storefrontDoors, type StorefrontDoor } from "./storefront-doors";
 import EventKiosks3D from "./EventKiosks3D";
+import MapKiosks3D from './MapKiosks3D';
+import { isMapKiosk, kioskIcon } from './map-kiosks';
 import { eventPlacements, type EventPlacement, type MapEvent } from "./event-placements";
 import FloorRooms from "./FloorRooms";
 import { wallAoOf, type AoInfo } from "./wall-ao";
@@ -38,7 +40,7 @@ import { footprintOf, insideSpace, openingsOf, skylightFrameOf, skylightGlassOf 
 import type { MultiPolygon } from "polygon-clipping";
 import RealismRig, { registerIn, type RealismRegistry } from "./RealismRig";
 import Label3D from "./Label3D";
-import PoiLabels, { usePoiLogos } from "./PoiLabels";
+import PoiLabels, { usePoiLogos, type PoiLabel } from "./PoiLabels";
 import SceneEffects, { type SceneQuality } from "./SceneEffects";
 import type { FloorModel } from "./useBuildingModels";
 
@@ -645,7 +647,7 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
         });
         const kiosks = eventPlacements(events ?? [], floorSpaces);
         const eventSpaces = new Set(kiosks.map(({ space }) => space.spaceId));
-        const roofSpaces = floorSpaces.filter((space) => spaceKind(space) === "room" && !fixtureKind(space) && !eventSpaces.has(space.spaceId));
+        const roofSpaces = floorSpaces.filter((space) => spaceKind(space) === "room" && !fixtureKind(space) && !space.kioskId && !eventSpaces.has(space.spaceId));
         const roofs = new Map(roofSpaces.map((space) => [space.spaceId, blockOf([space], 0.12, SOLID_TOP)] as const));
         return {
           model,
@@ -655,7 +657,7 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
           base: blockOf(slabSpaces, BASE_DEPTH, -BASE_DEPTH - 0.15),
           rooms: new Map(slabSpaces.map((space) => {
             const kind = spaceKind(space);
-            const raised = !eventSpaces.has(space.spaceId) && (blockKinds.includes(kind) || (kind === "core" && !fixtureKind(space)));
+            const raised = !space.kioskId && !eventSpaces.has(space.spaceId) && (blockKinds.includes(kind) || (kind === "core" && !fixtureKind(space)));
             return [space.spaceId, raised ? blockOf([space], BLOCK_HEIGHT) : flatOf([space])] as const;
           })),
           roofSpaces,
@@ -1077,6 +1079,8 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
                   </group>
                 ))}
                 <Fixtures3D spaces={model.spaces} rises={rises} shadows={high} hasElevators={Boolean(liftModel)} escalatorLandings={escalatorLinks.landings} />
+                <MapKiosks3D spaces={model.spaces}
+                  onSelect={id => { if (!gestureMoved.current) onSelectSpace?.(id); }} />
                 {!hasRoute && <EventKiosks3D placements={kiosks} showLabels={showPois && presentation.showPois}
                   onSelect={(ids) => { if (!gestureMoved.current) onSelectEvents?.(ids); }} />}
                 {/* No generated lobby furniture: the deployed web reference has no benches here. */}
@@ -1098,7 +1102,13 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
                     guiding={hasRoute || followingMilestone}
                     focus={labelFocus}
                     dot={palette.poi}
-                    labels={model.spaces.flatMap((space) => {
+                    labels={model.spaces.flatMap<PoiLabel>((space) => {
+                      if (isMapKiosk(space)) {
+                        if (followingMilestone) return [];
+                        return [{ id: space.spaceId, text: space.kioskName!,
+                          position: [space.anchorX, space.anchorY, 3.4] as [number, number, number],
+                          priority: space.areaM2 ?? 0, iconUrl: kioskIcon }];
+                      }
                       if (!space.poiId || !space.poiName || labeledEvents.has(space.spaceId)) return [];
                       const height = roofs.has(space.spaceId)
                         ? (SOLID_TOP + 0.42) * WALL_SCALE

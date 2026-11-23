@@ -252,6 +252,16 @@ void main() {
             poiName: item.$2,
             geometry: original.geometry,
           ),
+        MapSpace(
+          spaceId: 'kiosk-space',
+          engineKey: 'kiosk-space',
+          floorId: floor.floorId,
+          anchorX: 220,
+          anchorY: -150,
+          kioskId: 'k1',
+          kioskName: 'Kiosk sảnh chính',
+          geometry: original.geometry,
+        ),
       ],
       structure: await source.getStructure('b', floor),
     );
@@ -283,6 +293,14 @@ void main() {
         findsOneWidget,
       );
       expect(find.byKey(const ValueKey('incident-poi-tous')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('incident-poi-kiosk-k1')),
+        findsOneWidget,
+      );
+      expect(
+        find.text('Kiosk sảnh chính'),
+        scale >= 2.2 ? findsOneWidget : findsNothing,
+      );
       expect(
         find.text('Innisfree'),
         scale >= 2.2 ? findsOneWidget : findsNothing,

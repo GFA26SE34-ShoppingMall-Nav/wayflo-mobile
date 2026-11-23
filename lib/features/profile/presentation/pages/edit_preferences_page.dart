@@ -350,6 +350,7 @@ class _EditPreferencesPageState extends State<EditPreferencesPage> {
                             _PreferenceChoice(
                               label: category.name,
                               icon: preferenceCategoryIcon(category),
+                              leading: PoiCategoryIcon(category, color: WayFloTokens.brandBlue),
                               selected: _preferredCategoryIds.contains(
                                 category.categoryId,
                               ),
@@ -460,10 +461,12 @@ class _PreferenceChoice extends StatelessWidget {
     required this.onTap,
     this.subtitle,
     this.single = false,
+    this.leading,
   });
   final String label;
   final String? subtitle;
   final IconData icon;
+  final Widget? leading;
   final bool selected, single;
   final VoidCallback? onTap;
   @override
@@ -493,7 +496,7 @@ class _PreferenceChoice extends StatelessWidget {
           child: Row(
             children: [
               ExcludeSemantics(
-                child: Icon(
+                child: leading ?? Icon(
                   icon,
                   size: WayFloTokens.space24,
                   color: WayFloTokens.brandBlue,

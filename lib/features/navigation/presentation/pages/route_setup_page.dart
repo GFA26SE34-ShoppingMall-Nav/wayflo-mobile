@@ -7,7 +7,6 @@ import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
 import 'package:wayflo_mobile/features/navigation/data/models/route_models.dart';
 import 'package:wayflo_mobile/features/navigation/presentation/controllers/route_controller.dart';
 import 'package:wayflo_mobile/features/navigation/presentation/start_point_source.dart';
-import 'package:wayflo_mobile/features/navigation/presentation/widgets/nav_theme.dart';
 
 /// Where to start from and how to go. Pops with true once a route is found.
 class RouteSetupPage extends StatelessWidget {
@@ -68,9 +67,6 @@ class RouteSetupPage extends StatelessWidget {
       builder: (context, _) {
         final loading = controller.status == RouteStatus.loading;
         final start = controller.start;
-        final compact =
-            MediaQuery.sizeOf(context).width < 360 ||
-            MediaQuery.textScalerOf(context).scale(16) > 22;
         final poiSource = sources.whereType<PoiStartSource>().firstOrNull;
         final qrSource = sources.whereType<QrStartSource>().firstOrNull;
         return DashVisitorTheme(
@@ -132,7 +128,7 @@ class RouteSetupPage extends StatelessWidget {
                             child: Column(
                               children: [
                                 Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  crossAxisAlignment: CrossAxisAlignment.center,
                                   children: [
                                     Expanded(
                                       child: _PlaceCard(
@@ -149,26 +145,22 @@ class RouteSetupPage extends StatelessWidget {
                                         ),
                                       ),
                                     ),
-                                    if (qrSource != null && !compact)
-                                      TextButton(
+                                    if (qrSource != null)
+                                      IconButton(
+                                        tooltip: 'Quét QR điểm xuất phát',
                                         onPressed: loading
                                             ? null
                                             : () => _choose(context, qrSource),
-                                        child: const Column(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            Icon(
-                                              Icons.qr_code_scanner_rounded,
-                                              size: 28,
-                                            ),
-                                            SizedBox(
-                                              height: WayFloTokens.space4,
-                                            ),
-                                            Text(
-                                              'Quét QR',
-                                              style: WayFloTypography.caption,
-                                            ),
-                                          ],
+                                        constraints: const BoxConstraints(
+                                          minWidth:
+                                              WayFloTokens.minimumTouchTarget,
+                                          minHeight:
+                                              WayFloTokens.minimumTouchTarget,
+                                        ),
+                                        icon: const Icon(
+                                          Icons.qr_code_scanner_rounded,
+                                          size: 22,
+                                          color: WayFloTokens.brandBlue,
                                         ),
                                       ),
                                   ],
@@ -215,31 +207,6 @@ class RouteSetupPage extends StatelessWidget {
                         ],
                       ),
                     ),
-                    if (qrSource != null && compact)
-                      TextButton.icon(
-                        onPressed: loading
-                            ? null
-                            : () => _choose(context, qrSource),
-                        icon: const Icon(Icons.qr_code_scanner_rounded),
-                        label: const Text('Quét QR'),
-                      ),
-                    const SizedBox(height: WayFloTokens.space12),
-                    const Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Icon(
-                          Icons.info_outline_rounded,
-                          color: WayFloTokens.textSecondary,
-                        ),
-                        SizedBox(width: WayFloTokens.space12),
-                        Expanded(
-                          child: Text(
-                            'Quét mã QR tại tòa nhà để xác định vị trí hiện tại làm điểm xuất phát.',
-                            style: WayFloTypography.caption,
-                          ),
-                        ),
-                      ],
-                    ),
                     for (final source in sources.where(
                       (s) => s != qrSource && s != poiSource,
                     ))
@@ -268,11 +235,13 @@ class RouteSetupPage extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      if (start == null)
+                      if (start == null || !controller.destination.isSelected)
                         Padding(
                           padding: EdgeInsets.only(bottom: 10),
                           child: Text(
-                            'Chọn điểm xuất phát để tiếp tục',
+                            start == null
+                                ? 'Chọn điểm xuất phát để tiếp tục'
+                                : 'Chọn điểm đến để tiếp tục',
                             style: WayFloTypography.caption.copyWith(
                               color: WayFloTokens.textSecondary,
                             ),

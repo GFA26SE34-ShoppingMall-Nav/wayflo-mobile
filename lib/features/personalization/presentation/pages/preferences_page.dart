@@ -175,6 +175,11 @@ class _PreferencesPageState extends State<PreferencesPage> {
               multiSelect: true,
               title: category.name,
               icon: _categoryIcon(category),
+              leading: PoiCategoryIcon(
+                category,
+                size: 22,
+                color: Theme.of(context).colorScheme.primary,
+              ),
               selected: widget.draft.preferredCategoryIds.contains(
                 category.categoryId,
               ),

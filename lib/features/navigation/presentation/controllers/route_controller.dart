@@ -21,6 +21,14 @@ class RouteDestination {
 
   final RouteEndpoint? to;
 
+  const RouteDestination.unselected()
+    : poiId = null,
+      name = 'Chọn điểm đến',
+      floorTitle = null,
+      to = null;
+
+  bool get isSelected => poiId != null || to != null;
+
   RouteEndpoint get endpoint => to ?? PoiEndpoint(poiId!);
 }
 
@@ -146,7 +154,8 @@ class RouteController extends ChangeNotifier {
     if (!_disposed) notifyListeners();
   }
 
-  bool get canSearch => start != null && status != RouteStatus.loading;
+  bool get canSearch =>
+      start != null && destination.isSelected && status != RouteStatus.loading;
 
   bool isModeAvailable(RouteMode value) =>
       availableModes?.contains(value) ?? true;
@@ -170,7 +179,7 @@ class RouteController extends ChangeNotifier {
 
   void swapEndpoints() {
     final from = start;
-    if (from == null || status == RouteStatus.loading) return;
+    if (from == null || !canSearch) return;
     final previous = destination;
     _destination = _destinationFrom(from);
     setStart(
@@ -273,7 +282,7 @@ class RouteController extends ChangeNotifier {
 
   Future<bool> findRoute() async {
     final from = start;
-    if (_disposed || from == null || status == RouteStatus.loading) {
+    if (_disposed || from == null || !canSearch) {
       return false;
     }
     final generation = ++_generation;

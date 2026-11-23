@@ -236,7 +236,7 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
         widget.building.id,
         page: page,
         size: 8,
-        keyword: _text.text,
+        keyword: _text.text.trim(),
         floorId: _floor,
         categoryId: _category,
       );
@@ -270,7 +270,7 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
 
   void _search() {
     setState(() {});
-    _amenitySearch?.changed(_text.text);
+    _amenitySearch?.changed(_text.text.trim());
     _debounce?.cancel();
     if (_tab != 0) return;
     _generation++;
@@ -511,41 +511,44 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
               ),
             ),
             const SizedBox(height: WayFloTokens.space12),
-            Row(
-              children: [
-                Expanded(
-                  child: WayFloSearchField(
-                    pill: true,
-                    focusNode: widget.searchFocusNode,
-                    controller: _text,
-                    hint: 'Tìm cửa hàng, tiện ích…',
-                    onChanged: (_) => _search(),
-                    onSubmitted: (_) {
-                      _debounce?.cancel();
-                      _amenitySearch?.submit();
-                      if (_tab == 0) _load();
-                    },
-                    trailing: _text.text.isEmpty
-                        ? null
-                        : WayFloIconButton(
-                            label: 'Xóa tìm kiếm',
-                            icon: Icons.cancel_rounded,
-                            onPressed: () {
-                              _text.clear();
-                              _search();
-                            },
-                          ),
-                  ),
-                ),
-                if (widget.onScanQr != null) ...[
-                  const SizedBox(width: WayFloTokens.space8),
-                  WayFloIconButton(
-                    label: 'Quét QR điểm xuất phát',
-                    icon: Icons.qr_code_scanner_rounded,
-                    onPressed: widget.onScanQr,
-                  ),
+            WayFloSearchField(
+              pill: true,
+              focusNode: widget.searchFocusNode,
+              controller: _text,
+              hint: 'Tìm cửa hàng, tiện ích…',
+              onChanged: (_) => _search(),
+              onSubmitted: (_) {
+                _debounce?.cancel();
+                _amenitySearch?.submit();
+                if (_tab == 0) _load();
+              },
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (_text.text.isNotEmpty)
+                    WayFloIconButton(
+                      label: 'Xóa tìm kiếm',
+                      icon: Icons.cancel_rounded,
+                      onPressed: () {
+                        _text.clear();
+                        _search();
+                      },
+                    ),
+                  if (widget.onScanQr != null) ...[
+                    Container(
+                      width: 1,
+                      height: WayFloTokens.space24,
+                      color: WayFloTokens.separatorOpaque,
+                    ),
+                    WayFloIconButton(
+                      label: 'Quét QR điểm xuất phát',
+                      icon: Icons.qr_code_scanner_rounded,
+                      onPressed: widget.onScanQr,
+                    ),
+                    const SizedBox(width: WayFloTokens.space4),
+                  ],
                 ],
-              ],
+              ),
             ),
           ] else
             DiscoverySearchField(
@@ -567,63 +570,20 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
                     },
             ),
           const SizedBox(height: 12),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              for (final (index, label) in [
-                'Tất cả',
-                'Dành cho bạn',
-                'Nhiều người ghé',
-              ].indexed)
-                Expanded(
-                  flex: [2, 3, 4][index],
-                  child: Semantics(
-                    selected: _tab == index,
-                    button: true,
-                    child: InkWell(
-                      key: ValueKey('catalog-tab-$index'),
-                      onTap: () => _selectTab(index),
-                      borderRadius: WayFloTokens.radiusControl,
-                      child: Column(
-                        children: [
-                          Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 4,
-                              vertical: 14,
-                            ),
-                            child: Text(
-                              label,
-                              textAlign: TextAlign.center,
-                              style:
-                                  (widget.embedded
-                                          ? WayFloTypography.body
-                                          : WayFloTypography.subheadline)
-                                      .copyWith(
-                                        color: _tab == index
-                                            ? WayFloTokens.brandBlue
-                                            : WayFloTokens.textPrimary,
-                                        fontWeight:
-                                            widget.embedded && _tab != index
-                                            ? WayFloTypography.regular
-                                            : WayFloTypography.semibold,
-                                      ),
-                            ),
-                          ),
-                          Container(
-                            height: 2,
-                            margin: const EdgeInsets.symmetric(horizontal: 2),
-                            color: _tab == index
-                                ? WayFloTokens.brandBlue
-                                : WayFloTokens.transparent,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-            ],
+          WayFloSegmentedControl<int>(
+            segments: const {
+              0: 'Tất cả',
+              1: 'Dành cho bạn',
+              2: 'Nhiều người ghé',
+            },
+            segmentKeys: const {
+              0: ValueKey('catalog-tab-0'),
+              1: ValueKey('catalog-tab-1'),
+              2: ValueKey('catalog-tab-2'),
+            },
+            selected: _tab,
+            onSelectionChanged: _selectTab,
           ),
-          const Divider(height: 1, color: WayFloTokens.borderSubtle),
           const SizedBox(height: WayFloTokens.space12),
           Row(
             children: [
@@ -807,7 +767,7 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
                           : RecommendationSectionKind.popular,
                       floorId: _floor,
                       categoryId: _category,
-                      keyword: _text.text,
+                      keyword: _text.text.trim(),
                       floors: _floors,
                       categories: _categories,
                       onOpen: _openRecommendation,

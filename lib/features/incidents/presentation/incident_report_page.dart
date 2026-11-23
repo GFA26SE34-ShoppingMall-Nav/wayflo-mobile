@@ -801,16 +801,41 @@ class _IncidentReportPageState extends State<IncidentReportPage> {
               Positioned(
                 top: 0,
                 right: 0,
-                child: IconButton.filled(
+                child: IconButton(
                   tooltip: 'Xóa ảnh ${i + 1}',
-                  style: IconButton.styleFrom(
-                    backgroundColor: WayFloTokens.bgPrimary,
-                    foregroundColor: WfDashColors.text,
-                  ),
+                  style:
+                      IconButton.styleFrom(
+                        padding: EdgeInsets.zero,
+                        minimumSize: const Size.square(
+                          WayFloTokens.minimumTouchTarget,
+                        ),
+                        maximumSize: const Size.square(
+                          WayFloTokens.minimumTouchTarget,
+                        ),
+                        backgroundColor: WayFloTokens.transparent,
+                        foregroundColor: WfDashColors.text,
+                      ).copyWith(
+                        backgroundBuilder: (context, states, child) =>
+                            child ?? const SizedBox.shrink(),
+                      ),
                   onPressed: _picking
                       ? null
                       : () => setState(() => _photos.removeAt(i)),
-                  icon: const Icon(Icons.close, size: 16),
+                  icon: Align(
+                    alignment: Alignment.topRight,
+                    child: Padding(
+                      padding: const EdgeInsets.all(WayFloTokens.space4),
+                      child: Container(
+                        width: WayFloTokens.space24,
+                        height: WayFloTokens.space24,
+                        decoration: const BoxDecoration(
+                          color: WayFloTokens.bgPrimary,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(Icons.close, size: 14),
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ],

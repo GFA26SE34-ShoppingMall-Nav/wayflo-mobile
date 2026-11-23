@@ -47,6 +47,17 @@ class _VisitorPasswordChangePageState extends State<VisitorPasswordChangePage> {
 
   Future<void> _submit() async {
     if (_busy) return;
+    if (widget.changePassword == null &&
+        !await AppDependencies.tokenStorage.canChangePassword()) {
+      if (mounted) {
+        setState(
+          () => _error =
+              'Tài khoản đăng nhập bằng email không được đổi mật khẩu.',
+        );
+      }
+      return;
+    }
+    if (!mounted) return;
     if (_changed) {
       await _finishSignOut();
       return;
@@ -60,9 +71,9 @@ class _VisitorPasswordChangePageState extends State<VisitorPasswordChangePage> {
     try {
       await (widget.changePassword ??
           AppDependencies.authRemoteDataSource.changePassword)(
-        oldPassword: _old.text,
-        newPassword: _next.text,
-        confirmPassword: _confirm.text,
+        oldPassword: _old.text.trim(),
+        newPassword: _next.text.trim(),
+        confirmPassword: _confirm.text.trim(),
       );
       _changed = true;
     } catch (e) {
@@ -168,14 +179,15 @@ class _VisitorPasswordChangePageState extends State<VisitorPasswordChangePage> {
         ),
       ),
       validator: (value) {
+        value = value?.trim();
         if (value == null || value.isEmpty) return 'Vui lòng nhập mật khẩu.';
         if (index == 1 && (value.length < 8 || value.length > 255)) {
           return 'Mật khẩu cần từ 8 đến 255 ký tự.';
         }
-        if (index == 1 && value == _old.text) {
+        if (index == 1 && value == _old.text.trim()) {
           return 'Mật khẩu mới cần khác mật khẩu hiện tại.';
         }
-        if (index == 2 && value != _next.text) {
+        if (index == 2 && value != _next.text.trim()) {
           return 'Mật khẩu xác nhận chưa khớp.';
         }
         return null;
