@@ -551,18 +551,17 @@ class _VisitorPreviewSettingsPageState
               child: const Text('Cài đặt trên điện thoại'),
             ),
           if (widget.notifications && !_showPreferences) ...[
-            SegmentedButton<bool>(
-              segments: const [
-                ButtonSegment(value: false, label: Text('Tất cả')),
-                ButtonSegment(value: true, label: Text('Chưa đọc')),
-              ],
-              selected: {_unreadOnly},
-              onSelectionChanged: _loading || _loadingMore
-                  ? null
-                  : (values) {
-                      setState(() => _unreadOnly = values.first);
-                      _load();
-                    },
+            IgnorePointer(
+              ignoring: _loading || _loadingMore,
+              child: WayFloSegmentedControl<bool>(
+                segments: const {false: 'Tất cả', true: 'Chưa đọc'},
+                selected: _unreadOnly,
+                onSelectionChanged: (value) {
+                  if (_loading || _loadingMore || value == _unreadOnly) return;
+                  setState(() => _unreadOnly = value);
+                  _load();
+                },
+              ),
             ),
             LayoutBuilder(
               builder: (context, bounds) {

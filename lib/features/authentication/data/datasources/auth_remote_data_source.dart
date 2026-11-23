@@ -18,7 +18,7 @@ class AuthRemoteDataSource {
   }) async {
     final body = await _post(
       ApiConstants.login,
-      data: {'email': email.trim(), 'password': password},
+      data: {'email': email.trim(), 'password': password.trim()},
       invalidResponseMessage: 'Phản hồi đăng nhập không hợp lệ.',
       fallbackMessage: 'Đăng nhập không thành công.',
     );
@@ -63,7 +63,7 @@ class AuthRemoteDataSource {
   }) async {
     final data = <String, dynamic>{
       'email': email.trim(),
-      'password': password,
+      'password': password.trim(),
       'fullName': fullName.trim(),
     };
 
@@ -169,7 +169,7 @@ class AuthRemoteDataSource {
       data: {
         'email': email.trim(),
         'token': token.trim(),
-        'newPassword': newPassword,
+        'newPassword': newPassword.trim(),
       },
       invalidResponseMessage: 'Phản hồi đặt lại mật khẩu không hợp lệ.',
       fallbackMessage: 'Đặt lại mật khẩu không thành công.',
@@ -196,9 +196,9 @@ class AuthRemoteDataSource {
     await _post(
       ApiConstants.changePassword,
       data: {
-        'oldPassword': oldPassword,
-        'newPassword': newPassword,
-        'confirmPassword': confirmPassword,
+        'oldPassword': oldPassword.trim(),
+        'newPassword': newPassword.trim(),
+        'confirmPassword': confirmPassword.trim(),
       },
       invalidResponseMessage: 'Phản hồi đổi mật khẩu không hợp lệ.',
       fallbackMessage: 'Đổi mật khẩu không thành công.',

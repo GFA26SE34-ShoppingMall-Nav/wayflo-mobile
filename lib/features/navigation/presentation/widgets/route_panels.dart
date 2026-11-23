@@ -83,17 +83,8 @@ class RouteOverviewPanel extends StatefulWidget {
 }
 
 class _RouteOverviewPanelState extends State<RouteOverviewPanel> {
-  late bool _expanded = widget.initiallyExpanded;
+  late final bool _expanded = widget.initiallyExpanded;
   bool _showModes = false;
-  bool _collapsed = false;
-  double _drag = 0;
-
-  void _setExpanded(bool expanded) => setState(() {
-    _expanded = expanded;
-    _collapsed = false;
-    _showModes = false;
-  });
-
   String _floorTitle(String id) =>
       catalogFloorLabel(widget.floorTitles[id] ?? 'Tầng');
 
@@ -102,155 +93,112 @@ class _RouteOverviewPanelState extends State<RouteOverviewPanel> {
     final route = widget.route;
     return Semantics(
       label: 'Bảng lộ trình',
-      onIncrease: () => _setExpanded(true),
-      onDecrease: () => _setExpanded(false),
       child: GestureDetector(
         key: const ValueKey('route-sheet-gesture'),
         behavior: HitTestBehavior.opaque,
-        onTap: () => _setExpanded(!_expanded),
-        onVerticalDragStart: (_) => _drag = 0,
-        onVerticalDragUpdate: (details) => _drag += details.delta.dy,
-        onVerticalDragEnd: (details) {
-          final velocity = details.primaryVelocity ?? 0;
-          if (_drag.abs() > 28 || velocity.abs() > 250) {
-            final expand = velocity.abs() > 250 ? velocity < 0 : _drag < 0;
-            if (!expand && !_expanded) {
-              setState(() {
-                _collapsed = true;
-                _showModes = false;
-              });
-            } else {
-              _setExpanded(expand);
-            }
-          }
-        },
-        child: _collapsed
-            ? NavPanel(
-                maxHeight: 180,
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        '${route.from} → ${route.to}',
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: WayFloTypography.headline,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    TextButton(
-                      onPressed: () {
-                        widget.onOverview?.call();
-                        _setExpanded(false);
-                      },
-                      child: const Text('Xem lộ trình'),
-                    ),
-                  ],
-                ),
-              )
-            : NavPanel(
-                maxHeight:
-                    MediaQuery.sizeOf(context).height * (_expanded ? .68 : .46),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Flexible(
-                      child: SingleChildScrollView(
-                        key: ValueKey(_expanded),
-                        primary: false,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: InkWell(
-                                    key: _expanded
-                                        ? null
-                                        : const ValueKey('route-sheet-expand'),
-                                    borderRadius: WayFloTokens.radiusControl,
-                                    onTap: () => _setExpanded(!_expanded),
-                                    child: Text(
-                                      _expanded
-                                          ? 'Chi tiết lộ trình'
-                                          : '${route.from} → ${route.to}',
-                                      style: WayFloTypography.title2,
-                                    ),
-                                  ),
-                                ),
-                                if (_expanded)
-                                  IconButton(
-                                    tooltip: 'Đóng lộ trình',
-                                    onPressed: widget.onClose,
-                                    icon: const Icon(Icons.close_rounded),
-                                  ),
-                              ],
-                            ),
-                            Text(
-                              '${route.durationLabel} · ${route.distanceLabel} · '
-                              '${route.transitions.length} lần chuyển tầng',
-                              style: WayFloTypography.body.copyWith(
-                                color: WfDashColors.textSecondary,
+        child: NavPanel(
+          showHandle: false,
+          maxHeight:
+              MediaQuery.sizeOf(context).height * (_expanded ? .68 : .46),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Flexible(
+                child: SingleChildScrollView(
+                  key: ValueKey(_expanded),
+                  primary: false,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: InkWell(
+                              key: _expanded
+                                  ? null
+                                  : const ValueKey('route-sheet-expand'),
+                              borderRadius: WayFloTokens.radiusControl,
+                              onTap: null,
+                              child: Text(
+                                _expanded
+                                    ? 'Chi tiết lộ trình'
+                                    : '${route.from} → ${route.to}',
+                                style: WayFloTypography.title2,
                               ),
                             ),
-                            const SizedBox(height: WayFloTokens.space12),
-                            _RouteModeSelector(
-                              controller: widget.controller,
-                              detailed: _expanded,
-                              open: _showModes,
-                              onToggle: () => setState(() {
-                                _expanded = true;
-                                _showModes = !_showModes;
-                              }),
-                              onSelected: (mode) {
-                                setState(() => _showModes = false);
-                                widget.controller.switchMode(mode);
-                              },
+                          ),
+                          if (_expanded)
+                            IconButton(
+                              tooltip: 'Đóng lộ trình',
+                              onPressed: widget.onClose,
+                              icon: const Icon(Icons.close_rounded),
                             ),
-                            if (route.notices.isNotEmpty) ...[
-                              const SizedBox(height: WayFloTokens.space8),
-                              RouteNoticeBanner(notices: route.notices),
-                            ],
-                            if (_expanded) ...[
-                              const SizedBox(height: WayFloTokens.space12),
-                              if (route.endsBeside)
-                                const Text(
-                                  'Bản vẽ không có lối vào địa điểm này, đường dẫn tới ngay bên cạnh.',
-                                  style: WayFloTypography.caption,
-                                ),
-                              _buildFloorDetails(),
-                            ] else if (route.floorIds.isNotEmpty) ...[
-                              const SizedBox(height: WayFloTokens.space8),
-                              _RouteFloorTimeline(
-                                floors: route.floorIds,
-                                floorTitle: _floorTitle,
-                                shownFloorId: widget.shownFloorId,
-                                onFloor: widget.onFloor,
-                              ),
-                            ],
-                          ],
+                        ],
+                      ),
+                      Text(
+                        '${route.durationLabel} · ${route.distanceLabel} · '
+                        '${route.transitions.length} lần chuyển tầng',
+                        style: WayFloTypography.body.copyWith(
+                          color: WfDashColors.textSecondary,
                         ),
                       ),
-                    ),
-                    const SizedBox(height: WayFloTokens.space8),
-                    if (_expanded)
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: TextButton(
-                          onPressed: widget.onChange,
-                          child: const Text('Thay đổi'),
-                        ),
+                      const SizedBox(height: WayFloTokens.space12),
+                      _RouteModeSelector(
+                        controller: widget.controller,
+                        detailed: _expanded,
+                        open: _showModes,
+                        onToggle: () => setState(() {
+                          _showModes = !_showModes;
+                        }),
+                        onSelected: (mode) {
+                          setState(() => _showModes = false);
+                          widget.controller.switchMode(mode);
+                        },
                       ),
-                    AppPrimaryButton(
-                      text: 'Bắt đầu',
-                      onPressed: widget.controller.switchingTo == null
-                          ? widget.onStart
-                          : null,
-                    ),
-                  ],
+                      if (route.notices.isNotEmpty) ...[
+                        const SizedBox(height: WayFloTokens.space8),
+                        RouteNoticeBanner(notices: route.notices),
+                      ],
+                      if (route.endsBeside)
+                        const Text(
+                          'Bản vẽ không có lối vào địa điểm này, đường dẫn tới ngay bên cạnh.',
+                          style: WayFloTypography.caption,
+                        ),
+                      if (_expanded) ...[
+                        const SizedBox(height: WayFloTokens.space12),
+                        _buildFloorDetails(),
+                      ] else if (route.floorIds.isNotEmpty) ...[
+                        const SizedBox(height: WayFloTokens.space8),
+                        _RouteFloorTimeline(
+                          floors: route.floorIds,
+                          floorTitle: _floorTitle,
+                          shownFloorId: widget.shownFloorId,
+                          onFloor: widget.onFloor,
+                        ),
+                      ],
+                    ],
+                  ),
                 ),
               ),
+              const SizedBox(height: WayFloTokens.space8),
+              if (_expanded)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton(
+                    onPressed: widget.onChange,
+                    child: const Text('Thay đổi'),
+                  ),
+                ),
+              AppPrimaryButton(
+                text: 'Bắt đầu',
+                onPressed: widget.controller.switchingTo == null
+                    ? widget.onStart
+                    : null,
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

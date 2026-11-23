@@ -27,10 +27,16 @@ abstract final class NavColors {
 
 /// The sheet every bottom panel of the 3D page is drawn on.
 class NavPanel extends StatelessWidget {
-  const NavPanel({super.key, required this.child, this.maxHeight = 340});
+  const NavPanel({
+    super.key,
+    required this.child,
+    this.maxHeight = 340,
+    this.showHandle = true,
+  });
 
   final Widget child;
   final double maxHeight;
+  final bool showHandle;
 
   @override
   Widget build(BuildContext context) {
@@ -55,7 +61,8 @@ class NavPanel extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                AppSheetHandle(height: maxHeight <= 140 ? 14 : 28),
+                if (showHandle)
+                  AppSheetHandle(height: maxHeight <= 140 ? 14 : 28),
                 Flexible(child: child),
               ],
             ),

@@ -193,7 +193,7 @@ void main() {
     });
   }
 
-  testWidgets('the directory offers QR beside its search field', (
+  testWidgets('the directory offers QR inside its search field', (
     tester,
   ) async {
     await tester.pumpWidget(_app(FakeMapSource()));
@@ -211,6 +211,7 @@ void main() {
     final search = find.byType(TextField).hitTestable();
     expect(search, findsOneWidget);
     expect(qr.hitTestable(), findsOneWidget);
+    expect(tester.getRect(search).contains(tester.getCenter(qr)), isTrue);
     expect(tester.getCenter(qr).dy, closeTo(tester.getCenter(search).dy, 1));
     await tester.tap(qr);
     await tester.pump();

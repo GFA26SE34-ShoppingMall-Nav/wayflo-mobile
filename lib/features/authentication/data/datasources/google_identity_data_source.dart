@@ -11,7 +11,7 @@ class GoogleIdentityDataSource implements GoogleIdentityProvider {
     : _googleSignIn =
           googleSignIn ??
           GoogleSignIn(
-            clientId: GoogleAuthConfig.serverClientId,
+            clientId: kIsWeb ? GoogleAuthConfig.serverClientId : null,
             serverClientId: GoogleAuthConfig.serverClientId,
           );
 
@@ -30,7 +30,6 @@ class GoogleIdentityDataSource implements GoogleIdentityProvider {
 
       debugPrint('[GoogleSignIn] calling signIn()...');
       final account = await _googleSignIn.signIn();
-      debugPrint('[GoogleSignIn] signIn returned: $account');
 
       if (account == null) {
         return const ResultFailure<String>(
@@ -59,9 +58,7 @@ class GoogleIdentityDataSource implements GoogleIdentityProvider {
         ServerFailure(_messageForGoogleError(error)),
       );
     } on Object catch (error, stackTrace) {
-      debugPrint(
-        '[GoogleSignIn] unexpected ${error.runtimeType}: $error',
-      );
+      debugPrint('[GoogleSignIn] unexpected ${error.runtimeType}: $error');
       debugPrintStack(stackTrace: stackTrace);
       return const ResultFailure<String>(
         ServerFailure('Không thể đăng nhập với Google. Vui lòng thử lại.'),
@@ -71,8 +68,7 @@ class GoogleIdentityDataSource implements GoogleIdentityProvider {
 
   String _messageForGoogleError(PlatformException error) {
     return switch (error.code) {
-      GoogleSignIn.kSignInCanceledError =>
-        'Bạn đã hủy đăng nhập với Google.',
+      GoogleSignIn.kSignInCanceledError => 'Bạn đã hủy đăng nhập với Google.',
       GoogleSignIn.kNetworkError =>
         'Không thể kết nối Google. Vui lòng kiểm tra Internet.',
       GoogleSignIn.kSignInRequiredError =>

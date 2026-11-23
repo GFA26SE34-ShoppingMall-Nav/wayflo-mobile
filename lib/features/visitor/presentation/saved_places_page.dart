@@ -131,7 +131,6 @@ class _SavedPlacesPageState extends State<SavedPlacesPage> {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: VisitorTextTabs(
-            underlined: true,
             labels: const ['Tất cả', 'Tòa nhà', 'Địa điểm'],
             selected: _tab,
             onSelected: (index) => setState(() => _tab = index),

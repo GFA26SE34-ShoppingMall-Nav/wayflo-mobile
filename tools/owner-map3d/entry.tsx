@@ -103,7 +103,7 @@ function NativeCamera({ data, elevation }: { data: any; elevation: number }) {
       const point = data.milestone ?? data.target;
       const target = new THREE.Vector3(point[0], elevation + .9, -point[1]);
       if (data.milestone) {
-        // Same close, forward-facing composition as the Kiosk phone view.
+        // Roomier follow view: reveal the aisle and upcoming turn around the milestone.
         const forward = orbit.target.clone().sub(camera.position).setY(0).normalize();
         if (data.focusBearing != null) {
           const bearing = THREE.MathUtils.degToRad(data.focusBearing);
@@ -111,10 +111,9 @@ function NativeCamera({ data, elevation }: { data: any; elevation: number }) {
         } else if (forward.lengthSq() < 1e-4) {
           forward.set(0, 0, -1);
         }
-        const position = target.clone().addScaledVector(forward, -12);
-        position.y += 7.5;
-        target.addScaledVector(forward, 3.6);
-        target.y -= 3;
+        const position = new THREE.Vector3(point[0], elevation + 5, -point[1])
+          .addScaledVector(forward, -8);
+        target.set(point[0], elevation + .9, -point[1]).addScaledVector(forward, 5);
         offset.copy(position).sub(target);
       } else if (data.focusBearing != null) {
         const bearing = THREE.MathUtils.degToRad(data.focusBearing);

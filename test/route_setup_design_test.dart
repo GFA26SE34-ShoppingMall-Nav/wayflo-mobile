@@ -67,6 +67,9 @@ void main() {
       );
       await t.pumpAndSettle();
       expect(t.takeException(), isNull);
+      expect(find.text('Quét QR'), findsNothing);
+      expect(find.byTooltip('Quét QR điểm xuất phát'), findsOneWidget);
+      expect(find.byIcon(Icons.info_outline_rounded), findsNothing);
       expect(
         t.widget<FilledButton>(find.byType(FilledButton)).onPressed,
         isNull,

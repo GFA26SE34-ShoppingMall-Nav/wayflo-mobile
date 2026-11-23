@@ -733,9 +733,10 @@ class _IncidentPlanViewState extends State<IncidentPlanView>
     final labelHeight = MediaQuery.textScalerOf(context).scale(13) * 1.4 + 8;
     final height = labelHeight.clamp(28.0, double.infinity);
     for (final space in widget.plan.spaces) {
-      if (!space.hasPoi) continue;
-      final id = space.poiId!;
-      final name = space.poiName!;
+      if (!space.hasPoi && !space.hasKiosk) continue;
+      final kiosk = space.hasKiosk;
+      final id = kiosk ? 'kiosk-${space.kioskId}' : space.poiId!;
+      final name = kiosk ? space.kioskName! : space.poiName!;
       final anchor = MatrixUtils.transformPoint(
         transform,
         projection.toCanvas(Offset(space.anchorX, space.anchorY)),
@@ -779,7 +780,13 @@ class _IncidentPlanViewState extends State<IncidentPlanView>
                 children: [
                   SizedBox.square(
                     dimension: badgeSize,
-                    child: _badges.putIfAbsent(id, () => _poiBadge(id)),
+                    child: kiosk
+                        ? const Icon(
+                            Icons.touch_app_outlined,
+                            size: 18,
+                            color: WfDashColors.primary,
+                          )
+                        : _badges.putIfAbsent(id, () => _poiBadge(id)),
                   ),
                   if (showNames) ...[
                     const SizedBox(width: WayFloTokens.space4),
@@ -861,6 +868,7 @@ class _IncidentPlanPainter extends CustomPainter {
 
   // Match the floor types and POI colors used by the main 2D map.
   Color _spaceFill(MapSpace space) {
+    if (space.hasKiosk) return const Color(0xFF7DD3FC);
     if (poiColors[space.poiId] case final hex?) {
       final value = int.tryParse(hex.replaceFirst('#', ''), radix: 16);
       if (value != null) return Color(0xFF000000 | value);

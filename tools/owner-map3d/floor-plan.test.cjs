@@ -17,7 +17,10 @@ test('web SVG plan renders POI images at full view and preserves route vertices'
   const html = renderToStaticMarkup(React.createElement(module.exports.default, {
     bounds: [0,0,100,80], label: 'Test floor',
     spaces: [{ spaceId: 'room', poiId: 'store', poiName: 'Store', anchorX: 50, anchorY: 40,
-      geometry: { type: 'Polygon', coordinates: [[[45,35],[55,35],[55,45],[45,35]]] } }],
+      geometry: { type: 'Polygon', coordinates: [[[45,35],[55,35],[55,45],[45,35]]] } },
+      { spaceId: 'kiosk-space', kioskId: 'k1', kioskName: 'Kiosk sảnh chính',
+        anchorX: 20, anchorY: 20,
+        geometry: { type: 'Point', coordinates: [20,20] } }],
     poiImages: { store: 'data:image/png;base64,AA==' },
     structure: { solids: empty, columns: empty, openings: empty },
     route: [[[1,2],[4,2],[4,9]]],
@@ -29,5 +32,8 @@ test('web SVG plan renders POI images at full view and preserves route vertices'
   assert.match(html, />A<\/text>/);
   assert.match(html, /<img src="data:image\/png;base64,AA=="/);
   assert.match(html, /class="wayflo-poi-name">Store<\/span>/);
+  assert.match(html, /data-poi-of="kiosk-space"/);
+  assert.match(html, /class="wayflo-poi-name">Kiosk sảnh chính<\/span>/);
+  assert.match(html, /data:image\/svg\+xml/);
   assert.doesNotMatch(html, /NaN|undefined|#f97316/);
 });

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:wayflo_mobile/core/constants/api_constants.dart';
 import '../../domain/entities/poi_category.dart';
 import '../../domain/models/personalization_options.dart';
 import 'setup_widgets.dart';
@@ -111,6 +112,11 @@ IconData visitPurposeIcon(OptionItem item) {
 }
 
 IconData preferenceCategoryIcon(PoiCategory category) {
+  final fromApi = personalizationOptionIcon(
+    category.iconUrl,
+    fallback: Icons.category_outlined,
+  );
+  if (fromApi != Icons.category_outlined) return fromApi;
   final name = category.name.toLowerCase();
   if (name.contains('cà phê') || name.contains('đồ uống')) {
     return Icons.local_cafe_outlined;
@@ -140,4 +146,39 @@ IconData preferenceCategoryIcon(PoiCategory category) {
     category.iconUrl,
     fallback: Icons.category_outlined,
   );
+}
+
+/// API images take precedence over the legacy name-based icon vocabulary.
+/// Deleted, empty or unavailable images restore the original category icon.
+class PoiCategoryIcon extends StatelessWidget {
+  const PoiCategoryIcon(this.category, {super.key, this.size = 24, this.color});
+  final PoiCategory category;
+  final double size;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final fallback = Icon(
+      preferenceCategoryIcon(category),
+      size: size,
+      color: color,
+    );
+    final raw = category.iconUrl?.trim() ?? '';
+    final uri = Uri.tryParse(raw);
+    if (uri == null || raw.isEmpty) return fallback;
+    final url = raw.startsWith('/')
+        ? Uri.parse(ApiConstants.baseUrl).resolve(raw)
+        : uri;
+    if (!['http', 'https'].contains(url.scheme) || url.host.isEmpty) {
+      return fallback;
+    }
+    return Image.network(
+      url.toString(),
+      key: ValueKey(url.toString()),
+      width: size,
+      height: size,
+      fit: BoxFit.contain,
+      errorBuilder: (_, _, _) => fallback,
+    );
+  }
 }

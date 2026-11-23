@@ -47,7 +47,7 @@ class _LoginPageState extends State<LoginPage> {
     FocusScope.of(context).unfocus();
 
     final email = _emailController.text.trim();
-    final password = _passwordController.text;
+    final password = _passwordController.text.trim();
     _replaceControllerText(_emailController, email);
     _replaceControllerText(_passwordController, password);
 

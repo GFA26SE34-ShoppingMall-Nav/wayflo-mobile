@@ -462,8 +462,6 @@ void main() {
     await tester.tap(find.text('Xem lộ trình'));
     await pumpIndoorTransition(tester);
 
-    await tester.tap(find.byKey(const ValueKey('route-sheet-expand')));
-    await pumpIndoorTransition(tester);
     expect(find.textContaining('Bản vẽ không có lối vào'), findsOneWidget);
   });
 

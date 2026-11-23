@@ -35,7 +35,10 @@ class AuthRepositoryImpl implements AuthRepository {
 
   @override
   Future<Result<AuthSession>> googleLogin({required String idToken}) {
-    return _authenticate(() => _remoteDataSource.googleLogin(idToken: idToken));
+    return _authenticate(
+      () => _remoteDataSource.googleLogin(idToken: idToken),
+      loginMethod: 'google',
+    );
   }
 
   @override
@@ -130,8 +133,9 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   Future<Result<AuthSession>> _authenticate(
-    Future<AuthSessionModel> Function() request,
-  ) async {
+    Future<AuthSessionModel> Function() request, {
+    String loginMethod = 'email',
+  }) async {
     try {
       final model = await request();
       final session = model.toEntity();
@@ -151,6 +155,7 @@ class AuthRepositoryImpl implements AuthRepository {
         accessToken: session.accessToken,
         refreshToken: session.refreshToken,
       );
+      await _tokenStorage.saveLoginMethod(loginMethod);
       final setup = onSignedIn;
       if (setup != null) unawaited(setup());
 

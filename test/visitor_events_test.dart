@@ -17,6 +17,43 @@ void main() {
       'MaterialIcons',
     )..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'))).load();
   });
+  testWidgets('event category sheet preserves every explicit event icon', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      const MaterialApp(home: VisitorEventsPage(events: visitorDemoEvents)),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mọi loại'));
+    await tester.pumpAndSettle();
+    final sheet = find.byType(BottomSheet);
+    for (final entry in const {
+      'Giải trí': Icons.confirmation_number_outlined,
+      'Khuyến mãi': Icons.local_offer_outlined,
+      'Triển lãm': Icons.image_outlined,
+      'Workshop': Icons.palette_outlined,
+      'Khai trương': Icons.storefront_outlined,
+      'Cộng đồng': Icons.groups_outlined,
+    }.entries) {
+      final label = find.descendant(of: sheet, matching: find.text(entry.key));
+      final tile = find
+          .ancestor(of: label, matching: find.byType(InkWell))
+          .first;
+      expect(
+        find.descendant(of: tile, matching: find.byIcon(entry.value)),
+        findsOneWidget,
+        reason: entry.key,
+      );
+    }
+    await tester.tap(
+      find.descendant(of: sheet, matching: find.text('Workshop')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
   testWidgets('upcoming empty state matches the event filter', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
