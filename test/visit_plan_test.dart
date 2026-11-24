@@ -405,7 +405,7 @@ void main() {
       final changed = fixture()..['version'] = 2;
       (changed['stops'] as List).first['title'] = 'Quán đã đổi';
       visits.current = VisitPlan(changed);
-      await tester.pageBack();
+      await tester.tap(find.byTooltip('Quay lại').last);
       await tester.pumpAndSettle();
       expect(find.text('Quán đã đổi'), findsOneWidget);
       expect(find.text('Cà phê'), findsNothing);
