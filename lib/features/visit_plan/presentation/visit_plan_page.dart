@@ -12,6 +12,7 @@ import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:wayflo_mobile/core/errors/app_exception.dart';
 import 'package:wayflo_mobile/features/assistant/data/assistant_models.dart';
 import 'package:wayflo_mobile/features/assistant/data/assistant_source.dart';
+import 'package:wayflo_mobile/features/assistant/presentation/markdown_text.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
 import 'package:wayflo_mobile/features/building/presentation/pages/building_3d_page.dart';
 import 'package:wayflo_mobile/features/navigation/presentation/controllers/route_controller.dart';
@@ -381,7 +382,13 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
           context: context,
           builder: (context) => AlertDialog(
             title: const Text('Trợ lý Wayflo'),
-            content: SingleChildScrollView(child: Text(answer.reply)),
+            content: SingleChildScrollView(
+              child: MarkdownText(
+                answer.reply,
+                style:
+                    Theme.of(context).textTheme.bodyMedium ?? const TextStyle(),
+              ),
+            ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context),
@@ -1085,198 +1092,194 @@ class _Notice extends StatelessWidget {
 class VisitProposalSheet extends StatelessWidget {
   const VisitProposalSheet({super.key, required this.proposal});
   final VisitProposal proposal;
+
+  List<Map<String, dynamic>> get _changes =>
+      proposal.changes.where((c) => c['kind'] != 'TIME').toList();
+
   String get heading {
-    final changes = proposal.changes;
-    final duration = changes.where((c) => c['kind'] == 'DURATION').firstOrNull;
-    if (duration != null &&
-        duration['before'] is num &&
-        duration['after'] is num) {
-      final delta = (duration['after'] as num) - (duration['before'] as num);
-      return delta > 0
-          ? 'Ở thêm $delta phút?'
-          : 'Rút ngắn ${delta.abs()} phút?';
+    final parts = [
+      for (final change in _changes) _summary(change),
+    ].whereType<String>().toList();
+    if (parts.isEmpty) return 'Xem lại lộ trình';
+    if (parts.length <= 2) return parts.join(', ');
+    return '${parts.take(2).join(', ')} và ${parts.length - 2} thay đổi khác';
+  }
+
+  static String? _summary(Map<String, dynamic> change) {
+    final title = change['title'] as String? ?? '';
+    final before = change['before'], after = change['after'];
+    return switch (change['kind']) {
+      'REPLACED' => 'Đổi $title → $after',
+      'ADDED' => 'Thêm $title',
+      'REMOVED' => 'Bỏ $title',
+      'DURATION' when before is num && after is num =>
+        after > before
+            ? '$title: ở thêm ${after - before} phút'
+            : '$title: bớt ${before - after} phút',
+      'PIN' => after == true ? 'Giữ cố định $title' : 'Bỏ giữ cố định $title',
+      'RETURN' => 'Đổi chặng quay về',
+      _ => null,
+    };
+  }
+
+  String? _badge(String stopId) {
+    for (final change in _changes) {
+      if (change['stopId'] != stopId) continue;
+      return switch (change['kind']) {
+        'ADDED' => 'Mới',
+        'REPLACED' => 'Đổi chỗ',
+        'DURATION' => 'Đổi thời lượng',
+        _ => null,
+      };
     }
-    if (changes.any((c) => c['kind'] == 'REPLACED')) {
-      return 'Đổi địa điểm trong lộ trình?';
-    }
-    if (changes.any((c) => c['kind'] == 'REMOVED')) {
-      return 'Bỏ điểm và xếp lại giờ ghé?';
-    }
-    return 'Lộ trình sẽ thay đổi thế nào?';
+    return null;
   }
 
   @override
-  Widget build(BuildContext context) => SingleChildScrollView(
-    child: Padding(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
-            children: [
-              Expanded(child: Text(heading, style: WayFloTypography.title2)),
-              IconButton(
-                tooltip: 'Đóng xem trước',
-                onPressed: () => Navigator.pop(context, false),
-                icon: const Icon(Icons.close),
-              ),
-            ],
-          ),
-          const Text(
-            'So sánh bên dưới. Chỉ lưu khi bạn chọn “Áp dụng thay đổi”.',
-            style: WayFloTypography.subheadline,
-          ),
-          const SizedBox(height: 20),
-          for (final change in proposal.changes)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 14),
-              child: _change(change),
-            ),
-          if (proposal.changes.isEmpty)
-            const Text('Không có thay đổi ở các điểm dừng.'),
-          const Divider(height: 28),
-          Text(
-            proposal.candidate.hasReturn
-                ? 'Về điểm xuất phát ~${proposal.candidate.returnAt}'
-                : 'Kết thúc khoảng ${proposal.candidate.end}',
-            style: WayFloTypography.headline,
-          ),
-          const SizedBox(height: 8),
-          _panel(
-            child: Column(
+  Widget build(BuildContext context) {
+    final after = proposal.candidate;
+    final removed = [
+      for (final change in _changes)
+        if (change['kind'] == 'REMOVED') change['title'] as String? ?? '',
+    ];
+    final beforeEnd = visitClock(proposal.before['endAt'] as String?);
+    final beforeWalk = proposal.before['walkMinutes'];
+    return SingleChildScrollView(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
               children: [
-                Row(
-                  children: [
-                    const Expanded(child: Text('')),
-                    const SizedBox(width: 75, child: Text('Hiện tại')),
-                    const SizedBox(width: 75, child: Text('Sau đổi')),
-                  ],
-                ),
-                const Divider(),
-                _comparison(
-                  'Kết thúc',
-                  visitClock(proposal.before['endAt'] as String?),
-                  proposal.candidate.end,
-                ),
-                _comparison(
-                  'Đi bộ',
-                  '${proposal.before['walkMinutes'] ?? '—'} phút',
-                  '${proposal.candidate.walking} phút',
+                Expanded(child: Text(heading, style: WayFloTypography.title2)),
+                IconButton(
+                  tooltip: 'Đóng xem trước',
+                  onPressed: () => Navigator.pop(context, false),
+                  icon: const Icon(Icons.close),
                 ),
               ],
             ),
-          ),
-          if (proposal.canApply &&
-              proposal.candidate.hasStart &&
-              proposal.candidate.feasible)
-            Padding(
-              padding: const EdgeInsets.only(top: 12),
-              child: Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFE3F5EC),
-                  borderRadius: WayFloTokens.radiusControl,
-                ),
+            const Text(
+              'Lộ trình chỉ đổi khi bạn bấm “Áp dụng thay đổi”.',
+              style: WayFloTypography.subheadline,
+            ),
+            const SizedBox(height: 18),
+            const Text(
+              'Lộ trình sau khi đổi',
+              style: WayFloTypography.headline,
+            ),
+            const SizedBox(height: 8),
+            for (final stop in after.stops) _stop(stop, _badge(stop.id)),
+            if (removed.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
                 child: Text(
-                  '✓ Dự kiến kịp trước ${proposal.candidate.returnBy} · Giữ ${proposal.candidate.buffer} phút dự phòng',
-                  style: WayFloTypography.subheadline,
+                  'Bỏ khỏi lộ trình: ${removed.join(', ')}',
+                  style: WayFloTypography.subheadline.copyWith(
+                    decoration: TextDecoration.lineThrough,
+                    color: WayFloTokens.textSecondary,
+                  ),
                 ),
               ),
+            const SizedBox(height: 12),
+            Text(
+              [
+                after.hasReturn
+                    ? 'Về điểm xuất phát ~${after.returnAt}'
+                    : 'Kết thúc ${after.end}'
+                          '${beforeEnd != after.end ? ' (trước: $beforeEnd)' : ''}',
+                'Đi bộ ${after.walking} phút'
+                    '${beforeWalk != null && beforeWalk != after.walking ? ' (trước: $beforeWalk)' : ''}',
+              ].join(' · '),
+              style: WayFloTypography.subheadline,
             ),
-          for (final warning in proposal.candidate.warnings)
-            Padding(
-              padding: const EdgeInsets.only(top: 10),
-              child: _Notice(warning),
-            ),
-          const SizedBox(height: 20),
-          if (!proposal.canApply)
-            const Padding(
-              padding: EdgeInsets.only(bottom: 12),
-              child: Text(
-                'Chưa thể áp dụng vì còn xung đột. Giữ kế hoạch cũ rồi thử giảm thời lượng hoặc bớt một điểm.',
+            if (proposal.canApply && after.hasStart && after.feasible)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFE3F5EC),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    '✓ Kịp trước ${after.returnBy} · còn ${after.buffer} phút dự phòng',
+                    style: WayFloTypography.subheadline,
+                  ),
+                ),
               ),
+            for (final warning in after.warnings)
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: _Notice(warning),
+              ),
+            const SizedBox(height: 20),
+            if (!proposal.canApply)
+              const Padding(
+                padding: EdgeInsets.only(bottom: 12),
+                child: Text(
+                  'Chưa áp dụng được vì lộ trình mới còn vướng giờ. Giữ lộ trình cũ rồi thử bớt thời lượng hoặc bỏ một điểm.',
+                ),
+              ),
+            FilledButton(
+              onPressed: proposal.canApply
+                  ? () => Navigator.pop(context, true)
+                  : null,
+              child: const Text('Áp dụng thay đổi'),
             ),
-          FilledButton(
-            onPressed: proposal.canApply
-                ? () => Navigator.pop(context, true)
-                : null,
-            child: const Text('Áp dụng thay đổi'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Giữ kế hoạch cũ'),
-          ),
-        ],
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Giữ lộ trình cũ'),
+            ),
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 
-  Widget _comparison(String label, String before, String after) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 5),
+  Widget _stop(VisitStop stop, String? badge) => Container(
+    margin: const EdgeInsets.only(bottom: 6),
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+    decoration: BoxDecoration(
+      color: badge != null ? WayFloTokens.bgTint : null,
+      borderRadius: BorderRadius.circular(10),
+    ),
     child: Row(
       children: [
-        Expanded(child: Text(label, style: WayFloTypography.caption)),
         SizedBox(
-          width: 75,
-          child: Text(before, style: WayFloTypography.subheadline),
-        ),
-        SizedBox(
-          width: 75,
+          width: 92,
           child: Text(
-            after,
-            style: WayFloTypography.subheadline.copyWith(
-              color: WayFloTokens.actionBlue,
-              fontWeight: FontWeight.w700,
-            ),
+            '${stop.arrive}–${stop.leave}',
+            style: WayFloTypography.caption,
           ),
         ),
-      ],
-    ),
-  );
-
-  Widget _change(Map<String, dynamic> change) {
-    String value(Object? raw) => raw is String ? visitClock(raw) : '$raw';
-    final description = switch (change['kind']) {
-      'DURATION' => '${change['before']} → ${change['after']} phút',
-      'PIN' =>
-        change['after'] == true
-            ? 'Giữ địa điểm, không tự đổi hoặc bỏ'
-            : 'Cho phép đổi hoặc bỏ địa điểm',
-      'TIME' =>
-        'Giờ ghé ${value(change['before'])} → ${value(change['after'])}',
-      'REMOVED' => 'Bỏ khỏi lịch trình',
-      'REPLACED' => 'Đổi sang ${change['after']}',
-      'ADDED' => 'Thêm vào lịch trình',
-      'RETURN' => 'Thay đổi cách tính chặng quay về',
-      _ => 'Điều chỉnh lịch trình',
-    };
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(
-          change['kind'] == 'REMOVED'
-              ? Icons.remove_circle_outline
-              : Icons.change_circle_outlined,
-          color: WayFloTokens.actionBlue,
-        ),
-        const SizedBox(width: 12),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              Text(stop.title, style: WayFloTypography.body),
               Text(
-                change['title'] as String? ?? '',
-                style: WayFloTypography.headline,
+                [
+                  if (stop.floor.isNotEmpty) stop.floor,
+                  '${stop.minutes} phút',
+                ].join(' · '),
+                style: WayFloTypography.caption,
               ),
-              const SizedBox(height: 3),
-              Text(description, style: WayFloTypography.subheadline),
             ],
           ),
         ),
+        if (badge != null)
+          Text(
+            badge,
+            style: WayFloTypography.caption.copyWith(
+              color: WayFloTokens.actionBlue,
+            ),
+          ),
       ],
-    );
-  }
+    ),
+  );
 }
 
 class _ReplacementSheet extends StatefulWidget {

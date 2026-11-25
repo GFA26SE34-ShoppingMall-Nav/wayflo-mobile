@@ -16,8 +16,8 @@ class AmenitySheet extends StatelessWidget {
     this.internalLift = false,
   });
 
-  /// RESTROOM, ACCESSIBLE_RESTROOM, BABY_CARE, INFO_DESK, ELEVATOR, ESCALATOR
-  /// or STAIRS.
+  /// RESTROOM, ACCESSIBLE_RESTROOM, BABY_CARE, INFO_DESK, ATM, ELEVATOR,
+  /// ESCALATOR or STAIRS.
   final String? kind;
   final String name;
   final String floorTitle;

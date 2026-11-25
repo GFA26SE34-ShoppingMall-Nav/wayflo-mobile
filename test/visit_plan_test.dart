@@ -168,6 +168,24 @@ class _PlanAssistant implements AssistantSource {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+class _AnswerAssistant implements AssistantSource {
+  @override
+  Future<AssistantReply> chat(
+    String message, {
+    List<AssistantTurn> history = const [],
+    String? conversationId,
+    AssistantContext context = const AssistantContext(),
+    AssistantReplyTo? replyTo,
+    AssistantEvent? event,
+  }) async => AssistantReply.fromJson({
+    'reply': 'Bữa trưa ở **Phở 24**:\n1. **Phở 24** · tầng 3',
+    'conversationId': 'c1',
+    'cards': [],
+  });
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 Future<void> open(
   WidgetTester tester,
   FakeVisits source, {
@@ -203,6 +221,90 @@ void main() {
     expect(find.text('Hỏi trợ lý'), findsOneWidget);
   });
 
+  testWidgets(
+    'an answer asked from the plan is shown formatted, not as markdown',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: VisitPlanPage(
+            planId: 'p1',
+            source: FakeVisits(),
+            assistant: _AnswerAssistant(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Hỏi trợ lý'));
+      await tester.tap(find.text('Hỏi trợ lý'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'sao không có quán ăn');
+      await tester.ensureVisible(find.text('Nhờ trợ lý đề xuất'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Nhờ trợ lý đề xuất'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('Trợ lý Wayflo'), findsOneWidget);
+      expect(find.textContaining('**'), findsNothing);
+      expect(find.text('1.'), findsOneWidget);
+    },
+  );
+
+  testWidgets('a change shows the plan after it, with what changed marked', (
+    tester,
+  ) async {
+    final after = fixture(minutes: 45);
+    ((after['stops'] as List)[1] as Map)['title'] = 'Giày mới';
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: VisitProposalSheet(
+            proposal: VisitProposal({
+              'proposalId': 'q1',
+              'canApply': true,
+              'plan': after,
+              'before': fixture(),
+              'changes': [
+                {
+                  'kind': 'DURATION',
+                  'title': 'Cà phê',
+                  'stopId': 's1',
+                  'before': 30,
+                  'after': 45,
+                },
+                {
+                  'kind': 'REPLACED',
+                  'title': 'Mua giày',
+                  'stopId': 's2',
+                  'after': 'Giày mới',
+                },
+                {
+                  'kind': 'TIME',
+                  'title': 'Mua giày',
+                  'stopId': 's2',
+                  'before': '14:43',
+                  'after': '14:58',
+                },
+                {'kind': 'REMOVED', 'title': 'Nhà sách', 'stopId': 's3'},
+              ],
+            }),
+          ),
+        ),
+      ),
+    );
+    expect(
+      find.text(
+        'Cà phê: ở thêm 15 phút, Đổi Mua giày → Giày mới và 1 thay đổi khác',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Lộ trình sau khi đổi'), findsOneWidget);
+    expect(find.text('14:05–14:35'), findsOneWidget);
+    expect(find.text('Đổi thời lượng'), findsOneWidget);
+    expect(find.text('Đổi chỗ'), findsOneWidget);
+    expect(find.text('Bỏ khỏi lộ trình: Nhà sách'), findsOneWidget);
+    expect(find.textContaining('Giờ ghé'), findsNothing);
+  });
+
   testWidgets('canceling preview does not commit or change duration', (
     tester,
   ) async {
@@ -217,9 +319,9 @@ void main() {
       'type': 'RESIZE',
       'minutes': 45,
     });
-    expect(find.text('Ở thêm 15 phút?'), findsOneWidget);
-    await tester.ensureVisible(find.text('Giữ kế hoạch cũ'));
-    await tester.tap(find.text('Giữ kế hoạch cũ'));
+    expect(find.text('Cà phê: ở thêm 15 phút'), findsOneWidget);
+    await tester.ensureVisible(find.text('Giữ lộ trình cũ'));
+    await tester.tap(find.text('Giữ lộ trình cũ'));
     await tester.pumpAndSettle();
     expect(source.commits, 0);
     expect(source.current.stops.first.minutes, 30);
@@ -357,8 +459,7 @@ void main() {
         'poiId': 'chosen-poi',
       });
       expect(source.commits, 0);
-      expect(find.text('Hiện tại'), findsOneWidget);
-      expect(find.text('Sau đổi'), findsOneWidget);
+      expect(find.text('Lộ trình sau khi đổi'), findsOneWidget);
     },
   );
 
