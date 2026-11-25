@@ -61,7 +61,7 @@ class SearchItem {
   final String? buildingName, floorName;
 
   /// An amenity's kind: RESTROOM, ACCESSIBLE_RESTROOM, BABY_CARE, INFO_DESK,
-  /// ELEVATOR, ESCALATOR or STAIRS.
+  /// ATM, ELEVATOR, ESCALATOR or STAIRS.
   final String? amenity;
 
   /// A lift's stop on this floor: where a route to it ends.

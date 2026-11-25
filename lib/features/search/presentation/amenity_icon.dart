@@ -10,5 +10,6 @@ IconData amenityIcon(String? kind) => switch (kind) {
   'ELEVATOR' => Icons.elevator_rounded,
   'ESCALATOR' => Icons.escalator_rounded,
   'STAIRS' => Icons.stairs_rounded,
+  'ATM' => Icons.atm_rounded,
   _ => Icons.place_rounded,
 };
