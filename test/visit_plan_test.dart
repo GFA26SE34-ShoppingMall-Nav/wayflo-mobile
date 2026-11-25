@@ -168,6 +168,24 @@ class _PlanAssistant implements AssistantSource {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+class _AnswerAssistant implements AssistantSource {
+  @override
+  Future<AssistantReply> chat(
+    String message, {
+    List<AssistantTurn> history = const [],
+    String? conversationId,
+    AssistantContext context = const AssistantContext(),
+    AssistantReplyTo? replyTo,
+    AssistantEvent? event,
+  }) async => AssistantReply.fromJson({
+    'reply': 'Bữa trưa ở **Phở 24**:\n1. **Phở 24** · tầng 3',
+    'conversationId': 'c1',
+    'cards': [],
+  });
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 Future<void> open(
   WidgetTester tester,
   FakeVisits source, {
@@ -201,6 +219,33 @@ void main() {
     expect(find.text('Cà phê'), findsOneWidget);
     expect(find.text('Bắt đầu buổi đi'), findsOneWidget);
     expect(find.text('Hỏi trợ lý'), findsOneWidget);
+  });
+
+  testWidgets('an answer asked from the plan is shown formatted, not as markdown', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: VisitPlanPage(
+          planId: 'p1',
+          source: FakeVisits(),
+          assistant: _AnswerAssistant(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Hỏi trợ lý'));
+    await tester.tap(find.text('Hỏi trợ lý'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'sao không có quán ăn');
+    await tester.ensureVisible(find.text('Nhờ trợ lý đề xuất'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Nhờ trợ lý đề xuất'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('Trợ lý Wayflo'), findsOneWidget);
+    expect(find.textContaining('**'), findsNothing);
+    expect(find.text('1.'), findsOneWidget);
   });
 
   testWidgets('canceling preview does not commit or change duration', (

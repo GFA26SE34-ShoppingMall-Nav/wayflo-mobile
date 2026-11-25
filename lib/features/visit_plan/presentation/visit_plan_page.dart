@@ -9,6 +9,7 @@ import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:wayflo_mobile/core/errors/app_exception.dart';
 import 'package:wayflo_mobile/features/assistant/data/assistant_models.dart';
 import 'package:wayflo_mobile/features/assistant/data/assistant_source.dart';
+import 'package:wayflo_mobile/features/assistant/presentation/markdown_text.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
 import 'package:wayflo_mobile/features/building/presentation/pages/building_3d_page.dart';
 import 'package:wayflo_mobile/features/navigation/presentation/controllers/route_controller.dart';
@@ -378,7 +379,12 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
           context: context,
           builder: (context) => AlertDialog(
             title: const Text('Trợ lý Wayflo'),
-            content: SingleChildScrollView(child: Text(answer.reply)),
+            content: SingleChildScrollView(
+              child: MarkdownText(
+                answer.reply,
+                style: Theme.of(context).textTheme.bodyMedium ?? const TextStyle(),
+              ),
+            ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context),
