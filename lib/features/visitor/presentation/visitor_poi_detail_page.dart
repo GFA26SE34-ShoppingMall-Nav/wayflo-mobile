@@ -107,6 +107,8 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
   String? _reviewsError;
   bool _deletingReview = false;
   UserAccount? _currentAccount;
+  String? _managementLogoUrl;
+  bool _managementLogoRequested = false;
   VisitorPoi get _poi => _detail ?? widget.poi;
   late Future<void> _initialData;
   Future<List<StorePromotion>>? _promotions;
@@ -150,6 +152,35 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
     _initialData = Future.wait(pending);
   }
 
+  Future<void> _loadManagementLogo() async {
+    if (_managementLogoRequested ||
+        !_reviews.items.any(
+          (review) =>
+              review.replyBy == 'MALL' &&
+              review.replyContent?.trim().isNotEmpty == true,
+        )) {
+      return;
+    }
+    final known = widget.building?.logoUrl?.trim();
+    if (known?.isNotEmpty == true) {
+      _managementLogoRequested = true;
+      if (mounted) setState(() => _managementLogoUrl = known);
+      return;
+    }
+    final id = _poi.buildingId;
+    if (id == null || id.isEmpty) return;
+    _managementLogoRequested = true;
+    try {
+      final building = await AppDependencies.buildingRemoteDataSource
+          .getBuilding(id);
+      if (mounted && _poi.buildingId == id) {
+        setState(() => _managementLogoUrl = building.logoUrl);
+      }
+    } catch (_) {
+      // Optional identity image: a missing/failed logo retains the existing fallback.
+    }
+  }
+
   // Failed sections retain their existing error/retry UI after preparation.
   Future<void> _settle<T>(
     Future<T> future,
@@ -187,6 +218,7 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
     _preparingSheet = true;
     await _initialData;
     if (!mounted) return;
+    unawaited(_loadManagementLogo());
     _logoUrl = await VisitorPoiSource(
       AppDependencies.dioClient.dio,
     ).logoFor(_poi);
@@ -330,6 +362,7 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
             loadNext: reviews.loadNext,
           );
         });
+        unawaited(_loadManagementLogo());
       }
     } catch (_) {
       if (mounted) {
@@ -844,6 +877,8 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
                   if (poi.buildingId?.isNotEmpty == true ||
                       widget.initialReviews != null)
                     BuildingReviewsSection(
+                      buildingLogoUrl:
+                          _managementLogoUrl ?? widget.building?.logoUrl,
                       storeLogoUrl: poi.metadata.logoUrl ?? _logoUrl,
                       buildingName: poi.name,
                       reviews: _reviews,

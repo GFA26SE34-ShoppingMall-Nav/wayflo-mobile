@@ -1428,6 +1428,17 @@ class _ReplyCardState extends State<_ReplyCard> {
 
   Future<String?> _loadLogo() async {
     final review = widget.review;
+    if (widget.reply['by'] == 'MALL') {
+      final id = review['buildingId']?.toString();
+      if (id == null || id.isEmpty) return null;
+      try {
+        return (await AppDependencies.buildingRemoteDataSource.getBuilding(
+          id,
+        )).logoUrl;
+      } catch (_) {
+        return null;
+      }
+    }
     if (widget.reply['by'] != 'STORE') return null;
     final poiId = review['poiId']?.toString();
     final buildingId = review['buildingId']?.toString();
