@@ -49,8 +49,11 @@ class VisitorEventBuildingPage extends StatefulWidget {
 }
 
 class _VisitorEventBuildingPageState extends State<VisitorEventBuildingPage> {
-  late Future<BuildingModel> _building = _read();
+  late Future<BuildingModel> _building = _loadBuilding();
   BuildingPoi? _poi;
+
+  Future<BuildingModel> _loadBuilding() =>
+      _read().timeout(const Duration(seconds: 12));
   Future<BuildingModel> _read() async {
     if (widget.poiId?.isNotEmpty == true) {
       final poi =
@@ -124,7 +127,7 @@ class _VisitorEventBuildingPageState extends State<VisitorEventBuildingPage> {
                       ? 'Tòa nhà có thể không còn được hiển thị. Vui lòng thử lại.'
                       : 'POI chưa có vị trí trên bản đồ hoặc chưa tải được dữ liệu. Vui lòng thử lại.',
                   onRetry: () => setState(() {
-                    _building = _read();
+                    _building = _loadBuilding();
                   }),
                 )
               : const WayFloLoading(label: 'Đang tải tòa nhà…'),

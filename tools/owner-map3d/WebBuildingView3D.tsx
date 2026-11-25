@@ -13,9 +13,9 @@ import { SceneFitRig } from "./SceneFitRig";
 import { CameraDepthRig } from "./CameraDepthRig";
 import { NativeFxaa } from "./NativeFxaa";
 import { NativeQuality } from "./NativeQuality";
-import { sceneFrame } from "./scene-framing.mjs";
+import { routeFrame, sceneFrame } from "./scene-framing.mjs";
 import { routePath } from "./route-path.mjs";
-import { floorPresentation, overviewRouteFloors } from "./floor-presentation.mjs";
+import { floorPresentation } from "./floor-presentation.mjs";
 import type { Feature, Geometry, Space } from "@/lib/api/floor-maps";
 import { spaceKind, spaceTitle, type SpaceKind } from "./space-kinds";
 import { floorColors } from "./category-colors";
@@ -28,6 +28,8 @@ import { useFixtureModel } from "./fixture-models";
 import { interiorDisplayGeometry } from "./interior-display";
 import { storefrontDoors, type StorefrontDoor } from "./storefront-doors";
 import EventKiosks3D from "./EventKiosks3D";
+import MapKiosks3D from './MapKiosks3D';
+import { isMapKiosk, kioskIcon } from './map-kiosks';
 import { eventPlacements, type EventPlacement, type MapEvent } from "./event-placements";
 import FloorRooms from "./FloorRooms";
 import { wallAoOf, type AoInfo } from "./wall-ao";
@@ -38,7 +40,7 @@ import { footprintOf, insideSpace, openingsOf, skylightFrameOf, skylightGlassOf 
 import type { MultiPolygon } from "polygon-clipping";
 import RealismRig, { registerIn, type RealismRegistry } from "./RealismRig";
 import Label3D from "./Label3D";
-import PoiLabels, { usePoiLogos } from "./PoiLabels";
+import PoiLabels, { usePoiLogos, type PoiLabel } from "./PoiLabels";
 import SceneEffects, { type SceneQuality } from "./SceneEffects";
 import type { FloorModel } from "./useBuildingModels";
 
@@ -607,9 +609,6 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
   // Navigation keeps its existing isolated-floor view.
   const contextFloors = !chrome && !hasRoute && !followingMilestone;
   const visible = useMemo(() => models.filter((model) => !hidden.has(model.floorId) && (!onlySelected || contextFloors || touring || model.floorId === selectedFloorId)), [models, hidden, onlySelected, contextFloors, touring, selectedFloorId]);
-  const routeOverviewFloors = !chrome && !selectedFloorId && !followingMilestone && orderedRouteLegs
-    ? overviewRouteFloors(visible, orderedRouteLegs)
-    : null;
   const cameraModels = selectedFloorId && contextFloors
     ? visible.filter(model => model.floorId === selectedFloorId) : visible;
   const poiLogos = usePoiLogos();
@@ -648,7 +647,7 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
         });
         const kiosks = eventPlacements(events ?? [], floorSpaces);
         const eventSpaces = new Set(kiosks.map(({ space }) => space.spaceId));
-        const roofSpaces = floorSpaces.filter((space) => spaceKind(space) === "room" && !fixtureKind(space) && !eventSpaces.has(space.spaceId));
+        const roofSpaces = floorSpaces.filter((space) => spaceKind(space) === "room" && !fixtureKind(space) && !space.kioskId && !eventSpaces.has(space.spaceId));
         const roofs = new Map(roofSpaces.map((space) => [space.spaceId, blockOf([space], 0.12, SOLID_TOP)] as const));
         return {
           model,
@@ -658,7 +657,7 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
           base: blockOf(slabSpaces, BASE_DEPTH, -BASE_DEPTH - 0.15),
           rooms: new Map(slabSpaces.map((space) => {
             const kind = spaceKind(space);
-            const raised = !eventSpaces.has(space.spaceId) && (blockKinds.includes(kind) || (kind === "core" && !fixtureKind(space)));
+            const raised = !space.kioskId && !eventSpaces.has(space.spaceId) && (blockKinds.includes(kind) || (kind === "core" && !fixtureKind(space)));
             return [space.spaceId, raised ? blockOf([space], BLOCK_HEIGHT) : flatOf([space])] as const;
           })),
           roofSpaces,
@@ -824,6 +823,8 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
   const gaps = stacked.slice(1).map((model, index) => (model.elevation - stacked[index].elevation) * factor);
   const tourHeight = Math.min(Math.max(reach * 0.15, 10), gaps.length > 0 ? Math.max(Math.min(...gaps) * 0.65, 2.5) : Infinity);
   const tourBack = Math.min(Math.max(reach * 0.17, 12), tourHeight * 2.2);
+  const fitFrame = (!followingMilestone && hasRoute
+    ? routeFrame(cameraModels, routes, factor) : null) ?? sceneFrame(cameraModels, factor);
   const shift = screenShiftLeft * reach;
   const dx = shift * 0.83;
   const dz = shift * 0.56;
@@ -886,7 +887,7 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
           onSlow={chrome ? () => setDegraded(true) : undefined}
         />
         <OwnerOrbitControls target={followingMilestone ? undefined : baseTarget} frame={sceneFrame(cameraModels, factor)} maxPolarAngle={Math.PI * 0.85} dragMode={viewMode === "2d" ? "pan" : dragMode} flat={viewMode === "2d"} onGestureChange={onGestureChange} />
-        <SceneFitRig frame={sceneFrame(cameraModels, factor)} flat={viewMode === "2d"} nonce={`${resetKey}:${homeNonce}`} paused={followingMilestone} />
+        <SceneFitRig frame={fitFrame} flat={viewMode === "2d"} nonce={`${resetKey}:${homeNonce}`} paused={followingMilestone} />
         {!chrome && <CameraDepthRig frame={sceneFrame(visible, factor)} />}
         {!chrome && <NativeFxaa />}
         {!chrome && <NativeQuality />}
@@ -910,10 +911,10 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
         {touring && tourPath.length >= 2 && <TourRig path={tourPath} back={tourBack} height={tourHeight} onDone={stopTour} />}
         {chrome && <IntroRig home={{ target: baseTarget, position: homePosition }} />}
         {chrome && <FocusRig point={focus} near={reach * 0.95} home={{ target: baseTarget, position: homePosition }} homeNonce={homeNonce} />}
-        <RealismRig registry={realism} reach={reach} wallScale={WALL_SCALE} exterior={exterior} />
+        <RealismRig registry={realism} reach={reach} wallScale={WALL_SCALE} exterior={exterior} guiding={(hasRoute || followingMilestone) && viewMode === "3d"} />
         <group rotation={[-Math.PI / 2, 0, 0]}>
           {site && <SiteGround site={site} shadows={high} />}
-          {liftModel && !routeOverviewFloors && <Elevators3D model={liftModel} levels={models} spread={factor}
+          {liftModel && <Elevators3D model={liftModel} levels={models} spread={factor}
             visibleFloorIds={visible.filter((model) => (!touring || onTour(model)) &&
               (!contextFloors || !selectedFloorId || model.floorId === selectedFloorId)).map((model) => model.floorId)}
             lightweight={!chrome} shadows={chrome && high} animate={chrome && !onlySelected && !touring && !hasRoute} />}
@@ -923,26 +924,7 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
             // Đang đi theo lộ trình: ẩn các tầng không có đường đi, nếu không tầng phía trên che mất đường.
             if (touring && !onTour(model)) return null;
             const presentation = floorPresentation(model.floorId, selectedFloorId);
-            if (routeOverviewFloors?.has(model.floorId)) {
-              // A low-contrast floor plan keeps the route and transfer pins legible
-              // from any angle without a separate blur pass.
-              return <group key={model.floorId} position={[0, 0, z]}>
-                {base && <mesh geometry={base} raycast={noRaycast}>
-                  <meshBasicMaterial color="#e2e9f3" />
-                </mesh>}
-                {walls && <mesh geometry={walls} scale={[1, 1, 0.12]} raycast={noRaycast}>
-                  <meshBasicMaterial color="#c5d0e0" />
-                </mesh>}
-                <Label3D
-                  text={model.label}
-                  position={[model.bounds[0], model.bounds[1], WALL_TOP + 0.4]}
-                  height={reach * 0.035}
-                  background="#e4e6eb"
-                  color="#3c4350"
-                />
-              </group>;
-            }
-            if (routeOverviewFloors || (contextFloors && presentation.dimmed)) {
+            if (contextFloors && presentation.dimmed) {
               return <group key={model.floorId} position={[0, 0, z]}>
                 {base && <mesh geometry={base} raycast={noRaycast}>
                   <meshBasicMaterial color="#b8cbe3" transparent opacity={0.10}
@@ -1096,16 +1078,9 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
                     <Line points={line.map(([x,y]) => [x-line[0][0],y-line[0][1],0])} color="#1664FF" lineWidth={5} depthTest={false} renderOrder={1001} />
                   </group>
                 ))}
-                {(chrome || presentation.showFloorLabel) && (
-                  <Label3D
-                    text={model.label}
-                    position={[model.bounds[0], model.bounds[1], WALL_TOP + 0.4]}
-                    height={reach * 0.035}
-                    background={selected ? palette.selected : "#e4e6eb"}
-                    color={selected ? "#ffffff" : "#3c4350"}
-                  />
-                )}
                 <Fixtures3D spaces={model.spaces} rises={rises} shadows={high} hasElevators={Boolean(liftModel)} escalatorLandings={escalatorLinks.landings} />
+                <MapKiosks3D spaces={model.spaces}
+                  onSelect={id => { if (!gestureMoved.current) onSelectSpace?.(id); }} />
                 {!hasRoute && <EventKiosks3D placements={kiosks} showLabels={showPois && presentation.showPois}
                   onSelect={(ids) => { if (!gestureMoved.current) onSelectEvents?.(ids); }} />}
                 {/* No generated lobby furniture: the deployed web reference has no benches here. */}
@@ -1127,7 +1102,13 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
                     guiding={hasRoute || followingMilestone}
                     focus={labelFocus}
                     dot={palette.poi}
-                    labels={model.spaces.flatMap((space) => {
+                    labels={model.spaces.flatMap<PoiLabel>((space) => {
+                      if (isMapKiosk(space)) {
+                        if (followingMilestone) return [];
+                        return [{ id: space.spaceId, text: space.kioskName!,
+                          position: [space.anchorX, space.anchorY, 3.4] as [number, number, number],
+                          priority: space.areaM2 ?? 0, iconUrl: kioskIcon }];
+                      }
                       if (!space.poiId || !space.poiName || labeledEvents.has(space.spaceId)) return [];
                       const height = roofs.has(space.spaceId)
                         ? (SOLID_TOP + 0.42) * WALL_SCALE

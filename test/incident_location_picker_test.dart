@@ -145,7 +145,10 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.byType(IncidentPlanView), findsOneWidget);
+      final map = find.byType(IncidentPlanView);
+      expect(map, findsOneWidget);
+      expect(tester.getSize(map), size);
+      expect(find.byTooltip('Phóng to bản đồ'), findsNothing);
       expect(canConfirm(tester), isFalse);
       await tester.ensureVisible(find.text('Xác nhận vị trí'));
       await tester.pumpAndSettle();
@@ -185,19 +188,128 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    final map = find.byKey(const ValueKey('incident-plan-canvas'));
+    final center = tester.getCenter(map);
+    final first = await tester.startGesture(
+      center - const Offset(45, 0),
+      pointer: 1,
+    );
+    final second = await tester.startGesture(
+      center + const Offset(45, 0),
+      pointer: 2,
+    );
+    await first.moveTo(center - const Offset(36, 28));
+    await tester.pump();
+    await second.moveTo(center + const Offset(36, 28));
+    await tester.pump();
+    await first.moveTo(center - const Offset(22, 40));
+    await second.moveTo(center + const Offset(22, 40));
+    await first.up();
+    await second.up();
+    await tester.pumpAndSettle();
+    expect(camera.value.storage[1], closeTo(0, .00001));
+    expect(camera.value.storage[4], closeTo(0, .00001));
     final projection = IncidentPlanProjection(
       plan.bounds!,
       const Size(360, 400),
     );
     const point = Offset(180, -140);
     final inCanvas = projection.toCanvas(point);
-    final transformed = Offset(inCanvas.dx * 2 - 100, inCanvas.dy * 2 - 80);
+    final transformed = MatrixUtils.transformPoint(camera.value, inCanvas);
     await tester.tapAt(
-      tester.getTopLeft(find.byType(InteractiveViewer)) + transformed,
+      tester.getTopLeft(find.byKey(const ValueKey('incident-plan-canvas'))) +
+          transformed,
     );
     await tester.pumpAndSettle();
     expect(picked!.dx, closeTo(point.dx, .00001));
     expect(picked!.dy, closeTo(point.dy, .00001));
+    final selectedBeforeReset = picked;
+    await tester.tap(find.byKey(const ValueKey('incident-recenter-control')));
+    await tester.pumpAndSettle();
+    expect(camera.value, Matrix4.identity());
+    expect(picked, selectedBeforeReset);
+  });
+
+  testWidgets('store logos stay visible and names appear only when zoomed in', (
+    tester,
+  ) async {
+    final source = PointMapSource();
+    final floor = FakeMapSource.defaultFloors.first;
+    final original = (await source.getSpaces('b', floor)).first;
+    final plan = IncidentFloorPlan(
+      spaces: [
+        for (final item in [
+          ('innisfree', 'Innisfree', 190.0),
+          ('tous', 'Tous les Jours', 150.0),
+        ])
+          MapSpace(
+            spaceId: item.$1,
+            engineKey: item.$1,
+            floorId: floor.floorId,
+            anchorX: item.$3,
+            anchorY: -150,
+            poiId: item.$1,
+            poiName: item.$2,
+            geometry: original.geometry,
+          ),
+        MapSpace(
+          spaceId: 'kiosk-space',
+          engineKey: 'kiosk-space',
+          floorId: floor.floorId,
+          anchorX: 220,
+          anchorY: -150,
+          kioskId: 'k1',
+          kioskName: 'Kiosk sảnh chính',
+          geometry: original.geometry,
+        ),
+      ],
+      structure: await source.getStructure('b', floor),
+    );
+    final camera = TransformationController();
+    addTearDown(camera.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Center(
+            child: SizedBox(
+              width: 360,
+              height: 400,
+              child: IncidentPlanView(
+                plan: plan,
+                onPick: (_) {},
+                transformationController: camera,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    for (final scale in [2.5, 1.4, 1.0, 2.5]) {
+      camera.value = Matrix4.diagonal3Values(scale, scale, 1)
+        ..setTranslationRaw(180 * (1 - scale), 200 * (1 - scale), 0);
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('incident-poi-innisfree')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('incident-poi-tous')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('incident-poi-kiosk-k1')),
+        findsOneWidget,
+      );
+      expect(
+        find.text('Kiosk sảnh chính'),
+        scale >= 2.2 ? findsOneWidget : findsNothing,
+      );
+      expect(
+        find.text('Innisfree'),
+        scale >= 2.2 ? findsOneWidget : findsNothing,
+      );
+      expect(
+        find.text('Tous les Jours'),
+        scale >= 2.2 ? findsOneWidget : findsNothing,
+      );
+    }
   });
 
   testWidgets('pin keeps its size and stays on the point when zoomed', (
@@ -233,7 +345,10 @@ void main() {
     await tester.pumpAndSettle();
     final pin = find.byKey(const ValueKey('incident-plan-pin'));
     expect(
-      find.descendant(of: find.byType(InteractiveViewer), matching: pin),
+      find.descendant(
+        of: find.byKey(const ValueKey('incident-plan-transform')),
+        matching: pin,
+      ),
       findsNothing,
     );
     final inCanvas = IncidentPlanProjection(
@@ -243,11 +358,18 @@ void main() {
     camera.value = Matrix4.diagonal3Values(2, 2, 1)
       ..setTranslationRaw(-100, -80, 0);
     await tester.pump();
+    final canvas = find.byKey(const ValueKey('incident-plan-canvas'));
+    final projected = MatrixUtils.transformPoint(camera.value, inCanvas);
+    expect(
+      tester.getTopLeft(pin) + const Offset(12, 18),
+      tester.getTopLeft(canvas) + projected,
+    );
     expect(
       pin,
       paints
-        ..circle(x: inCanvas.dx * 2 - 100, y: inCanvas.dy * 2 - 80, radius: 15)
-        ..circle(x: inCanvas.dx * 2 - 100, y: inCanvas.dy * 2 - 80, radius: 8),
+        ..circle(x: 12, y: 18, radius: 11)
+        ..circle(x: 12, y: 18, radius: 7)
+        ..circle(x: 12, y: 18, radius: 5.5),
     );
   });
 
@@ -270,6 +392,18 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      final reportAction = find.byKey(const ValueKey('map-incident-control'));
+      final recenterAction = find.byKey(const ValueKey('map-recenter-control'));
+      expect(find.byIcon(Icons.report_outlined), findsOneWidget);
+      expect(find.byIcon(Icons.flag_outlined), findsNothing);
+      expect(
+        tester.getCenter(reportAction).dx,
+        tester.getCenter(recenterAction).dx,
+      );
+      expect(
+        tester.getBottomLeft(reportAction).dy,
+        lessThan(tester.getTopLeft(recenterAction).dy),
+      );
       await tester.tap(find.byTooltip('Báo cáo sự cố'));
       await tester.pumpAndSettle();
       final report = tester.widget<IncidentReportPage>(
@@ -301,12 +435,15 @@ void main() {
       expect(find.text('Đã chọn điểm trên Tầng 1'), findsOneWidget);
       await tester.tapAt(tester.getCenter(canvas) + const Offset(10, 0));
       await tester.pumpAndSettle();
-      await tester.tap(find.byType(DropdownButtonFormField<String>));
+      await tester.tap(find.byTooltip('Chọn tầng'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Tầng 2').last);
+      await tester.tap(find.byKey(const ValueKey('incident-display-floor-f2')));
       await tester.pumpAndSettle();
       expect(canConfirm(tester), isFalse);
-      expect(find.text('Chưa chọn điểm trên Tầng 2'), findsOneWidget);
+      expect(
+        find.text('Chạm để đặt ghim · Kéo để di chuyển, hai ngón để thu phóng'),
+        findsOneWidget,
+      );
       expect(tester.takeException(), isNull);
     },
   );
@@ -339,13 +476,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(canConfirm(tester), isTrue);
       expect(find.text('Đã chọn điểm trên Tầng 2'), findsOneWidget);
-      final viewer = tester.widget<InteractiveViewer>(
-        find.byType(InteractiveViewer),
+      final viewer = tester.widget<Transform>(
+        find.byKey(const ValueKey('incident-plan-transform')),
       );
-      expect(
-        viewer.transformationController!.value.getMaxScaleOnAxis(),
-        greaterThan(1),
-      );
+      expect(viewer.transform.getMaxScaleOnAxis(), greaterThan(1));
       await tester.ensureVisible(find.text('Xác nhận vị trí'));
       await tester.tap(find.text('Xác nhận vị trí'));
       await tester.pumpAndSettle();
@@ -375,7 +509,10 @@ void main() {
       );
       await tester.pumpAndSettle();
       await tapVisible(tester, find.text('Chọn điểm trên bản đồ'));
-      expect(find.text('Chưa chọn điểm trên Tầng 2'), findsOneWidget);
+      expect(
+        find.text('Chạm để đặt ghim · Kéo để di chuyển, hai ngón để thu phóng'),
+        findsOneWidget,
+      );
       await tester.tapAt(
         tester.getCenter(find.byKey(const ValueKey('incident-plan-canvas'))),
       );
@@ -507,9 +644,10 @@ void main() {
       );
       await tester.pump();
       await tester.pump();
-      await tester.tap(find.byType(DropdownButtonFormField<String>));
+      await tester.tap(find.byTooltip('Chọn tầng'));
+      await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
-      await tester.tap(find.text('Tầng 2').last);
+      await tester.tap(find.byKey(const ValueKey('incident-display-floor-f2')));
       await tester.pumpAndSettle();
       final canvas = find.byKey(const ValueKey('incident-plan-canvas'));
       await tester.tapAt(tester.getCenter(canvas));

@@ -1,4 +1,5 @@
 import 'package:wayflo_mobile/features/navigation/presentation/controllers/route_controller.dart';
+import 'package:wayflo_mobile/features/navigation/presentation/pages/route_setup_page.dart';
 import 'support/indoor_directory_action.dart';
 import 'dart:typed_data';
 
@@ -430,6 +431,45 @@ void main() {
   });
 
   group('scanning to start a route', () {
+    testWidgets(
+      'directory QR opens setup with start and requires a destination',
+      (tester) async {
+        final routes = FakeRouteSource();
+        await _open(
+          tester,
+          _page(
+            map: FakeMapSource(),
+            routes: routes,
+            startPoints: _FakeStartPoints(spot: _spot()),
+            scanner: _cameraThatReads('https://wayflo.site/s/K7Q2M9XP'),
+          ),
+        );
+        await openIndoorDirectory(tester);
+        await tester.tap(find.byTooltip('Quét QR điểm xuất phát'));
+        await pumpIndoorTransition(tester);
+        await tester.tap(find.text('Quét mã QR'));
+        await pumpIndoorTransition(tester);
+        expect(find.text('Thiết lập lộ trình'), findsOneWidget);
+        expect(find.text('Sảnh chính cạnh thang cuốn'), findsOneWidget);
+        expect(find.text('Chọn điểm đến để tiếp tục'), findsOneWidget);
+        final setup = tester.widget<RouteSetupPage>(
+          find.byType(RouteSetupPage),
+        );
+        expect(setup.controller.canSearch, isFalse);
+        expect(await setup.controller.findRoute(), isFalse);
+        expect(routes.asked, isEmpty);
+        await tester.tap(find.text('Điểm đến'));
+        await pumpIndoorTransition(tester);
+        await tester.tap(find.text('Zara').last);
+        await pumpIndoorTransition(tester);
+        expect(setup.controller.canSearch, isTrue);
+        await tester.tap(find.text('Xem lộ trình'));
+        await pumpIndoorTransition(tester);
+        expect(routes.asked.single.from, isA<PointEndpoint>());
+        expect(routes.asked.single.to, isA<PoiEndpoint>());
+      },
+    );
+
     Future<void> toSetup(WidgetTester tester, Widget app) async {
       await _open(tester, app);
       await _openFromList(tester, 'Haidilao');

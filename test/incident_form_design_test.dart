@@ -77,15 +77,15 @@ void main() {
           frame.dispose();
         });
       }
-      await t.ensureVisible(find.text('Thêm ảnh hiện trường'));
+      await t.ensureVisible(find.text('Thêm ảnh'));
       await t.pumpAndSettle();
-      await t.tap(find.text('Thêm ảnh hiện trường'));
+      await t.tap(find.text('Thêm ảnh'));
       await t.pumpAndSettle();
       expect(find.text('Chụp ảnh'), findsOneWidget);
       expect(find.text('Thư viện'), findsOneWidget);
       await t.tap(find.text('Thư viện'));
       await t.pumpAndSettle();
-      expect(find.text('Ảnh đính kèm (0/3)'), findsOneWidget);
+      expect(find.byTooltip('Xóa ảnh 1'), findsNothing);
       expect(t.takeException(), isNull);
     });
   }

@@ -42,3 +42,19 @@ export function cameraPose(frame, aspect, fov = 42, flat = false) {
   }
   return { target: target.toArray(), position: target.addScaledVector(direction, distance).toArray() };
 }
+
+// Fit the actual route, including transfer elevations, rather than the building footprint.
+export function routeFrame(models, routes, spread = 1) {
+  const segments = models.flatMap(model => {
+    const points = (routes?.[model.floorId] ?? []).flat().filter(point =>
+      point.length >= 2 && Number.isFinite(point[0]) && Number.isFinite(point[1]));
+    if (!points.length) return [];
+    const xs = points.map(point => point[0]), ys = points.map(point => point[1]);
+    const padding = 4;
+    return [{ elevation: model.elevation, bounds: [
+      Math.min(...xs) - padding, Math.min(...ys) - padding,
+      Math.max(...xs) + padding, Math.max(...ys) + padding,
+    ] }];
+  });
+  return segments.length ? sceneFrame(segments, spread) : null;
+}

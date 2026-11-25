@@ -63,6 +63,7 @@ class RouteOverviewPanel extends StatefulWidget {
     required this.onChange,
     required this.onClose,
     this.initiallyExpanded = false,
+    this.onOverview,
   });
 
   final RouteController controller;
@@ -75,21 +76,15 @@ class RouteOverviewPanel extends StatefulWidget {
   final VoidCallback onChange;
   final VoidCallback onClose;
   final bool initiallyExpanded;
+  final VoidCallback? onOverview;
 
   @override
   State<RouteOverviewPanel> createState() => _RouteOverviewPanelState();
 }
 
 class _RouteOverviewPanelState extends State<RouteOverviewPanel> {
-  late bool _expanded = widget.initiallyExpanded;
+  late final bool _expanded = widget.initiallyExpanded;
   bool _showModes = false;
-  double _drag = 0;
-
-  void _setExpanded(bool expanded) => setState(() {
-    _expanded = expanded;
-    _showModes = false;
-  });
-
   String _floorTitle(String id) =>
       catalogFloorLabel(widget.floorTitles[id] ?? 'Tầng');
 
@@ -98,21 +93,11 @@ class _RouteOverviewPanelState extends State<RouteOverviewPanel> {
     final route = widget.route;
     return Semantics(
       label: 'Bảng lộ trình',
-      onIncrease: () => _setExpanded(true),
-      onDecrease: () => _setExpanded(false),
       child: GestureDetector(
         key: const ValueKey('route-sheet-gesture'),
         behavior: HitTestBehavior.opaque,
-        onTap: () => _setExpanded(!_expanded),
-        onVerticalDragStart: (_) => _drag = 0,
-        onVerticalDragUpdate: (details) => _drag += details.delta.dy,
-        onVerticalDragEnd: (details) {
-          final velocity = details.primaryVelocity ?? 0;
-          if (_drag.abs() > 28 || velocity.abs() > 250) {
-            _setExpanded(velocity.abs() > 250 ? velocity < 0 : _drag < 0);
-          }
-        },
         child: NavPanel(
+          showHandle: false,
           maxHeight:
               MediaQuery.sizeOf(context).height * (_expanded ? .68 : .46),
           child: Column(
@@ -134,7 +119,7 @@ class _RouteOverviewPanelState extends State<RouteOverviewPanel> {
                                   ? null
                                   : const ValueKey('route-sheet-expand'),
                               borderRadius: WayFloTokens.radiusControl,
-                              onTap: () => _setExpanded(!_expanded),
+                              onTap: null,
                               child: Text(
                                 _expanded
                                     ? 'Chi tiết lộ trình'
@@ -164,7 +149,6 @@ class _RouteOverviewPanelState extends State<RouteOverviewPanel> {
                         detailed: _expanded,
                         open: _showModes,
                         onToggle: () => setState(() {
-                          _expanded = true;
                           _showModes = !_showModes;
                         }),
                         onSelected: (mode) {
@@ -176,13 +160,13 @@ class _RouteOverviewPanelState extends State<RouteOverviewPanel> {
                         const SizedBox(height: WayFloTokens.space8),
                         RouteNoticeBanner(notices: route.notices),
                       ],
+                      if (route.endsBeside)
+                        const Text(
+                          'Bản vẽ không có lối vào địa điểm này, đường dẫn tới ngay bên cạnh.',
+                          style: WayFloTypography.caption,
+                        ),
                       if (_expanded) ...[
                         const SizedBox(height: WayFloTokens.space12),
-                        if (route.endsBeside)
-                          const Text(
-                            'Bản vẽ không có lối vào địa điểm này, đường dẫn tới ngay bên cạnh.',
-                            style: WayFloTypography.caption,
-                          ),
                         _buildFloorDetails(),
                       ] else if (route.floorIds.isNotEmpty) ...[
                         const SizedBox(height: WayFloTokens.space8),
@@ -346,7 +330,7 @@ class _RouteModeSelector extends StatelessWidget {
               Expanded(
                 child: Text(
                   detailed && open
-                      ? 'Cách di chuyển'
+                      ? 'Tùy chọn lộ trình'
                       : (busy ?? controller.mode).label,
                   style: WayFloTypography.button,
                 ),
@@ -588,7 +572,7 @@ class RouteInstructionBanner extends StatelessWidget {
 }
 
 /// Indoor progress is confirmed by the visitor, never inferred from GPS.
-class RouteGuidancePanel extends StatelessWidget {
+class RouteGuidancePanel extends StatefulWidget {
   const RouteGuidancePanel({
     super.key,
     required this.controller,
@@ -604,6 +588,37 @@ class RouteGuidancePanel extends StatelessWidget {
   final bool showInstruction;
   final VoidCallback? onRelocalize;
   final String? journeyTitle;
+
+  @override
+  State<RouteGuidancePanel> createState() => _RouteGuidancePanelState();
+}
+
+class _RouteGuidancePanelState extends State<RouteGuidancePanel> {
+  bool _collapsed = false;
+  double _drag = 0;
+  RouteController get controller => widget.controller;
+  String get floorTitle => widget.floorTitle;
+  VoidCallback get onClose => widget.onClose;
+  bool get showInstruction => widget.showInstruction;
+  VoidCallback? get onRelocalize => widget.onRelocalize;
+  String? get journeyTitle => widget.journeyTitle;
+
+  Widget _dragHandle() => GestureDetector(
+    key: const ValueKey('guidance-sheet-handle'),
+    behavior: HitTestBehavior.opaque,
+    onTap: () => setState(() => _collapsed = !_collapsed),
+    onVerticalDragStart: (_) => _drag = 0,
+    onVerticalDragUpdate: (details) => _drag += details.delta.dy,
+    onVerticalDragEnd: (details) {
+      final velocity = details.primaryVelocity ?? 0;
+      if (_drag.abs() > 24 || velocity.abs() > 250) {
+        setState(
+          () => _collapsed = velocity.abs() > 250 ? velocity > 0 : _drag > 0,
+        );
+      }
+    },
+    child: const Center(child: AppSheetHandle(height: 28)),
+  );
 
   Future<void> _steps(BuildContext context) => showModalBottomSheet<void>(
     context: context,
@@ -729,11 +744,7 @@ class RouteGuidancePanel extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (showInstruction) ...[
-                const Center(
-                  child: AppSheetHandle(height: WayFloTokens.space20),
-                ),
-              ],
+              if (showInstruction) ...[_dragHandle()],
               Row(
                 children: [
                   Expanded(
@@ -777,7 +788,7 @@ class RouteGuidancePanel extends StatelessWidget {
                   ),
                 ],
               ),
-              if (showInstruction && controller.stepCount > 1)
+              if (!_collapsed && showInstruction && controller.stepCount > 1)
                 LayoutBuilder(
                   builder: (context, box) {
                     final count = controller.stepCount;
@@ -838,7 +849,9 @@ class RouteGuidancePanel extends StatelessWidget {
                     );
                   },
                 ),
-              if (showInstruction)
+              if (_collapsed)
+                Text(shortInstruction, style: WayFloTypography.body)
+              else if (showInstruction)
                 AnimatedSwitcher(
                   duration: MediaQuery.disableAnimationsOf(context)
                       ? Duration.zero

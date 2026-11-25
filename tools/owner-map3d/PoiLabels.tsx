@@ -15,6 +15,7 @@ export type PoiLabel = {
   /** Màu danh mục cho huy hiệu dự phòng. */
   dot?: string;
   poiId?: string;
+  iconUrl?: string;
   routeEndpoint?: boolean;
 };
 
@@ -77,7 +78,7 @@ export default function PoiLabels({ labels, selectedId, dot, guiding = false, fo
         badge.style.backgroundColor = label.dot ?? dot;
         badge.textContent = (label.text.match(/[\p{L}\p{N}]+/gu) ?? [])
           .slice(0, 2).map(word => Array.from(word)[0]).join("").toLocaleUpperCase("vi") || "•";
-        const logo = label.poiId && logos[label.poiId];
+        const logo = label.iconUrl ?? (label.poiId && logos[label.poiId]);
         if (logo) {
           const image = document.createElement("img");
           image.alt = "";

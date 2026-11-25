@@ -38,6 +38,7 @@ class LiquidGlassSurface extends StatelessWidget {
     this.blurSigma = 20,
     this.tint,
     this.shadow = true,
+    this.boxShadow,
   });
 
   final Widget child;
@@ -45,6 +46,7 @@ class LiquidGlassSurface extends StatelessWidget {
   final double blurSigma;
   final Color? tint;
   final bool shadow;
+  final List<BoxShadow>? boxShadow;
 
   @override
   Widget build(BuildContext context) {
@@ -53,18 +55,19 @@ class LiquidGlassSurface extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: borderRadius,
         boxShadow: shadow
-            ? const [
-                BoxShadow(
-                  color: WayFloTokens.shadowFloating,
-                  blurRadius: 26,
-                  offset: Offset(0, 10),
-                ),
-                BoxShadow(
-                  color: WayFloTokens.glassHighlight,
-                  blurRadius: 8,
-                  offset: Offset(0, -2),
-                ),
-              ]
+            ? boxShadow ??
+                  const [
+                    BoxShadow(
+                      color: WayFloTokens.shadowFloating,
+                      blurRadius: 26,
+                      offset: Offset(0, 10),
+                    ),
+                    BoxShadow(
+                      color: WayFloTokens.glassHighlight,
+                      blurRadius: 8,
+                      offset: Offset(0, -2),
+                    ),
+                  ]
             : null,
       ),
       child: ClipRRect(

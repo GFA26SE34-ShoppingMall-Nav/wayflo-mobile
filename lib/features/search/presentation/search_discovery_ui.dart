@@ -1,3 +1,5 @@
+import 'package:wayflo_mobile/features/personalization/presentation/widgets/preference_icons.dart';
+import 'package:wayflo_mobile/features/personalization/domain/entities/poi_category.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_network_image.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:wayflo_mobile/core/widgets/continuous_page_background.dart';
@@ -56,12 +58,14 @@ class SearchCategoryShortcut extends StatelessWidget {
     required this.onTap,
     this.selected = false,
     this.inSheet = false,
+    this.category,
   });
   final String label;
   final IconData icon;
   final VoidCallback onTap;
   final bool selected;
   final bool inSheet;
+  final PoiCategory? category;
   @override
   Widget build(BuildContext context) => Semantics(
     button: true,
@@ -91,11 +95,15 @@ class SearchCategoryShortcut extends StatelessWidget {
                       dimension: inSheet
                           ? WayFloTokens.mapControlSize
                           : skyGlassControlSize,
-                      child: Icon(
-                        icon,
-                        size: 22,
-                        color: WayFloTokens.brandBlue,
-                      ),
+                      child: category != null
+                          ? Center(
+                              child: PoiCategoryIcon(
+                                category!,
+                                size: 22,
+                                color: WayFloTokens.brandBlue,
+                              ),
+                            )
+                          : Icon(icon, size: 22, color: WayFloTokens.brandBlue),
                     ),
                   ),
                   PositionedDirectional(
@@ -298,7 +306,7 @@ class _SearchCategorySheetState extends State<SearchCategorySheet> {
   @override
   void initState() {
     super.initState();
-    if (_items.isEmpty) _load();
+    _load();
   }
 
   Future<void> _load() async {
@@ -414,6 +422,9 @@ class _SearchCategorySheetState extends State<SearchCategorySheet> {
                                 child: SearchCategoryShortcut(
                                   inSheet: true,
                                   label: category.name,
+                                  category: widget.iconForCategory == null
+                                      ? category.toEntity()
+                                      : null,
                                   icon:
                                       widget.iconForCategory?.call(category) ??
                                       searchCategoryIcon(category.name),

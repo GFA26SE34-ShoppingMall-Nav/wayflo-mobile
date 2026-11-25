@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:wayflo_mobile/core/widgets/directions_loading_view.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_map_models.dart';
 import 'package:wayflo_mobile/features/building/presentation/pages/building_3d_page.dart';
+import 'package:wayflo_mobile/features/navigation/presentation/pages/route_setup_page.dart';
 import 'building_3d_page_test.dart' show building;
 import 'support/fake_map_source.dart';
 import 'support/indoor_directory_action.dart';
@@ -22,6 +23,27 @@ class _DelayedMap extends FakeMapSource {
 }
 
 void main() {
+  testWidgets('initial overlay has a deadline while map data is pending', (
+    tester,
+  ) async {
+    final source = _DelayedMap();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Building3DPage(
+          building: building,
+          dataSource: source,
+          initialPoiId: 'Haidilao',
+          prepareInitialPoi: true,
+          mapBuilder: (_, _, _) => const SizedBox.expand(),
+        ),
+      ),
+    );
+    expect(find.byType(DirectionsLoadingView), findsOneWidget);
+    await tester.pump(const Duration(seconds: 12));
+    expect(find.byType(DirectionsLoadingView), findsNothing);
+    expect(find.text('Đang tải bản đồ 3D…'), findsOneWidget);
+  });
+
   testWidgets(
     'directions shows loading then previews POI before start selection',
     (tester) async {
@@ -68,11 +90,11 @@ void main() {
       await pumpIndoorTransition(tester);
       await pumpIndoorTransition(tester);
       expect(find.byType(DirectionsLoadingView), findsNothing);
-      expect(find.text('Quét mã QR tại tòa nhà'), findsNothing);
+      expect(find.byType(RouteSetupPage), findsNothing);
       expect(find.byKey(const ValueKey('poi-details-scroll')), findsOneWidget);
       await tester.tap(find.text('Chỉ đường'));
       await pumpIndoorTransition(tester);
-      expect(find.text('Quét mã QR tại tòa nhà'), findsOneWidget);
+      expect(find.byType(RouteSetupPage), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );

@@ -2,7 +2,6 @@ import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_flow_ui.dart';
 import 'package:wayflo_mobile/features/incidents/presentation/visitor_incident_pages.dart';
-import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
@@ -66,16 +65,16 @@ class IncidentReportPage extends StatefulWidget {
 }
 
 class _IncidentReportPageState extends State<IncidentReportPage> {
-  static const _incidentTypes = <String, IconData>{
-    'Vệ sinh': Icons.cleaning_services_outlined,
-    'Thiết bị hỏng': Icons.build_outlined,
-    'An toàn': Icons.shield_outlined,
-    'Bản đồ sai': Icons.map_outlined,
-    'Cửa hàng đóng cửa': Icons.storefront_outlined,
-    'Lối đi bị cản / khó tiếp cận': Icons.accessible_outlined,
-    'Đồ thất lạc': Icons.search_outlined,
-    'Sự cố khác': Icons.more_horiz,
-  };
+  static const _incidentTypes = [
+    'Vệ sinh',
+    'Thiết bị hỏng',
+    'An toàn',
+    'Bản đồ sai',
+    'Cửa hàng đóng cửa',
+    'Lối đi bị cản / khó tiếp cận',
+    'Đồ thất lạc',
+    'Sự cố khác',
+  ];
 
   final _form = GlobalKey<FormState>();
   final _scroll = ScrollController();
@@ -296,7 +295,6 @@ class _IncidentReportPageState extends State<IncidentReportPage> {
       }
       if (mounted) {
         setState(() => _sent = true);
-        AppTopNotification.showSuccess(context, 'Đã gửi báo cáo sự cố.');
       }
     } catch (_) {
       if (mounted) {
@@ -308,6 +306,7 @@ class _IncidentReportPageState extends State<IncidentReportPage> {
     } finally {
       if (mounted) setState(() => _sending = false);
     }
+    if (mounted && _sent) await _showSuccess();
   }
 
   Future<void> _chooseLocation() async {
@@ -417,6 +416,12 @@ class _IncidentReportPageState extends State<IncidentReportPage> {
     if (mounted && source != null) await _pick(source);
   }
 
+  String get _buildingContext => [
+    widget.buildingName,
+    if (_location == null && widget.initialFloorName != null)
+      catalogFloorLabel(widget.initialFloorName!),
+  ].whereType<String>().where((text) => text.trim().isNotEmpty).join(' · ');
+
   @override
   Widget build(BuildContext context) => PopScope(
     canPop: _allowLeave || _sent || (!_dirty && !_picking && !_sending),
@@ -430,291 +435,238 @@ class _IncidentReportPageState extends State<IncidentReportPage> {
         elevation: 0,
         scrolledUnderElevation: 0,
         toolbarHeight: MediaQuery.textScalerOf(context).scale(14) > 20
-            ? 90
-            : 56,
-        title: const Text('Báo cáo sự cố'),
+            ? 112
+            : 68,
+        title: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Báo cáo sự cố', style: WayFloTypography.title1),
+            if (_buildingContext.isNotEmpty)
+              Text(
+                _buildingContext,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: WayFloTypography.caption.copyWith(
+                  color: WfDashColors.textSecondary,
+                ),
+              ),
+          ],
+        ),
         leading: AppBackButton(tooltip: 'Quay lại', onPressed: _leave),
       ),
-      bottom: _sent ? null : _actions(),
-      body: _sent
-          ? _successView()
-          : ColoredBox(
-              color: WayFloTokens.transparent,
-              child: AbsorbPointer(
-                absorbing: _sending,
-                child: Form(
-                  key: _form,
-                  child: SingleChildScrollView(
-                    key: const ValueKey('incident-report-scroll'),
-                    controller: _scroll,
-                    keyboardDismissBehavior:
-                        ScrollViewKeyboardDismissBehavior.onDrag,
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
+      bottom: _actions(),
+      body: ColoredBox(
+        color: WayFloTokens.transparent,
+        child: AbsorbPointer(
+          absorbing: _sending || _sent,
+          child: Form(
+            key: _form,
+            child: SingleChildScrollView(
+              key: const ValueKey('incident-report-scroll'),
+              controller: _scroll,
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              padding: const EdgeInsets.fromLTRB(
+                WayFloTokens.space16,
+                WayFloTokens.space12,
+                WayFloTokens.space16,
+                WayFloTokens.space24,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text(
+                    'Vị trí xảy ra sự cố',
+                    style: WayFloTypography.headline,
+                  ),
+                  const SizedBox(height: WayFloTokens.space8),
+                  _placeContext(),
+                  if (_locationError != null)
+                    Text(
+                      _locationError!,
+                      style: WayFloTypography.caption.copyWith(
+                        color: WfDashColors.danger,
+                      ),
+                    ),
+                  const SizedBox(height: 10),
+                  TextFormField(
+                    key: const ValueKey('incident-location-note'),
+                    controller: _locationNote,
+                    maxLength: 255,
+                    onChanged: (_) => setState(() {}),
+                    decoration: const InputDecoration(
+                      counterText: '',
+                      filled: true,
+                      fillColor: WayFloTokens.bgPrimary,
+                      contentPadding: EdgeInsets.all(WayFloTokens.space16),
+                      labelText: 'Ghi chú vị trí (không bắt buộc)',
+                      hintText: 'Ví dụ: Dưới chân thang cuốn, cạnh cửa ra vào…',
+                    ),
+                  ),
+                  const SizedBox(height: WayFloTokens.space20),
+                  const Text('Loại sự cố', style: WayFloTypography.headline),
+                  const SizedBox(height: WayFloTokens.space8),
+                  FormField<String>(
+                    validator: (_) =>
+                        _type == null ? 'Vui lòng chọn loại sự cố.' : null,
+                    builder: (field) => Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        VisitorFlowCard(child: _placeContext()),
-                        const SizedBox(height: 10),
-                        OutlinedButton.icon(
-                          onPressed:
-                              widget.buildingId?.isNotEmpty == true &&
-                                  !_selectingLocation
-                              ? _chooseLocation
-                              : null,
-                          icon: const Icon(Icons.add_location_alt_outlined),
-                          label: Text(
-                            _location == null
-                                ? 'Chọn điểm trên bản đồ'
-                                : 'Đổi vị trí',
-                          ),
-                        ),
-                        if (_locationError != null)
-                          Text(
-                            _locationError!,
-                            style: WayFloTypography.caption.copyWith(
-                              color: WfDashColors.danger,
-                            ),
-                          ),
-                        const SizedBox(height: 10),
-                        TextFormField(
-                          key: const ValueKey('incident-location-note'),
-                          controller: _locationNote,
-                          maxLength: 255,
-                          onChanged: (_) => setState(() {}),
-                          decoration: const InputDecoration(
-                            labelText: 'Ghi chú vị trí (không bắt buộc)',
-                            hintText:
-                                'Ví dụ: Dưới chân thang cuốn, cạnh cửa ra vào…',
-                          ),
-                        ),
-                        const Divider(height: 28),
-                        const Text(
-                          'Loại sự cố *',
-                          style: WayFloTypography.headline,
-                        ),
-                        const SizedBox(height: WayFloTokens.space8),
-                        FormField<String>(
-                          validator: (_) => _type == null
-                              ? 'Vui lòng chọn loại sự cố.'
-                              : null,
-                          builder: (field) => Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              _typeDropdown(field),
-                              if (field.hasError)
-                                Padding(
-                                  padding: const EdgeInsets.only(top: 8),
-                                  child: Text(
-                                    field.errorText!,
-                                    style: WayFloTypography.caption.copyWith(
-                                      color: WfDashColors.danger,
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 20),
-                        const Text(
-                          'Mô tả sự cố *',
-                          style: WayFloTypography.headline,
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          'Cho chúng tôi biết điều bạn gặp phải.',
-                          style: WayFloTypography.caption.copyWith(
-                            color: WfDashColors.textSecondary,
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        Container(
-                          decoration: BoxDecoration(
-                            color: WayFloTokens.bgPrimary,
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: WfDashColors.cardBorder),
-                          ),
-                          padding: const EdgeInsets.only(bottom: 8),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              TextFormField(
-                                key: const ValueKey('incident-description'),
-                                controller: _description,
-                                minLines: 3,
-                                maxLines: 6,
-                                maxLength: 1000,
-                                style: WayFloTypography.body.copyWith(
-                                  color: WfDashColors.text,
-                                ),
-                                onChanged: (_) => setState(() {}),
-                                validator: (value) =>
-                                    (value ?? '').trim().isEmpty
-                                    ? 'Vui lòng mô tả sự cố bạn gặp.'
-                                    : null,
-                                decoration: InputDecoration(
-                                  hintText:
-                                      'Ví dụ: Sàn cạnh thang cuốn bị đổ nước, rất trơn…',
-                                  hintStyle: WayFloTypography.body.copyWith(
-                                    color: WfDashInput.placeholder,
-                                  ),
-                                  counterText: '',
-                                  filled: false,
-                                  contentPadding: EdgeInsets.all(12),
-                                  border: InputBorder.none,
-                                  enabledBorder: InputBorder.none,
-                                  focusedBorder: InputBorder.none,
-                                  errorBorder: InputBorder.none,
-                                  focusedErrorBorder: InputBorder.none,
-                                ),
-                              ),
-                              Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                ),
-                                child: Text(
-                                  '${_description.text.characters.length}/1000',
-                                  textAlign: TextAlign.right,
-                                  style: WayFloTypography.caption.copyWith(
-                                    color: WfDashColors.textSecondary,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 20),
-                        Wrap(
-                          spacing: 6,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            Text(
-                              'Ảnh đính kèm (${_photos.length}/3)',
-                              style: WayFloTypography.headline,
-                            ),
-                            Text(
-                              '(không bắt buộc)',
-                              style: WayFloTypography.caption.copyWith(
-                                color: WfDashColors.textSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 10),
-                        if (_photos.isNotEmpty) ...[
-                          _photoPreviews(),
-                          const SizedBox(height: 10),
-                        ],
-                        _addPhotoAction(),
-                        const SizedBox(height: 10),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Icon(
-                              Icons.privacy_tip_outlined,
-                              size: 18,
-                              color: WfDashColors.textSecondary,
-                            ),
-                            SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                'Tránh chụp thông tin cá nhân của người khác.',
-                                style: WayFloTypography.caption.copyWith(
-                                  color: WfDashColors.textSecondary,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        if (_picking)
-                          const Padding(
-                            padding: EdgeInsets.only(top: 10),
-                            child: WayFloLoading(label: 'Đang tải ảnh lên…'),
-                          ),
-                        if (_photoError != null)
+                        _typeDropdown(field),
+                        if (field.hasError)
                           Padding(
                             padding: const EdgeInsets.only(top: 8),
                             child: Text(
-                              _photoError!,
+                              field.errorText!,
                               style: WayFloTypography.caption.copyWith(
                                 color: WfDashColors.danger,
                               ),
                             ),
                           ),
-                        if (_compactActions) ...[
-                          const SizedBox(height: 16),
-                          const SizedBox(height: 8),
-                          Text(
-                            'Nội dung chỉ giữ khi trang còn mở.',
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  const Text('Mô tả sự cố', style: WayFloTypography.headline),
+                  const SizedBox(height: WayFloTokens.space8),
+                  Container(
+                    decoration: BoxDecoration(
+                      color: WayFloTokens.bgPrimary,
+                      borderRadius: WayFloTokens.radiusControl,
+                      border: Border.all(color: WfDashColors.cardBorder),
+                    ),
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        TextFormField(
+                          key: const ValueKey('incident-description'),
+                          controller: _description,
+                          minLines: 3,
+                          maxLines: 6,
+                          maxLength: 1000,
+                          style: WayFloTypography.body.copyWith(
+                            color: WfDashColors.text,
+                          ),
+                          onChanged: (_) => setState(() {}),
+                          validator: (value) => (value ?? '').trim().isEmpty
+                              ? 'Vui lòng mô tả sự cố bạn gặp.'
+                              : null,
+                          decoration: InputDecoration(
+                            hintText:
+                                'Ví dụ: Sàn cạnh thang cuốn bị đổ nước, rất trơn…',
+                            hintStyle: WayFloTypography.body.copyWith(
+                              color: WfDashInput.placeholder,
+                            ),
+                            counterText: '',
+                            filled: false,
+                            contentPadding: EdgeInsets.all(
+                              WayFloTokens.space16,
+                            ),
+                            border: InputBorder.none,
+                            enabledBorder: InputBorder.none,
+                            focusedBorder: InputBorder.none,
+                            errorBorder: InputBorder.none,
+                            focusedErrorBorder: InputBorder.none,
+                          ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: WayFloTokens.space16,
+                          ),
+                          child: Text(
+                            '${_description.text.characters.length}/1000',
+                            textAlign: TextAlign.right,
                             style: WayFloTypography.caption.copyWith(
                               color: WfDashColors.textSecondary,
                             ),
                           ),
-                        ],
+                        ),
                       ],
                     ),
                   ),
-                ),
+                  const SizedBox(height: 20),
+                  const Text(
+                    'Ảnh hiện trường',
+                    style: WayFloTypography.headline,
+                  ),
+                  const SizedBox(height: WayFloTokens.space12),
+                  _addPhotoAction(),
+                  if (_picking)
+                    const Padding(
+                      padding: EdgeInsets.only(top: WayFloTokens.space8),
+                      child: WayFloLoading(label: 'Đang tải ảnh lên…'),
+                    ),
+                  if (_photoError != null || _photos.length >= 3)
+                    Padding(
+                      padding: const EdgeInsets.only(top: WayFloTokens.space8),
+                      child: Text(
+                        _photoError ?? 'Mỗi báo cáo tối đa 3 ảnh.',
+                        style: WayFloTypography.caption.copyWith(
+                          color: WfDashColors.danger,
+                        ),
+                      ),
+                    ),
+                  if (_photos.isNotEmpty) ...[
+                    const SizedBox(height: WayFloTokens.space12),
+                    _photoPreviews(),
+                  ],
+                ],
               ),
             ),
+          ),
+        ),
+      ),
     ),
   );
 
-  Widget _placeContext() => Row(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Container(
-        width: 44,
-        height: 44,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: WfDashColors.tint50,
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: const Icon(
-          Icons.location_on_outlined,
-          color: WfDashColors.primary,
-          size: 25,
+  Widget _placeContext() {
+    final location = _location;
+    final canChoose =
+        widget.buildingId?.isNotEmpty == true &&
+        !_selectingLocation &&
+        !_sending;
+    const shape = RoundedRectangleBorder(
+      borderRadius: WayFloTokens.radiusControl,
+      side: BorderSide(color: WfDashColors.cardBorder),
+    );
+    return Material(
+      color: WayFloTokens.bgPrimary,
+      shape: shape,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: canChoose ? _chooseLocation : null,
+        child: Padding(
+          padding: const EdgeInsets.all(WayFloTokens.space16),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      location == null ? 'Chọn điểm trên bản đồ' : 'Đổi vị trí',
+                      style: WayFloTypography.headline,
+                    ),
+                    if (location != null) ...[
+                      const SizedBox(height: WayFloTokens.space4),
+                      Text(
+                        'Điểm đã chọn · ${catalogFloorLabel(location.floorName)}',
+                        style: WayFloTypography.caption.copyWith(
+                          color: WfDashColors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_right, color: WfDashColors.primary),
+            ],
+          ),
         ),
       ),
-      const SizedBox(width: 12),
-      Expanded(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              _location == null
-                  ? 'Vị trí xảy ra sự cố *'
-                  : 'Điểm đã chọn · ${catalogFloorLabel(_location!.floorName)}',
-              style: WayFloTypography.headline,
-            ),
-            const SizedBox(height: 4),
-            Text(
-              [
-                    widget.buildingName,
-                    if (_location == null && widget.initialFloorName != null)
-                      catalogFloorLabel(widget.initialFloorName!),
-                  ]
-                  .whereType<String>()
-                  .where((text) => text.trim().isNotEmpty)
-                  .join(' · '),
-              style: WayFloTypography.body.copyWith(
-                color: WfDashColors.textSecondary,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              _location == null
-                  ? 'Chọn một điểm cụ thể trên mặt bằng. Báo cáo không gắn với gian hàng.'
-                  : 'Vị trí do bạn xác nhận trên bản đồ, không phải định vị GPS.',
-              style: WayFloTypography.caption.copyWith(
-                color: WfDashColors.textSecondary,
-              ),
-            ),
-          ],
-        ),
-      ),
-    ],
-  );
+    );
+  }
 
   Widget _typeDropdown(FormFieldState<String> field) => LayoutBuilder(
     builder: (context, constraints) => MenuAnchor(
@@ -738,7 +690,7 @@ class _IncidentReportPageState extends State<IncidentReportPage> {
         ),
       ),
       menuChildren: [
-        for (final type in _incidentTypes.keys)
+        for (final type in _incidentTypes)
           MenuItemButton(
             style: MenuItemButton.styleFrom(
               minimumSize: const Size(0, WayFloTokens.minimumTouchTarget),
@@ -767,31 +719,32 @@ class _IncidentReportPageState extends State<IncidentReportPage> {
           ),
       ],
       builder: (context, controller, child) => OutlinedButton(
-        style: OutlinedButton.styleFrom(
-          backgroundColor: WayFloTokens.bgPrimary,
-          minimumSize: const Size(0, WayFloTokens.minimumTouchTarget),
-          padding: const EdgeInsets.all(WayFloTokens.space12),
-          shape: const RoundedRectangleBorder(
-            borderRadius: WayFloTokens.radiusControl,
-          ),
-          side: BorderSide(
-            color: field.hasError
-                ? WfDashColors.danger
-                : controller.isOpen
-                ? WfDashColors.primary
-                : WfDashColors.cardBorder,
-          ),
-        ),
+        style:
+            OutlinedButton.styleFrom(
+              backgroundColor: WayFloTokens.bgPrimary,
+              minimumSize: const Size(0, WayFloTokens.minimumTouchTarget),
+              padding: const EdgeInsets.all(WayFloTokens.space16),
+              elevation: 0,
+              shadowColor: WayFloTokens.transparent,
+              surfaceTintColor: WayFloTokens.transparent,
+              shape: const RoundedRectangleBorder(
+                borderRadius: WayFloTokens.radiusControl,
+              ),
+              side: BorderSide(
+                color: field.hasError
+                    ? WfDashColors.danger
+                    : controller.isOpen
+                    ? WfDashColors.primary
+                    : WfDashColors.cardBorder,
+              ),
+            ).copyWith(
+              backgroundBuilder: (context, states, child) =>
+                  child ?? const SizedBox.shrink(),
+            ),
         onPressed: () =>
             controller.isOpen ? controller.close() : controller.open(),
         child: Row(
           children: [
-            Icon(
-              _incidentTypes[_type] ?? Icons.info_outline,
-              size: 20,
-              color: WfDashColors.textSecondary,
-            ),
-            const SizedBox(width: WayFloTokens.space8),
             Expanded(
               child: Text(
                 _type ?? 'Chọn loại sự cố',
@@ -816,18 +769,18 @@ class _IncidentReportPageState extends State<IncidentReportPage> {
   );
 
   Widget _photoPreviews() => Wrap(
-    spacing: 8,
-    runSpacing: 8,
+    spacing: WayFloTokens.space8,
+    runSpacing: WayFloTokens.space8,
     children: [
       for (var i = 0; i < _photos.length; i++)
         SizedBox(
-          width: 96,
-          height: 96,
+          width: 80,
+          height: 80,
           child: Stack(
             children: [
               Positioned.fill(
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: WayFloTokens.radiusControl,
                   child: Semantics(
                     label: 'Xem ảnh ${i + 1}',
                     button: true,
@@ -836,7 +789,7 @@ class _IncidentReportPageState extends State<IncidentReportPage> {
                       child: Image.memory(
                         _photos[i],
                         fit: BoxFit.cover,
-                        cacheWidth: 288,
+                        cacheWidth: 240,
                         errorBuilder: (_, error, stack) => const Center(
                           child: Icon(Icons.broken_image_outlined),
                         ),
@@ -848,16 +801,41 @@ class _IncidentReportPageState extends State<IncidentReportPage> {
               Positioned(
                 top: 0,
                 right: 0,
-                child: IconButton.filled(
+                child: IconButton(
                   tooltip: 'Xóa ảnh ${i + 1}',
-                  style: IconButton.styleFrom(
-                    backgroundColor: WayFloTokens.bgPrimary,
-                    foregroundColor: WfDashColors.text,
-                  ),
+                  style:
+                      IconButton.styleFrom(
+                        padding: EdgeInsets.zero,
+                        minimumSize: const Size.square(
+                          WayFloTokens.minimumTouchTarget,
+                        ),
+                        maximumSize: const Size.square(
+                          WayFloTokens.minimumTouchTarget,
+                        ),
+                        backgroundColor: WayFloTokens.transparent,
+                        foregroundColor: WfDashColors.text,
+                      ).copyWith(
+                        backgroundBuilder: (context, states, child) =>
+                            child ?? const SizedBox.shrink(),
+                      ),
                   onPressed: _picking
                       ? null
                       : () => setState(() => _photos.removeAt(i)),
-                  icon: const Icon(Icons.close, size: 16),
+                  icon: Align(
+                    alignment: Alignment.topRight,
+                    child: Padding(
+                      padding: const EdgeInsets.all(WayFloTokens.space4),
+                      child: Container(
+                        width: WayFloTokens.space24,
+                        height: WayFloTokens.space24,
+                        decoration: const BoxDecoration(
+                          color: WayFloTokens.bgPrimary,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(Icons.close, size: 14),
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ],
@@ -866,76 +844,40 @@ class _IncidentReportPageState extends State<IncidentReportPage> {
     ],
   );
 
-  Widget _addPhotoAction() => Material(
-    color: WayFloTokens.bgPrimary,
-    borderRadius: BorderRadius.circular(16),
-    child: InkWell(
-      onTap: _picking || _photos.length >= 3 ? null : _choosePhotoSource,
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        padding: const EdgeInsets.all(10),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: WfDashColors.cardBorder),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 52,
-              height: 52,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: WfDashColors.tint50,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: WfDashColors.primary.withValues(alpha: .3),
-                ),
-              ),
-              child: Icon(
-                _photos.length >= 3
-                    ? Icons.check
-                    : Icons.add_photo_alternate_outlined,
-                size: 28,
-                color: WfDashColors.primary,
-              ),
+  Widget _addPhotoAction() {
+    final atLimit = _photos.length >= 3;
+    return OutlinedButton.icon(
+      onPressed: _picking || _sending || atLimit ? null : _choosePhotoSource,
+      style:
+          OutlinedButton.styleFrom(
+            minimumSize: const Size(0, WayFloTokens.minimumTouchTarget),
+            padding: const EdgeInsets.symmetric(
+              horizontal: WayFloTokens.space12,
+              vertical: WayFloTokens.space8,
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    _photos.length >= 3
-                        ? 'Đã đủ 3 ảnh'
-                        : 'Thêm ảnh hiện trường',
-                    style: WayFloTypography.button,
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Tối đa 3 ảnh · 5 MB/ảnh',
-                    style: WayFloTypography.caption.copyWith(
-                      color: WfDashColors.textSecondary,
-                    ),
-                  ),
-                ],
-              ),
+            foregroundColor: WayFloTokens.brandBlue,
+            backgroundColor: WayFloTokens.bgPrimary,
+            disabledBackgroundColor: WayFloTokens.bgPrimary,
+            elevation: 0,
+            shadowColor: WayFloTokens.transparent,
+            surfaceTintColor: WayFloTokens.transparent,
+            side: BorderSide(
+              color: atLimit || _picking || _sending
+                  ? WfDashColors.cardBorder
+                  : WayFloTokens.brandBlue,
             ),
-            const SizedBox(width: 6),
-            const Icon(
-              Icons.chevron_right,
-              color: WfDashColors.textSecondary,
-              size: 22,
+            shape: const RoundedRectangleBorder(
+              borderRadius: WayFloTokens.radiusControl,
             ),
-          ],
-        ),
-      ),
-    ),
-  );
-
-  bool get _compactActions =>
-      MediaQuery.sizeOf(context).height < 500 ||
-      MediaQuery.textScalerOf(context).scale(14) > 22 ||
-      MediaQuery.viewInsetsOf(context).bottom > 0;
+            textStyle: WayFloTypography.button,
+          ).copyWith(
+            backgroundBuilder: (context, states, child) =>
+                child ?? const SizedBox.shrink(),
+          ),
+      icon: const Icon(Icons.add_a_photo_outlined, size: 18),
+      label: Text('Thêm ảnh'),
+    );
+  }
 
   bool get _canSubmit =>
       widget.demoSender != null || widget.buildingId?.isNotEmpty == true;
@@ -976,7 +918,7 @@ class _IncidentReportPageState extends State<IncidentReportPage> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (!_canSubmit && !_compactActions) ...[
+            if (!_canSubmit) ...[
               _missingContextNotice(),
               const SizedBox(height: 10),
             ],
@@ -1002,107 +944,138 @@ class _IncidentReportPageState extends State<IncidentReportPage> {
                   : _canSubmit
                   ? 'Gửi báo cáo'
                   : 'Chưa thể gửi báo cáo',
-              icon: Icons.flag_outlined,
               onPressed:
-                  _picking || _sending || _selectingLocation || !_canSubmit
+                  _picking ||
+                      _sending ||
+                      _sent ||
+                      _selectingLocation ||
+                      !_canSubmit
                   ? null
                   : _submit,
             ),
-            if (!_compactActions) ...[
-              const SizedBox(height: 6),
-              Text(
-                'Nội dung chỉ giữ khi trang còn mở.',
-                textAlign: TextAlign.center,
-                style: WayFloTypography.caption.copyWith(
-                  color: WfDashColors.textSecondary,
-                ),
-              ),
-            ],
           ],
         ),
       ),
     ),
   );
 
-  Widget _successView() => SafeArea(
-    child: SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: _card(
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const Icon(
-              Icons.check_circle_rounded,
-              color: WfDashColors.primary,
-              size: 40,
-            ),
-            const SizedBox(height: 20),
-            Text(
-              'Đã gửi báo cáo',
-              textAlign: TextAlign.center,
-              style: WayFloTypography.title1.copyWith(color: WfDashColors.text),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              'Báo cáo và hình ảnh đã được dịch vụ tiếp nhận.',
-              textAlign: TextAlign.center,
-              style: WayFloTypography.body.copyWith(
-                color: WfDashColors.textSecondary,
-              ),
-            ),
-            const SizedBox(height: 24),
-            Text(
-              'Điểm đã chọn · ${catalogFloorLabel(_location!.floorName)}',
-              style: WayFloTypography.button,
-            ),
-            const SizedBox(height: 6),
-            Text(
-              [
-                widget.buildingName,
-                _location?.floorName,
-              ].whereType<String>().join(' · '),
-            ),
-            const Divider(height: 28),
-            Text(_type!),
-            const SizedBox(height: 8),
-            Text(_description.text.trim(), style: WayFloTypography.body),
-            const SizedBox(height: 8),
-            Text('${_photos.length} ảnh đính kèm'),
-            const SizedBox(height: 24),
-            if (_createdReportId?.isNotEmpty == true) ...[
-              AppPrimaryButton(
-                text: 'Xem báo cáo',
-                icon: Icons.receipt_long_outlined,
-                onPressed: () => Navigator.of(context).push<void>(
-                  MaterialPageRoute(
-                    builder: (_) =>
-                        VisitorIncidentDetailPage(reportId: _createdReportId!),
+  Future<void> _showSuccess() async {
+    final reportId = _createdReportId;
+    final location = [
+      if (widget.buildingName case final name? when name.trim().isNotEmpty)
+        name.trim(),
+      if (_location case final point?) catalogFloorLabel(point.floorName),
+    ].join(' · ');
+    await showDialog<void>(
+      context: context,
+      useRootNavigator: false,
+      barrierDismissible: false,
+      barrierColor: WayFloTokens.scrim,
+      builder: (dialogContext) => Dialog(
+        backgroundColor: WayFloTokens.bgPrimary,
+        surfaceTintColor: WayFloTokens.transparent,
+        insetPadding: const EdgeInsets.symmetric(
+          horizontal: WayFloTokens.space24,
+          vertical: WayFloTokens.space16,
+        ),
+        constraints: const BoxConstraints(maxWidth: 340),
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(
+            Radius.circular(WayFloTokens.radiusSheetValue),
+          ),
+        ),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(
+            WayFloTokens.space16,
+            WayFloTokens.space24,
+            WayFloTokens.space16,
+            WayFloTokens.space12,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Center(
+                child: CircleAvatar(
+                  radius: 30,
+                  backgroundColor: WayFloTokens.selectedFill,
+                  child: CircleAvatar(
+                    radius: 18,
+                    backgroundColor: WayFloTokens.brandBlue,
+                    foregroundColor: WayFloTokens.bgPrimary,
+                    child: Icon(Icons.check_rounded),
                   ),
                 ),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: WayFloTokens.space12),
+              Semantics(
+                header: true,
+                child: const Text(
+                  'Đã gửi báo cáo',
+                  textAlign: TextAlign.center,
+                  style: WayFloTypography.title2,
+                ),
+              ),
+              const SizedBox(height: WayFloTokens.space8),
+              Text(
+                'WayFlo đã tiếp nhận báo cáo của bạn.',
+                textAlign: TextAlign.center,
+                style: WayFloTypography.body.copyWith(
+                  color: WfDashColors.textSecondary,
+                ),
+              ),
+              const SizedBox(height: WayFloTokens.space20),
+              DecoratedBox(
+                decoration: const BoxDecoration(
+                  color: WfDashColors.tint50,
+                  borderRadius: WayFloTokens.radiusControl,
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(WayFloTokens.space12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(_type!, style: WayFloTypography.headline),
+                      if (location.isNotEmpty) ...[
+                        const SizedBox(height: WayFloTokens.space4),
+                        Text(
+                          location,
+                          style: WayFloTypography.body.copyWith(
+                            color: WfDashColors.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: WayFloTokens.space20),
+              if (reportId?.isNotEmpty == true)
+                AppPrimaryButton(
+                  text: 'Xem báo cáo',
+                  onPressed: () => Navigator.of(dialogContext).push<void>(
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          VisitorIncidentDetailPage(reportId: reportId!),
+                    ),
+                  ),
+                ),
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                style: TextButton.styleFrom(
+                  foregroundColor: WfDashColors.primary,
+                  minimumSize: const Size(0, WayFloTokens.minimumTouchTarget),
+                  textStyle: WayFloTypography.button,
+                ),
+                child: const Text('Quay lại'),
+              ),
             ],
-            OutlinedButton.icon(
-              onPressed: _leave,
-              icon: const Icon(Icons.arrow_back_rounded),
-              label: const Text('Quay lại'),
-            ),
-          ],
+          ),
         ),
       ),
-    ),
-  );
-
-  Widget _card(Widget child) => Container(
-    width: double.infinity,
-    padding: const EdgeInsets.all(16),
-    decoration: BoxDecoration(
-      color: WfDashColors.cardBackground,
-      borderRadius: WfDashRadius.all,
-      border: Border.all(color: WfDashColors.cardBorder),
-    ),
-    child: child,
-  );
+    );
+    if (mounted) await _leave();
+  }
 }
 
 class IncidentReportButton extends StatelessWidget {

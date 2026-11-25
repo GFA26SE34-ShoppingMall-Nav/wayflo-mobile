@@ -1751,6 +1751,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                     WayFloMapControl(
                       icon: Icons.my_location_rounded,
                       label: 'Cập nhật vị trí của tôi',
+                      glass: true,
                       circular: true,
                       selected: _followLocation,
                       onPressed: _moveToCurrentArea,

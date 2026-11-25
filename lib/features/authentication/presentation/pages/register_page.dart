@@ -119,7 +119,7 @@ class _RegisterPageState extends State<RegisterPage> {
     setState(() {});
   }
 
-  String get _password => _passwordController.text;
+  String get _password => _passwordController.text.trim();
 
   bool get _hasMinimumLength => _password.length >= 8;
 
@@ -166,8 +166,8 @@ class _RegisterPageState extends State<RegisterPage> {
 
     final fullName = _normalizeFullName(_fullNameController.text);
     final email = _emailController.text.trim();
-    final password = _passwordController.text;
-    final confirmPassword = _confirmPasswordController.text;
+    final password = _passwordController.text.trim();
+    final confirmPassword = _confirmPasswordController.text.trim();
 
     _replaceControllerText(_fullNameController, fullName);
     _replaceControllerText(_emailController, email);

@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/utils/input_validation.dart';
 import 'package:wayflo_mobile/core/network/wayflo_image_cache.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_flow_ui.dart';
@@ -398,8 +399,8 @@ class _EditProfilePageState extends State<EditProfilePage> {
                       validator: (value) {
                         final phone = value?.trim() ?? '';
                         if (phone.isEmpty) return null;
-                        if (!RegExp(r'^\+?[0-9. ()-]{7,25}$').hasMatch(phone)) {
-                          return 'Số điện thoại không đúng định dạng.';
+                        if (!isVietnamMobilePhone(phone)) {
+                          return 'Nhập 10 chữ số, bắt đầu bằng 03, 05, 07, 08 hoặc 09.';
                         }
                         return null;
                       },

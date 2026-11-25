@@ -58,33 +58,39 @@ class BuildingPreviewActions extends StatelessWidget {
       final stacked =
           box.maxWidth < (onShare == null ? 280 : 320) ||
           MediaQuery.textScalerOf(context).scale(14) > 18;
-      final directions = WayFloButton(
-        key: const ValueKey('building-action-directions'),
-        label: routing ? 'Đang tìm…' : 'Chỉ đường',
-        icon: Icons.near_me_outlined,
-        compact: true,
-        loading: routing,
-        onPressed: routing ? null : onDirections,
+      final directions = _PreviewRaisedSurface(
+        child: WayFloButton(
+          key: const ValueKey('building-action-directions'),
+          label: routing ? 'Đang tìm…' : 'Chỉ đường',
+          icon: Icons.near_me_outlined,
+          compact: true,
+          loading: routing,
+          onPressed: routing ? null : onDirections,
+        ),
       );
-      final view3d = BuildingView3DButton(
-        buttonKey: const ValueKey('building-action-3d'),
-        onPressed: on3d,
+      final view3d = _PreviewRaisedSurface(
+        child: BuildingView3DButton(
+          buttonKey: const ValueKey('building-action-3d'),
+          onPressed: on3d,
+        ),
       );
       final share = onShare == null
           ? null
-          : IconButton.filledTonal(
-              key: const ValueKey('building-action-share'),
-              tooltip: 'Chia sẻ tòa nhà',
-              onPressed: onShare,
-              style: IconButton.styleFrom(
-                minimumSize: const Size.square(WayFloTokens.controlHeight),
-                backgroundColor: WayFloTokens.selectedFill,
-                foregroundColor: WayFloTokens.brandBlue,
-                shape: const RoundedRectangleBorder(
-                  borderRadius: WayFloTokens.radiusControl,
+          : _PreviewRaisedSurface(
+              child: IconButton.filledTonal(
+                key: const ValueKey('building-action-share'),
+                tooltip: 'Chia sẻ tòa nhà',
+                onPressed: onShare,
+                style: IconButton.styleFrom(
+                  minimumSize: const Size.square(WayFloTokens.controlHeight),
+                  backgroundColor: WayFloTokens.selectedFill,
+                  foregroundColor: WayFloTokens.brandBlue,
+                  shape: const RoundedRectangleBorder(
+                    borderRadius: WayFloTokens.radiusControl,
+                  ),
                 ),
+                icon: const Icon(Icons.ios_share_outlined, size: 20),
               ),
-              icon: const Icon(Icons.ios_share_outlined, size: 20),
             );
       final secondaryActions = Row(
         children: [
@@ -249,24 +255,30 @@ class MapBuildingPreview extends StatelessWidget {
           runSpacing: WayFloTokens.space4,
           children: [
             if (isOpen != null)
-              WayFloStatusBadge(
-                label: isOpen! ? 'Đang mở' : 'Đã đóng',
-                tone: isOpen!
-                    ? WayFloStatusTone.success
-                    : WayFloStatusTone.neutral,
-                icon: Icons.circle,
+              _PreviewRaisedSurface(
+                child: WayFloStatusBadge(
+                  label: isOpen! ? 'Đang mở' : 'Đã đóng',
+                  tone: isOpen!
+                      ? WayFloStatusTone.success
+                      : WayFloStatusTone.neutral,
+                  icon: Icons.circle,
+                ),
               ),
             if (hours != null)
-              WayFloStatusBadge(
-                label: hours!,
-                tone: WayFloStatusTone.neutral,
-                icon: Icons.schedule_rounded,
+              _PreviewRaisedSurface(
+                child: WayFloStatusBadge(
+                  label: hours!,
+                  tone: WayFloStatusTone.neutral,
+                  icon: Icons.schedule_rounded,
+                ),
               ),
             if (distance != null)
-              WayFloStatusBadge(
-                label: distance!,
-                tone: WayFloStatusTone.info,
-                icon: Icons.near_me_outlined,
+              _PreviewRaisedSurface(
+                child: WayFloStatusBadge(
+                  label: distance!,
+                  tone: WayFloStatusTone.info,
+                  icon: Icons.near_me_outlined,
+                ),
               ),
           ],
         ),
@@ -294,5 +306,21 @@ class MapBuildingPreview extends StatelessWidget {
         color: WayFloTokens.brandBlue,
       ),
     ),
+  );
+}
+
+/// Keeps the summary controls distinct from the illustrated page background.
+class _PreviewRaisedSurface extends StatelessWidget {
+  const _PreviewRaisedSurface({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: const BoxDecoration(
+      borderRadius: WayFloTokens.radiusControl,
+      boxShadow: WayFloTokens.shadowControl,
+    ),
+    child: child,
   );
 }

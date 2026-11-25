@@ -13,8 +13,10 @@ class SetupOptionTile extends StatelessWidget {
     this.multiSelect = false,
     this.grid = false,
     this.art,
+    this.leading,
   });
   final IconData icon;
+  final Widget? leading;
   final String title;
   final bool selected;
   final VoidCallback onTap;
@@ -83,11 +85,13 @@ class SetupOptionTile extends StatelessWidget {
                   children: [
                     SizedBox(
                       width: compact ? 24 : 32,
-                      child: Icon(
-                        icon,
-                        color: WfDashColors.primary,
-                        size: compact ? 22 : 28,
-                      ),
+                      child:
+                          leading ??
+                          Icon(
+                            icon,
+                            color: WfDashColors.primary,
+                            size: compact ? 22 : 28,
+                          ),
                     ),
                     const SizedBox(width: 16),
                     Expanded(

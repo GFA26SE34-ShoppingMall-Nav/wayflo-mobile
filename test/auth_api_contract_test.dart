@@ -6,7 +6,7 @@ import 'package:wayflo_mobile/features/authentication/data/datasources/auth_remo
 
 void main() {
   test(
-    'Visitor auth requests match BE fields and preserve exact passwords',
+    'Visitor auth requests match BE fields and trim surrounding input whitespace',
     () async {
       final dio = Dio();
       final requests = <RequestOptions>[];
@@ -58,7 +58,7 @@ void main() {
       expect(login.toEntity().user.role, 'VISITOR');
       expect(requests.last.data, {
         'email': 'visitor@example.com',
-        'password': password,
+        'password': password.trim(),
       });
       await api.registerVisitor(
         email: ' visitor@example.com ',
@@ -67,7 +67,7 @@ void main() {
       );
       expect(requests.last.data, {
         'email': 'visitor@example.com',
-        'password': password,
+        'password': password.trim(),
         'fullName': 'Visitor',
       });
       await api.verifyEmail(email: 'visitor@example.com', token: ' 123456 ');
@@ -86,7 +86,7 @@ void main() {
       expect(requests.last.data, {
         'email': 'visitor@example.com',
         'token': '654321',
-        'newPassword': password,
+        'newPassword': password.trim(),
       });
       await api.logout(refreshToken: 'refresh');
       expect(requests.last.data, {'refreshToken': 'refresh'});

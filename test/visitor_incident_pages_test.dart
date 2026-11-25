@@ -121,7 +121,17 @@ void main() {
     expect(pending, isNotNull);
     await tapText(t, 'Sự cố');
     expect(
-      t.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Sự cố')).selected,
+      t
+          .widget<Semantics>(
+            find
+                .ancestor(
+                  of: find.text('Sự cố'),
+                  matching: find.byType(Semantics),
+                )
+                .first,
+          )
+          .properties
+          .selected,
       isTrue,
     );
     response!.resolve(

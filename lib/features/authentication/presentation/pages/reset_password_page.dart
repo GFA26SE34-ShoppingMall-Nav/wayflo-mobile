@@ -34,9 +34,9 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
   bool _hideConfirmPassword = true;
   bool _isSaving = false;
 
-  String get _newPassword => _newPasswordController.text;
+  String get _newPassword => _newPasswordController.text.trim();
 
-  String get _confirmPassword => _confirmPasswordController.text;
+  String get _confirmPassword => _confirmPasswordController.text.trim();
 
   bool get _hasMinimumLength {
     return _newPassword.length >= 8;
@@ -89,8 +89,8 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
 
     FocusManager.instance.primaryFocus?.unfocus();
 
-    final newPassword = _newPasswordController.text;
-    final confirmPassword = _confirmPasswordController.text;
+    final newPassword = _newPasswordController.text.trim();
+    final confirmPassword = _confirmPasswordController.text.trim();
     _replaceControllerText(_newPasswordController, newPassword);
     _replaceControllerText(_confirmPasswordController, confirmPassword);
 

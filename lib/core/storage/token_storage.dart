@@ -8,6 +8,11 @@ class TokenStorage {
 
   final FlutterSecureStorage _storage;
 
+  Future<bool> canChangePassword() async =>
+      await _storage.read(key: 'login_method') == 'google';
+  Future<void> saveLoginMethod(String method) =>
+      _storage.write(key: 'login_method', value: method);
+
   Future<String?> readAccessToken() => _storage.read(key: _accessTokenKey);
 
   Future<String?> readRefreshToken() => _storage.read(key: _refreshTokenKey);
@@ -23,6 +28,7 @@ class TokenStorage {
 
   Future<void> clear() async {
     await Future.wait([
+      _storage.delete(key: 'login_method'),
       _storage.delete(key: _accessTokenKey),
       _storage.delete(key: _refreshTokenKey),
     ]);

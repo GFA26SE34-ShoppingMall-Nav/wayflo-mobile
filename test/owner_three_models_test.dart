@@ -14,6 +14,7 @@ class _PendingMetadataSource extends FakeMapSource {
           Map<String, String> colors,
           Map<String, String> logos,
           Map<String, String> brands,
+          Map<String, String> photos,
         })
       >();
   final kioskNotes = Completer<Map<String, MapKiosk>>();
@@ -24,6 +25,7 @@ class _PendingMetadataSource extends FakeMapSource {
       Map<String, String> colors,
       Map<String, String> logos,
       Map<String, String> brands,
+      Map<String, String> photos,
     })
   >
   getPoiPaint(String buildingId) => paint.future;
@@ -59,10 +61,15 @@ void main() {
         colors: <String, String>{},
         logos: <String, String>{},
         brands: {'Haidilao': 'brand'},
+        photos: {'Haidilao': 'https://example.com/store.jpg'},
       ));
       source.kioskNotes.complete({});
       await updated.future.timeout(const Duration(seconds: 1));
       expect(controller.visiblePoiLogos['Haidilao']?.brandId, 'brand');
+      expect(
+        controller.visiblePoiLogos['Haidilao']?.photo,
+        'https://example.com/store.jpg',
+      );
     },
   );
 
@@ -87,6 +94,16 @@ void main() {
       await controller.focusStep(0);
       expect(controller.selectedFloorId, 'f1');
       expect(controller.routeMilestone, [0.0, 0.0]);
+      await controller.showRoute(twoFloorRoute(), wholeBuilding: true);
+      expect(controller.selectedFloorId, isNull);
+      expect(controller.focusedStep, isNull);
+      expect(controller.focusTarget, isNull);
+      expect(controller.focusBearing, isNull);
+      expect(controller.routeMilestone, isNull);
+      await controller.focusStep(3);
+      await controller.showRouteFloor('f1');
+      expect(controller.focusTarget, isNull);
+      expect(controller.routeMilestone, isNull);
     },
   );
 

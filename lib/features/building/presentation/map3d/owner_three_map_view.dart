@@ -6,6 +6,7 @@ import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:io';
 import 'dart:typed_data' show BytesBuilder;
+import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
@@ -19,6 +20,7 @@ import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
 import '../controllers/building_3d_controller.dart';
 import 'indoor_map_view.dart';
+import 'indoor_geojson.dart' show ownerRouteFeatures;
 
 /// Only the canvas is web-based; Flutter retains authentication, APIs and UI.
 class OwnerThreeMapView extends StatefulWidget {
@@ -55,7 +57,7 @@ class _OwnerThreeMapViewState extends State<OwnerThreeMapView> {
   List<VisitorEvent> _events = const [];
   int _eventsGeneration = 0;
   int _logoGeneration = 0;
-  Map<String, ({String? url, String? brandId})>? _logoTargets;
+  Map<String, ({String? url, String? brandId, String? photo})>? _logoTargets;
   final _logoImages = <String, Future<String?>>{};
   late final _logoClient = HttpClient()
     ..connectionTimeout = const Duration(seconds: 5);
@@ -109,11 +111,17 @@ class _OwnerThreeMapViewState extends State<OwnerThreeMapView> {
     }
   }
 
-  Future<String?> _loadLogoImage(String? url, String? brandId) async {
+  Future<String?> _loadLogoImage(
+    String? url,
+    String? brandId, {
+    bool thumbnail = false,
+  }) async {
     try {
-      url ??= await _c
-          .getBrandLogo(brandId!)
-          .timeout(const Duration(seconds: 5));
+      if (url == null && brandId != null) {
+        url = await _c
+            .getBrandLogo(brandId)
+            .timeout(const Duration(seconds: 5));
+      }
       if (url == null || !mounted) return null;
       final request = await _logoClient.getUrl(Uri.parse(url));
       final response = await request.close().timeout(
@@ -127,7 +135,7 @@ class _OwnerThreeMapViewState extends State<OwnerThreeMapView> {
         'image/avif',
         'image/gif',
       };
-      const maxBytes = 128 * 1024;
+      const maxBytes = 2 * 1024 * 1024;
       if (response.statusCode != 200 ||
           !allowed.contains(mime) ||
           response.contentLength > maxBytes) {
@@ -142,16 +150,38 @@ class _OwnerThreeMapViewState extends State<OwnerThreeMapView> {
           return null;
         }
       }
-      return bytes.isEmpty
-          ? null
-          : 'data:$mime;base64,${base64Encode(bytes.takeBytes())}';
+      if (bytes.isEmpty) return null;
+      final encoded = bytes.takeBytes();
+      if (!thumbnail && encoded.length <= 128 * 1024) {
+        return 'data:$mime;base64,${base64Encode(encoded)}';
+      }
+      final codec = await ui.instantiateImageCodecWithSize(
+        await ui.ImmutableBuffer.fromUint8List(encoded),
+        getTargetSize: (width, height) => width >= height
+            ? ui.TargetImageSize(width: math.min(width, 96))
+            : ui.TargetImageSize(height: math.min(height, 96)),
+      );
+      try {
+        final frame = await codec.getNextFrame();
+        try {
+          final png = await frame.image.toByteData(
+            format: ui.ImageByteFormat.png,
+          );
+          return png == null
+              ? null
+              : 'data:image/png;base64,${base64Encode(png.buffer.asUint8List(png.offsetInBytes, png.lengthInBytes))}';
+        } finally {
+          frame.image.dispose();
+        }
+      } finally {
+        codec.dispose();
+      }
     } on Object {
       return null;
     }
   }
 
   Future<void> _loadPoiLogos() async {
-    if (_c.view2D) return;
     final targets = _c.visiblePoiLogos;
     if (mapEquals(targets, _logoTargets)) return;
     _logoTargets = targets;
@@ -164,11 +194,27 @@ class _OwnerThreeMapViewState extends State<OwnerThreeMapView> {
       final thumbnails = await Future.wait(
         entries.skip(start).take(6).map((entry) async {
           final logo = entry.value;
-          final key = logo.url ?? 'brand:${logo.brandId}';
-          final image = await _logoImages.putIfAbsent(
-            key,
-            () => _loadLogoImage(logo.url, logo.brandId),
-          );
+          final url = logo.url;
+          var image = url == null
+              ? null
+              : await _logoImages.putIfAbsent(
+                  url,
+                  () => _loadLogoImage(url, null),
+                );
+          final brand = logo.brandId;
+          if (image == null && brand != null && mounted) {
+            image = await _logoImages.putIfAbsent(
+              'brand:$brand',
+              () => _loadLogoImage(null, brand),
+            );
+          }
+          final photo = logo.photo;
+          if (image == null && photo != null && mounted) {
+            image = await _logoImages.putIfAbsent(
+              'photo:$photo',
+              () => _loadLogoImage(photo, null, thumbnail: true),
+            );
+          }
           return MapEntry(entry.key, image);
         }),
       );
@@ -382,29 +428,7 @@ class _OwnerThreeMapViewState extends State<OwnerThreeMapView> {
     widget.onPresentationChanged?.call(false);
     final key = _key;
     try {
-      final routes = <Map<String, dynamic>>[];
-      for (final f in (_c.routeGeoJson?['features'] as List? ?? [])) {
-        final g = f['geometry'];
-        routes.add({
-          'kind': f['properties']['kind'],
-          'type': g['type'],
-          'points': g['type'] == 'Point'
-              ? [
-                  _local(
-                    (g['coordinates'] as List)
-                        .cast<num>()
-                        .map((n) => n.toDouble())
-                        .toList(),
-                  ),
-                ]
-              : [
-                  for (final p in g['coordinates'] as List)
-                    _local(
-                      (p as List).cast<num>().map((n) => n.toDouble()).toList(),
-                    ),
-                ],
-        });
-      }
+      final routes = ownerRouteFeatures(_c.routeGeoJson, _local);
       final models = _c.ownerFloorModels;
       final payload = {
         if (!identical(models, _sentModels)) 'models': models,
@@ -484,11 +508,12 @@ class _OwnerThreeMapViewState extends State<OwnerThreeMapView> {
           ? ''
           : 'requestAnimationFrame(()=>requestAnimationFrame(()=>'
                 'window.WayFloNative.postMessage(JSON.stringify({type:"presented",key:${jsonEncode(key)}}))));';
+      // The frame acknowledgement can arrive before the platform call returns.
+      _sentKey = key;
       await _web!.runJavaScript(
         'window.WayFloMap.setState(${jsonEncode(payload)});$present',
       );
       await _syncRenderActivity();
-      _sentKey = key;
       _sentModels = models;
       unawaited(_loadPoiLogos());
     } on Object catch (error) {

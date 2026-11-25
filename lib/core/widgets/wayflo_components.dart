@@ -2,6 +2,7 @@ import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
 import 'package:flutter/material.dart';
 import 'wayflo_favorite_icon.dart';
+import 'liquid_glass_surface.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:wayflo_mobile/app/theme/sky_visuals.dart';
 
@@ -231,6 +232,7 @@ class WayFloMapControl extends StatelessWidget {
     this.selected = false,
     this.loading = false,
     this.circular = false,
+    this.glass = false,
   });
 
   final IconData icon;
@@ -238,12 +240,13 @@ class WayFloMapControl extends StatelessWidget {
   final VoidCallback? onPressed;
   final bool selected;
   final bool circular;
+  final bool glass;
   final bool loading;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    return Semantics(
+    final control = Semantics(
       container: true,
       button: true,
       selected: selected,
@@ -256,10 +259,22 @@ class WayFloMapControl extends StatelessWidget {
           style: IconButton.styleFrom(
             minimumSize: const Size.square(WayFloTokens.mapControlSize),
             maximumSize: const Size.square(WayFloTokens.mapControlSize),
-            foregroundColor: selected ? colors.onPrimary : colors.primary,
-            backgroundColor: selected ? colors.primary : colors.surface,
+            foregroundColor: glass
+                ? WayFloTokens.brandBlue
+                : selected
+                ? colors.onPrimary
+                : colors.primary,
+            backgroundColor: glass
+                ? WayFloTokens.transparent
+                : selected
+                ? colors.primary
+                : colors.surface,
             side: BorderSide(
-              color: selected ? colors.primary : colors.outlineVariant,
+              color: glass
+                  ? WayFloTokens.transparent
+                  : selected
+                  ? colors.primary
+                  : colors.outlineVariant,
             ),
             shape: circular
                 ? const CircleBorder()
@@ -279,6 +294,16 @@ class WayFloMapControl extends StatelessWidget {
         ),
       ),
     );
+    return glass
+        ? LiquidGlassSurface(
+            borderRadius: circular
+                ? BorderRadius.circular(WayFloTokens.mapControlSize / 2)
+                : WayFloTokens.radiusControl,
+            blurSigma: 22,
+            tint: selected ? WayFloTokens.selectedFill : null,
+            child: control,
+          )
+        : control;
   }
 }
 
@@ -1200,9 +1225,11 @@ class WayFloSegmentedControl<T> extends StatelessWidget {
     required this.segments,
     required this.selected,
     required this.onSelectionChanged,
+    this.segmentKeys = const {},
   });
 
   final Map<T, String> segments;
+  final Map<T, Key> segmentKeys;
   final T selected;
   final ValueChanged<T> onSelectionChanged;
 
@@ -1223,33 +1250,47 @@ class WayFloSegmentedControl<T> extends StatelessWidget {
         children: segments.entries.map((entry) {
           final isSelected = entry.key == selected;
           return Expanded(
-            child: GestureDetector(
-              onTap: () => onSelectionChanged(entry.key),
-              child: AnimatedContainer(
-                duration: WayFloTokens.motionFast,
-                curve: WayFloTokens.motionCurve,
-                constraints: const BoxConstraints(
-                  minHeight: WayFloTokens.controlHeight - 4,
-                ),
-                decoration: BoxDecoration(
-                  color: isSelected ? colors.surface : WayFloTokens.transparent,
-                  borderRadius: BorderRadius.circular(
-                    WayFloTokens.radiusControlValue - 2,
+            child: Semantics(
+              selected: isSelected,
+              button: true,
+              inMutuallyExclusiveGroup: true,
+              child: GestureDetector(
+                key: segmentKeys[entry.key],
+                behavior: HitTestBehavior.opaque,
+                onTap: () => onSelectionChanged(entry.key),
+                child: AnimatedContainer(
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : WayFloTokens.motionFast,
+                  curve: WayFloTokens.motionCurve,
+                  constraints: const BoxConstraints(
+                    minHeight: WayFloTokens.controlHeight - 4,
                   ),
-                  boxShadow: isSelected ? WayFloTokens.shadowControl : null,
-                ),
-                alignment: Alignment.center,
-                child: Text(
-                  entry.value,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: WayFloTypography.body.copyWith(
-                    fontWeight: isSelected
-                        ? WayFloTypography.semibold
-                        : WayFloTypography.medium,
+                  decoration: BoxDecoration(
                     color: isSelected
-                        ? colors.primary
-                        : colors.onSurfaceVariant,
+                        ? colors.surface
+                        : WayFloTokens.transparent,
+                    borderRadius: BorderRadius.circular(
+                      WayFloTokens.radiusControlValue - 2,
+                    ),
+                    boxShadow: isSelected ? WayFloTokens.shadowControl : null,
+                  ),
+                  alignment: Alignment.center,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 8,
+                  ),
+                  child: Text(
+                    entry.value,
+                    textAlign: TextAlign.center,
+                    style: WayFloTypography.body.copyWith(
+                      fontWeight: isSelected
+                          ? WayFloTypography.semibold
+                          : WayFloTypography.medium,
+                      color: isSelected
+                          ? colors.primary
+                          : colors.onSurfaceVariant,
+                    ),
                   ),
                 ),
               ),

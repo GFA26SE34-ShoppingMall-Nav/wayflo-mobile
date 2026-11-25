@@ -6,7 +6,7 @@ import { useThree, useFrame } from "@react-three/fiber";
 import { Line } from "@react-three/drei";
 import * as THREE from "three";
 import BuildingView3D from "./WebBuildingView3D";
-import { addPoiLogos } from "./PoiLabels";
+import { addPoiLogos, usePoiLogos } from "./PoiLabels";
 import { supportsWebGL } from "./webgl";
 import { BUILDING_SPREAD } from "./scene-framing.mjs";
 import { nativeRoutes } from "./native-routes.mjs";
@@ -61,9 +61,10 @@ function modelsOf(input: any[]) {
   });
 }
 
-const seenCommands = { camera: 0, focus: 0 };
 function NativeCamera({ data, elevation }: { data: any; elevation: number }) {
-  const { camera, controls, invalidate } = useThree();
+  const { camera, controls, size, invalidate } = useThree();
+  const seenCommands = useRef({ camera: 0, focus: -1 });
+  const lastSize = useRef('');
   const following = useRef(true);
   const lastStep = useRef(data.focusedStep);
   const lastFit = useRef(data.fit);
@@ -78,7 +79,7 @@ function NativeCamera({ data, elevation }: { data: any; elevation: number }) {
   useEffect(() => {
     const orbit = controls as any;
     if (!orbit?.target) return;
-    if (data.camera !== seenCommands.camera) {
+    if (data.camera !== seenCommands.current.camera) {
       const offset = camera.position.clone().sub(orbit.target);
       const spherical = new THREE.Spherical().setFromVector3(offset);
       spherical.theta = data.north ? 0 : spherical.theta + THREE.MathUtils.degToRad(data.rotate ?? 0);
@@ -86,19 +87,23 @@ function NativeCamera({ data, elevation }: { data: any; elevation: number }) {
         spherical.phi - THREE.MathUtils.degToRad(data.tilt ?? 0), 0.05, Math.PI / 2.05);
       camera.position.copy(orbit.target.clone().add(new THREE.Vector3().setFromSpherical(spherical)));
     }
-    const recenter = data.fit !== lastFit.current ||
-      (data.focus !== seenCommands.focus && data.focusedStep === lastStep.current);
+    const viewport = `${size.width}:${size.height}`;
+    const recenter = viewport !== lastSize.current || data.fit !== lastFit.current ||
+      (data.focus !== seenCommands.current.focus && data.focusedStep === lastStep.current);
     const changedStep = data.focusedStep != null && data.focusedStep !== lastStep.current;
     if (data.focusedStep == null && lastStep.current != null) animation.current = null;
     if (recenter || changedStep) following.current = true;
+    lastSize.current = viewport;
     lastFit.current = data.fit;
     lastStep.current = data.focusedStep;
-    if ((data.focus !== seenCommands.focus || recenter || changedStep) && (data.milestone || data.target) && following.current) {
+    const routeOverview = data.focusedStep == null && data.routeLegs?.length > 0;
+    if (routeOverview) animation.current = null;
+    if (!routeOverview && (data.focus !== seenCommands.current.focus || recenter || changedStep) && (data.milestone || data.target) && following.current) {
       const offset = camera.position.clone().sub(orbit.target);
       const point = data.milestone ?? data.target;
       const target = new THREE.Vector3(point[0], elevation + .9, -point[1]);
       if (data.milestone) {
-        // Same close, forward-facing composition as the Kiosk phone view.
+        // Roomier follow view: reveal the aisle and upcoming turn around the milestone.
         const forward = orbit.target.clone().sub(camera.position).setY(0).normalize();
         if (data.focusBearing != null) {
           const bearing = THREE.MathUtils.degToRad(data.focusBearing);
@@ -106,10 +111,9 @@ function NativeCamera({ data, elevation }: { data: any; elevation: number }) {
         } else if (forward.lengthSq() < 1e-4) {
           forward.set(0, 0, -1);
         }
-        const position = target.clone().addScaledVector(forward, -12);
-        position.y += 7.5;
-        target.addScaledVector(forward, 3.6);
-        target.y -= 3;
+        const position = new THREE.Vector3(point[0], elevation + 5, -point[1])
+          .addScaledVector(forward, -8);
+        target.set(point[0], elevation + .9, -point[1]).addScaledVector(forward, 5);
         offset.copy(position).sub(target);
       } else if (data.focusBearing != null) {
         const bearing = THREE.MathUtils.degToRad(data.focusBearing);
@@ -122,11 +126,11 @@ function NativeCamera({ data, elevation }: { data: any; elevation: number }) {
       to.theta = from.theta + Math.atan2(Math.sin(to.theta-from.theta), Math.cos(to.theta-from.theta));
       animation.current = {from, to, target, startTarget: orbit.target.clone(), started: performance.now()};
     }
-    seenCommands.camera = data.camera;
-    seenCommands.focus = data.focus;
+    seenCommands.current.camera = data.camera;
+    seenCommands.current.focus = data.focus;
     orbit.update();
     invalidate();
-  }, [data.camera, data.focus, data.fit, data.focusedStep, camera, controls, invalidate, elevation]);
+  }, [data.camera, data.focus, data.fit, data.focusedStep, camera, controls, invalidate, elevation, size.width, size.height]);
   useFrame(() => {
     const move = animation.current;
     const orbit = controls as any;
@@ -308,6 +312,7 @@ function RoutePins({ data, models, spread }: any) {
 }
 
 function NativePlan({ data, models, routes, colors }: any) {
+  const poiImages = usePoiLogos();
   const plan = useRef<PlanHandle>(null);
   const following = useRef(true);
   const lastFocus = useRef(data.focus);
@@ -341,7 +346,7 @@ function NativePlan({ data, models, routes, colors }: any) {
     onManual={() => { following.current = false; }}
     structure={model.structure} spaces={model.spaces} label={`Mặt bằng tầng ${model.label}`}
     selectedSpaceId={data.selectedSpaceId} onSelectSpace={id => send('space',id)}
-    spaceColors={colors} route={routes[model.floorId]} pins={pins}
+    spaceColors={colors} poiImages={poiImages} route={routes[model.floorId]} pins={pins}
     activeRoute={(data.routes ?? []).find((r: any) => r.kind === 'step')?.points} />;
 }
 
