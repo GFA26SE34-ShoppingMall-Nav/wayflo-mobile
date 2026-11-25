@@ -188,6 +188,15 @@ void main() {
       }, 'f1');
       expect(named.title, 'Phòng mẹ và bé khu B');
 
+      final atm = MapSpace.fromJson({
+        'spaceId': 'r5',
+        'engineKey': 'k',
+        'amenityKind': 'ATM',
+        'routable': true,
+      }, 'f1');
+      expect(atm.isAmenity, isTrue);
+      expect(atm.title, 'ATM');
+
       final staff = MapSpace.fromJson({
         'spaceId': 'r3',
         'engineKey': 'k',

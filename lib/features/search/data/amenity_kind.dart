@@ -8,6 +8,7 @@ const Map<String, String> amenityLabels = {
   'ELEVATOR': 'Thang máy',
   'ESCALATOR': 'Thang cuốn',
   'STAIRS': 'Thang bộ',
+  'ATM': 'ATM',
 };
 
 String amenityLabel(String kind) => amenityLabels[kind] ?? 'Tiện ích';
