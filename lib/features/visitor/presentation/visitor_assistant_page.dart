@@ -257,10 +257,8 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
 
   Future<void> _requestAssistantLocation() async {
     if (_sending || _locationBusy) return;
-    final use = await showModalBottomSheet<bool>(
+    final use = await showAssistantGlassSheet<bool>(
       context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
       builder: (sheetContext) => SafeArea(
         child: SheetScrollContent(
           padding: const EdgeInsets.fromLTRB(24, 4, 24, 24),
@@ -274,7 +272,7 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
             Text(
               'Tìm quanh bạn',
               textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.titleLarge,
+              style: WayFloTypography.title2,
             ),
             const SizedBox(height: 12),
           ],
@@ -291,10 +289,9 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
             const SizedBox(height: 24),
             SizedBox(
               width: double.infinity,
-              height: 50,
-              child: FilledButton(
+              child: WayFloButton(
+                label: 'Cho phép vị trí',
                 onPressed: () => Navigator.pop(sheetContext, true),
-                child: const Text('Cho phép vị trí'),
               ),
             ),
             TextButton(
@@ -1060,9 +1057,10 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
     runSpacing: 8,
     children: [
       for (final label in labels)
-        ActionChip(
-          label: Text(MarkdownText.plain(label)),
-          onPressed: () => _send(suggestion: MarkdownText.plain(label)),
+        WayFloFilterChip(
+          label: MarkdownText.plain(label),
+          selected: false,
+          onSelected: (_) => _send(suggestion: MarkdownText.plain(label)),
         ),
     ],
   );
@@ -1304,8 +1302,8 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
               for (final option in clarify.options.where(
                 (o) => o.group == group,
               ))
-                FilterChip(
-                  label: Text(option.label),
+                WayFloFilterChip(
+                  label: option.label,
                   selected: _picked.contains(option.value),
                   onSelected: (_) => toggle(option),
                 ),

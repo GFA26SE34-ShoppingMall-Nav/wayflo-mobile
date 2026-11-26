@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 
-type ModelName = "elevator" | "escalator" | "glass-doors";
+type ModelName = "elevator" | "escalator" | "glass-doors" | "atm";
 const sceneUrl = (document.currentScript as HTMLScriptElement | null)?.src ?? document.baseURI;
 const bytes = window as Window & { WayFloFixtureBytes?: Partial<Record<ModelName, string>> };
 const models = new Map<ModelName, Promise<GLTF | null>>();

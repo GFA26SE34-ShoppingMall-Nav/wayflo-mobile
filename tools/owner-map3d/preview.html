@@ -21,7 +21,7 @@ const spaces=(f)=>[
   ['cinema','Rạp phim','room',28,30,28,16]
 ].map(([id,name,t,x,y,w,h])=>({spaceId:f+id,engineKey:id,name,spaceType:t,anchorX:x+w/2,anchorY:y+h/2,
  geometry:box(x,y,w,h),poiId:t==='room'?id:null,poiName:t==='room'?name:null,areaM2:w*h}));
-const model=(floorId,elevation)=>({floorId,label:floorId==='f1'?'L1':'L2',elevation,bounds:[0,0,60,50],offset:[0,0],spaces:spaces(floorId),
+const model=(floorId,elevation)=>({floorId,label:floorId==='f1'?'L1':'L2',elevation,bounds:[0,0,60,50],offset:[0,0],spaces:[...spaces(floorId),{spaceId:floorId+'atm',name:'ATM',spaceType:'room',amenityKind:'ATM',anchorX:48,anchorY:24,geometry:box(46,22,4,4)}],
  structure:{floorVersionId:floorId,solids:{type:'FeatureCollection',features:[
  {type:'Feature',properties:{z0M:0,z1M:3},geometry:box(0,0,60,1)},
  {type:'Feature',properties:{z0M:0,z1M:3},geometry:box(0,0,1,50)}

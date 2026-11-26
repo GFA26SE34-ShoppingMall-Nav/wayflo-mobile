@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/continuous_page_background.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
 import 'package:flutter/material.dart';
@@ -58,21 +59,11 @@ class _AssistantHistoryPageState extends State<AssistantHistoryPage> {
   @override
   Widget build(BuildContext context) {
     final now = (widget.now ?? DateTime.now)().toLocal();
-    return Scaffold(
-      backgroundColor: WayFloTokens.bgPrimary,
-      body: DecoratedBox(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              WayFloTokens.selectedFill,
-              WayFloTokens.glassTint,
-              WayFloTokens.bgPrimary,
-            ],
-          ),
-        ),
-        child: SafeArea(
+    return ContinuousPageBackground(
+      force: true,
+      child: Scaffold(
+        backgroundColor: WayFloTokens.transparent,
+        body: SafeArea(
           child: Column(
             children: [
               Padding(

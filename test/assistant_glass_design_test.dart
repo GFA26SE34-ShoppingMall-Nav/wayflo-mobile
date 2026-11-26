@@ -1,3 +1,5 @@
+import 'package:wayflo_mobile/features/visit_plan/presentation/visit_plan_entry.dart';
+import 'package:wayflo_mobile/core/widgets/wayflo_components.dart';
 import 'dart:io';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
@@ -24,6 +26,9 @@ Future<void> capture(WidgetTester t, GlobalKey key, String name) async {
 void main() {
   setUpAll(() async {
     await (FontLoader(
+      'Ahem',
+    )..addFont(rootBundle.load('assets/fonts/Geist-Regular.ttf'))).load();
+    await (FontLoader(
       'Geist',
     )..addFont(rootBundle.load('assets/fonts/Geist-Regular.ttf'))).load();
     await (FontLoader(
@@ -35,6 +40,60 @@ void main() {
     (const Size(320, 640), 2.0),
     (const Size(740, 360), 1.3),
   ]) {
+    testWidgets('visit brief glass fits ${config.$1} scale ${config.$2}', (
+      t,
+    ) async {
+      t.view.physicalSize = config.$1;
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.resetPhysicalSize);
+      addTearDown(t.view.resetDevicePixelRatio);
+      final key = GlobalKey();
+      VisitBrief? result;
+      await t.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light.copyWith(
+            textTheme: AppTheme.light.textTheme.apply(fontFamily: 'Geist'),
+          ),
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: TextScaler.linear(config.$2)),
+            child: RepaintBoundary(key: key, child: child!),
+          ),
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => TextButton(
+                onPressed: () async {
+                  result = await showVisitBrief(context);
+                },
+                child: const Text('Mở'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await t.tap(find.text('Mở'));
+      await t.pumpAndSettle();
+      expect(find.byType(LiquidGlassSurface), findsWidgets);
+      expect(t.takeException(), isNull);
+      if (config.$2 == 1) await capture(t, key, 'assistant-visit-brief');
+      for (final label in ['Uống cà phê', '180 phút']) {
+        final option = find.widgetWithText(WayFloFilterChip, label);
+        await t.ensureVisible(option);
+        await t.pumpAndSettle();
+        await t.tap(option);
+        await t.pumpAndSettle();
+      }
+      final submit = find.widgetWithText(WayFloButton, 'Lên lộ trình');
+      await t.ensureVisible(submit);
+      await t.pumpAndSettle();
+      await t.tap(submit);
+      await t.pumpAndSettle();
+      expect(result?.message, contains('180 phút'));
+      expect(result?.message, contains('uống cà phê'));
+      expect(result?.routeMode, 'FASTEST');
+      expect(t.takeException(), isNull);
+    });
     testWidgets(
       'assistant glass and QR sheet fit ${config.$1} scale ${config.$2}',
       (t) async {

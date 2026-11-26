@@ -206,3 +206,57 @@ class AssistantQrSourceSheet extends StatelessWidget {
     ),
   );
 }
+
+/// Consistent glass material, dismissal control and keyboard-safe layout for assistant sheets.
+Future<T?> showAssistantGlassSheet<T>({
+  required BuildContext context,
+  required WidgetBuilder builder,
+}) => showModalBottomSheet<T>(
+  context: context,
+  isScrollControlled: true,
+  useSafeArea: true,
+  backgroundColor: WayFloTokens.transparent,
+  builder: (context) => Padding(
+    padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+    child: LiquidGlassSurface(
+      borderRadius: WayFloTokens.radiusSheet,
+      tint: WayFloTokens.glassTint,
+      shadow: false,
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 12, 0),
+              child: Row(
+                children: [
+                  const Expanded(child: SizedBox()),
+                  Container(
+                    width: WayFloTokens.sheetHandleWidth,
+                    height: 4,
+                    decoration: const BoxDecoration(
+                      color: WayFloTokens.separatorOpaque,
+                      borderRadius: skyGlassPillRadius,
+                    ),
+                  ),
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: AssistantGlassIconButton(
+                        icon: Icons.close_rounded,
+                        label: 'Đóng',
+                        onPressed: () => Navigator.pop(context),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Flexible(child: builder(context)),
+          ],
+        ),
+      ),
+    ),
+  ),
+);
