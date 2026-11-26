@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/liquid_glass_surface.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/theme/app_colors.dart';
@@ -243,83 +244,101 @@ class _Shell extends StatelessWidget {
   final Widget? footer;
 
   @override
-  Widget build(BuildContext context) => Material(
-    color: Theme.of(context).colorScheme.surface,
-    clipBehavior: Clip.antiAlias,
-    shape: RoundedRectangleBorder(
-      borderRadius: WayFloTokens.radiusCard,
-      side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
-    ),
-    child: InkWell(
-      onTap: onTap,
-      child: SizedBox(
-        width: _cardWidth,
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
-                    child: SizedBox.square(dimension: 56, child: image),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          title,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: WayFloTypography.headline,
-                        ),
-                        for (final line in lines)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 4),
-                            child: Text(
-                              line,
-                              // Metadata stays scannable in a horizontal card.
-                              // The detail screen contains the complete value.
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: WayFloTypography.footnote,
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              if (footer != null)
-                Padding(padding: const EdgeInsets.only(top: 10), child: footer),
-              const SizedBox(height: 12),
-              const Padding(
-                padding: EdgeInsets.only(top: 8),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
+  Widget build(BuildContext context) => LiquidGlassSurface(
+    borderRadius: WayFloTokens.radiusCard,
+    boxShadow: WayFloTokens.shadowControl,
+    child: Material(
+      color: WayFloTokens.transparent,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(borderRadius: WayFloTokens.radiusCard),
+      child: InkWell(
+        onTap: onTap,
+        child: SizedBox(
+          width: _cardWidth,
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'Xem',
-                      style: TextStyle(
-                        color: AppColors.primary,
-                        fontWeight: WayFloTypography.semibold,
-                      ),
+                    ClipRRect(
+                      borderRadius: WayFloTokens.radiusControl,
+                      child: SizedBox.square(dimension: 56, child: image),
                     ),
-                    SizedBox(width: 4),
-                    Icon(
-                      Icons.chevron_right,
-                      color: AppColors.primary,
-                      size: 18,
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            title,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: WayFloTypography.headline,
+                          ),
+                          for (final line in lines)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 4),
+                              child: Text.rich(
+                                TextSpan(
+                                  children: [
+                                    for (final part
+                                        in line.split('★').asMap().entries) ...[
+                                      if (part.key > 0)
+                                        const TextSpan(
+                                          text: '★',
+                                          style: TextStyle(
+                                            color: WayFloTokens.ratingStar,
+                                          ),
+                                        ),
+                                      TextSpan(text: part.value),
+                                    ],
+                                  ],
+                                ),
+                                // Metadata stays scannable in a horizontal card.
+                                // The detail screen contains the complete value.
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: WayFloTypography.footnote,
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
                   ],
                 ),
-              ),
-            ],
+                if (footer != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 10),
+                    child: footer,
+                  ),
+                const SizedBox(height: 12),
+                const Padding(
+                  padding: EdgeInsets.only(top: 8),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      Text(
+                        'Xem',
+                        style: TextStyle(
+                          color: AppColors.primary,
+                          fontWeight: WayFloTypography.semibold,
+                        ),
+                      ),
+                      SizedBox(width: 4),
+                      Icon(
+                        Icons.chevron_right,
+                        color: AppColors.primary,
+                        size: 18,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -401,156 +420,157 @@ class AssistantItineraryTile extends StatelessWidget {
       if (card.totalMinutes != null) 'Tổng ${durationText(card.totalMinutes!)}',
       if (card.walkMinutes != null) 'Đi bộ ${durationText(card.walkMinutes!)}',
     ];
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: WayFloTokens.bgPrimary,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: WayFloTokens.surfaceBorder),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: const BoxDecoration(
-                  color: AppColors.surfaceSoft,
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
-                  Icons.route_rounded,
-                  color: AppColors.primary,
-                  size: 20,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  card.title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: WayFloTypography.headline.copyWith(
-                    color: AppColors.textPrimary,
+    return LiquidGlassSurface(
+      borderRadius: WayFloTokens.radiusCard,
+      boxShadow: WayFloTokens.shadowControl,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: const BoxDecoration(
+                    color: AppColors.surfaceSoft,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.route_rounded,
+                    color: AppColors.primary,
+                    size: 20,
                   ),
                 ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    card.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: WayFloTypography.headline.copyWith(
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            if (facts.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final fact in facts)
+                    _Pill(fact, AppColors.surfaceSoft, AppColors.primary),
+                ],
               ),
             ],
-          ),
-          if (facts.isNotEmpty) ...[
-            const SizedBox(height: 10),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: [
-                for (final fact in facts)
-                  _Pill(fact, AppColors.surfaceSoft, AppColors.primary),
-              ],
-            ),
-          ],
-          const SizedBox(height: 6),
-          for (final (i, stop) in card.stops.indexed)
-            InkWell(
-              onTap: () => onOpenStop(stop),
-              borderRadius: BorderRadius.circular(10),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 6),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      width: 22,
-                      height: 22,
-                      alignment: Alignment.center,
-                      decoration: const BoxDecoration(
-                        color: AppColors.primary,
-                        shape: BoxShape.circle,
-                      ),
-                      child: Text(
-                        '${stop.stage ?? i + 1}',
-                        style: WayFloTypography.caption.copyWith(
-                          color: WayFloTokens.bgPrimary,
+            const SizedBox(height: 6),
+            for (final (i, stop) in card.stops.indexed)
+              InkWell(
+                onTap: () => onOpenStop(stop),
+                borderRadius: WayFloTokens.radiusControl,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        width: 22,
+                        height: 22,
+                        alignment: Alignment.center,
+                        decoration: const BoxDecoration(
+                          color: AppColors.primary,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Text(
+                          '${stop.stage ?? i + 1}',
+                          style: WayFloTypography.caption.copyWith(
+                            color: WayFloTokens.bgPrimary,
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Flexible(
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    [
+                                      stop.title,
+                                      if (stop.floorName != null)
+                                        stop.floorName!,
+                                    ].join(' · '),
+                                    style: WayFloTypography.caption.copyWith(
+                                      color: AppColors.textPrimary,
+                                    ),
+                                  ),
+                                ),
+                                if (_badges[stop.badge] case final String badge)
+                                  Padding(
+                                    padding: const EdgeInsets.only(left: 6),
+                                    child: _Pill(
+                                      badge,
+                                      AppColors.surfaceSoft,
+                                      AppColors.primary,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                            Text(
+                              [
+                                if (stop.arriveAt != null &&
+                                    stop.leaveAt != null)
+                                  '${stop.arriveAt}–${stop.leaveAt}',
+                                if (stop.purpose != null) stop.purpose!,
+                              ].join(' · '),
+                              style: WayFloTypography.caption.copyWith(
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                            if (stop.overlapsStage != null)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 3),
                                 child: Text(
-                                  [
-                                    stop.title,
-                                    if (stop.floorName != null) stop.floorName!,
-                                  ].join(' · '),
+                                  'Cùng lúc với điểm ${stop.overlapsStage}',
                                   style: WayFloTypography.caption.copyWith(
-                                    color: AppColors.textPrimary,
+                                    color: AppColors.primary,
                                   ),
                                 ),
                               ),
-                              if (_badges[stop.badge] case final String badge)
-                                Padding(
-                                  padding: const EdgeInsets.only(left: 6),
-                                  child: _Pill(
-                                    badge,
-                                    AppColors.surfaceSoft,
-                                    AppColors.primary,
-                                  ),
-                                ),
-                            ],
-                          ),
-                          Text(
-                            [
-                              if (stop.arriveAt != null && stop.leaveAt != null)
-                                '${stop.arriveAt}–${stop.leaveAt}',
-                              if (stop.purpose != null) stop.purpose!,
-                            ].join(' · '),
-                            style: WayFloTypography.caption.copyWith(
-                              color: AppColors.textSecondary,
-                            ),
-                          ),
-                          if (stop.overlapsStage != null)
-                            Padding(
-                              padding: const EdgeInsets.only(top: 3),
-                              child: Text(
-                                'Cùng lúc với điểm ${stop.overlapsStage}',
-                                style: WayFloTypography.caption.copyWith(
-                                  color: AppColors.primary,
-                                ),
-                              ),
-                            ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                    const Icon(
-                      Icons.chevron_right_rounded,
-                      size: 18,
-                      color: AppColors.textSecondary,
-                    ),
-                  ],
+                      const Icon(
+                        Icons.chevron_right_rounded,
+                        size: 18,
+                        color: AppColors.textSecondary,
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-          if (onAction != null && card.actions.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final action in card.actions)
-                  OutlinedButton(
-                    onPressed: () => onAction!(action),
-                    child: Text(action.label),
-                  ),
-              ],
-            ),
+            if (onAction != null && card.actions.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final action in card.actions)
+                    OutlinedButton(
+                      onPressed: () => onAction!(action),
+                      child: Text(action.label),
+                    ),
+                ],
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
@@ -592,148 +612,147 @@ class AssistantRouteTile extends StatelessWidget {
     ];
     final steps = card.steps.take(_shownSteps).toList();
     final more = card.steps.length - steps.length;
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: WayFloTokens.bgPrimary,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: WayFloTokens.surfaceBorder),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: const BoxDecoration(
-                  color: AppColors.surfaceSoft,
-                  shape: BoxShape.circle,
+    return LiquidGlassSurface(
+      borderRadius: WayFloTokens.radiusCard,
+      boxShadow: WayFloTokens.shadowControl,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: const BoxDecoration(
+                    color: AppColors.surfaceSoft,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.directions_walk_rounded,
+                    color: AppColors.primary,
+                    size: 20,
+                  ),
                 ),
-                child: const Icon(
-                  Icons.directions_walk_rounded,
-                  color: AppColors.primary,
-                  size: 20,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Đường tới ${card.title}',
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: WayFloTypography.headline.copyWith(
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
-                    if (card.fromLabel != null)
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                       Text(
-                        'Từ ${card.fromLabel}',
-                        maxLines: 1,
+                        'Đường tới ${card.title}',
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: WayFloTypography.caption.copyWith(
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              for (final fact in facts)
-                _Pill(fact, AppColors.surfaceSoft, AppColors.primary),
-            ],
-          ),
-          if (steps.isNotEmpty) ...[
-            const SizedBox(height: 10),
-            for (final (i, step) in steps.indexed)
-              Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SizedBox(
-                      width: 20,
-                      child: Text(
-                        '${i + 1}.',
-                        style: WayFloTypography.caption.copyWith(
-                          color: AppColors.primary,
-                        ),
-                      ),
-                    ),
-                    Expanded(
-                      child: Text(
-                        step,
-                        style: WayFloTypography.caption.copyWith(
+                        style: WayFloTypography.headline.copyWith(
                           color: AppColors.textPrimary,
                         ),
                       ),
+                      if (card.fromLabel != null)
+                        Text(
+                          'Từ ${card.fromLabel}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: WayFloTypography.caption.copyWith(
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final fact in facts)
+                  _Pill(fact, AppColors.surfaceSoft, AppColors.primary),
+              ],
+            ),
+            if (steps.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              for (final (i, step) in steps.indexed)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SizedBox(
+                        width: 20,
+                        child: Text(
+                          '${i + 1}.',
+                          style: WayFloTypography.caption.copyWith(
+                            color: AppColors.primary,
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        child: Text(
+                          step,
+                          style: WayFloTypography.caption.copyWith(
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              if (more > 0)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4, left: 20),
+                  child: Text(
+                    'và $more bước nữa trên bản đồ',
+                    style: WayFloTypography.caption.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ),
+            ],
+            for (final warning in card.warnings)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.warning_amber_rounded,
+                      size: 16,
+                      color: WayFloTokens.warningText,
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        'Đi vòng qua chỗ đang chặn: $warning',
+                        style: WayFloTypography.caption.copyWith(
+                          color: WayFloTokens.warningText,
+                        ),
+                      ),
                     ),
                   ],
                 ),
               ),
-            if (more > 0)
+            if (card.endsBeside)
               Padding(
-                padding: const EdgeInsets.only(top: 4, left: 20),
+                padding: EdgeInsets.only(top: 8),
                 child: Text(
-                  'và $more bước nữa trên bản đồ',
+                  'Bản vẽ chưa có lối vào nơi này: đường đi dẫn tới ngay cạnh.',
                   style: WayFloTypography.caption.copyWith(
                     color: AppColors.textSecondary,
                   ),
                 ),
               ),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: onOpen,
+                icon: const Icon(Icons.map_rounded, size: 18),
+                label: const Text('Xem đường đi trên bản đồ'),
+              ),
+            ),
           ],
-          for (final warning in card.warnings)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Row(
-                children: [
-                  const Icon(
-                    Icons.warning_amber_rounded,
-                    size: 16,
-                    color: WayFloTokens.warningText,
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      'Đi vòng qua chỗ đang chặn: $warning',
-                      style: WayFloTypography.caption.copyWith(
-                        color: WayFloTokens.warningText,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          if (card.endsBeside)
-            Padding(
-              padding: EdgeInsets.only(top: 8),
-              child: Text(
-                'Bản vẽ chưa có lối vào nơi này: đường đi dẫn tới ngay cạnh.',
-                style: WayFloTypography.caption.copyWith(
-                  color: AppColors.textSecondary,
-                ),
-              ),
-            ),
-          const SizedBox(height: 12),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton.icon(
-              onPressed: onOpen,
-              icon: const Icon(Icons.map_rounded, size: 18),
-              label: const Text('Xem đường đi trên bản đồ'),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }

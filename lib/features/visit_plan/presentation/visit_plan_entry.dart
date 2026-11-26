@@ -1,3 +1,6 @@
+import 'package:wayflo_mobile/features/visitor/presentation/assistant_glass_ui.dart';
+import 'package:wayflo_mobile/core/widgets/wayflo_components.dart';
+import 'package:wayflo_mobile/core/widgets/liquid_glass_surface.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
@@ -32,88 +35,81 @@ class VisitPlanSummary extends StatelessWidget {
             onTap: onOpen,
           ),
         )
-      : Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: WayFloTokens.bgPrimary,
-            borderRadius: WayFloTokens.radiusCard,
-            border: const Border(
-              top: BorderSide(color: WayFloTokens.actionBlue, width: 3),
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: .04),
-                blurRadius: 12,
-                offset: const Offset(0, 3),
-              ),
-            ],
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  const Icon(
-                    Icons.route_outlined,
-                    color: WayFloTokens.actionBlue,
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(card.title, style: WayFloTypography.title3),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Text(
-                [
-                  card.subtitle,
-                  '${card.stops.length} điểm dừng',
-                  if (card.walkMinutes != null)
-                    '~${card.walkMinutes} phút đi bộ',
-                ].where((s) => s.isNotEmpty).join(' · '),
-                style: WayFloTypography.caption,
-              ),
-              const SizedBox(height: 14),
-              for (final (index, stop) in card.stops.take(3).indexed)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Row(
-                    children: [
-                      Text('${index + 1}', style: WayFloTypography.caption),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          stop.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: WayFloTypography.body,
+      : LiquidGlassSurface(
+          borderRadius: WayFloTokens.radiusCard,
+          boxShadow: WayFloTokens.shadowControl,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.route_outlined,
+                      color: WayFloTokens.actionBlue,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(card.title, style: WayFloTypography.title3),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  [
+                    card.subtitle,
+                    '${card.stops.length} điểm dừng',
+                    if (card.walkMinutes != null)
+                      '~${card.walkMinutes} phút đi bộ',
+                  ].where((s) => s.isNotEmpty).join(' · '),
+                  style: WayFloTypography.caption,
+                ),
+                const SizedBox(height: 14),
+                for (final (index, stop) in card.stops.take(3).indexed)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Row(
+                      children: [
+                        Text('${index + 1}', style: WayFloTypography.caption),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            stop.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: WayFloTypography.body,
+                          ),
                         ),
-                      ),
-                      if (stop.floorName != null)
-                        Text(stop.floorName!, style: WayFloTypography.caption),
-                    ],
+                        if (stop.floorName != null)
+                          Text(
+                            stop.floorName!,
+                            style: WayFloTypography.caption,
+                          ),
+                      ],
+                    ),
+                  ),
+                const SizedBox(height: 8),
+                FilledButton.icon(
+                  onPressed: onOpen,
+                  icon: Icon(
+                    card.proposalId == null
+                        ? Icons.arrow_forward
+                        : Icons.compare_arrows,
+                  ),
+                  label: Text(
+                    card.proposalId == null
+                        ? 'Xem & chỉnh lộ trình'
+                        : 'Xem đề xuất thay đổi',
                   ),
                 ),
-              const SizedBox(height: 8),
-              FilledButton.icon(
-                onPressed: onOpen,
-                icon: Icon(
-                  card.proposalId == null
-                      ? Icons.arrow_forward
-                      : Icons.compare_arrows,
+                const SizedBox(height: 8),
+                const Text(
+                  'Lộ trình hiện tại được đồng bộ khi bạn chỉnh sửa.',
+                  style: WayFloTypography.caption,
                 ),
-                label: Text(
-                  card.proposalId == null
-                      ? 'Xem & chỉnh lộ trình'
-                      : 'Xem đề xuất thay đổi',
-                ),
-              ),
-              const SizedBox(height: 8),
-              const Text(
-                'Lộ trình hiện tại được đồng bộ khi bạn chỉnh sửa.',
-                style: WayFloTypography.caption,
-              ),
-            ],
+              ],
+            ),
           ),
         );
 }
@@ -126,11 +122,8 @@ class VisitBrief {
 }
 
 Future<VisitBrief?> showVisitBrief(BuildContext context) =>
-    showModalBottomSheet<VisitBrief>(
+    showAssistantGlassSheet<VisitBrief>(
       context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      showDragHandle: true,
       builder: (_) => const _VisitBrief(),
     );
 
@@ -174,8 +167,8 @@ class _VisitBriefState extends State<_VisitBrief> {
                 'Ăn uống',
                 'Vui chơi',
               ])
-                FilterChip(
-                  label: Text(activity),
+                WayFloFilterChip(
+                  label: activity,
                   selected: selected.contains(activity),
                   onSelected: (value) => setState(() {
                     if (value) {
@@ -198,8 +191,8 @@ class _VisitBriefState extends State<_VisitBrief> {
             runSpacing: 6,
             children: [
               for (final value in [60, 90, 120, 180])
-                ChoiceChip(
-                  label: Text('$value phút'),
+                WayFloFilterChip(
+                  label: '$value phút',
                   selected: value == minutes,
                   onSelected: (_) => setState(() => minutes = value),
                 ),
@@ -208,13 +201,21 @@ class _VisitBriefState extends State<_VisitBrief> {
           const SizedBox(height: 16),
           SwitchListTile.adaptive(
             contentPadding: EdgeInsets.zero,
-            title: const Text('Cần lối không có bậc'),
-            subtitle: const Text('Ưu tiên đường đi dùng thang máy'),
+            title: const Text(
+              'Cần lối không có bậc',
+              style: WayFloTypography.headline,
+            ),
+            subtitle: const Text(
+              'Ưu tiên đường đi dùng thang máy',
+              style: WayFloTypography.caption,
+            ),
+            activeTrackColor: WayFloTokens.brandBlue,
             value: accessible,
             onChanged: (value) => setState(() => accessible = value),
           ),
           const SizedBox(height: 16),
-          FilledButton(
+          WayFloButton(
+            label: 'Lên lộ trình',
             onPressed: () => Navigator.pop(
               context,
               VisitBrief(
@@ -225,7 +226,6 @@ class _VisitBriefState extends State<_VisitBrief> {
                 accessible ? 'ACCESSIBLE' : 'FASTEST',
               ),
             ),
-            child: const Text('Lên lộ trình'),
           ),
           const SizedBox(height: 12),
           const Text(
@@ -251,7 +251,7 @@ class _SavedVisitPlansPageState extends State<SavedVisitPlansPage> {
   late Future<List<VisitPlan>> future = source.list();
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Buổi đi đã lưu')),
+    appBar: const WayFloAppBar(title: 'Buổi đi đã lưu'),
     body: FutureBuilder<List<VisitPlan>>(
       future: future,
       builder: (context, snapshot) {

@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/liquid_glass_surface.dart';
 import 'package:wayflo_mobile/features/visitor/data/visitor_poi_source.dart';
 import 'package:wayflo_mobile/features/reviews/presentation/review_reply.dart';
 import 'package:wayflo_mobile/core/errors/app_exception.dart';
@@ -585,7 +586,7 @@ class _VisitorReviewComposerPageState extends State<VisitorReviewComposerPage> {
                                   ? Icons.star_rounded
                                   : Icons.star_border_rounded,
                               size: 32,
-                              color: WayFloTokens.warning,
+                              color: WayFloTokens.ratingStar,
                             ),
                           ),
                         ),
@@ -879,7 +880,7 @@ class _VisitorMyReviewsPageState extends State<VisitorMyReviewsPage> {
         onRefresh: _load,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
           children: [
             if (!_loading && _error == null && _items.isNotEmpty) ...[
               if (buildings.length > 1) ...[
@@ -1109,6 +1110,8 @@ class _VisitorReviewDetailPageState extends State<VisitorReviewDetailPage> {
           ? PopupMenuButton<String>(
               tooltip: 'Tùy chọn đánh giá',
               enabled: !_deleting && !_loading && _error == null,
+              padding: EdgeInsets.zero,
+              icon: const _ReviewMenuGlass(),
               onSelected: (action) => action == 'edit' ? _edit() : _delete(),
               itemBuilder: (_) => const [
                 PopupMenuItem(value: 'edit', child: Text('Sửa đánh giá')),
@@ -1120,7 +1123,7 @@ class _VisitorReviewDetailPageState extends State<VisitorReviewDetailPage> {
         onRefresh: _load,
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -1138,7 +1141,7 @@ class _VisitorReviewDetailPageState extends State<VisitorReviewDetailPage> {
               if (review != null) ...[
                 _ReviewTarget(review: review),
                 const SizedBox(height: WayFloTokens.space20),
-                WayFloCard(
+                _ReviewGlassCard(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -1166,16 +1169,11 @@ class _VisitorReviewDetailPageState extends State<VisitorReviewDetailPage> {
                 ),
                 const SizedBox(height: WayFloTokens.space12),
                 if (review['reply'] case final Map reply)
-                  WayFloCard(
+                  _ReviewGlassCard(
                     child: _ReplyCard(reply: reply, review: review),
                   )
                 else if (!_loading && _error == null)
-                  const WayFloCard(
-                    child: Text(
-                      'Chưa có phản hồi',
-                      style: WayFloTypography.subheadline,
-                    ),
-                  ),
+                  const _ReviewGlassCard(child: _ReviewReplyStatus()),
               ],
             ],
           ),
@@ -1183,6 +1181,53 @@ class _VisitorReviewDetailPageState extends State<VisitorReviewDetailPage> {
       ),
     );
   }
+}
+
+class _ReviewGlassCard extends StatelessWidget {
+  const _ReviewGlassCard({required this.child, this.onTap, this.semanticLabel});
+  final Widget child;
+  final VoidCallback? onTap;
+  final String? semanticLabel;
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: onTap != null,
+    label: semanticLabel,
+    child: LiquidGlassSurface(
+      borderRadius: WayFloTokens.radiusCard,
+      tint: WayFloTokens.bgPrimary,
+      blurSigma: 12,
+      boxShadow: WayFloTokens.shadowControl,
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: WayFloTokens.radiusCard,
+          child: Padding(
+            padding: const EdgeInsets.all(WayFloTokens.space16),
+            child: child,
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+class _ReviewMenuGlass extends StatelessWidget {
+  const _ReviewMenuGlass();
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: WayFloTokens.minimumTouchTarget,
+    child: LiquidGlassSurface(
+      borderRadius: BorderRadius.circular(WayFloTokens.minimumTouchTarget / 2),
+      tint: WayFloTokens.glassTint,
+      boxShadow: WayFloTokens.shadowControl,
+      child: const Icon(
+        Icons.more_vert_rounded,
+        size: 24,
+        color: WayFloTokens.brandBlue,
+      ),
+    ),
+  );
 }
 
 class _MyReviewPage extends StatelessWidget {
@@ -1193,23 +1238,31 @@ class _MyReviewPage extends StatelessWidget {
   final Widget? action;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: WayFloTokens.transparent,
-    appBar: WayFloAppBar(
+  Widget build(BuildContext context) => ContinuousPageBackground(
+    child: Scaffold(
       backgroundColor: WayFloTokens.transparent,
-      actions: [?action],
-    ),
-    body: SafeArea(
-      top: false,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-            child: Text(title, style: WayFloTypography.title1),
-          ),
-          Expanded(child: child),
+      appBar: WayFloAppBar(
+        backgroundColor: WayFloTokens.transparent,
+        actions: [
+          if (action != null)
+            Padding(
+              padding: const EdgeInsets.only(right: WayFloTokens.space16),
+              child: action!,
+            ),
         ],
+      ),
+      body: SafeArea(
+        top: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+              child: Text(title, style: WayFloTypography.title1),
+            ),
+            Expanded(child: child),
+          ],
+        ),
       ),
     ),
   );
@@ -1223,7 +1276,7 @@ class _ReviewListCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: WayFloTokens.space16),
-    child: WayFloCard(
+    child: _ReviewGlassCard(
       onTap: onTap,
       semanticLabel: 'Xem chi tiết đánh giá tại ${_target(review)}',
       child: Column(
@@ -1257,26 +1310,35 @@ class _ReviewListCard extends StatelessWidget {
                     color: WayFloTokens.destructive,
                   ),
                 ),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(
-                    Icons.chat_bubble_outline_rounded,
-                    size: 18,
-                    color: WayFloTokens.textSecondary,
-                  ),
-                  const SizedBox(width: WayFloTokens.space8),
-                  Text(
-                    review['reply'] is Map ? 'Đã phản hồi' : 'Chưa có phản hồi',
-                    style: WayFloTypography.caption,
-                  ),
-                ],
-              ),
+              _ReviewReplyStatus(replied: review['reply'] is Map),
             ],
           ),
         ],
       ),
     ),
+  );
+}
+
+class _ReviewReplyStatus extends StatelessWidget {
+  const _ReviewReplyStatus({this.replied = false});
+  final bool replied;
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      const Icon(
+        Icons.chat_bubble_outline_rounded,
+        size: 20,
+        color: WayFloTokens.brandBlue,
+      ),
+      const SizedBox(width: WayFloTokens.space12),
+      Flexible(
+        child: Text(
+          replied ? 'Đã phản hồi' : 'Chưa có phản hồi',
+          style: WayFloTypography.subheadline,
+        ),
+      ),
+    ],
   );
 }
 
@@ -1303,7 +1365,7 @@ class _ReviewModerationCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final reason = review['hiddenReason']?.toString().trim();
-    return WayFloCard(
+    return _ReviewGlassCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1340,20 +1402,58 @@ class _ReviewTarget extends StatelessWidget {
         review['target'] == 'POI' ||
         review['poiId']?.toString().isNotEmpty == true ||
         review['poiName']?.toString().isNotEmpty == true;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    final logo = review[isPoi ? 'poiLogoUrl' : 'buildingLogoUrl']
+        ?.toString()
+        .trim();
+    final fallback = Icon(
+      isPoi ? Icons.storefront_outlined : Icons.apartment_rounded,
+      color: WayFloTokens.brandBlue,
+      size: 28,
+    );
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        Text(_target(review), style: WayFloTypography.title2),
-        const SizedBox(height: WayFloTokens.space4),
-        Text(
-          isPoi ? 'Địa điểm' : 'Đánh giá tòa nhà',
-          style: WayFloTypography.subheadline,
-        ),
-        if (isPoi && review['buildingName']?.toString().isNotEmpty == true)
-          Text(
-            review['buildingName'].toString(),
-            style: WayFloTypography.caption,
+        Container(
+          key: ValueKey(isPoi ? 'review-poi-logo' : 'review-building-logo'),
+          width: 52,
+          height: 52,
+          padding: const EdgeInsets.all(WayFloTokens.space4),
+          decoration: BoxDecoration(
+            color: WayFloTokens.bgPrimary,
+            borderRadius: WayFloTokens.radiusControl,
+            border: Border.all(color: WayFloTokens.borderSubtle),
           ),
+          clipBehavior: Clip.antiAlias,
+          child: logo == null || logo.isEmpty
+              ? fallback
+              : WayFloNetworkImage(
+                  logo,
+                  isLogo: true,
+                  cacheWidth: 156,
+                  excludeFromSemantics: true,
+                  errorBuilder: (_, _, _) => fallback,
+                ),
+        ),
+        const SizedBox(width: WayFloTokens.space12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(_target(review), style: WayFloTypography.title2),
+              const SizedBox(height: WayFloTokens.space4),
+              Text(
+                isPoi ? 'Địa điểm' : 'Đánh giá tòa nhà',
+                style: WayFloTypography.subheadline,
+              ),
+              if (isPoi &&
+                  review['buildingName']?.toString().isNotEmpty == true)
+                Text(
+                  review['buildingName'].toString(),
+                  style: WayFloTypography.caption,
+                ),
+            ],
+          ),
+        ),
       ],
     );
   }
@@ -1428,6 +1528,13 @@ class _ReplyCardState extends State<_ReplyCard> {
 
   Future<String?> _loadLogo() async {
     final review = widget.review;
+    final logoKey = widget.reply['by'] == 'MALL'
+        ? 'buildingLogoUrl'
+        : widget.reply['by'] == 'STORE'
+        ? 'poiLogoUrl'
+        : null;
+    final apiLogo = logoKey == null ? null : review[logoKey]?.toString().trim();
+    if (apiLogo != null && apiLogo.isNotEmpty) return apiLogo;
     if (widget.reply['by'] == 'MALL') {
       final id = review['buildingId']?.toString();
       if (id == null || id.isEmpty) return null;
@@ -1535,7 +1642,7 @@ class _Stars extends StatelessWidget {
       for (var i = 1; i <= 5; i++)
         Icon(
           i <= value ? Icons.star_rounded : Icons.star_border_rounded,
-          color: WayFloTokens.warning,
+          color: WayFloTokens.ratingStar,
           size: 22,
         ),
     ],

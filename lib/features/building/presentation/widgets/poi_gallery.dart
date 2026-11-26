@@ -87,7 +87,21 @@ class PoiMetadataLabel extends StatelessWidget {
         ? const SizedBox.shrink()
         : Padding(
             padding: const EdgeInsets.symmetric(vertical: 8),
-            child: Text(labels.join(' · ')),
+            child: Text.rich(
+              TextSpan(
+                children: [
+                  for (final part
+                      in labels.join(' · ').split('★').asMap().entries) ...[
+                    if (part.key > 0)
+                      const TextSpan(
+                        text: '★',
+                        style: TextStyle(color: WayFloTokens.ratingStar),
+                      ),
+                    TextSpan(text: part.value),
+                  ],
+                ],
+              ),
+            ),
           );
   }
 }

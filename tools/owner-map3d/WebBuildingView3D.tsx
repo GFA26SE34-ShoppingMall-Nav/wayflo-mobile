@@ -28,6 +28,8 @@ import { useFixtureModel } from "./fixture-models";
 import { interiorDisplayGeometry } from "./interior-display";
 import { storefrontDoors, type StorefrontDoor } from "./storefront-doors";
 import EventKiosks3D from "./EventKiosks3D";
+import Atm3D from "./Atm3D";
+import { atmSpots, type AtmSpot } from "./atm-model";
 import MapKiosks3D from './MapKiosks3D';
 import { isMapKiosk, kioskIcon } from './map-kiosks';
 import { eventPlacements, type EventPlacement, type MapEvent } from "./event-placements";
@@ -383,6 +385,7 @@ type Built = {
   roofs: Map<string, THREE.BufferGeometry | null>;
   doorways: StorefrontDoor[];
   kiosks: EventPlacement[];
+  atms: AtmSpot[];
   /** Phòng chia theo loại sàn (bóng / nhám), chia sẵn một lần để FloorRooms không gộp lại hình mỗi lần vẽ lại. */
   glossy: Space[];
   matte: Space[];
@@ -647,7 +650,7 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
         });
         const kiosks = eventPlacements(events ?? [], floorSpaces);
         const eventSpaces = new Set(kiosks.map(({ space }) => space.spaceId));
-        const roofSpaces = floorSpaces.filter((space) => spaceKind(space) === "room" && !fixtureKind(space) && !space.kioskId && !eventSpaces.has(space.spaceId));
+        const roofSpaces = floorSpaces.filter((space) => spaceKind(space) === "room" && !fixtureKind(space) && !space.kioskId && space.amenityKind !== "ATM" && !eventSpaces.has(space.spaceId));
         const roofs = new Map(roofSpaces.map((space) => [space.spaceId, blockOf([space], 0.12, SOLID_TOP)] as const));
         return {
           model,
@@ -657,12 +660,13 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
           base: blockOf(slabSpaces, BASE_DEPTH, -BASE_DEPTH - 0.15),
           rooms: new Map(slabSpaces.map((space) => {
             const kind = spaceKind(space);
-            const raised = !space.kioskId && !eventSpaces.has(space.spaceId) && (blockKinds.includes(kind) || (kind === "core" && !fixtureKind(space)));
+            const raised = space.amenityKind !== "ATM" && !space.kioskId && !eventSpaces.has(space.spaceId) && (blockKinds.includes(kind) || (kind === "core" && !fixtureKind(space)));
             return [space.spaceId, raised ? blockOf([space], BLOCK_HEIGHT) : flatOf([space])] as const;
           })),
           roofSpaces,
           roofs,
           kiosks,
+          atms: atmSpots(model.spaces, model.structure.openings.features),
           railings: railingsOf(model.spaces),
           canopies: canopiesOf(model),
           ao: wallAoOf(model, display.solids),
@@ -918,7 +922,7 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
             visibleFloorIds={visible.filter((model) => (!touring || onTour(model)) &&
               (!contextFloors || !selectedFloorId || model.floorId === selectedFloorId)).map((model) => model.floorId)}
             lightweight={!chrome} shadows={chrome && high} animate={chrome && !onlySelected && !touring && !hasRoute} />}
-          {built.map(({ model, walls, glass, base, rooms, roofSpaces, roofs, doorways, kiosks, railings, glossy, matte, canopies, ao }) => {
+          {built.map(({ model, walls, glass, base, rooms, roofSpaces, roofs, doorways, kiosks, atms, railings, glossy, matte, canopies, ao }) => {
             const selected = model.floorId === selectedFloorId;
             const z = model.elevation * factor;
             // Đang đi theo lộ trình: ẩn các tầng không có đường đi, nếu không tầng phía trên che mất đường.
@@ -1079,6 +1083,7 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
                   </group>
                 ))}
                 <Fixtures3D spaces={model.spaces} rises={rises} shadows={high} hasElevators={Boolean(liftModel)} escalatorLandings={escalatorLinks.landings} />
+                <Atm3D spots={atms} shadows={high} />
                 <MapKiosks3D spaces={model.spaces}
                   onSelect={id => { if (!gestureMoved.current) onSelectSpace?.(id); }} />
                 {!hasRoute && <EventKiosks3D placements={kiosks} showLabels={showPois && presentation.showPois}

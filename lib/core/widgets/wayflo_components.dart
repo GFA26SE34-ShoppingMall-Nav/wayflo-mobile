@@ -1226,8 +1226,10 @@ class WayFloSegmentedControl<T> extends StatelessWidget {
     required this.selected,
     required this.onSelectionChanged,
     this.segmentKeys = const {},
+    this.scrollable = false,
   });
 
+  final bool scrollable;
   final Map<T, String> segments;
   final Map<T, Key> segmentKeys;
   final T selected;
@@ -1236,7 +1238,7 @@ class WayFloSegmentedControl<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    return Container(
+    final control = Container(
       constraints: const BoxConstraints(
         minHeight: WayFloTokens.minimumTouchTarget,
       ),
@@ -1249,56 +1251,59 @@ class WayFloSegmentedControl<T> extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: segments.entries.map((entry) {
           final isSelected = entry.key == selected;
-          return Expanded(
-            child: Semantics(
-              selected: isSelected,
-              button: true,
-              inMutuallyExclusiveGroup: true,
-              child: GestureDetector(
-                key: segmentKeys[entry.key],
-                behavior: HitTestBehavior.opaque,
-                onTap: () => onSelectionChanged(entry.key),
-                child: AnimatedContainer(
-                  duration: MediaQuery.disableAnimationsOf(context)
-                      ? Duration.zero
-                      : WayFloTokens.motionFast,
-                  curve: WayFloTokens.motionCurve,
-                  constraints: const BoxConstraints(
-                    minHeight: WayFloTokens.controlHeight - 4,
+          final segment = Semantics(
+            selected: isSelected,
+            button: true,
+            inMutuallyExclusiveGroup: true,
+            child: GestureDetector(
+              key: segmentKeys[entry.key],
+              behavior: HitTestBehavior.opaque,
+              onTap: () => onSelectionChanged(entry.key),
+              child: AnimatedContainer(
+                duration: MediaQuery.disableAnimationsOf(context)
+                    ? Duration.zero
+                    : WayFloTokens.motionFast,
+                curve: WayFloTokens.motionCurve,
+                constraints: const BoxConstraints(
+                  minHeight: WayFloTokens.controlHeight - 4,
+                ),
+                decoration: BoxDecoration(
+                  color: isSelected ? colors.surface : WayFloTokens.transparent,
+                  borderRadius: BorderRadius.circular(
+                    WayFloTokens.radiusControlValue - 2,
                   ),
-                  decoration: BoxDecoration(
+                  boxShadow: isSelected ? WayFloTokens.shadowControl : null,
+                ),
+                alignment: Alignment.center,
+                padding: EdgeInsets.symmetric(
+                  horizontal: scrollable ? 16 : 4,
+                  vertical: 8,
+                ),
+                child: Text(
+                  entry.value,
+                  textAlign: TextAlign.center,
+                  style: WayFloTypography.body.copyWith(
+                    fontWeight: isSelected
+                        ? WayFloTypography.semibold
+                        : WayFloTypography.medium,
                     color: isSelected
-                        ? colors.surface
-                        : WayFloTokens.transparent,
-                    borderRadius: BorderRadius.circular(
-                      WayFloTokens.radiusControlValue - 2,
-                    ),
-                    boxShadow: isSelected ? WayFloTokens.shadowControl : null,
-                  ),
-                  alignment: Alignment.center,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 4,
-                    vertical: 8,
-                  ),
-                  child: Text(
-                    entry.value,
-                    textAlign: TextAlign.center,
-                    style: WayFloTypography.body.copyWith(
-                      fontWeight: isSelected
-                          ? WayFloTypography.semibold
-                          : WayFloTypography.medium,
-                      color: isSelected
-                          ? colors.primary
-                          : colors.onSurfaceVariant,
-                    ),
+                        ? colors.primary
+                        : colors.onSurfaceVariant,
                   ),
                 ),
               ),
             ),
           );
+          return scrollable ? segment : Expanded(child: segment);
         }).toList(),
       ),
     );
+    return scrollable
+        ? SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: control,
+          )
+        : control;
   }
 }
 
