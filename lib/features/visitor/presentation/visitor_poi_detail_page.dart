@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_overlays.dart';
 import 'package:wayflo_mobile/core/analytics/view_source.dart';
 import 'package:wayflo_mobile/core/network/wayflo_image_cache.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_network_image.dart';
@@ -413,7 +414,8 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
     if (reviewId == null || _deletingReview) return;
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      barrierColor: WayFloTokens.scrim,
+      builder: (dialogContext) => WayFloGlassDialog(
         title: const Text('Xóa đánh giá?'),
         content: const Text(
           'Đánh giá này sẽ bị xóa vĩnh viễn và không thể hoàn tác.',

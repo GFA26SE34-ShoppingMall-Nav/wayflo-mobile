@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_overlays.dart';
 import 'package:wayflo_mobile/core/widgets/sheet_scroll_content.dart';
 import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
 import 'package:wayflo_mobile/core/widgets/app_primary_button.dart';
@@ -620,7 +621,7 @@ class _RouteGuidancePanelState extends State<RouteGuidancePanel> {
     child: const Center(child: AppSheetHandle(height: 28)),
   );
 
-  Future<void> _steps(BuildContext context) => showModalBottomSheet<void>(
+  Future<void> _steps(BuildContext context) => showWayFloGlassSheet<void>(
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
@@ -640,11 +641,6 @@ class _RouteGuidancePanelState extends State<RouteGuidancePanel> {
                       color: NavColors.ink,
                     ),
                   ),
-                ),
-                IconButton(
-                  tooltip: 'Đóng',
-                  onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.close),
                 ),
               ],
             ),
@@ -1121,7 +1117,7 @@ class RouteNoticeBanner extends StatelessWidget {
     final extra = notices.first.detourExtraM;
     return InkWell(
       borderRadius: MapGeometry.control,
-      onTap: () => showModalBottomSheet<void>(
+      onTap: () => showWayFloGlassSheet<void>(
         context: context,
         showDragHandle: true,
         isScrollControlled: true,

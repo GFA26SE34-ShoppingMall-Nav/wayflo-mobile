@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_overlays.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_network_image.dart';
 import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
@@ -85,10 +86,8 @@ class MapFlowAppBar extends StatelessWidget implements PreferredSizeWidget {
 Future<bool> confirmStopDirections(BuildContext context) async =>
     await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: WayFloTokens.bgPrimary,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        scrollable: true,
+      barrierColor: WayFloTokens.scrim,
+      builder: (dialogContext) => WayFloGlassDialog(
         title: const Text('Dừng chỉ đường?'),
         content: const Text('Bạn có thể bắt đầu lại từ địa điểm này.'),
         actions: [

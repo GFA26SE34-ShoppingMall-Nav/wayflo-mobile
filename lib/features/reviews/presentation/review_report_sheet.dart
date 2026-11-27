@@ -1,3 +1,5 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_overlays.dart';
+import 'package:wayflo_mobile/core/widgets/trimmed_input.dart';
 import 'package:wayflo_mobile/core/widgets/sheet_scroll_content.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
@@ -8,7 +10,7 @@ Future<bool?> showVisitorReviewReportSheet(
   BuildContext context, {
   required String reviewId,
   ReviewSource? source,
-}) => showModalBottomSheet<bool>(
+}) => showWayFloGlassSheet<bool>(
   context: context,
   isScrollControlled: true,
   showDragHandle: true,
@@ -104,16 +106,18 @@ class _ReviewReportSheetState extends State<ReviewReportSheet> {
                     ? null
                     : () => setState(() => _reason = item.$1),
               ),
-            TextField(
-              controller: _note,
-              enabled: !_sending,
-              minLines: 2,
-              maxLines: 4,
-              maxLength: 500,
-              onTapOutside: (_) =>
-                  FocusManager.instance.primaryFocus?.unfocus(),
-              decoration: const InputDecoration(
-                hintText: 'Bổ sung thông tin (tùy chọn)',
+            TrimmedInput(
+              child: TextField(
+                controller: _note,
+                enabled: !_sending,
+                minLines: 2,
+                maxLines: 4,
+                maxLength: 500,
+                onTapOutside: (_) =>
+                    FocusManager.instance.primaryFocus?.unfocus(),
+                decoration: const InputDecoration(
+                  hintText: 'Bổ sung thông tin (tùy chọn)',
+                ),
               ),
             ),
             if (_error != null)

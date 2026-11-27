@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_overlays.dart';
 import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -114,7 +115,13 @@ Future<bool> confirmVisitorAction(
 }) async =>
     await showCupertinoDialog<bool>(
       context: context,
-      builder: (ctx) => CupertinoAlertDialog(
+      barrierColor: WayFloTokens.scrim,
+      builder: (ctx) => WayFloGlassDialog(
+        destructiveAction: destructive,
+        icon: destructive
+            ? Icons.warning_amber_rounded
+            : Icons.info_outline_rounded,
+        tone: destructive ? WayFloOverlayTone.danger : WayFloOverlayTone.info,
         title: Text(title),
         content: Text(message),
         actions: [

@@ -574,9 +574,7 @@ void main() {
     await tester.tap(find.text('Xóa đánh giá'));
     await tester.pumpAndSettle();
     expect(find.text('Xóa đánh giá?'), findsOneWidget);
-    await tester.tap(
-      find.widgetWithText(CupertinoDialogAction, 'Xóa đánh giá'),
-    );
+    await tester.tap(find.widgetWithText(FilledButton, 'Xóa đánh giá'));
     await tester.pumpAndSettle();
     expect(source.deletedId, 'r1');
   });

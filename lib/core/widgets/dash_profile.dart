@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_overlays.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_network_image.dart';
 import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
 import 'dash_visitor_ui.dart';
@@ -286,8 +287,9 @@ class DashProfileState extends StatelessWidget {
 Future<bool> confirmDashLogout(BuildContext context) async =>
     await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        shape: const RoundedRectangleBorder(borderRadius: WfDashRadius.all),
+      barrierColor: WayFloTokens.scrim,
+      builder: (ctx) => WayFloGlassDialog(
+        icon: Icons.logout_rounded,
         title: const Text('Đăng xuất?'),
         content: const Text('Phiên đăng nhập trên thiết bị này sẽ được đóng.'),
         actions: [

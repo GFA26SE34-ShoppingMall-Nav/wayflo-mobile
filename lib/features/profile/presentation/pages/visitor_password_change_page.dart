@@ -1,3 +1,9 @@
+import 'package:wayflo_mobile/features/authentication/presentation/widgets/auth_form_feedback.dart';
+import 'package:wayflo_mobile/core/errors/failure.dart';
+import 'package:wayflo_mobile/core/widgets/wayflo_overlays.dart';
+import 'package:wayflo_mobile/core/widgets/trimmed_input.dart';
+import 'package:wayflo_mobile/core/utils/input_validation.dart';
+import 'package:wayflo_mobile/core/widgets/password_requirements.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:flutter/cupertino.dart';
@@ -37,6 +43,7 @@ class _VisitorPasswordChangePageState extends State<VisitorPasswordChangePage> {
   final _hidden = [true, true, true];
   bool _busy = false, _changed = false;
   String? _error;
+  Map<String, String> _apiErrors = {};
   @override
   void dispose() {
     _old.dispose();
@@ -80,9 +87,16 @@ class _VisitorPasswordChangePageState extends State<VisitorPasswordChangePage> {
       if (mounted) {
         setState(() {
           _busy = false;
-          _error = e is AppException
-              ? e.message
-              : 'Chưa đổi được mật khẩu. Bạn thử lại nhé.';
+          final errors = AuthFormErrors.from(
+            e is AppException
+                ? ServerFailure(e.message, e.code, e.details)
+                : const ServerFailure(
+                    'Chưa đổi được mật khẩu. Bạn thử lại nhé.',
+                  ),
+            {'oldPassword', 'newPassword', 'confirmPassword'},
+          );
+          _apiErrors = errors.fields;
+          _error = errors.message;
         });
       }
       return;
@@ -119,10 +133,13 @@ class _VisitorPasswordChangePageState extends State<VisitorPasswordChangePage> {
     if (!mounted) return;
     await showCupertinoDialog<void>(
       context: context,
+      barrierColor: WayFloTokens.scrim,
       barrierDismissible: false,
       builder: (context) => PopScope(
         canPop: false,
-        child: CupertinoAlertDialog(
+        child: WayFloGlassDialog(
+          icon: Icons.check_circle_outline_rounded,
+          tone: WayFloOverlayTone.success,
           title: const Text('Đã đổi mật khẩu'),
           content: const Text('Đăng nhập lại để tiếp tục.'),
           actions: [
@@ -145,55 +162,77 @@ class _VisitorPasswordChangePageState extends State<VisitorPasswordChangePage> {
     );
   }
 
-  Widget _field(
-    int index,
-    String label,
-    TextEditingController controller,
-  ) => Padding(
-    padding: const EdgeInsets.only(bottom: 20),
-    child: TextFormField(
-      controller: controller,
-      obscureText: _hidden[index],
-      enabled: !_busy,
-      autocorrect: false,
-      enableSuggestions: false,
-      textInputAction: index == 2 ? TextInputAction.done : TextInputAction.next,
-      autofillHints: [
-        index == 0 ? AutofillHints.password : AutofillHints.newPassword,
-      ],
-      onFieldSubmitted: index == 2 ? (_) => _submit() : null,
-      decoration: InputDecoration(
-        labelText: label,
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
-        suffixIcon: IconButton(
-          tooltip: _hidden[index] ? 'Hiện mật khẩu' : 'Ẩn mật khẩu',
-          onPressed: _busy
-              ? null
-              : () => setState(() => _hidden[index] = !_hidden[index]),
-          icon: Icon(
-            _hidden[index]
-                ? Icons.visibility_outlined
-                : Icons.visibility_off_outlined,
-            color: WayFloTokens.brandBlue,
+  Widget _field(int index, String label, TextEditingController controller) =>
+      Padding(
+        padding: const EdgeInsets.only(bottom: 20),
+        child: TrimmedInput(
+          child: TextFormField(
+            controller: controller,
+            forceErrorText:
+                _apiErrors[[
+                  'oldPassword',
+                  'newPassword',
+                  'confirmPassword',
+                ][index]],
+            obscureText: _hidden[index],
+            onChanged: (_) => setState(() {
+              _apiErrors.remove(
+                ['oldPassword', 'newPassword', 'confirmPassword'][index],
+              );
+              _error = null;
+            }),
+            autovalidateMode: AutovalidateMode.onUserInteraction,
+            enabled: !_busy,
+            autocorrect: false,
+            enableSuggestions: false,
+            textInputAction: index == 2
+                ? TextInputAction.done
+                : TextInputAction.next,
+            autofillHints: [
+              index == 0 ? AutofillHints.password : AutofillHints.newPassword,
+            ],
+            onFieldSubmitted: index == 2 ? (_) => _submit() : null,
+            decoration: InputDecoration(
+              labelText: label,
+              filled: true,
+              fillColor: WayFloTokens.bgPrimary,
+              errorMaxLines: 2,
+              prefixIcon: const Icon(Icons.lock_outline_rounded),
+              border: OutlineInputBorder(
+                borderRadius: WayFloTokens.radiusControl,
+              ),
+              suffixIcon: IconButton(
+                tooltip: _hidden[index] ? 'Hiện mật khẩu' : 'Ẩn mật khẩu',
+                onPressed: _busy
+                    ? null
+                    : () => setState(() => _hidden[index] = !_hidden[index]),
+                icon: Icon(
+                  _hidden[index]
+                      ? Icons.visibility_outlined
+                      : Icons.visibility_off_outlined,
+                  color: WayFloTokens.textSecondary,
+                ),
+              ),
+            ),
+            validator: (value) {
+              final password = (value ?? '').trim();
+              if (index == 2) return confirmPasswordError(value, _next.text);
+              final error = index == 0
+                  ? (password.isEmpty
+                        ? 'Vui lòng nhập mật khẩu'
+                        : RegExp(r'\s').hasMatch(password)
+                        ? 'Mật khẩu không được chứa khoảng trắng'
+                        : null)
+                  : PasswordValidation(password).error();
+              if (error != null) return error;
+              if (index == 1 && password == _old.text.trim()) {
+                return 'Mật khẩu mới phải khác mật khẩu hiện tại.';
+              }
+              return null;
+            },
           ),
         ),
-      ),
-      validator: (value) {
-        value = value?.trim();
-        if (value == null || value.isEmpty) return 'Vui lòng nhập mật khẩu.';
-        if (index == 1 && (value.length < 8 || value.length > 255)) {
-          return 'Mật khẩu cần từ 8 đến 255 ký tự.';
-        }
-        if (index == 1 && value == _old.text.trim()) {
-          return 'Mật khẩu mới cần khác mật khẩu hiện tại.';
-        }
-        if (index == 2 && value != _next.text.trim()) {
-          return 'Mật khẩu xác nhận chưa khớp.';
-        }
-        return null;
-      },
-    ),
-  );
+      );
   @override
   Widget build(BuildContext context) => PopScope(
     canPop: !_busy && !_changed,
@@ -221,20 +260,14 @@ class _VisitorPasswordChangePageState extends State<VisitorPasswordChangePage> {
                       _field(0, 'Mật khẩu hiện tại', _old),
                       _field(1, 'Mật khẩu mới', _next),
                       _field(2, 'Nhập lại mật khẩu mới', _confirm),
-                      const Align(
-                        alignment: Alignment.centerLeft,
-                        child: Text('Tối thiểu 8 ký tự.'),
-                      ),
+                      PasswordRequirements(password: _next.text),
                     ],
                   ),
                 ),
                 if (_error != null)
                   Padding(
                     padding: const EdgeInsets.only(top: 12),
-                    child: Text(
-                      _error!,
-                      style: const TextStyle(color: WayFloTokens.destructive),
-                    ),
+                    child: AuthFormNotice(_error!),
                   ),
                 const SizedBox(height: 24),
                 SizedBox(

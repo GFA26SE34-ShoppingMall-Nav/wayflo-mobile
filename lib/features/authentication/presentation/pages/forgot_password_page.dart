@@ -1,9 +1,11 @@
+import 'package:wayflo_mobile/core/widgets/trimmed_input.dart';
+import 'package:wayflo_mobile/core/utils/input_validation.dart';
 import '../widgets/sky_auth_ui.dart';
 import 'package:wayflo_mobile/core/widgets/dash_entry.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/core/utils/result.dart';
-import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
+import '../widgets/auth_form_feedback.dart';
 import 'package:wayflo_mobile/features/authentication/presentation/pages/otp_verification_page.dart';
 
 class ForgotPasswordPage extends StatefulWidget {
@@ -20,6 +22,8 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
 
   final _emailController = TextEditingController();
   bool _isSending = false;
+  String? _emailError;
+  String? _requestError;
 
   @override
   void initState() {
@@ -65,7 +69,11 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
           ),
         );
       case ResultFailure(:final failure):
-        AppTopNotification.showError(context, failure.message);
+        final errors = AuthFormErrors.from(failure, {'email'});
+        setState(() {
+          _emailError = errors.fields['email'];
+          _requestError = errors.message;
+        });
     }
   }
 
@@ -87,33 +95,44 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
             ),
             const SizedBox(height: 24),
             dashEntryLabel('Email'),
-            TextFormField(
-              controller: _emailController,
-              keyboardType: TextInputType.emailAddress,
-              textInputAction: TextInputAction.done,
-              autofillHints: const [AutofillHints.email],
-              onFieldSubmitted: (_) => _continueToOtp(),
-              decoration:
-                  dashEntryInput(
-                    hint: 'Nhập email của bạn',
-                    icon: Icons.mail_outline,
-                  ).copyWith(
-                    fillColor: WayFloTokens.bgSecondary,
-                    constraints: const BoxConstraints(minHeight: 52),
-                    prefixIconColor: WfDashColors.textSecondary,
-                  ),
-              validator: (value) {
-                final email = value?.trim() ?? '';
-                if (email.isEmpty) {
-                  return 'Vui lòng nhập email';
-                }
-                if (!email.contains('@') || !email.contains('.')) {
-                  return 'Email chưa đúng định dạng';
-                }
-                return null;
-              },
+            TrimmedInput(
+              child: TextFormField(
+                controller: _emailController,
+                forceErrorText: _emailError,
+                onChanged: (_) => setState(() {
+                  _emailError = null;
+                  _requestError = null;
+                }),
+                keyboardType: TextInputType.emailAddress,
+                textInputAction: TextInputAction.done,
+                autofillHints: const [AutofillHints.email],
+                onFieldSubmitted: (_) => _continueToOtp(),
+                decoration:
+                    dashEntryInput(
+                      hint: 'Nhập email của bạn',
+                      icon: Icons.mail_outline,
+                    ).copyWith(
+                      fillColor: WayFloTokens.bgSecondary,
+                      constraints: const BoxConstraints(minHeight: 52),
+                      prefixIconColor: WfDashColors.textSecondary,
+                    ),
+                validator: (value) {
+                  final email = value?.trim() ?? '';
+                  if (email.isEmpty) {
+                    return 'Vui lòng nhập email';
+                  }
+                  if (!isValidEmail(email)) {
+                    return 'Email không hợp lệ, ví dụ: ten@example.com.';
+                  }
+                  return null;
+                },
+              ),
             ),
             const SizedBox(height: 24),
+            if (_requestError != null) ...[
+              AuthFormNotice(_requestError!),
+              const SizedBox(height: 16),
+            ],
             SkyAuthButton(
               'Gửi mã xác nhận',
               loading: _isSending,

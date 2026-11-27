@@ -16,7 +16,8 @@ class SkyAuthBackground extends StatelessWidget {
 }
 
 class SkyAuthHeader extends StatelessWidget {
-  const SkyAuthHeader({super.key});
+  const SkyAuthHeader({super.key, this.onBack});
+  final VoidCallback? onBack;
   @override
   Widget build(BuildContext context) => Stack(
     alignment: Alignment.center,
@@ -46,7 +47,7 @@ class SkyAuthHeader extends StatelessWidget {
         alignment: Alignment.centerLeft,
         child: AppBackButton(
           tooltip: 'Quay lại',
-          onPressed: () => Navigator.of(context).maybePop(),
+          onPressed: onBack ?? () => Navigator.of(context).maybePop(),
         ),
       ),
     ],

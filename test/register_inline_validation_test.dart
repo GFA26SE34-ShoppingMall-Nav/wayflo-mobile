@@ -8,6 +8,28 @@ Future<void> open(WidgetTester t) async {
 }
 
 void main() {
+  testWidgets('moving to another field trims visible trailing spaces', (
+    t,
+  ) async {
+    await open(t);
+    final fields = find.byType(TextFormField);
+    await t.enterText(fields.at(0), '  Trần Nhật Huy   ');
+    await t.tap(fields.at(1));
+    await t.pumpAndSettle();
+    expect(
+      t.widget<TextFormField>(fields.at(0)).controller!.text,
+      'Trần Nhật Huy',
+    );
+    await t.enterText(fields.at(2), '  ValidPass!   ');
+    await t.ensureVisible(fields.at(3));
+    await t.tap(fields.at(3));
+    await t.pumpAndSettle();
+    expect(
+      t.widget<TextFormField>(fields.at(2)).controller!.text,
+      'ValidPass!',
+    );
+  });
+
   testWidgets(
     'pristine fields stay quiet; invalid typed email reports inline without submit',
     (t) async {
@@ -16,15 +38,15 @@ void main() {
       final fields = find.byType(TextFormField);
       await t.enterText(fields.at(1), 'wrong-email');
       await t.pump();
-      expect(find.text('Email chưa đúng định dạng'), findsOneWidget);
+      expect(find.text('Email không hợp lệ, ví dụ: ten@example.com.'), findsOneWidget);
       expect(find.text('Vui lòng nhập họ và tên'), findsNothing);
       expect(find.text('Vui lòng nhập mật khẩu'), findsNothing);
       await t.enterText(fields.at(1), 'huy@example.com');
       await t.pump();
-      expect(find.text('Email chưa đúng định dạng'), findsNothing);
+      expect(find.text('Email không hợp lệ, ví dụ: ten@example.com.'), findsNothing);
       await t.enterText(fields.at(1), 'huy@example.123');
       await t.pump();
-      expect(find.text('Email chưa đúng định dạng'), findsOneWidget);
+      expect(find.text('Email không hợp lệ, ví dụ: ten@example.com.'), findsOneWidget);
     },
   );
   testWidgets('blur validates only the visited empty field', (t) async {
@@ -44,14 +66,38 @@ void main() {
     final name = find.byType(TextFormField).at(0);
     await t.enterText(name, 'A');
     await t.pump();
-    expect(find.text('Họ và tên chưa hợp lệ'), findsOneWidget);
-    await t.enterText(name, List.filled(256, 'a').join());
+    expect(find.text('Họ và tên phải có từ 2 đến 50 ký tự'), findsOneWidget);
+    await t.enterText(name, List.filled(51, 'a').join());
     await t.pump();
-    expect(find.text('Họ và tên tối đa 255 ký tự'), findsOneWidget);
+    expect(find.text('Họ và tên phải có từ 2 đến 50 ký tự'), findsOneWidget);
     await t.enterText(name, 'Trần Nhật Huy');
     await t.pump();
-    expect(find.text('Họ và tên tối đa 255 ký tự'), findsNothing);
-    expect(find.text('Họ và tên chưa hợp lệ'), findsNothing);
+    expect(find.text('Họ và tên phải có từ 2 đến 50 ký tự'), findsNothing);
+  });
+  testWidgets('password edge whitespace is trimmed in validation and on blur', (
+    t,
+  ) async {
+    await open(t);
+    final fields = find.byType(TextFormField);
+    await t.enterText(fields.at(2), '  ValidPass!  ');
+    await t.pump();
+    expect(find.text('Mật khẩu không được chứa khoảng trắng'), findsNothing);
+    await t.enterText(fields.at(3), ' ValidPass! ');
+    await t.pump();
+    expect(find.text('Mật khẩu nhập lại không khớp.'), findsNothing);
+    FocusManager.instance.primaryFocus?.unfocus();
+    await t.pump();
+    expect(
+      t.widget<TextFormField>(fields.at(2)).controller!.text,
+      'ValidPass!',
+    );
+    expect(
+      t.widget<TextFormField>(fields.at(3)).controller!.text,
+      'ValidPass!',
+    );
+    await t.enterText(fields.at(2), '   ');
+    await t.pump();
+    expect(find.text('Vui lòng nhập mật khẩu'), findsOneWidget);
   });
   testWidgets('whitespace is handled consistently for every register field', (
     t,
@@ -86,26 +132,21 @@ void main() {
       final fields = find.byType(TextFormField);
       await t.enterText(fields.at(2), 'short');
       await t.pump();
-      expect(
-        find.text(
-          'Từ 8 ký tự, có chữ hoa, chữ thường và số hoặc ký tự đặc biệt',
-        ),
-        findsOneWidget,
-      );
+      expect(find.text('Mật khẩu chưa đáp ứng các yêu cầu bên dưới.'), findsOneWidget);
       await t.enterText(fields.at(2), 'ValidPass!');
       await t.enterText(fields.at(3), 'ValidPass!');
       await t.pump();
-      expect(find.text('Hai mật khẩu chưa trùng nhau'), findsNothing);
+      expect(find.text('Mật khẩu nhập lại không khớp.'), findsNothing);
       await t.enterText(fields.at(2), 'OtherPass!');
       await t.pump();
-      expect(find.text('Hai mật khẩu chưa trùng nhau'), findsOneWidget);
+      expect(find.text('Mật khẩu nhập lại không khớp.'), findsOneWidget);
       await t.enterText(fields.at(3), 'OtherPass!');
       await t.pump();
-      expect(find.text('Hai mật khẩu chưa trùng nhau'), findsNothing);
+      expect(find.text('Mật khẩu nhập lại không khớp.'), findsNothing);
       await t.enterText(fields.at(2), '');
       await t.pump();
       expect(find.text('Vui lòng nhập mật khẩu'), findsOneWidget);
-      expect(find.text('Hai mật khẩu chưa trùng nhau'), findsOneWidget);
+      expect(find.text('Mật khẩu nhập lại không khớp.'), findsOneWidget);
     },
   );
   testWidgets('oversized passwords show the backend size limit at that field', (

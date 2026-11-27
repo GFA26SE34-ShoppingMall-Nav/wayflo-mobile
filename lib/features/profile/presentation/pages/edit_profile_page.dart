@@ -1,3 +1,6 @@
+import 'package:wayflo_mobile/features/authentication/presentation/widgets/auth_form_feedback.dart';
+import 'package:wayflo_mobile/core/widgets/wayflo_overlays.dart';
+import 'package:wayflo_mobile/core/widgets/trimmed_input.dart';
 import 'package:wayflo_mobile/core/utils/input_validation.dart';
 import 'package:wayflo_mobile/core/network/wayflo_image_cache.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
@@ -21,6 +24,9 @@ class EditProfilePage extends StatefulWidget {
 
 class _EditProfilePageState extends State<EditProfilePage> {
   final _formKey = GlobalKey<FormState>();
+  final _apiErrors = <TextEditingController, String>{};
+  final _fieldKeys = <TextEditingController, GlobalKey>{};
+  String? _saveError;
   final _fullNameController = TextEditingController();
   final _emailController = TextEditingController();
   final _phoneController = TextEditingController();
@@ -100,9 +106,12 @@ class _EditProfilePageState extends State<EditProfilePage> {
     FocusManager.instance.primaryFocus?.unfocus();
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
-    final name = _fullNameController.text.trim();
+    final name = normalizeName(_fullNameController.text);
 
-    setState(() => _isSaving = true);
+    setState(() {
+      _isSaving = true;
+      _saveError = null;
+    });
 
     final res = await AppDependencies.updateProfile(
       fullName: name,
@@ -117,7 +126,40 @@ class _EditProfilePageState extends State<EditProfilePage> {
       AppTopNotification.showSuccess(context, 'Đã cập nhật thông tin cá nhân.');
       Navigator.of(context).pop(data);
     } else if (res case ResultFailure(:final failure)) {
-      AppTopNotification.showError(context, failure.message);
+      final errors = AuthFormErrors.from(failure, {
+        'fullName',
+        'phone',
+        'phoneNumber',
+        'address',
+      });
+      setState(() {
+        _saveError = errors.message;
+        _apiErrors.clear();
+        for (final entry in {
+          'fullName': _fullNameController,
+          'phone': _phoneController,
+          'phoneNumber': _phoneController,
+          'address': _addressController,
+        }.entries) {
+          if (errors.fields[entry.key] case final message?) {
+            _apiErrors[entry.value] = message;
+          }
+        }
+      });
+      final first = _apiErrors.keys.firstOrNull;
+      if (first != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          final target = _fieldKeys[first]?.currentContext;
+          if (target != null) {
+            Scrollable.ensureVisible(
+              target,
+              alignment: .5,
+              duration: const Duration(milliseconds: 200),
+            );
+          }
+        });
+      }
     }
   }
 
@@ -192,7 +234,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
 
   void _handleChangeAvatar() {
     if (_isSaving || _isUpdatingAvatar) return;
-    showModalBottomSheet<void>(
+    showWayFloGlassSheet<void>(
       context: context,
       shape: const RoundedRectangleBorder(borderRadius: WfDashRadius.all),
       builder: (ctx) => SafeArea(
@@ -255,7 +297,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
   }
 
   String get _initials {
-    final name = _fullNameController.text.trim();
+    final name = normalizeName(_fullNameController.text);
     if (name.isEmpty) return 'WF';
     final parts = name.split(RegExp(r'\s+'));
     if (parts.length >= 2) {
@@ -363,6 +405,10 @@ class _EditProfilePageState extends State<EditProfilePage> {
                       style: WayFloTypography.headline,
                     ),
                     const SizedBox(height: 20),
+                    if (_saveError != null) ...[
+                      AuthFormNotice(_saveError!),
+                      const SizedBox(height: 16),
+                    ],
                     _buildLabel('Họ và tên'),
                     const SizedBox(height: 8),
                     _buildTextField(
@@ -370,14 +416,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
                       icon: Icons.person_outline_rounded,
                       hint: 'Nhập họ và tên',
                       textInputAction: TextInputAction.next,
-                      validator: (value) {
-                        final text = value?.trim() ?? '';
-                        if (text.isEmpty) return 'Vui lòng nhập họ và tên.';
-                        if (text.length > 255) {
-                          return 'Họ và tên không được quá 255 ký tự.';
-                        }
-                        return null;
-                      },
+                      validator: fullNameError,
                     ),
                     const SizedBox(height: 20),
                     _buildLabel('Email'),
@@ -438,28 +477,45 @@ class _EditProfilePageState extends State<EditProfilePage> {
     FormFieldValidator<String>? validator,
     int maxLines = 1,
   }) {
-    return TextFormField(
-      controller: controller,
-      enabled: enabled && !_isSaving && !_isUpdatingAvatar,
-      keyboardType: keyboardType,
-      textInputAction: textInputAction,
-      validator: validator,
-      maxLines: maxLines,
-      style: WayFloTypography.body,
-      decoration:
-          dashEntryInput(
-            hint: hint ?? '',
-            icon: icon,
-            suffix: enabled
-                ? null
-                : const Icon(Icons.lock_outline_rounded, size: 19),
-          ).copyWith(
-            fillColor: enabled ? WayFloTokens.bgPrimary : WfDashColors.tint50,
-            disabledBorder: const OutlineInputBorder(
-              borderRadius: WfDashRadius.all,
-              borderSide: BorderSide(color: WfDashColors.cardBorder),
+    return TrimmedInput(
+      child: TextFormField(
+        key: _fieldKeys.putIfAbsent(controller, () => GlobalKey()),
+        controller: controller,
+        forceErrorText: _apiErrors[controller],
+        onChanged: (_) => setState(() {
+          _apiErrors.remove(controller);
+          _saveError = null;
+        }),
+        autovalidateMode: AutovalidateMode.onUserInteraction,
+        enabled: enabled && !_isSaving && !_isUpdatingAvatar,
+        keyboardType: keyboardType,
+        autocorrect: controller != _fullNameController,
+        enableSuggestions: controller != _fullNameController,
+        smartDashesType: controller == _fullNameController
+            ? SmartDashesType.disabled
+            : SmartDashesType.enabled,
+        smartQuotesType: controller == _fullNameController
+            ? SmartQuotesType.disabled
+            : SmartQuotesType.enabled,
+        textInputAction: textInputAction,
+        validator: validator,
+        maxLines: maxLines,
+        style: WayFloTypography.body,
+        decoration:
+            dashEntryInput(
+              hint: hint ?? '',
+              icon: icon,
+              suffix: enabled
+                  ? null
+                  : const Icon(Icons.lock_outline_rounded, size: 19),
+            ).copyWith(
+              fillColor: enabled ? WayFloTokens.bgPrimary : WfDashColors.tint50,
+              disabledBorder: const OutlineInputBorder(
+                borderRadius: WfDashRadius.all,
+                borderSide: BorderSide(color: WfDashColors.cardBorder),
+              ),
             ),
-          ),
+      ),
     );
   }
 }

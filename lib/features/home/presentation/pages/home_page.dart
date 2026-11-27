@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_overlays.dart';
 import 'package:wayflo_mobile/core/analytics/view_source.dart';
 import 'package:wayflo_mobile/features/notifications/presentation/open_notification.dart';
 import 'package:wayflo_mobile/features/home/presentation/widgets/nearby_building_card.dart';
@@ -2083,7 +2084,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                         if (!arrived) {
                           final yes = await showDialog<bool>(
                             context: context,
-                            builder: (c) => AlertDialog(
+                            barrierColor: WayFloTokens.scrim,
+                            builder: (c) => WayFloGlassDialog(
                               title: const Text('Bạn đã đến tòa nhà?'),
                               content: const Text(
                                 'Chỉ tiếp tục khi bạn đã ở tòa nhà. Vị trí trong nhà sẽ được chọn riêng ở bước tiếp theo.',
@@ -2235,7 +2237,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   }
 
   Future<void> _editRouteEndpoint({required bool origin}) async {
-    final endpoint = await showModalBottomSheet<OutdoorRouteEndpoint>(
+    final endpoint = await showWayFloGlassSheet<OutdoorRouteEndpoint>(
       context: context,
       isScrollControlled: true,
       backgroundColor: WayFloTokens.bgPrimary,
@@ -2446,7 +2448,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   Future<void> _showOutdoorRouteSteps(RouteInfo route) async {
     final origin = _routeOriginEndpoint?.label ?? 'Vị trí của bạn';
     final destination = _routeTargetLabel;
-    await showModalBottomSheet<void>(
+    await showWayFloGlassSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: WayFloTokens.bgPrimary,

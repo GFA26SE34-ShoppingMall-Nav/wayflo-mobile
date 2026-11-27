@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/trimmed_input.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/assistant_glass_ui.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_components.dart';
 import 'package:flutter/material.dart';
@@ -141,18 +142,20 @@ class _CommentSheetState extends State<_CommentSheet> {
                 ],
               ),
               const SizedBox(height: 16),
-              TextField(
-                controller: _comment,
-                maxLength: AssistantFeedback.maxComment,
-                minLines: 2,
-                maxLines: 4,
-                textInputAction: TextInputAction.done,
-                decoration: const InputDecoration(
-                  labelText: 'Góp ý của bạn (không bắt buộc)',
-                  filled: true,
-                  fillColor: WayFloTokens.glassTint,
-                  border: OutlineInputBorder(
-                    borderRadius: WayFloTokens.radiusControl,
+              TrimmedInput(
+                child: TextField(
+                  controller: _comment,
+                  maxLength: AssistantFeedback.maxComment,
+                  minLines: 2,
+                  maxLines: 4,
+                  textInputAction: TextInputAction.done,
+                  decoration: const InputDecoration(
+                    labelText: 'Góp ý của bạn (không bắt buộc)',
+                    filled: true,
+                    fillColor: WayFloTokens.glassTint,
+                    border: OutlineInputBorder(
+                      borderRadius: WayFloTokens.radiusControl,
+                    ),
                   ),
                 ),
               ),

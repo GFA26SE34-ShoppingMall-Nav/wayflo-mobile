@@ -1,3 +1,5 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_overlays.dart';
+import 'package:wayflo_mobile/core/widgets/trimmed_input.dart';
 import 'package:wayflo_mobile/core/widgets/liquid_glass_surface.dart';
 import 'package:wayflo_mobile/features/visitor/data/visitor_poi_source.dart';
 import 'package:wayflo_mobile/features/reviews/presentation/review_reply.dart';
@@ -36,64 +38,30 @@ Future<void> _showReviewRestriction(
   String reason,
 ) => showDialog<void>(
   context: context,
-  builder: (dialogContext) => Dialog(
-    backgroundColor: WayFloTokens.bgPrimary,
-    surfaceTintColor: WayFloTokens.transparent,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.all(
-        Radius.circular(WayFloTokens.radiusSheetValue),
-      ),
-    ),
-    child: ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 300),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Flexible(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Text(
-                    'Chưa thể đánh giá',
-                    textAlign: TextAlign.center,
-                    style: WayFloTypography.headline,
-                  ),
-                  const SizedBox(height: 12),
-                  const Text(
-                    'Bạn không thể đánh giá tại đây vì bài trước đã vi phạm quy tắc cộng đồng.',
-                    textAlign: TextAlign.center,
-                    style: WayFloTypography.body,
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    'Lý do: $reason',
-                    textAlign: TextAlign.center,
-                    style: WayFloTypography.caption.copyWith(
-                      color: WayFloTokens.textSecondary,
-                    ),
-                  ),
-                ],
-              ),
-            ),
+  barrierColor: WayFloTokens.scrim,
+  builder: (dialogContext) => WayFloGlassDialog(
+    title: const Text('Chưa thể đánh giá'),
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Text(
+          'Bạn không thể đánh giá tại đây vì bài trước đã vi phạm quy tắc cộng đồng.',
+        ),
+        const SizedBox(height: 12),
+        Text(
+          'Lý do: $reason',
+          style: WayFloTypography.caption.copyWith(
+            color: WayFloTokens.textSecondary,
           ),
-          const Divider(height: 1, color: WayFloTokens.separatorOpaque),
-          SizedBox(
-            width: double.infinity,
-            child: TextButton(
-              style: TextButton.styleFrom(
-                foregroundColor: WayFloTokens.brandBlue,
-                minimumSize: const Size(44, 48),
-                textStyle: WayFloTypography.headline,
-              ),
-              onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Đã hiểu'),
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(dialogContext),
+        child: const Text('Đã hiểu'),
+      ),
+    ],
   ),
 );
 
@@ -328,7 +296,7 @@ class _VisitorReviewComposerPageState extends State<VisitorReviewComposerPage> {
   }
 
   Future<void> _choosePhotoSource() async {
-    final source = await showModalBottomSheet<ImageSource>(
+    final source = await showWayFloGlassSheet<ImageSource>(
       context: context,
       builder: (context) => SafeArea(
         child: Column(
@@ -625,31 +593,33 @@ class _VisitorReviewComposerPageState extends State<VisitorReviewComposerPage> {
                   ],
                 ),
                 const SizedBox(height: WayFloTokens.space12),
-                TextField(
-                  controller: _comment,
-                  onTapOutside: (_) =>
-                      FocusManager.instance.primaryFocus?.unfocus(),
-                  enabled: !_sending && !_loadingExisting,
-                  minLines: 5,
-                  maxLines: 8,
-                  maxLength: 1000,
-                  style: WayFloTypography.body,
-                  decoration: InputDecoration(
-                    hintText: 'Chia sẻ về không gian, tiện ích và dịch vụ…',
-                    filled: true,
-                    fillColor: WayFloTokens.glassSurface,
-                    hintStyle: WayFloTypography.body.copyWith(
-                      color: WayFloTokens.textSecondary,
-                    ),
-                    counterStyle: WayFloTypography.caption,
-                    contentPadding: EdgeInsets.all(WayFloTokens.space16),
-                    border: OutlineInputBorder(
-                      borderRadius: WayFloTokens.radiusControl,
-                      borderSide: BorderSide(color: WayFloTokens.separator),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: WayFloTokens.radiusControl,
-                      borderSide: BorderSide(color: WayFloTokens.separator),
+                TrimmedInput(
+                  child: TextField(
+                    controller: _comment,
+                    onTapOutside: (_) =>
+                        FocusManager.instance.primaryFocus?.unfocus(),
+                    enabled: !_sending && !_loadingExisting,
+                    minLines: 5,
+                    maxLines: 8,
+                    maxLength: 1000,
+                    style: WayFloTypography.body,
+                    decoration: InputDecoration(
+                      hintText: 'Chia sẻ về không gian, tiện ích và dịch vụ…',
+                      filled: true,
+                      fillColor: WayFloTokens.glassSurface,
+                      hintStyle: WayFloTypography.body.copyWith(
+                        color: WayFloTokens.textSecondary,
+                      ),
+                      counterStyle: WayFloTypography.caption,
+                      contentPadding: EdgeInsets.all(WayFloTokens.space16),
+                      border: OutlineInputBorder(
+                        borderRadius: WayFloTokens.radiusControl,
+                        borderSide: BorderSide(color: WayFloTokens.separator),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: WayFloTokens.radiusControl,
+                        borderSide: BorderSide(color: WayFloTokens.separator),
+                      ),
                     ),
                   ),
                 ),

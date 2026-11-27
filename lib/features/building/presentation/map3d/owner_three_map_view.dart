@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_overlays.dart';
 import 'package:wayflo_mobile/core/analytics/view_source.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
@@ -256,7 +257,7 @@ class _OwnerThreeMapViewState extends State<OwnerThreeMapView> {
     if (events.isEmpty) return;
     final event = events.length == 1
         ? events.single
-        : await showModalBottomSheet<VisitorEvent>(
+        : await showWayFloGlassSheet<VisitorEvent>(
             context: context,
             showDragHandle: true,
             builder: (context) => SafeArea(

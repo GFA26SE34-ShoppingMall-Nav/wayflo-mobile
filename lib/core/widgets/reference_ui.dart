@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/trimmed_input.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_network_image.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
@@ -127,24 +128,28 @@ class ReferenceSearchField extends StatelessWidget {
             ),
           ),
           Expanded(
-            child: TextField(
-              controller: controller,
-              readOnly: readOnly,
-              onTap: onTap,
-              onChanged: onChanged,
-              onSubmitted: onSubmitted,
-              textInputAction: TextInputAction.search,
-              style: WayFloTypography.body.copyWith(color: ReferenceStyle.ink),
-              decoration: InputDecoration(
-                hintText: hint,
-                hintStyle: WayFloTypography.body.copyWith(
-                  color: ReferenceStyle.muted,
+            child: TrimmedInput(
+              child: TextField(
+                controller: controller,
+                readOnly: readOnly,
+                onTap: onTap,
+                onChanged: onChanged,
+                onSubmitted: onSubmitted,
+                textInputAction: TextInputAction.search,
+                style: WayFloTypography.body.copyWith(
+                  color: ReferenceStyle.ink,
                 ),
-                contentPadding: const EdgeInsets.symmetric(vertical: 14),
-                filled: false,
-                border: InputBorder.none,
-                enabledBorder: InputBorder.none,
-                focusedBorder: InputBorder.none,
+                decoration: InputDecoration(
+                  hintText: hint,
+                  hintStyle: WayFloTypography.body.copyWith(
+                    color: ReferenceStyle.muted,
+                  ),
+                  contentPadding: const EdgeInsets.symmetric(vertical: 14),
+                  filled: false,
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                ),
               ),
             ),
           ),

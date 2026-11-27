@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_overlays.dart';
 import 'package:wayflo_mobile/core/analytics/view_source.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_network_image.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
@@ -114,7 +115,7 @@ class _RecommendationBlockState extends State<RecommendationBlock> {
 
   void _openEvent(EventRecommendation event) {
     unawaited(
-      showModalBottomSheet<void>(
+      showWayFloGlassSheet<void>(
         context: context,
         showDragHandle: true,
         builder: (context) => Padding(
