@@ -1,3 +1,5 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_overlays.dart';
+import 'package:wayflo_mobile/core/widgets/trimmed_input.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
 import 'package:flutter/material.dart';
@@ -727,45 +729,51 @@ class WayFloSearchField extends StatelessWidget {
           : WayFloTokens.radiusControl,
       boxShadow: WayFloTokens.shadowControl,
     ),
-    child: TextField(
-      focusNode: focusNode,
-      controller: controller,
-      readOnly: readOnly,
-      onTap: onTap,
-      onChanged: onChanged,
-      onSubmitted: onSubmitted,
-      textInputAction: TextInputAction.search,
-      style: Theme.of(context).textTheme.bodyLarge,
-      decoration: InputDecoration(
-        hintText: hint,
-        hintStyle: pill
-            ? WayFloTypography.body.copyWith(color: WayFloTokens.textSecondary)
-            : null,
-        prefixIcon: Icon(
-          Icons.search_rounded,
-          color: pill ? WayFloTokens.brandBlue : null,
-        ),
-        suffixIcon: trailing,
-        constraints: const BoxConstraints(minHeight: WayFloTokens.searchHeight),
-        filled: true,
-        fillColor: floating ? WayFloTokens.glassSurface : WayFloTokens.bgTint,
-        border: OutlineInputBorder(
-          borderRadius: pill
-              ? const BorderRadius.all(Radius.circular(999))
-              : WayFloTokens.radiusControl,
-          borderSide: BorderSide.none,
-        ),
-        focusedBorder: pill
-            ? const OutlineInputBorder(
-                borderRadius: BorderRadius.all(Radius.circular(999)),
-                borderSide: BorderSide(color: WayFloTokens.brandBlue),
-              )
-            : null,
-        enabledBorder: OutlineInputBorder(
-          borderRadius: pill
-              ? const BorderRadius.all(Radius.circular(999))
-              : WayFloTokens.radiusControl,
-          borderSide: BorderSide.none,
+    child: TrimmedInput(
+      child: TextField(
+        focusNode: focusNode,
+        controller: controller,
+        readOnly: readOnly,
+        onTap: onTap,
+        onChanged: onChanged,
+        onSubmitted: onSubmitted,
+        textInputAction: TextInputAction.search,
+        style: Theme.of(context).textTheme.bodyLarge,
+        decoration: InputDecoration(
+          hintText: hint,
+          hintStyle: pill
+              ? WayFloTypography.body.copyWith(
+                  color: WayFloTokens.textSecondary,
+                )
+              : null,
+          prefixIcon: Icon(
+            Icons.search_rounded,
+            color: pill ? WayFloTokens.brandBlue : null,
+          ),
+          suffixIcon: trailing,
+          constraints: const BoxConstraints(
+            minHeight: WayFloTokens.searchHeight,
+          ),
+          filled: true,
+          fillColor: floating ? WayFloTokens.glassSurface : WayFloTokens.bgTint,
+          border: OutlineInputBorder(
+            borderRadius: pill
+                ? const BorderRadius.all(Radius.circular(999))
+                : WayFloTokens.radiusControl,
+            borderSide: BorderSide.none,
+          ),
+          focusedBorder: pill
+              ? const OutlineInputBorder(
+                  borderRadius: BorderRadius.all(Radius.circular(999)),
+                  borderSide: BorderSide(color: WayFloTokens.brandBlue),
+                )
+              : null,
+          enabledBorder: OutlineInputBorder(
+            borderRadius: pill
+                ? const BorderRadius.all(Radius.circular(999))
+                : WayFloTokens.radiusControl,
+            borderSide: BorderSide.none,
+          ),
         ),
       ),
     ),
@@ -1088,49 +1096,53 @@ class WayFloTextField extends StatelessWidget {
           ),
           const SizedBox(height: WayFloTokens.space8),
         ],
-        TextFormField(
-          controller: controller,
-          focusNode: focusNode,
-          autofocus: autofocus,
-          readOnly: readOnly,
-          obscureText: obscureText,
-          keyboardType: keyboardType,
-          textInputAction: textInputAction,
-          maxLines: maxLines,
-          onChanged: onChanged,
-          onFieldSubmitted: onSubmitted,
-          validator: validator,
-          style: Theme.of(context).textTheme.bodyLarge,
-          decoration: InputDecoration(
-            hintText: hintText,
-            helperText: helperText,
-            errorText: errorText,
-            prefixIcon: prefixIcon != null ? Icon(prefixIcon, size: 20) : null,
-            suffixIcon: suffixIcon,
-            filled: true,
-            fillColor: colors.surface,
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: WayFloTokens.space16,
-              vertical: WayFloTokens.space12,
-            ),
-            constraints: const BoxConstraints(
-              minHeight: WayFloTokens.controlHeight,
-            ),
-            border: OutlineInputBorder(
-              borderRadius: WayFloTokens.radiusControl,
-              borderSide: BorderSide(color: colors.outlineVariant),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: WayFloTokens.radiusControl,
-              borderSide: BorderSide(color: colors.outlineVariant),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: WayFloTokens.radiusControl,
-              borderSide: BorderSide(color: colors.primary, width: 1.5),
-            ),
-            errorBorder: OutlineInputBorder(
-              borderRadius: WayFloTokens.radiusControl,
-              borderSide: BorderSide(color: colors.error),
+        TrimmedInput(
+          child: TextFormField(
+            controller: controller,
+            focusNode: focusNode,
+            autofocus: autofocus,
+            readOnly: readOnly,
+            obscureText: obscureText,
+            keyboardType: keyboardType,
+            textInputAction: textInputAction,
+            maxLines: maxLines,
+            onChanged: onChanged,
+            onFieldSubmitted: onSubmitted,
+            validator: validator,
+            style: Theme.of(context).textTheme.bodyLarge,
+            decoration: InputDecoration(
+              hintText: hintText,
+              helperText: helperText,
+              errorText: errorText,
+              prefixIcon: prefixIcon != null
+                  ? Icon(prefixIcon, size: 20)
+                  : null,
+              suffixIcon: suffixIcon,
+              filled: true,
+              fillColor: colors.surface,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: WayFloTokens.space16,
+                vertical: WayFloTokens.space12,
+              ),
+              constraints: const BoxConstraints(
+                minHeight: WayFloTokens.controlHeight,
+              ),
+              border: OutlineInputBorder(
+                borderRadius: WayFloTokens.radiusControl,
+                borderSide: BorderSide(color: colors.outlineVariant),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: WayFloTokens.radiusControl,
+                borderSide: BorderSide(color: colors.outlineVariant),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: WayFloTokens.radiusControl,
+                borderSide: BorderSide(color: colors.primary, width: 1.5),
+              ),
+              errorBorder: OutlineInputBorder(
+                borderRadius: WayFloTokens.radiusControl,
+                borderSide: BorderSide(color: colors.error),
+              ),
             ),
           ),
         ),
@@ -1319,7 +1331,7 @@ Future<T?> showWayFloSheet<T>({
   required BuildContext context,
   required WidgetBuilder builder,
   bool isScrollControlled = true,
-}) => showModalBottomSheet<T>(
+}) => showWayFloGlassSheet<T>(
   context: context,
   isScrollControlled: isScrollControlled,
   sheetAnimationStyle: wayFloSheetAnimationStyle(context),
@@ -1338,7 +1350,13 @@ Future<bool> showWayFloConfirmation({
 }) async =>
     await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      barrierColor: WayFloTokens.scrim,
+      builder: (dialogContext) => WayFloGlassDialog(
+        destructiveAction: destructive,
+        icon: destructive
+            ? Icons.warning_amber_rounded
+            : Icons.info_outline_rounded,
+        tone: destructive ? WayFloOverlayTone.danger : WayFloOverlayTone.info,
         title: Text(title),
         content: Text(message),
         actions: [

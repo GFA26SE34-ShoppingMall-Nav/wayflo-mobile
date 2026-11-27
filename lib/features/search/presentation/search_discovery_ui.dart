@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/trimmed_input.dart';
 import 'package:wayflo_mobile/features/personalization/presentation/widgets/preference_icons.dart';
 import 'package:wayflo_mobile/features/personalization/domain/entities/poi_category.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_network_image.dart';
@@ -352,18 +353,6 @@ class _SearchCategorySheetState extends State<SearchCategorySheet> {
                   ),
                 ),
               ),
-              IconButton(
-                tooltip: 'Đóng danh mục',
-                style: IconButton.styleFrom(
-                  backgroundColor: WayFloTokens.bgTint,
-                  foregroundColor: WayFloTokens.brandBlue,
-                  minimumSize: const Size.square(
-                    WayFloTokens.minimumTouchTarget,
-                  ),
-                ),
-                onPressed: () => Navigator.pop(context),
-                icon: const Icon(Icons.close_rounded),
-              ),
             ],
           ),
           Flexible(
@@ -552,43 +541,45 @@ class _DiscoverySearchFieldState extends State<DiscoverySearchField> {
                     child: Row(
                       children: [
                         Expanded(
-                          child: TextField(
-                            controller: widget.controller,
-                            focusNode: _focus,
-                            textInputAction: TextInputAction.search,
-                            onChanged: widget.onChanged,
-                            onSubmitted: widget.onSubmitted,
-                            style: Theme.of(context).textTheme.bodyLarge,
-                            decoration: InputDecoration(
-                              hintText: widget.hint,
-                              hintStyle: Theme.of(context).textTheme.bodyLarge
-                                  ?.copyWith(color: colors.onSurfaceVariant),
-                              filled: false,
-                              contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 4,
-                                vertical: 12,
-                              ),
-                              border: InputBorder.none,
-                              enabledBorder: InputBorder.none,
-                              focusedBorder: InputBorder.none,
-                              prefixIcon: Icon(
-                                Icons.search_rounded,
-                                size: 27,
-                                color: _focus.hasFocus
-                                    ? colors.primary
-                                    : colors.onSurfaceVariant,
-                              ),
-                              suffixIcon: widget.onClear == null
-                                  ? null
-                                  : IconButton(
-                                      tooltip: 'Xóa tìm kiếm',
-                                      onPressed: widget.onClear,
-                                      icon: Icon(
-                                        Icons.cancel_rounded,
-                                        size: 20,
-                                        color: colors.onSurfaceVariant,
+                          child: TrimmedInput(
+                            child: TextField(
+                              controller: widget.controller,
+                              focusNode: _focus,
+                              textInputAction: TextInputAction.search,
+                              onChanged: widget.onChanged,
+                              onSubmitted: widget.onSubmitted,
+                              style: Theme.of(context).textTheme.bodyLarge,
+                              decoration: InputDecoration(
+                                hintText: widget.hint,
+                                hintStyle: Theme.of(context).textTheme.bodyLarge
+                                    ?.copyWith(color: colors.onSurfaceVariant),
+                                filled: false,
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 4,
+                                  vertical: 12,
+                                ),
+                                border: InputBorder.none,
+                                enabledBorder: InputBorder.none,
+                                focusedBorder: InputBorder.none,
+                                prefixIcon: Icon(
+                                  Icons.search_rounded,
+                                  size: 27,
+                                  color: _focus.hasFocus
+                                      ? colors.primary
+                                      : colors.onSurfaceVariant,
+                                ),
+                                suffixIcon: widget.onClear == null
+                                    ? null
+                                    : IconButton(
+                                        tooltip: 'Xóa tìm kiếm',
+                                        onPressed: widget.onClear,
+                                        icon: Icon(
+                                          Icons.cancel_rounded,
+                                          size: 20,
+                                          color: colors.onSurfaceVariant,
+                                        ),
                                       ),
-                                    ),
+                              ),
                             ),
                           ),
                         ),

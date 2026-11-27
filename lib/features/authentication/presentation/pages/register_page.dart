@@ -1,3 +1,9 @@
+import '../widgets/auth_form_feedback.dart';
+import '../../domain/entities/pending_registration.dart';
+import 'package:wayflo_mobile/core/widgets/trimmed_input.dart';
+import 'package:wayflo_mobile/core/utils/input_validation.dart';
+import 'package:wayflo_mobile/core/widgets/password_requirements.dart';
+import 'package:wayflo_mobile/features/legal/presentation/legal_document_page.dart';
 import '../widgets/sky_auth_ui.dart';
 import 'package:wayflo_mobile/core/widgets/dash_entry.dart';
 import 'package:flutter/gestures.dart';
@@ -7,14 +13,19 @@ import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/core/constants/asset_constants.dart';
 import 'package:wayflo_mobile/core/utils/result.dart';
 import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
-import 'package:wayflo_mobile/core/widgets/app_feedback.dart';
 import 'package:wayflo_mobile/features/authentication/presentation/pages/login_page.dart';
 import 'package:wayflo_mobile/features/authentication/presentation/pages/register_otp_page.dart';
 import 'package:wayflo_mobile/features/home/presentation/pages/home_page.dart';
 import 'package:wayflo_mobile/features/personalization/presentation/pages/experience_setup_intro_page.dart';
 
 class RegisterPage extends StatefulWidget {
-  const RegisterPage({super.key});
+  const RegisterPage({super.key, this.register});
+  final Future<Result<PendingRegistration>> Function({
+    required String fullName,
+    required String email,
+    required String password,
+  })?
+  register;
 
   @override
   State<RegisterPage> createState() => _RegisterPageState();
@@ -49,6 +60,8 @@ class _RegisterPageState extends State<RegisterPage> {
   bool _isRegistering = false;
   bool _isGoogleLoading = false;
   String? _requestError;
+  final _apiErrors = <TextEditingController, String>{};
+  String? _termsError;
 
   late final TapGestureRecognizer _termsRecognizer;
   late final TapGestureRecognizer _privacyRecognizer;
@@ -65,6 +78,14 @@ class _RegisterPageState extends State<RegisterPage> {
     ]) {
       focus.addListener(() {
         if (!mounted || focus.hasFocus) return;
+        if (controller == _fullNameController) {
+          _replaceControllerText(
+            controller,
+            _normalizeFullName(controller.text),
+          );
+        } else {
+          _replaceControllerText(controller, controller.text.trim());
+        }
         if (controller == _confirmPasswordController) _confirmTouched = true;
         _fieldKeys[controller]?.currentState?.validate();
       });
@@ -72,21 +93,16 @@ class _RegisterPageState extends State<RegisterPage> {
     _passwordController.addListener(_refreshPasswordRules);
     _confirmPasswordController.addListener(_refreshPasswordRules);
 
-    _termsRecognizer = TapGestureRecognizer()
-      ..onTap = () {
-        AppTopNotification.showInfo(
-          context,
-          'Trang điều khoản dịch vụ sẽ được làm sau',
-        );
-      };
-
+    _termsRecognizer = TapGestureRecognizer()..onTap = () => _openLegal();
     _privacyRecognizer = TapGestureRecognizer()
-      ..onTap = () {
-        AppTopNotification.showInfo(
-          context,
-          'Trang chính sách quyền riêng tư sẽ được làm sau',
-        );
-      };
+      ..onTap = () => _openLegal(privacy: true);
+  }
+
+  void _openLegal({bool privacy = false}) {
+    FocusManager.instance.primaryFocus?.unfocus();
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(builder: (_) => LegalDocumentPage(privacy: privacy)),
+    );
   }
 
   @override
@@ -121,43 +137,8 @@ class _RegisterPageState extends State<RegisterPage> {
 
   String get _password => _passwordController.text.trim();
 
-  bool get _hasMinimumLength => _password.length >= 8;
-
-  bool get _hasUpperAndLowercase {
-    final password = _password;
-
-    return RegExp(r'[A-Z]').hasMatch(password) &&
-        RegExp(r'[a-z]').hasMatch(password);
-  }
-
-  bool get _hasNumberOrSpecialCharacter {
-    return RegExp(r'[0-9!@#$%^&*(),.?":{}|<>_\-+=/\\]').hasMatch(_password);
-  }
-
-  bool _isValidEmail(String email) {
-    return email.length <= 254 &&
-        RegExp(
-          r'^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$',
-        ).hasMatch(email);
-  }
-
-  String _normalizeFullName(String value) {
-    return value.trim().replaceAll(RegExp(r'\s+'), ' ');
-  }
-
-  bool _isStrongPassword(String password) {
-    final hasMinimumLength = password.length >= 8;
-    final hasUppercase = RegExp(r'[A-Z]').hasMatch(password);
-    final hasLowercase = RegExp(r'[a-z]').hasMatch(password);
-    final hasNumberOrSpecial = RegExp(
-      r'[0-9!@#$%^&*(),.?":{}|<>_\-+=/\\]',
-    ).hasMatch(password);
-
-    return hasMinimumLength &&
-        hasUppercase &&
-        hasLowercase &&
-        hasNumberOrSpecial;
-  }
+  bool _isValidEmail(String email) => isValidEmail(email);
+  String _normalizeFullName(String value) => normalizeName(value);
 
   Future<void> _handleRegister() async {
     if (_isRegistering || _isGoogleLoading) return;
@@ -183,10 +164,7 @@ class _RegisterPageState extends State<RegisterPage> {
     }
 
     if (!_agreedToTerms) {
-      AppTopNotification.showInfo(
-        context,
-        'Bạn cần đồng ý với điều khoản dịch vụ',
-      );
+      setState(() => _termsError = 'Bạn cần đồng ý với điều khoản dịch vụ');
 
       return;
     }
@@ -196,11 +174,12 @@ class _RegisterPageState extends State<RegisterPage> {
       _requestError = null;
     });
 
-    final result = await AppDependencies.registerVisitor(
-      fullName: fullName,
-      email: email,
-      password: password,
-    );
+    final result =
+        await (widget.register ?? AppDependencies.registerVisitor.call)(
+          fullName: fullName,
+          email: email,
+          password: password,
+        );
 
     if (!mounted) return;
     setState(() => _isRegistering = false);
@@ -214,7 +193,37 @@ class _RegisterPageState extends State<RegisterPage> {
           ),
         );
       case ResultFailure(:final failure):
-        setState(() => _requestError = failure.message);
+        final errors = AuthFormErrors.from(failure, {
+          'fullName',
+          'email',
+          'password',
+          'confirmPassword',
+        });
+        setState(() {
+          _requestError = errors.message;
+          for (final entry in {
+            'fullName': _fullNameController,
+            'email': _emailController,
+            'password': _passwordController,
+            'confirmPassword': _confirmPasswordController,
+          }.entries) {
+            if (errors.fields[entry.key] case final message?) {
+              _apiErrors[entry.value] = message;
+            }
+          }
+        });
+        final first = _apiErrors.keys.firstOrNull;
+        if (first != null) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            final target = _fieldKeys[first]?.currentContext;
+            if (mounted && target != null) {
+              Scrollable.ensureVisible(
+                target,
+                duration: const Duration(milliseconds: 200),
+              );
+            }
+          });
+        }
     }
   }
 
@@ -319,10 +328,6 @@ class _RegisterPageState extends State<RegisterPage> {
               style: WayFloTypography.title1,
             ),
           ),
-          if (_requestError != null) ...[
-            const SizedBox(height: 12),
-            AppInlineNotice(_requestError!, error: true),
-          ],
           const SizedBox(height: 4),
           const SizedBox(
             width: double.infinity,
@@ -343,26 +348,10 @@ class _RegisterPageState extends State<RegisterPage> {
             prefixIcon: Icons.person_outline_rounded,
             keyboardType: TextInputType.name,
             textInputAction: TextInputAction.next,
-            validator: (value) {
-              final name = _normalizeFullName(value ?? '');
-
-              if (name.isEmpty) {
-                return 'Vui lòng nhập họ và tên';
-              }
-
-              if (name.length > 255) {
-                return 'Họ và tên tối đa 255 ký tự';
-              }
-
-              if (name.length < 2) {
-                return 'Họ và tên chưa hợp lệ';
-              }
-
-              return null;
-            },
+            validator: fullNameError,
           ),
 
-          const SizedBox(height: 8),
+          const SizedBox(height: WayFloTokens.space16),
 
           _buildLabel('Email'),
 
@@ -383,14 +372,14 @@ class _RegisterPageState extends State<RegisterPage> {
               }
 
               if (!_isValidEmail(email)) {
-                return 'Email chưa đúng định dạng';
+                return 'Email không hợp lệ, ví dụ: ten@example.com.';
               }
 
               return null;
             },
           ),
 
-          const SizedBox(height: 8),
+          const SizedBox(height: WayFloTokens.space16),
 
           _buildLabel('Mật khẩu'),
 
@@ -410,30 +399,10 @@ class _RegisterPageState extends State<RegisterPage> {
             onSubmitted: (_) {
               _confirmPasswordFocusNode.requestFocus();
             },
-            validator: (value) {
-              final password = value ?? '';
-
-              if (password.isEmpty) {
-                return 'Vui lòng nhập mật khẩu';
-              }
-
-              if (RegExp(r'\s').hasMatch(password)) {
-                return 'Mật khẩu không được chứa khoảng trắng';
-              }
-
-              if (password.length > 255) {
-                return 'Mật khẩu tối đa 255 ký tự';
-              }
-
-              if (!_isStrongPassword(password)) {
-                return 'Từ 8 ký tự, có chữ hoa, chữ thường và số hoặc ký tự đặc biệt';
-              }
-
-              return null;
-            },
+            validator: (value) => PasswordValidation(value ?? '').error(),
           ),
 
-          const SizedBox(height: 8),
+          const SizedBox(height: WayFloTokens.space16),
 
           _buildLabel('Nhập lại mật khẩu'),
 
@@ -454,23 +423,7 @@ class _RegisterPageState extends State<RegisterPage> {
             onSubmitted: (_) {
               _handleRegister();
             },
-            validator: (value) {
-              final confirmPassword = value ?? '';
-
-              if (confirmPassword.isEmpty) {
-                return 'Vui lòng nhập lại mật khẩu';
-              }
-
-              if (RegExp(r'\s').hasMatch(confirmPassword)) {
-                return 'Mật khẩu không được chứa khoảng trắng';
-              }
-
-              if (confirmPassword != _password) {
-                return 'Hai mật khẩu chưa trùng nhau';
-              }
-
-              return null;
-            },
+            validator: (value) => confirmPasswordError(value, _password),
           ),
 
           const SizedBox(height: 12),
@@ -480,9 +433,23 @@ class _RegisterPageState extends State<RegisterPage> {
           const SizedBox(height: 12),
 
           _buildTermsSection(),
+          if (_termsError != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                _termsError!,
+                style: WayFloTypography.caption.copyWith(
+                  color: WayFloTokens.dangerText,
+                ),
+              ),
+            ),
 
           const SizedBox(height: 12),
 
+          if (_requestError != null) ...[
+            const SizedBox(height: 12),
+            AuthFormNotice(_requestError!),
+          ],
           _buildRegisterButton(),
 
           const Padding(
@@ -509,7 +476,12 @@ class _RegisterPageState extends State<RegisterPage> {
     ),
   );
 
-  Widget _buildLabel(String text) => Text(text, style: WayFloTypography.body);
+  Widget _buildLabel(String text) => Text(
+    text,
+    style: WayFloTypography.subheadline.copyWith(
+      fontWeight: WayFloTypography.semibold,
+    ),
+  );
 
   Widget _buildTextField({
     required TextEditingController controller,
@@ -520,23 +492,36 @@ class _RegisterPageState extends State<RegisterPage> {
     required String? Function(String?) validator,
     List<TextInputFormatter>? inputFormatters,
   }) {
-    return TextFormField(
-      key: _fieldKey(controller),
-      focusNode: controller == _fullNameController
-          ? _fullNameFocusNode
-          : _emailFocusNode,
-      autovalidateMode: AutovalidateMode.onUserInteraction,
-      controller: controller,
-      keyboardType: keyboardType,
-      textInputAction: textInputAction,
-      inputFormatters: inputFormatters,
-      validator: validator,
-      autocorrect: false,
-      onTapOutside: (event) {
-        FocusManager.instance.primaryFocus?.unfocus();
-      },
-      style: WayFloTypography.body.copyWith(color: WfDashColors.text),
-      decoration: _inputDecoration(hintText: hintText, prefixIcon: prefixIcon),
+    return TrimmedInput(
+      child: TextFormField(
+        key: _fieldKey(controller),
+        focusNode: controller == _fullNameController
+            ? _fullNameFocusNode
+            : _emailFocusNode,
+        autovalidateMode: AutovalidateMode.onUserInteraction,
+        controller: controller,
+        keyboardType: keyboardType,
+        textInputAction: textInputAction,
+        inputFormatters: inputFormatters,
+        forceErrorText: _apiErrors[controller],
+        onChanged: (_) => setState(() {
+          _apiErrors.remove(controller);
+          _requestError = null;
+        }),
+        validator: validator,
+        autocorrect: false,
+        enableSuggestions: false,
+        smartDashesType: SmartDashesType.disabled,
+        smartQuotesType: SmartQuotesType.disabled,
+        onTapOutside: (event) {
+          FocusManager.instance.primaryFocus?.unfocus();
+        },
+        style: WayFloTypography.body.copyWith(color: WfDashColors.text),
+        decoration: _inputDecoration(
+          hintText: hintText,
+          prefixIcon: prefixIcon,
+        ),
+      ),
     );
   }
 
@@ -564,38 +549,48 @@ class _RegisterPageState extends State<RegisterPage> {
 
         return KeyEventResult.ignored;
       },
-      child: TextFormField(
-        key: _fieldKey(controller),
-        onChanged: (_) {
-          if (controller == _confirmPasswordController) _confirmTouched = true;
-        },
-        controller: controller,
-        focusNode: focusNode,
-        obscureText: obscureText,
-        obscuringCharacter: '•',
-        autofillHints: null,
-        autocorrect: false,
-        enableSuggestions: false,
-        enableIMEPersonalizedLearning: false,
-        keyboardType: TextInputType.text,
-        textInputAction: textInputAction,
-        onFieldSubmitted: onSubmitted,
-        validator: validator,
-        autovalidateMode: autovalidateMode,
-        onTapOutside: (event) {
-          FocusManager.instance.primaryFocus?.unfocus();
-        },
-        style: WayFloTypography.body.copyWith(color: WfDashColors.text),
-        decoration: _inputDecoration(
-          hintText: hintText,
-          prefixIcon: Icons.lock_outline_rounded,
-          suffixIcon: IconButton(
-            onPressed: onVisibilityPressed,
-            icon: Icon(
-              obscureText
-                  ? Icons.visibility_off_outlined
-                  : Icons.visibility_outlined,
-              color: WfDashColors.textSecondary,
+      child: TrimmedInput(
+        child: TextFormField(
+          key: _fieldKey(controller),
+          forceErrorText: _apiErrors[controller],
+          onChanged: (_) {
+            setState(() {
+              _apiErrors.remove(controller);
+              _requestError = null;
+            });
+            if (controller == _confirmPasswordController) {
+              _confirmTouched = true;
+            }
+          },
+          controller: controller,
+          focusNode: focusNode,
+          obscureText: obscureText,
+          obscuringCharacter: '•',
+          autofillHints: null,
+          autocorrect: false,
+          enableSuggestions: false,
+          enableIMEPersonalizedLearning: false,
+          keyboardType: TextInputType.text,
+          textInputAction: textInputAction,
+          onFieldSubmitted: onSubmitted,
+          validator: validator,
+          autovalidateMode: autovalidateMode,
+          onTapOutside: (event) {
+            FocusManager.instance.primaryFocus?.unfocus();
+          },
+          style: WayFloTypography.body.copyWith(color: WfDashColors.text),
+          decoration: _inputDecoration(
+            hintText: hintText,
+            prefixIcon: Icons.lock_outline_rounded,
+            suffixIcon: IconButton(
+              tooltip: obscureText ? 'Hiện mật khẩu' : 'Ẩn mật khẩu',
+              onPressed: onVisibilityPressed,
+              icon: Icon(
+                obscureText
+                    ? Icons.visibility_off_outlined
+                    : Icons.visibility_outlined,
+                color: WfDashColors.textSecondary,
+              ),
             ),
           ),
         ),
@@ -616,7 +611,10 @@ class _RegisterPageState extends State<RegisterPage> {
       filled: true,
       fillColor: WayFloTokens.bgSecondary,
       prefixIconColor: WfDashColors.textSecondary,
-      errorMaxLines: 3,
+      errorMaxLines: 2,
+      errorStyle: WayFloTypography.caption.copyWith(
+        color: WayFloTokens.dangerText,
+      ),
       constraints: const BoxConstraints(minHeight: 52),
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       hintStyle: WayFloTypography.body.copyWith(
@@ -625,30 +623,7 @@ class _RegisterPageState extends State<RegisterPage> {
     );
   }
 
-  Widget _buildPasswordRules() => Container(
-    width: double.infinity,
-    padding: const EdgeInsets.symmetric(vertical: 4),
-
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _PasswordRule(
-          text: 'Tối thiểu 8 ký tự',
-          isCompleted: _hasMinimumLength,
-        ),
-        const SizedBox(height: 4),
-        _PasswordRule(
-          text: 'Có chữ hoa và chữ thường',
-          isCompleted: _hasUpperAndLowercase,
-        ),
-        const SizedBox(height: 4),
-        _PasswordRule(
-          text: 'Có số hoặc ký tự đặc biệt',
-          isCompleted: _hasNumberOrSpecialCharacter,
-        ),
-      ],
-    ),
-  );
+  Widget _buildPasswordRules() => PasswordRequirements(password: _password);
 
   Widget _buildTermsSection() {
     return Row(
@@ -667,6 +642,7 @@ class _RegisterPageState extends State<RegisterPage> {
             onChanged: (value) {
               setState(() {
                 _agreedToTerms = value ?? false;
+                _termsError = null;
               });
             },
           ),
@@ -686,7 +662,8 @@ class _RegisterPageState extends State<RegisterPage> {
                 TextSpan(
                   text: 'Điều khoản dịch vụ',
                   recognizer: _termsRecognizer,
-                  style: WayFloTypography.button.copyWith(
+                  style: WayFloTypography.caption.copyWith(
+                    fontWeight: WayFloTypography.semibold,
                     color: WfDashColors.primary,
                   ),
                 ),
@@ -694,7 +671,8 @@ class _RegisterPageState extends State<RegisterPage> {
                 TextSpan(
                   text: 'Chính sách quyền riêng tư',
                   recognizer: _privacyRecognizer,
-                  style: WayFloTypography.button.copyWith(
+                  style: WayFloTypography.caption.copyWith(
+                    fontWeight: WayFloTypography.semibold,
                     color: WfDashColors.primary,
                   ),
                 ),
@@ -729,50 +707,4 @@ class _RegisterPageState extends State<RegisterPage> {
       TextButton(onPressed: _openLoginPage, child: const Text('Đăng nhập')),
     ],
   );
-}
-
-class _PasswordRule extends StatelessWidget {
-  final String text;
-  final bool isCompleted;
-
-  const _PasswordRule({required this.text, required this.isCompleted});
-
-  @override
-  Widget build(BuildContext context) {
-    final color = isCompleted
-        ? WfDashSemantic.successText
-        : WfDashColors.textSecondary;
-
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          width: 16,
-          height: 16,
-          decoration: BoxDecoration(
-            color: isCompleted
-                ? WfDashSemantic.successText
-                : WayFloTokens.transparent,
-            shape: BoxShape.circle,
-            border: Border.all(color: color, width: 1.5),
-          ),
-          child: isCompleted
-              ? const Icon(
-                  Icons.check_rounded,
-                  color: WayFloTokens.bgPrimary,
-                  size: 11,
-                )
-              : null,
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(
-            text,
-            style: WayFloTypography.caption.copyWith(color: color),
-          ),
-        ),
-      ],
-    );
-  }
 }

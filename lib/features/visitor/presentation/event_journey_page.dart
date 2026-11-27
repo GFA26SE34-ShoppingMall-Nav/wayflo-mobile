@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_overlays.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'visitor_event_ui.dart';
 import 'dart:async';
@@ -304,7 +305,8 @@ class _EventJourneyPageState extends State<EventJourneyPage> {
                             : () async {
                                 final yes = await showDialog<bool>(
                                   context: context,
-                                  builder: (c) => AlertDialog(
+                                  barrierColor: WayFloTokens.scrim,
+                                  builder: (c) => WayFloGlassDialog(
                                     title: const Text(
                                       'Bạn đã ở trong tòa nhà?',
                                     ),

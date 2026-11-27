@@ -59,7 +59,7 @@ void main() {
     );
   });
 
-  testWidgets('success state uses a locked bottom sheet and runs its action', (
+  testWidgets('success state uses a locked glass dialog and runs its action', (
     tester,
   ) async {
     var continued = false;
@@ -85,14 +85,14 @@ void main() {
 
     await tester.tap(find.text('Mở'));
     await tester.pumpAndSettle();
-    expect(find.byType(BottomSheet), findsOneWidget);
+    expect(find.byType(Dialog), findsOneWidget);
     expect(find.text('Xác thực thành công!'), findsOneWidget);
-    expect(find.byIcon(Icons.check_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.check_circle_outline_rounded), findsOneWidget);
 
     await tester.tap(find.text('Tiếp tục thiết lập'));
     await tester.pumpAndSettle();
     expect(continued, isTrue);
-    expect(find.byType(BottomSheet), findsNothing);
+    expect(find.byType(Dialog), findsNothing);
   });
 }
 

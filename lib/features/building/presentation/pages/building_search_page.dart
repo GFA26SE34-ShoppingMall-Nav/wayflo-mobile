@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_overlays.dart';
 import 'package:wayflo_mobile/core/analytics/view_source.dart';
 import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_discovery_pages.dart';
@@ -714,7 +715,7 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
 
   Future<void> _openAllCategories() async {
     FocusScope.of(context).unfocus();
-    final result = await showModalBottomSheet<SearchCategorySelection>(
+    final result = await showWayFloGlassSheet<SearchCategorySelection>(
       context: context,
       isScrollControlled: true,
       sheetAnimationStyle: wayFloSheetAnimationStyle(context),

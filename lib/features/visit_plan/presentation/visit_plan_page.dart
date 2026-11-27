@@ -1,3 +1,5 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_overlays.dart';
+import 'package:wayflo_mobile/core/widgets/trimmed_input.dart';
 import 'package:wayflo_mobile/core/widgets/continuous_page_background.dart';
 import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
 import 'package:wayflo_mobile/core/widgets/liquid_glass_surface.dart';
@@ -138,7 +140,7 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
     if (!mounted) return;
     // Waiting for a decision is not a network operation (also respects reduced-motion users).
     setState(() => _busy = false);
-    final apply = await showModalBottomSheet<bool>(
+    final apply = await showWayFloGlassSheet<bool>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
@@ -162,7 +164,8 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
       setState(() => _busy = false);
       final retry = await showDialog<bool>(
         context: context,
-        builder: (context) => AlertDialog(
+        barrierColor: WayFloTokens.scrim,
+        builder: (context) => WayFloGlassDialog(
           title: const Text('Chưa xác nhận được thay đổi'),
           content: Text(
             error is AppException
@@ -221,7 +224,7 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
   }
 
   Future<void> _duration(VisitStop stop) async {
-    final minutes = await showModalBottomSheet<int>(
+    final minutes = await showWayFloGlassSheet<int>(
       context: context,
       showDragHandle: true,
       useSafeArea: true,
@@ -274,7 +277,7 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
   }
 
   Future<void> _replace(VisitStop stop) async {
-    final selected = await showModalBottomSheet<VisitStop>(
+    final selected = await showWayFloGlassSheet<VisitStop>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -292,7 +295,7 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
   }
 
   Future<void> _more(VisitStop stop) async {
-    final choice = await showModalBottomSheet<String>(
+    final choice = await showWayFloGlassSheet<String>(
       context: context,
       showDragHandle: true,
       useSafeArea: true,
@@ -351,7 +354,7 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
   }
 
   Future<void> _ask() async {
-    final text = await showModalBottomSheet<String>(
+    final text = await showWayFloGlassSheet<String>(
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
@@ -380,7 +383,8 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
       } else {
         await showDialog<void>(
           context: context,
-          builder: (context) => AlertDialog(
+          barrierColor: WayFloTokens.scrim,
+          builder: (context) => WayFloGlassDialog(
             title: const Text('Trợ lý Wayflo'),
             content: SingleChildScrollView(
               child: MarkdownText(
@@ -486,7 +490,11 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
                   if (value == 'DELETE') {
                     final yes = await showDialog<bool>(
                       context: context,
-                      builder: (context) => AlertDialog(
+                      barrierColor: WayFloTokens.scrim,
+                      builder: (context) => WayFloGlassDialog(
+                        destructiveAction: true,
+                        tone: WayFloOverlayTone.danger,
+                        icon: Icons.delete_outline_rounded,
                         title: const Text('Xóa buổi đi?'),
                         content: const Text('Lịch sử trò chuyện không bị xóa.'),
                         actions: [
@@ -1154,11 +1162,6 @@ class VisitProposalSheet extends StatelessWidget {
             Row(
               children: [
                 Expanded(child: Text(heading, style: WayFloTypography.title2)),
-                IconButton(
-                  tooltip: 'Đóng xem trước',
-                  onPressed: () => Navigator.pop(context, false),
-                  icon: const Icon(Icons.close),
-                ),
               ],
             ),
             const Text(
@@ -1316,12 +1319,14 @@ class _ReplacementSheetState extends State<_ReplacementSheet> {
             style: WayFloTypography.subheadline,
           ),
           const SizedBox(height: 12),
-          TextField(
-            decoration: const InputDecoration(
-              hintText: 'Tìm địa điểm',
-              prefixIcon: Icon(Icons.search),
+          TrimmedInput(
+            child: TextField(
+              decoration: const InputDecoration(
+                hintText: 'Tìm địa điểm',
+                prefixIcon: Icon(Icons.search),
+              ),
+              onChanged: (v) => setState(() => _query = v.trim().toLowerCase()),
             ),
-            onChanged: (v) => setState(() => _query = v.trim().toLowerCase()),
           ),
           const SizedBox(height: 12),
           Expanded(
@@ -1416,16 +1421,19 @@ class _AskSheetState extends State<_AskSheet> {
       children: [
         const Text('Bạn muốn đổi điều gì?', style: WayFloTypography.title3),
         const SizedBox(height: 12),
-        TextField(
-          controller: text,
-          autofocus: true,
-          minLines: 2,
-          maxLines: 4,
-          maxLength: 1000,
-          decoration: const InputDecoration(
-            hintText: 'Ví dụ: giữ quán cà phê, đổi điểm mua sắm thành nhà sách',
+        TrimmedInput(
+          child: TextField(
+            controller: text,
+            autofocus: true,
+            minLines: 2,
+            maxLines: 4,
+            maxLength: 1000,
+            decoration: const InputDecoration(
+              hintText:
+                  'Ví dụ: giữ quán cà phê, đổi điểm mua sắm thành nhà sách',
+            ),
+            onChanged: (_) => setState(() {}),
           ),
-          onChanged: (_) => setState(() {}),
         ),
         const SizedBox(height: 12),
         FilledButton(

@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/approved_entry_background.dart';
 import 'dart:io';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
@@ -22,6 +23,12 @@ void main() {
     expect(backgrounds.values.toSet(), hasLength(1));
   });
   setUpAll(() async {
+    await (FontLoader(
+      'Roboto',
+    )..addFont(rootBundle.load('assets/fonts/Geist-Regular.ttf'))).load();
+    await (FontLoader(
+      'MaterialIcons',
+    )..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'))).load();
     final font = FontLoader('Geist');
     for (final weight in ['Regular', 'Medium', 'SemiBold', 'Bold']) {
       font.addFont(rootBundle.load('assets/fonts/Geist-$weight.ttf'));
@@ -69,19 +76,10 @@ void main() {
           final surface = find.byKey(const ValueKey('auth-fullwidth-surface'));
           expect(t.getTopLeft(surface).dx, 0);
           expect(t.getSize(surface).width, 390);
-          expect(
-            find.byKey(
-              ValueKey(
-                (entry.key == 'register-otp' ||
-                        entry.key == 'reset-otp' ||
-                        entry.key == 'forgot-password' ||
-                        entry.key == 'reset-password')
-                    ? 'entry-background-tint'
-                    : 'entry-background-image',
-              ),
-            ),
-            findsOneWidget,
-          );
+          // The route transition supplies the same artwork when an inherited
+          // ContinuousPageBackground is active; no second local tint is needed.
+          expect(find.byType(ApprovedEntryBackground), findsOneWidget);
+
           expect(
             t
                 .widget<ColoredBox>(
@@ -145,19 +143,11 @@ void main() {
       await t.tap(find.text('Xác nhận'));
       await t.pump(const Duration(milliseconds: 150));
       await t.pump(const Duration(milliseconds: 250));
-      expect(find.text('Vui lòng nhập đầy đủ 6 số'), findsOneWidget);
-      expect(
-        t.widget<Dialog>(find.byType(Dialog)).shape,
-        const RoundedRectangleBorder(borderRadius: WayFloTokens.radiusControl),
-      );
-      await t.tap(find.text('Nhập lại'));
-      await t.pump(const Duration(milliseconds: 250));
-      expect(
-        t
-            .widgetList<TextField>(find.byType(TextField))
-            .every((field) => field.controller!.text.isEmpty),
-        isTrue,
-      );
+      expect(find.text('Vui lòng nhập đủ mã xác thực gồm 6 chữ số.'), findsOneWidget);
+      expect(find.byType(Dialog), findsNothing);
+      await t.enterText(find.byType(TextField).first, '9');
+      await t.pump();
+      expect(find.text('Vui lòng nhập đủ mã xác thực gồm 6 chữ số.'), findsNothing);
       await t.pump(const Duration(seconds: 61));
       expect(find.text('Gửi lại mã'), findsOneWidget);
       await t.pumpWidget(const SizedBox());

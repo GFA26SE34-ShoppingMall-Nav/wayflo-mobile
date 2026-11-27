@@ -1,3 +1,5 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_overlays.dart';
+import 'package:wayflo_mobile/core/widgets/trimmed_input.dart';
 import 'package:wayflo_mobile/core/widgets/sheet_scroll_content.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
@@ -95,7 +97,7 @@ class _QrScanPageState extends State<QrScanPage> {
   Future<void> _showManual() async {
     _manualOpen = true;
     String? problem;
-    final raw = await showModalBottomSheet<String>(
+    final raw = await showWayFloGlassSheet<String>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
@@ -106,7 +108,7 @@ class _QrScanPageState extends State<QrScanPage> {
             if (parseStartPointCode(_typed.text) == null) {
               update(() => problem = 'Mã chưa đúng. Hãy kiểm tra lại.');
             } else {
-              Navigator.pop(sheetContext, _typed.text);
+              Navigator.pop(sheetContext, _typed.text.trim());
             }
           }
 
@@ -140,21 +142,23 @@ class _QrScanPageState extends State<QrScanPage> {
                 children: [
                   const Text('Nhập mã bên dưới QR tại trung tâm.'),
                   const SizedBox(height: 20),
-                  TextField(
-                    key: const ValueKey('qr-code-input'),
-                    controller: _typed,
-                    autofocus: true,
-                    textCapitalization: TextCapitalization.characters,
-                    textInputAction: TextInputAction.done,
-                    onSubmitted: (_) => submit(),
-                    decoration: InputDecoration(
-                      labelText: 'Mã điểm bắt đầu',
-                      hintText: 'K7Q2-M9XP',
-                      errorText: problem,
-                      filled: true,
-                      fillColor: WayFloTokens.bgPrimary,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
+                  TrimmedInput(
+                    child: TextField(
+                      key: const ValueKey('qr-code-input'),
+                      controller: _typed,
+                      autofocus: true,
+                      textCapitalization: TextCapitalization.characters,
+                      textInputAction: TextInputAction.done,
+                      onSubmitted: (_) => submit(),
+                      decoration: InputDecoration(
+                        labelText: 'Mã điểm bắt đầu',
+                        hintText: 'K7Q2-M9XP',
+                        errorText: problem,
+                        filled: true,
+                        fillColor: WayFloTokens.bgPrimary,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
                       ),
                     ),
                   ),

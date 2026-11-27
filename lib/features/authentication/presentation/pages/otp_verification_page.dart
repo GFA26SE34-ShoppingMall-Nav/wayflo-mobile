@@ -1,7 +1,8 @@
+import '../widgets/auth_form_feedback.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import '../widgets/sky_auth_ui.dart';
 import 'package:wayflo_mobile/core/widgets/dash_entry.dart';
-import 'package:wayflo_mobile/core/widgets/dash_auth.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -39,6 +40,8 @@ class _OtpVerificationPageState extends State<OtpVerificationPage> {
   int _resendCount = 0;
 
   bool _isVerifying = false;
+  String? _otpError;
+  String? _requestError;
   bool _isResending = false;
   bool _isResendLocked = false;
 
@@ -101,6 +104,10 @@ class _OtpVerificationPageState extends State<OtpVerificationPage> {
   }
 
   void _clearOtp() {
+    setState(() {
+      _otpError = null;
+      _requestError = null;
+    });
     for (final controller in _otpControllers) {
       controller.clear();
     }
@@ -136,10 +143,7 @@ class _OtpVerificationPageState extends State<OtpVerificationPage> {
         _isVerifying = false;
       });
 
-      await _showWrongOtpDialog(
-        message: 'Vui lòng nhập đầy đủ 6 số',
-        description: 'Vui lòng kiểm tra và nhập đủ 6 chữ số.',
-      );
+      setState(() => _otpError = 'Vui lòng nhập đủ mã xác thực gồm 6 chữ số.');
 
       return;
     }
@@ -162,25 +166,12 @@ class _OtpVerificationPageState extends State<OtpVerificationPage> {
           ),
         );
       case ResultFailure(:final failure):
-        await _showWrongOtpDialog(
-          message: 'Mã xác thực không đúng',
-          description: failure.message,
-        );
+        final errors = AuthFormErrors.from(failure, {'token'});
+        setState(() {
+          _otpError = errors.fields['token'];
+          _requestError = errors.message;
+        });
     }
-  }
-
-  Future<void> _showWrongOtpDialog({
-    required String message,
-    required String description,
-  }) async {
-    await showDashAuthDialog(
-      context,
-      title: message,
-      description: description,
-      action: 'Nhập lại',
-      onAction: _clearOtp,
-      allowClose: true,
-    );
   }
 
   Future<void> _resendOtp() async {
@@ -231,7 +222,7 @@ class _OtpVerificationPageState extends State<OtpVerificationPage> {
             _startCountdown(waitSeconds);
             AppTopNotification.showInfo(
               context,
-              'Vui lòng chờ đủ 60 giây trước khi gửi lại mã.',
+              'Vui lòng chờ trước khi gửi lại mã.',
             );
           } else {
             setState(() {
@@ -246,7 +237,7 @@ class _OtpVerificationPageState extends State<OtpVerificationPage> {
           }
           return;
         }
-        AppTopNotification.showError(context, failure.message);
+        setState(() => _requestError = failure.message);
     }
   }
 
@@ -336,6 +327,24 @@ class _OtpVerificationPageState extends State<OtpVerificationPage> {
               ],
             ),
           ),
+          if (_otpError != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8, left: 12),
+              child: Semantics(
+                liveRegion: true,
+                child: Text(
+                  _otpError!,
+                  style: WayFloTypography.caption.copyWith(
+                    color: WayFloTokens.dangerText,
+                  ),
+                ),
+              ),
+            ),
+          if (_requestError != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: AuthFormNotice(_requestError!),
+            ),
           const SizedBox(height: 16),
           Center(
             child: _isResending
@@ -424,16 +433,26 @@ class _OtpVerificationPageState extends State<OtpVerificationPage> {
             contentPadding: EdgeInsets.zero,
             border: OutlineInputBorder(
               borderRadius: WayFloTokens.radiusControl,
-              borderSide: const BorderSide(color: WfDashInput.border),
+              borderSide: BorderSide(
+                color: _otpError != null
+                    ? WayFloTokens.dangerText
+                    : WfDashInput.border,
+              ),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: WayFloTokens.radiusControl,
-              borderSide: const BorderSide(color: WfDashInput.border),
+              borderSide: BorderSide(
+                color: _otpError != null
+                    ? WayFloTokens.dangerText
+                    : WfDashInput.border,
+              ),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: WayFloTokens.radiusControl,
-              borderSide: const BorderSide(
-                color: WfDashColors.primary,
+              borderSide: BorderSide(
+                color: _otpError != null
+                    ? WayFloTokens.dangerText
+                    : WfDashColors.primary,
                 width: 2,
               ),
             ),
@@ -445,6 +464,12 @@ class _OtpVerificationPageState extends State<OtpVerificationPage> {
   }
 
   void _onOtpInputChanged(int index, String value) {
+    if (_otpError != null || _requestError != null) {
+      setState(() {
+        _otpError = null;
+        _requestError = null;
+      });
+    }
     final digits = value.replaceAll(RegExp(r'\D'), '');
     if (digits.isEmpty) {
       _otpControllers[index].clear();

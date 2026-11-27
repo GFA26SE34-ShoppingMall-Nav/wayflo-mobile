@@ -1,3 +1,5 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_overlays.dart';
+import 'package:wayflo_mobile/core/widgets/trimmed_input.dart';
 import 'assistant_glass_ui.dart';
 import 'package:wayflo_mobile/core/widgets/liquid_glass_surface.dart';
 import 'package:wayflo_mobile/core/widgets/sky_glass_control.dart';
@@ -387,7 +389,7 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
   /// Says where the visitor stands: a photo of the QR sticker (taken now or picked), or its code typed in the box.
   Future<void> _openQrSheet() async {
     if (_sending || _locationBusy) return;
-    final way = await showModalBottomSheet<AssistantQrSource>(
+    final way = await showWayFloGlassSheet<AssistantQrSource>(
       context: context,
       isScrollControlled: true,
       backgroundColor: WayFloTokens.transparent,
@@ -946,32 +948,34 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
                             crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
                               Expanded(
-                                child: TextField(
-                                  controller: _text,
-                                  focusNode: _focus,
-                                  minLines: 1,
-                                  maxLines: 4,
-                                  maxLength: 2000,
-                                  textInputAction: TextInputAction.send,
-                                  onSubmitted: (_) => _send(),
-                                  style: WayFloTypography.body,
-                                  decoration: InputDecoration(
-                                    hintText: _typingCode
-                                        ? 'Gõ mã in dưới tem, ví dụ K7Q2-M9XP'
-                                        : 'Hỏi Trợ lý WayFlo…',
-                                    hintMaxLines: 1,
-                                    contentPadding: const EdgeInsets.all(
-                                      WayFloTokens.space12,
+                                child: TrimmedInput(
+                                  child: TextField(
+                                    controller: _text,
+                                    focusNode: _focus,
+                                    minLines: 1,
+                                    maxLines: 4,
+                                    maxLength: 2000,
+                                    textInputAction: TextInputAction.send,
+                                    onSubmitted: (_) => _send(),
+                                    style: WayFloTypography.body,
+                                    decoration: InputDecoration(
+                                      hintText: _typingCode
+                                          ? 'Gõ mã in dưới tem, ví dụ K7Q2-M9XP'
+                                          : 'Hỏi Trợ lý WayFlo…',
+                                      hintMaxLines: 1,
+                                      contentPadding: const EdgeInsets.all(
+                                        WayFloTokens.space12,
+                                      ),
+                                      border: InputBorder.none,
+                                      enabledBorder: InputBorder.none,
+                                      focusedBorder: InputBorder.none,
+                                      filled: false,
+                                      counterText: '',
+                                      hintStyle: WayFloTypography.subheadline
+                                          .copyWith(
+                                            color: WayFloTokens.textSecondary,
+                                          ),
                                     ),
-                                    border: InputBorder.none,
-                                    enabledBorder: InputBorder.none,
-                                    focusedBorder: InputBorder.none,
-                                    filled: false,
-                                    counterText: '',
-                                    hintStyle: WayFloTypography.subheadline
-                                        .copyWith(
-                                          color: WayFloTokens.textSecondary,
-                                        ),
                                   ),
                                 ),
                               ),

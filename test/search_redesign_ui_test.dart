@@ -150,7 +150,7 @@ void main() {
             .selected,
         isTrue,
       );
-      await tester.tap(find.byTooltip('Đóng danh mục'));
+      await tester.tap(find.byTooltip('Đóng'));
       await tester.pumpAndSettle();
       expect(find.text('Điện tử & Công nghệ'), findsOneWidget);
       await tester.tap(find.byTooltip('Mở danh mục'));
@@ -217,7 +217,7 @@ void main() {
       await tester.tap(find.text('Tất cả'));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-      await tester.tap(find.byTooltip('Đóng danh mục'));
+      await tester.tap(find.byTooltip('Đóng'));
       await tester.pumpAndSettle();
       tester.view.viewInsets = const FakeViewPadding(bottom: 280);
       await tester.tap(find.byType(TextField));

@@ -37,7 +37,7 @@ enum ApiErrorCode {
   ),
   emailNotVerified(
     'EMAIL_NOT_VERIFIED',
-    'Email chưa được xác thực. Vui lòng kiểm tra email của bạn.',
+    'Email chưa được xác thực. Nhập mã 6 số WayFlo đã gửi qua email để kích hoạt.',
   ),
   accountNotActive(
     'ACCOUNT_NOT_ACTIVE',
