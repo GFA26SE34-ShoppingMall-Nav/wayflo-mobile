@@ -77,34 +77,7 @@ class IndoorMapSheetBackground extends StatelessWidget {
         alignment: Alignment.topCenter,
         minHeight: height,
         maxHeight: height,
-        child: RepaintBoundary(
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              const ApprovedEntryBackground(),
-              Positioned(
-                top: 0,
-                left: 0,
-                right: 0,
-                height: WayFloTokens.controlHeight * 5,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        WayFloTokens.bgTint,
-                        WayFloTokens.bgTint,
-                        WayFloTokens.bgTint.withValues(alpha: 0),
-                      ],
-                      stops: const [0, .7, 1],
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
+        child: RepaintBoundary(child: const ApprovedEntryBackground()),
       ),
     );
   }

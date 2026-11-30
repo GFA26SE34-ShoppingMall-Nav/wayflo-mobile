@@ -43,6 +43,7 @@ import type { MultiPolygon } from "polygon-clipping";
 import RealismRig, { registerIn, type RealismRegistry } from "./RealismRig";
 import Label3D from "./Label3D";
 import PoiLabels, { usePoiLogos, type PoiLabel } from "./PoiLabels";
+import { isRestroom, restroomIcon } from './restroom-label.mjs';
 import SceneEffects, { type SceneQuality } from "./SceneEffects";
 import type { FloorModel } from "./useBuildingModels";
 
@@ -1114,13 +1115,15 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
                           position: [space.anchorX, space.anchorY, 3.4] as [number, number, number],
                           priority: space.areaM2 ?? 0, iconUrl: kioskIcon }];
                       }
-                      if (!space.poiId || !space.poiName || labeledEvents.has(space.spaceId)) return [];
+                      const restroom = isRestroom(space);
+                      if ((!restroom && (!space.poiId || !space.poiName)) || labeledEvents.has(space.spaceId)) return [];
                       const height = roofs.has(space.spaceId)
                         ? (SOLID_TOP + 0.42) * WALL_SCALE
                         : BLOCK_HEIGHT * (space.spaceId === selectedSpaceId ? 2 : 1) + 0.3;
                       return [{
                         id: space.spaceId,
-                        text: space.poiName,
+                        text: space.poiName || 'Nhà vệ sinh',
+                        iconUrl: restroom ? restroomIcon : undefined,
                         position: [space.anchorX, space.anchorY, height] as [number, number, number],
                         priority: space.areaM2 ?? 0,
                         dot: spaceColors?.[space.spaceId],
