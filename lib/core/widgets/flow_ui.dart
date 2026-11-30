@@ -18,6 +18,7 @@ class FlowPoiRow extends StatelessWidget {
     this.badgeColor,
     this.icon = Icons.storefront_outlined,
     this.catalog = false,
+    this.useIcon = false,
     this.floorLabel,
     this.photoHeroTag,
   });
@@ -28,6 +29,7 @@ class FlowPoiRow extends StatelessWidget {
 
   /// Continuous store directory layout; other discovery rows keep their style.
   final bool catalog;
+  final bool useIcon;
   final String? floorLabel;
   final Object? photoHeroTag;
   final VoidCallback onTap;
@@ -40,7 +42,7 @@ class FlowPoiRow extends StatelessWidget {
   Widget _buildRow(BuildContext context) => Padding(
     padding: EdgeInsets.only(bottom: catalog ? 0 : 1),
     child: Material(
-      color: floorLabel == null
+      color: !catalog && floorLabel == null
           ? WayFloTokens.bgPrimary
           : WayFloTokens.transparent,
       borderRadius: BorderRadius.circular(catalog ? 0 : 12),
@@ -60,6 +62,7 @@ class FlowPoiRow extends StatelessWidget {
               if (catalog)
                 _CatalogIdentity(
                   name: title,
+                  icon: useIcon ? icon : null,
                   imageUrl: imageUrl,
                   logoUrl: logoUrl,
                   compact: floorLabel != null,
@@ -158,12 +161,14 @@ class FlowPoiRow extends StatelessWidget {
 class _CatalogIdentity extends StatelessWidget {
   const _CatalogIdentity({
     required this.name,
+    this.icon,
     this.imageUrl,
     this.compact = false,
     this.logoUrl,
     this.photoHeroTag,
   });
   final bool compact;
+  final IconData? icon;
   final String name;
   final String? imageUrl, logoUrl;
   final Object? photoHeroTag;
@@ -185,9 +190,9 @@ class _CatalogIdentity extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fallback = Center(
-      child: compact
-          ? const Icon(
-              Icons.storefront_outlined,
+      child: compact || icon != null
+          ? Icon(
+              icon ?? Icons.storefront_outlined,
               color: WayFloTokens.brandBlue,
               size: WayFloTokens.space24,
             )

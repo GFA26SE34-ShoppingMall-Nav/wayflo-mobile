@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:wayflo_mobile/features/navigation/presentation/widgets/nav_theme.dart';
+import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
+import 'package:wayflo_mobile/core/widgets/approved_entry_background.dart';
+import 'package:wayflo_mobile/core/widgets/app_sheet_handle.dart';
+import 'package:wayflo_mobile/core/widgets/wayflo_components.dart';
+import 'package:wayflo_mobile/core/widgets/place_detail_primitives.dart';
 import 'package:wayflo_mobile/features/search/presentation/amenity_icon.dart';
+import 'poi_detail_sheet.dart';
 
-/// A restroom, baby care room, info desk or lift picked on the map or in the
-/// search: what it is, where, the note people wrote, and the way there.
+/// Shares the POI sheet's drag, entrance, dismissal and route action patterns.
 class AmenitySheet extends StatelessWidget {
   const AmenitySheet({
     super.key,
@@ -12,143 +16,133 @@ class AmenitySheet extends StatelessWidget {
     required this.floorTitle,
     required this.onClose,
     required this.onDirections,
+    this.buildingName,
     this.note,
     this.internalLift = false,
   });
 
-  /// RESTROOM, ACCESSIBLE_RESTROOM, BABY_CARE, INFO_DESK, ATM, ELEVATOR,
-  /// ESCALATOR or STAIRS.
   final String? kind;
   final String name;
   final String floorTitle;
+  final String? buildingName;
   final String? note;
-
-  /// A lift routes do not ride between floors: it is only walked to.
   final bool internalLift;
   final VoidCallback onClose;
   final VoidCallback onDirections;
 
   @override
-  Widget build(BuildContext context) {
-    return Align(
-      alignment: Alignment.bottomCenter,
-      child: NavPanel(
-        maxHeight: 340,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, bounds) {
+      final location = [
+        buildingName,
+        floorTitle,
+      ].whereType<String>().where((s) => s.trim().isNotEmpty).join(' · ');
+      final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
+      final rest =
+          ((290 +
+                      (internalLift ? 70 : 0) +
+                      ((note ?? '').isNotEmpty ? 60 : 0)) *
+                  scale /
+                  bounds.maxHeight)
+              .clamp(.35, .85);
+      return PoiDetailSheet(
+        name: name,
+        floorTitle: floorTitle,
+        now: DateTime.now(),
+        onClose: onClose,
+        onDirections: onDirections,
+        restingSize: rest,
+        contentBuilder: (context, scroll) => Material(
+          color: WayFloTokens.bgTint,
+          borderRadius: WayFloTokens.radiusSheet,
+          clipBehavior: Clip.antiAlias,
+          child: Stack(
+            fit: StackFit.expand,
             children: [
-              Row(
-                children: [
-                  Icon(amenityIcon(kind), color: NavColors.blue),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      name,
-                      key: const ValueKey('amenity-name'),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: NavColors.ink,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
+              const Positioned.fill(child: IndoorMapSheetBackground()),
+              SafeArea(
+                top: false,
+                child: ListView(
+                  controller: scroll,
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                  children: [
+                    const Center(child: AppSheetHandle()),
+                    const SizedBox(height: WayFloTokens.space12),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          width: WayFloTokens.mapControlSize,
+                          height: WayFloTokens.mapControlSize,
+                          decoration: BoxDecoration(
+                            color: WayFloTokens.selectedFill,
+                            borderRadius: WayFloTokens.radiusControl,
+                          ),
+                          child: Icon(
+                            amenityIcon(kind),
+                            color: WayFloTokens.brandBlue,
+                          ),
+                        ),
+                        const SizedBox(width: WayFloTokens.space12),
+                        Expanded(
+                          child: Text(
+                            name,
+                            key: const ValueKey('amenity-name'),
+                            style: WayFloTypography.title1,
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: 'Đóng',
+                          onPressed: onClose,
+                          icon: const Icon(
+                            Icons.close_rounded,
+                            color: WayFloTokens.brandBlue,
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (location.isNotEmpty) ...[
+                      const SizedBox(height: WayFloTokens.space12),
+                      PlaceDetailInformationRow(
+                        icon: Icons.location_on_outlined,
+                        text: location,
+                      ),
+                    ],
+                    if (internalLift) ...[
+                      const SizedBox(height: WayFloTokens.space12),
+                      const PlaceDetailInformationRow(
+                        key: ValueKey('amenity-internal'),
+                        icon: Icons.info_outline_rounded,
+                        iconColor: WayFloTokens.brandBlue,
+                        text:
+                            'Thang nội bộ: lộ trình không đi thang này lên xuống tầng.',
+                      ),
+                    ],
+                    if ((note ?? '').trim().isNotEmpty) ...[
+                      const SizedBox(height: WayFloTokens.space12),
+                      PlaceDetailInformationRow(
+                        key: const ValueKey('amenity-note'),
+                        icon: Icons.info_outline_rounded,
+                        text: note!.trim(),
+                      ),
+                    ],
+                    const SizedBox(height: WayFloTokens.space20),
+                    WayFloButton(
+                      key: const ValueKey('amenity-directions'),
+                      label: 'Chỉ đường',
+                      icon: Icons.near_me_outlined,
+                      onPressed: onDirections,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: WayFloTokens.radiusControl,
                       ),
                     ),
-                  ),
-                  IconButton(
-                    tooltip: 'Đóng',
-                    onPressed: onClose,
-                    icon: const Icon(Icons.close_rounded),
-                  ),
-                ],
-              ),
-              if (floorTitle.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(left: 34),
-                  child: Text(
-                    floorTitle,
-                    style: const TextStyle(color: NavColors.muted),
-                  ),
-                ),
-              if (internalLift)
-                const _Note(
-                  key: ValueKey('amenity-internal'),
-                  text:
-                      'Thang nội bộ: lộ trình không đi thang này lên xuống tầng.',
-                  color: NavColors.amber,
-                ),
-              if ((note ?? '').isNotEmpty)
-                _Note(
-                  key: const ValueKey('amenity-note'),
-                  text: note!,
-                  color: NavColors.blue,
-                ),
-              const SizedBox(height: 14),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton.icon(
-                  key: const ValueKey('amenity-directions'),
-                  onPressed: onDirections,
-                  icon: const Icon(Icons.directions_walk_rounded),
-                  label: const Text('Chỉ đường đến đây'),
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size(0, 48),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                ),
-              ),
-              SizedBox(
-                width: double.infinity,
-                child: TextButton(
-                  onPressed: onClose,
-                  child: const Text('Đóng'),
+                  ],
                 ),
               ),
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _Note extends StatelessWidget {
-  const _Note({super.key, required this.text, required this.color});
-
-  final String text;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 10),
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: .1),
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: Row(
-          children: [
-            Icon(Icons.info_outline_rounded, size: 18, color: color),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                text,
-                style: TextStyle(
-                  color: color,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+      );
+    },
+  );
 }

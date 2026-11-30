@@ -532,6 +532,7 @@ class _Building3DPageState extends State<Building3DPage>
       child: AmenitySheet(
         key: ValueKey('amenity:${amenity.key}'),
         kind: amenity.kind,
+        buildingName: building.name,
         name: amenity.name,
         floorTitle: amenity.floorTitle,
         note: amenity.note,
@@ -1442,6 +1443,7 @@ class _Building3DPageState extends State<Building3DPage>
               ),
               const SizedBox(height: WayFloTokens.space4),
               _displayOption('Tất cả', _controller.selectedFloorId == null, () {
+                setState(() => _displayOptionsOpen = false);
                 _controller.setView2D(false);
                 _controller.showWholeBuilding();
               }),
@@ -1450,7 +1452,10 @@ class _Building3DPageState extends State<Building3DPage>
                 _displayOption(
                   floor.shortLabel,
                   _controller.selectedFloorId == floor.floorId,
-                  () => _controller.selectFloor(floor.floorId),
+                  () {
+                    setState(() => _displayOptionsOpen = false);
+                    unawaited(_controller.selectFloor(floor.floorId));
+                  },
                   key: ValueKey('display-floor-${floor.floorId}'),
                 ),
               ],

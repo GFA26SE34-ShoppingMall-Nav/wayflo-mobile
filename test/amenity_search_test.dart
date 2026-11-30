@@ -239,6 +239,14 @@ void main() {
         findsOneWidget,
       );
       expect(find.byKey(const ValueKey('amenity-row:c')), findsOneWidget);
+      expect(find.textContaining('cửa hàng · 2 tiện ích'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('amenity-row:c')),
+          matching: find.byIcon(Icons.wc_rounded),
+        ),
+        findsOneWidget,
+      );
       expect(find.byKey(const ValueKey('amenity-row:stop-2')), findsOneWidget);
       expect(
         find.descendant(
@@ -259,7 +267,10 @@ void main() {
       await tester.pumpWidget(_app(_AmenityMapSource(), search));
       await tester.pumpAndSettle();
       await _search(tester, 'nha ve sinh');
+      await tester.drag(find.text('Địa điểm'), const Offset(0, -400));
+      await pumpIndoorTransition(tester);
 
+      await tester.ensureVisible(find.byKey(const ValueKey('amenity-row:c')));
       await tester.tap(find.byKey(const ValueKey('amenity-row:c')));
       await pumpIndoorTransition(tester);
       expect(find.byKey(const ValueKey('amenity-name')), findsOneWidget);
@@ -276,7 +287,12 @@ void main() {
       await tester.pumpWidget(_app(_AmenityMapSource(), search));
       await tester.pumpAndSettle();
       await _search(tester, 'thang may');
+      await tester.drag(find.text('Địa điểm'), const Offset(0, -400));
+      await pumpIndoorTransition(tester);
 
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('amenity-row:stop-2')),
+      );
       await tester.tap(find.byKey(const ValueKey('amenity-row:stop-2')));
       await pumpIndoorTransition(tester);
       expect(find.byKey(const ValueKey('amenity-internal')), findsOneWidget);

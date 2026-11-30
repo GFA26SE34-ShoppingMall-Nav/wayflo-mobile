@@ -1238,12 +1238,14 @@ class WayFloSegmentedControl<T> extends StatelessWidget {
     required this.selected,
     required this.onSelectionChanged,
     this.segmentKeys = const {},
+    this.segmentFlex = const {},
     this.scrollable = false,
   });
 
   final bool scrollable;
   final Map<T, String> segments;
   final Map<T, Key> segmentKeys;
+  final Map<T, int> segmentFlex;
   final T selected;
   final ValueChanged<T> onSelectionChanged;
 
@@ -1306,7 +1308,9 @@ class WayFloSegmentedControl<T> extends StatelessWidget {
               ),
             ),
           );
-          return scrollable ? segment : Expanded(child: segment);
+          return scrollable
+              ? segment
+              : Expanded(flex: segmentFlex[entry.key] ?? 1, child: segment);
         }).toList(),
       ),
     );

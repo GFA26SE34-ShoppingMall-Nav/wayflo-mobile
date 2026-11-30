@@ -185,8 +185,20 @@ void main() {
             } else {
               overviewMenu = menu;
             }
-            await t.tap(find.byTooltip('Đóng'));
+            await t.tap(find.byKey(const ValueKey('display-floor-f2')));
             await pumpIndoorTransition(t);
+            expect(
+              find.byKey(const ValueKey('map-display-popover')),
+              findsNothing,
+            );
+            await t.tap(display);
+            await pumpIndoorTransition(t);
+            await t.tap(find.text('Tất cả'));
+            await pumpIndoorTransition(t);
+            expect(
+              find.byKey(const ValueKey('map-display-popover')),
+              findsNothing,
+            );
           }
         }
         expect(t.takeException(), isNull);
