@@ -35,15 +35,12 @@ class WayFloGlassDialog extends StatelessWidget {
     this.title,
     this.content,
     this.actions = const [],
-    this.icon = Icons.info_outline_rounded,
-    this.tone = WayFloOverlayTone.info,
     this.stackedActions = false,
     this.destructiveAction = false,
   });
   final Widget? title, content;
   final List<Widget> actions;
-  final IconData icon;
-  final WayFloOverlayTone tone;
+
   final bool stackedActions, destructiveAction;
 
   Widget _unwrapped(Widget widget) {
@@ -125,11 +122,6 @@ class WayFloGlassDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = switch (tone) {
-      WayFloOverlayTone.info => WayFloTokens.brandBlue,
-      WayFloOverlayTone.success => WayFloTokens.successText,
-      WayFloOverlayTone.danger => WayFloTokens.dangerText,
-    };
     final primaryIndex = actions.indexWhere(
       (a) => _unwrapped(a) is FilledButton,
     );
@@ -149,22 +141,10 @@ class WayFloGlassDialog extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Center(
-              child: Container(
-                width: 52,
-                height: 52,
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: .10),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(icon, color: color, size: 28),
-              ),
-            ),
             if (title != null) ...[
-              const SizedBox(height: 16),
               DefaultTextStyle(
                 style: WayFloTypography.title3,
-                textAlign: TextAlign.center,
+                textAlign: TextAlign.start,
                 child: Semantics(header: true, child: title!),
               ),
             ],
@@ -175,7 +155,7 @@ class WayFloGlassDialog extends StatelessWidget {
                   color: WayFloTokens.textSecondary,
                   height: 1.5,
                 ),
-                textAlign: TextAlign.center,
+                textAlign: TextAlign.start,
                 child: content!,
               ),
             ],

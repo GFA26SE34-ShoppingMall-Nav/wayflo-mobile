@@ -201,6 +201,7 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
         _categories = categories;
         if (_floor != null && !floors.any((f) => f.id == _floor)) {
           _floor = null;
+          _amenitySearch?.filterAmenitiesByFloor(null);
           filtersChanged = true;
         }
         if (_category != null && !categories.any((c) => c.id == _category)) {
@@ -451,6 +452,7 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
       _text.clear();
     });
     _amenitySearch?.changed('');
+    _amenitySearch?.filterAmenitiesByFloor(null);
     _load();
   }
 
@@ -602,12 +604,10 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
               const SizedBox(width: WayFloTokens.space8),
               Expanded(
                 flex: widget.embedded ? 2 : 1,
-                child: _filter(
-                  'Tầng',
-                  _floor,
-                  _floors,
-                  (v) => setState(() => _floor = v),
-                ),
+                child: _filter('Tầng', _floor, _floors, (v) {
+                  setState(() => _floor = v);
+                  _amenitySearch?.filterAmenitiesByFloor(v);
+                }),
               ),
             ],
           ),
@@ -676,7 +676,7 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
               ),
               sliver: SliverMainAxisGroup(
                 slivers: [
-                  if (_tab == 0 && _amenities.isNotEmpty)
+                  if (_tab == 0 && (_amenitySearch?.active ?? false))
                     SliverToBoxAdapter(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -708,6 +708,10 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
                               ].join(' · '),
                               onTap: () => _openAmenity(item),
                             ),
+                          if (_amenities.isEmpty &&
+                              ((_amenitySearch?.loading ?? false) ||
+                                  (_amenitySearch?.loadingMore ?? false)))
+                            const WayFloLoading(label: 'Đang tìm tiện ích…'),
                           if (_amenitySearch?.hasMoreAmenities ?? false)
                             TextButton(
                               onPressed: _amenitySearch!.loadingMore
@@ -720,7 +724,19 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
                               ),
                             ),
                           if (_amenitySearch?.error != null)
-                            DiscoveryNotice(_amenitySearch!.error!),
+                            Column(
+                              children: [
+                                DiscoveryNotice(_amenitySearch!.error!),
+                                TextButton(
+                                  onPressed:
+                                      _amenitySearch.loading ||
+                                          _amenitySearch.loadingMore
+                                      ? null
+                                      : _amenitySearch.retryAmenities,
+                                  child: const Text('Thử lại tiện ích'),
+                                ),
+                              ],
+                            ),
                           const SizedBox(height: WayFloTokens.space12),
                         ],
                       ),
@@ -814,6 +830,9 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
                         ],
                         if (visible.isEmpty &&
                             _error == null &&
+                            _amenitySearch?.error == null &&
+                            !(_amenitySearch?.loading ?? false) &&
+                            !(_amenitySearch?.loadingMore ?? false) &&
                             _amenities.isEmpty)
                           const VisitorStateCard(
                             icon: Icons.storefront_outlined,

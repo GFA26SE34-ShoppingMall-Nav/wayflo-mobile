@@ -58,6 +58,9 @@ class _AtmMapSource extends FakeMapSource {
       anchorY: 2,
       spaceType: 'room',
       amenityKind: 'ATM',
+      amenityName: 'ATM khu B',
+      amenityNote: 'Cạnh cửa vào',
+      routable: false,
     ),
   ];
 }
@@ -75,6 +78,9 @@ void main() {
       await controller.load();
       final space = (controller.ownerFloorModels.first['spaces'] as List).first;
       expect(space['amenityKind'], 'ATM');
+      expect(space['amenityName'], 'ATM khu B');
+      expect(space['amenityNote'], 'Cạnh cửa vào');
+      expect(space['routable'], false);
       expect(space['anchorX'], 2);
       expect(space['anchorY'], 2);
       expect(space['spaceType'], 'room');

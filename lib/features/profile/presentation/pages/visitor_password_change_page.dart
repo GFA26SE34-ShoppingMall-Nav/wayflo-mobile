@@ -138,8 +138,6 @@ class _VisitorPasswordChangePageState extends State<VisitorPasswordChangePage> {
       builder: (context) => PopScope(
         canPop: false,
         child: WayFloGlassDialog(
-          icon: Icons.check_circle_outline_rounded,
-          tone: WayFloOverlayTone.success,
           title: const Text('Đã đổi mật khẩu'),
           content: const Text('Đăng nhập lại để tiếp tục.'),
           actions: [

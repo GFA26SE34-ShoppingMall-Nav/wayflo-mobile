@@ -64,7 +64,7 @@ void main() {
           await t.tap(find.text('Mở đăng xuất'));
           await t.pumpAndSettle();
           expect(find.byType(WayFloGlassDialog), findsOneWidget);
-          expect(find.byIcon(Icons.logout_rounded), findsOneWidget);
+          expect(find.byType(Icon), findsNothing);
           if (!large && !legacy) {
             final boundary =
                 key.currentContext!.findRenderObject() as RenderRepaintBoundary;

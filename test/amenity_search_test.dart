@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:wayflo_mobile/core/errors/app_exception.dart';
+import 'package:wayflo_mobile/features/building/presentation/pages/building_poi_list_page.dart';
+import 'package:wayflo_mobile/features/building/data/datasources/building_poi_source.dart';
+import 'building_poi_ui_test.dart' show FakePois;
 import 'package:wayflo_mobile/features/building/data/models/building_map_models.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
 import 'package:wayflo_mobile/features/building/presentation/pages/building_3d_page.dart';
@@ -18,6 +22,14 @@ const _building = BuildingModel(
 );
 
 /// The fake map's room "c" on floor 1 is a restroom, "s" a staff restroom.
+class _CatalogFloors extends FakePois {
+  @override
+  Future<List<PoiOption>> floors(String id) async => const [
+    PoiOption('f1', 'Tầng 1'),
+    PoiOption('f2', 'Tầng 2'),
+  ];
+}
+
 class _AmenityMapSource extends FakeMapSource {
   @override
   Future<List<MapSpace>> getSpaces(String buildingId, MapFloor floor) async {
@@ -217,6 +229,73 @@ void main() {
   });
 
   group('the map catalog search', () {
+    testWidgets('amenity error is visible without results and can retry', (
+      tester,
+    ) async {
+      _tallScreen(tester);
+      var fail = true;
+      final search = FakeSearchSource(
+        respond: (call) async {
+          if (fail) throw const ServerException('Không tải được tiện ích');
+          return _withAmenities(call.query, [_restroom()]);
+        },
+      );
+      await tester.pumpWidget(_app(_AmenityMapSource(), search));
+      await tester.pumpAndSettle();
+      await _search(tester, 'nhà vệ sinh');
+      expect(find.text('Không tải được tiện ích'), findsOneWidget);
+      expect(find.text('Chưa có địa điểm phù hợp'), findsNothing);
+      fail = false;
+      await tester.drag(find.text('Địa điểm'), const Offset(0, -400));
+      await pumpIndoorTransition(tester);
+      await tester.ensureVisible(find.text('Thử lại tiện ích'));
+      await tester.tap(find.text('Thử lại tiện ích'));
+      await pumpIndoorTransition(tester);
+      expect(find.byKey(const ValueKey('amenity-row:c')), findsOneWidget);
+      expect(find.text('Không tải được tiện ích'), findsNothing);
+    });
+
+    testWidgets('floor menu filters amenities and clearing restores all', (
+      tester,
+    ) async {
+      _tallScreen(tester);
+      final search = FakeSearchSource(
+        respond: (call) async =>
+            _withAmenities(call.query, [_restroom(), _internalLift()]),
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: BuildingPoiListPage(
+              building: _building,
+              embedded: true,
+              source: _CatalogFloors(),
+              amenitySource: search,
+              onSelectAmenity: (_) {},
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await _search(tester, 'thang');
+      await tester.tap(find.byTooltip('Lọc theo tầng'));
+      await pumpIndoorTransition(tester);
+      await tester.tap(
+        find.widgetWithText(CheckedPopupMenuItem<String>, 'Tầng 2'),
+      );
+      await pumpIndoorTransition(tester);
+      expect(find.text('Tầng: 2'), findsOneWidget);
+      expect(find.textContaining('cửa hàng · 1 tiện ích'), findsOneWidget);
+      expect(find.byKey(const ValueKey('amenity-row:c')), findsNothing);
+      expect(find.byKey(const ValueKey('amenity-row:stop-2')), findsOneWidget);
+      await tester.tap(find.byTooltip('Lọc theo tầng'));
+      await pumpIndoorTransition(tester);
+      await tester.tap(
+        find.widgetWithText(CheckedPopupMenuItem<String>, 'Tất cả'),
+      );
+      await pumpIndoorTransition(tester);
+      expect(find.byKey(const ValueKey('amenity-row:c')), findsOneWidget);
+    });
     testWidgets('asks for amenities and lists them above the stores', (
       tester,
     ) async {

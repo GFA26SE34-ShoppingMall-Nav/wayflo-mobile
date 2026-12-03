@@ -43,7 +43,6 @@ Future<bool> showAppLogoutConfirmation(
       barrierColor: WayFloTokens.scrim,
       builder: (ctx) => DashVisitorTheme(
         child: WayFloGlassDialog(
-          icon: Icons.logout_rounded,
           title: const Text('Đăng xuất?'),
           content: const Text(
             'Phiên đăng nhập trên thiết bị này sẽ được đóng.',
