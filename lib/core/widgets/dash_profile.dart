@@ -289,7 +289,6 @@ Future<bool> confirmDashLogout(BuildContext context) async =>
       context: context,
       barrierColor: WayFloTokens.scrim,
       builder: (ctx) => WayFloGlassDialog(
-        icon: Icons.logout_rounded,
         title: const Text('Đăng xuất?'),
         content: const Text('Phiên đăng nhập trên thiết bị này sẽ được đóng.'),
         actions: [

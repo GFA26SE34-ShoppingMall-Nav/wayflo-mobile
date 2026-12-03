@@ -29,6 +29,7 @@ class MapSearchController extends ChangeNotifier {
   bool loadingMore = false;
   int _amenityPage = 0;
   bool _amenityExhausted = false;
+  String? _amenityFloor;
   String? error;
 
   bool get active => query.trim().length >= 2;
@@ -36,9 +37,14 @@ class MapSearchController extends ChangeNotifier {
       _result?.items(SearchResultType.poi) ?? const <SearchItem>[];
 
   /// Restrooms, baby care rooms, info desks, and lifts per floor they stop at.
-  List<SearchItem> get amenities =>
+  List<SearchItem> get _allAmenities =>
       _result?.items(SearchResultType.amenity) ?? const <SearchItem>[];
+  List<SearchItem> get amenities => _allAmenities
+      .where((item) => _amenityFloor == null || item.floorId == _amenityFloor)
+      .toList();
   int get amenityTotal =>
+      _amenityFloor == null ? _allAmenityTotal : amenities.length;
+  int get _allAmenityTotal =>
       _result?.sections
           .where((s) => s.type == SearchResultType.amenity)
           .fold<int>(0, (sum, s) => sum + s.total) ??
@@ -65,8 +71,37 @@ class MapSearchController extends ChangeNotifier {
     if (active) unawaited(_run(SearchTrigger.submit));
   }
 
+  Future<void> retryAmenities() async {
+    if (loading || loadingMore) return;
+    if (_allAmenities.isNotEmpty && hasMoreAmenities) {
+      await loadMoreAmenities();
+      await _loadFilteredPages();
+    } else {
+      await _run(SearchTrigger.submit);
+    }
+  }
+
   bool get hasMoreAmenities =>
-      !_amenityExhausted && amenities.length < amenityTotal;
+      !_amenityExhausted && _allAmenities.length < _allAmenityTotal;
+
+  void filterAmenitiesByFloor(String? floorId) {
+    _amenityFloor = floorId;
+    _notify();
+    unawaited(_loadFilteredPages());
+  }
+
+  Future<void> _loadFilteredPages() async {
+    final generation = _generation;
+    while (!_disposed &&
+        generation == _generation &&
+        _amenityFloor != null &&
+        !loading &&
+        !loadingMore &&
+        hasMoreAmenities &&
+        error == null) {
+      await loadMoreAmenities();
+    }
+  }
 
   Future<void> loadMoreAmenities() async {
     if (!active || loading || loadingMore || !hasMoreAmenities) return;
@@ -85,11 +120,11 @@ class MapSearchController extends ChangeNotifier {
       );
       if (_disposed || generation != _generation) return;
       final merged = <String, SearchItem>{
-        for (final item in amenities) item.id: item,
+        for (final item in _allAmenities) item.id: item,
         for (final item in result.items(SearchResultType.amenity))
           item.id: item,
       };
-      _amenityExhausted = merged.length == amenities.length;
+      _amenityExhausted = merged.length == _allAmenities.length;
       _result = SearchResult(
         query: query,
         sections: [
@@ -146,6 +181,9 @@ class MapSearchController extends ChangeNotifier {
       error = e is AppException ? e.message : 'Không thể tìm kiếm.';
     }
     _notify();
+    if (!_disposed && generation == _generation) {
+      await _loadFilteredPages();
+    }
   }
 
   void _notify() {

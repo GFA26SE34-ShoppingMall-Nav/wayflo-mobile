@@ -947,19 +947,19 @@ class _Building3DPageState extends State<Building3DPage>
     barrierColor: WayFloTokens.scrim,
     builder: (dialog) => DashVisitorTheme(
       child: WayFloGlassDialog(
-        icon: Icons.qr_code_scanner_rounded,
         title: const Text('Định vị bằng QR'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
               'Quét mã QR tại trung tâm để xác định điểm bắt đầu.',
-              textAlign: TextAlign.center,
+              textAlign: TextAlign.start,
             ),
             const SizedBox(height: 16),
             Text(
               _confirmedQrStart?.title ?? 'Chưa chọn điểm bắt đầu',
-              textAlign: TextAlign.center,
+              textAlign: TextAlign.start,
               style: WayFloTypography.body.copyWith(color: _muted),
             ),
           ],

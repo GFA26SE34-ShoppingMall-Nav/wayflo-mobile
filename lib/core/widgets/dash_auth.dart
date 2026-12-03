@@ -141,10 +141,6 @@ Future<void> showDashAuthDialog(
     child: WayFloGlassDialog(
       title: Text(title),
       content: Text(description),
-      icon: success
-          ? Icons.check_circle_outline_rounded
-          : Icons.error_outline_rounded,
-      tone: success ? WayFloOverlayTone.success : WayFloOverlayTone.danger,
       stackedActions: true,
       actions: [
         FilledButton(

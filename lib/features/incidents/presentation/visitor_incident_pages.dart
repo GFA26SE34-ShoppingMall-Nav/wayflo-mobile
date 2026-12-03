@@ -38,15 +38,6 @@ String _category(String category) => switch (category) {
   _ => 'Khác',
 };
 
-IconData _categoryIcon(String category) => switch (category) {
-  'CLEANLINESS' => Icons.cleaning_services_outlined,
-  'FACILITY_BROKEN' => Icons.build_outlined,
-  'SAFETY' => Icons.warning_amber_rounded,
-  'MAP_WRONG' => Icons.map_outlined,
-  'LOST_AND_FOUND' => Icons.search_rounded,
-  _ => Icons.report_problem_outlined,
-};
-
 String _date(Object? raw) {
   final date = DateTime.tryParse(raw?.toString() ?? '')?.toLocal();
   if (date == null) return 'Chưa có thông tin';
@@ -808,59 +799,9 @@ class _VisitorIncidentDetailPageState extends State<VisitorIncidentDetailPage> {
     }
   }
 
-  Widget _field(
-    String label,
-    String value, {
-    IconData? icon,
-    String? secondaryValue,
-  }) => value.isEmpty
-      ? const SizedBox.shrink()
-      : Padding(
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (icon != null) ...[
-                Padding(
-                  padding: const EdgeInsets.only(top: 2),
-                  child: Icon(icon, size: 18, color: WfDashColors.primary),
-                ),
-                const SizedBox(width: 10),
-              ],
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(label, style: WayFloTypography.caption),
-                    const SizedBox(height: 2),
-                    Text(
-                      value,
-                      style: secondaryValue == null
-                          ? WayFloTypography.body
-                          : WayFloTypography.headline,
-                    ),
-                    if (secondaryValue?.isNotEmpty == true) ...[
-                      const SizedBox(height: 4),
-                      Text(secondaryValue!, style: WayFloTypography.body),
-                    ],
-                  ],
-                ),
-              ),
-            ],
-          ),
-        );
-
   @override
   Widget build(BuildContext context) {
     final report = _report;
-    final location = report?['location'];
-    final place = location is Map ? location : const <String, dynamic>{};
-    final indoorLocation = [
-      place['floorName'],
-      place['poiName'],
-      place['note'],
-    ].whereType<String>().where((value) => value.isNotEmpty).join(' · ');
-    final photos = report?['photoUrls'];
     final busy = _loading || _cancelling;
     return PopScope<void>(
       canPop: !_cancelling,
@@ -888,160 +829,290 @@ class _VisitorIncidentDetailPageState extends State<VisitorIncidentDetailPage> {
             ),
           ],
         ),
-        body: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            if (_loading)
-              const Center(child: WayFloLoading(label: 'Đang tải báo cáo…')),
-            if (_loadError != null) ...[
-              Semantics(liveRegion: true, child: Text(_loadError!)),
-              TextButton(
-                onPressed: busy ? null : _load,
-                child: const Text('Thử lại'),
-              ),
-            ],
-            if (report != null) ...[
-              Row(
-                children: [
-                  Container(
-                    width: 48,
-                    height: 48,
-                    decoration: const BoxDecoration(
-                      color: WfDashColors.tint100,
-                      borderRadius: WayFloTokens.radiusControl,
-                    ),
-                    child: Icon(
-                      _categoryIcon(_text(report, 'category')),
-                      color: WfDashColors.primary,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      _category(_text(report, 'category')),
-                      style: WayFloTypography.title2,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Flexible(
-                    child: VisitorStatusBadge(
-                      label: incidentStatusLabel(_text(report, 'status')),
-                      status: _text(report, 'status'),
-                      showDot: true,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 20),
-              VisitorFlowCard(
-                padding: const EdgeInsets.all(18),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _field(
-                      'Địa điểm',
-                      _text(report, 'buildingName').isEmpty
-                          ? indoorLocation
-                          : _text(report, 'buildingName'),
-                      secondaryValue: _text(report, 'buildingName').isEmpty
-                          ? null
-                          : indoorLocation,
-                      icon: Icons.location_on_outlined,
-                    ),
-                    const Divider(height: 1),
-                    _field('Mô tả', _text(report, 'description')),
-                    const Divider(height: 1),
-                    _field(
-                      'Thời gian gửi',
-                      _date(report['createdAt']),
-                      icon: Icons.schedule_rounded,
-                    ),
-                    _field(
-                      'Phản hồi từ tòa nhà',
-                      _text(report, 'resolutionNote'),
-                      icon: Icons.chat_bubble_outline_rounded,
-                    ),
-                    if (report['closedAt'] != null)
-                      _field(
-                        'Thời gian kết thúc',
-                        _date(report['closedAt']),
-                        icon: Icons.check_circle_outline_rounded,
-                      ),
-                  ],
+        body: Material(
+          key: const ValueKey('incident-detail-surface'),
+          color: WayFloTokens.bgPrimary,
+          borderRadius: const BorderRadius.vertical(
+            top: Radius.circular(WayFloTokens.radiusSheetValue),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: ListView(
+            padding: const EdgeInsets.all(WayFloTokens.space20),
+            children: [
+              if (_loading) const WayFloLoading(label: 'Đang tải báo cáo…'),
+              if (_loadError != null) ...[
+                Semantics(liveRegion: true, child: Text(_loadError!)),
+                TextButton(
+                  onPressed: busy ? null : _load,
+                  child: const Text('Thử lại'),
                 ),
-              ),
-              if (photos is List && photos.isNotEmpty) ...[
-                const SizedBox(height: 16),
-                const Text('Ảnh đã gửi'),
-                const SizedBox(height: 8),
-                for (final url in photos.whereType<String>()) ...[
-                  Semantics(
-                    button: true,
-                    label: 'Xem ảnh báo cáo',
-                    child: InkWell(
-                      onTap: () => openBuildingPhotos(
-                        context,
-                        [
-                          for (final photo in photos.whereType<String>())
-                            BuildingPhoto(photo),
-                        ],
-                        initialIndex: photos
-                            .whereType<String>()
-                            .toList()
-                            .indexOf(url),
-                        title: 'Ảnh báo cáo',
-                      ),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(12),
-                        child: WayFloNetworkImage(
-                          url,
-                          height: 200,
-                          width: double.infinity,
-                          fit: BoxFit.contain,
-                          errorBuilder: (_, _, _) => const SizedBox(
-                            height: 80,
-                            child: Center(child: Text('Không tải được ảnh')),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                ],
               ],
+              if (report != null)
+                _IncidentDetailContent(
+                  key: ValueKey(widget.reportId),
+                  report: report,
+                ),
               if (_cancelError != null)
                 Semantics(liveRegion: true, child: Text(_cancelError!)),
-              const SizedBox(height: 16),
             ],
-          ],
+          ),
         ),
         bottom: report != null && _text(report, 'status') == 'SUBMITTED'
             ? ColoredBox(
                 color: WayFloTokens.bgPrimary,
                 child: SafeArea(
                   top: false,
-                  minimum: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-                  child: OutlinedButton.icon(
+                  minimum: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+                  child: OutlinedButton(
                     onPressed: busy ? null : _cancel,
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: WfDashColors.danger,
+                      foregroundColor: WayFloTokens.destructive,
                       side: BorderSide(
                         color: busy
-                            ? WfDashColors.cardBorder
-                            : WfDashColors.danger,
+                            ? WayFloTokens.borderSubtle
+                            : WayFloTokens.destructive,
                       ),
                       shape: const RoundedRectangleBorder(
                         borderRadius: WayFloTokens.radiusControl,
                       ),
                       minimumSize: const Size.fromHeight(48),
                     ),
-                    icon: const Icon(Icons.cancel_outlined),
-                    label: Text(_cancelling ? 'Đang hủy…' : 'Hủy báo cáo'),
+                    child: Text(_cancelling ? 'Đang hủy…' : 'Hủy báo cáo'),
                   ),
                 ),
               )
             : null,
       ),
+    );
+  }
+}
+
+class _IncidentDetailContent extends StatefulWidget {
+  const _IncidentDetailContent({super.key, required this.report});
+  final Map<String, dynamic> report;
+  @override
+  State<_IncidentDetailContent> createState() => _IncidentDetailContentState();
+}
+
+class _IncidentDetailContentState extends State<_IncidentDetailContent> {
+  int _photo = 0;
+  @override
+  void didUpdateWidget(covariant _IncidentDetailContent oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.report['photoUrls'].toString() !=
+        widget.report['photoUrls'].toString()) {
+      _photo = 0;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final report = widget.report;
+    final raw = report['location'];
+    final location = raw is Map
+        ? Map<String, dynamic>.from(raw)
+        : <String, dynamic>{};
+    final place = [
+      _text(report, 'buildingName'),
+      _text(location, 'floorName'),
+      _text(location, 'poiName'),
+    ].where((s) => s.trim().isNotEmpty).join(' · ');
+    final rawPhotos = report['photoUrls'];
+    final photos = rawPhotos is List
+        ? rawPhotos
+              .whereType<String>()
+              .where((s) => s.trim().isNotEmpty)
+              .toList()
+        : <String>[];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 12,
+          runSpacing: 8,
+          children: [
+            Text(
+              _category(_text(report, 'category')),
+              style: WayFloTypography.title1,
+            ),
+            VisitorStatusBadge(
+              label: incidentStatusLabel(_text(report, 'status')),
+              status: _text(report, 'status'),
+              showDot: true,
+            ),
+          ],
+        ),
+        if (place.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          Text(
+            place,
+            key: const ValueKey('incident-location-metadata'),
+            style: WayFloTypography.headline,
+          ),
+        ],
+        const SizedBox(height: 8),
+        Text(
+          'Đã gửi lúc ${_date(report['createdAt'])}',
+          style: WayFloTypography.caption,
+        ),
+        if (photos.isNotEmpty) ...[
+          const SizedBox(height: 20),
+          ClipRRect(
+            borderRadius: WayFloTokens.radiusCard,
+            child: AspectRatio(
+              aspectRatio: 16 / 10,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  PageView.builder(
+                    key: ValueKey('incident-gallery:${photos.join('|')}'),
+                    itemCount: photos.length,
+                    onPageChanged: (index) => setState(() => _photo = index),
+                    itemBuilder: (context, index) => Semantics(
+                      button: true,
+                      label: 'Xem ảnh báo cáo ${index + 1}',
+                      child: InkWell(
+                        onTap: () => openBuildingPhotos(
+                          context,
+                          photos.map(BuildingPhoto.new).toList(),
+                          initialIndex: index,
+                          title: 'Ảnh báo cáo',
+                        ),
+                        child: WayFloNetworkImage(
+                          photos[index],
+                          width: double.infinity,
+                          height: double.infinity,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) =>
+                              const Center(child: Text('Không tải được ảnh')),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    right: 12,
+                    bottom: 12,
+                    child: IgnorePointer(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: WayFloTokens.mediaShadow,
+                          borderRadius: WayFloTokens.radiusControl,
+                        ),
+                        child: Text(
+                          '${(_photo.clamp(0, photos.length - 1)) + 1}/${photos.length}',
+                          key: const ValueKey('incident-photo-counter'),
+                          style: WayFloTypography.caption.copyWith(
+                            color: WayFloTokens.bgPrimary,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (photos.length > 1)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  for (var i = 0; i < photos.length; i++)
+                    Container(
+                      margin: const EdgeInsets.symmetric(horizontal: 4),
+                      width: 7,
+                      height: 7,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: i == _photo
+                            ? WayFloTokens.brandBlue
+                            : WayFloTokens.borderSubtle,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+        ],
+        _IncidentTextSection(
+          title: 'Mô tả sự cố',
+          text: _text(report, 'description'),
+        ),
+        _IncidentTextSection(
+          title: 'Ghi chú vị trí',
+          text: _text(location, 'note'),
+          collapsible: true,
+        ),
+        _IncidentTextSection(
+          title: 'Phản hồi từ tòa nhà',
+          text: _text(report, 'resolutionNote'),
+        ),
+        if (report['closedAt'] != null)
+          _IncidentTextSection(
+            title: 'Thời gian kết thúc',
+            text: _date(report['closedAt']),
+          ),
+      ],
+    );
+  }
+}
+
+class _IncidentTextSection extends StatefulWidget {
+  const _IncidentTextSection({
+    required this.title,
+    required this.text,
+    this.collapsible = false,
+  });
+  final String title, text;
+  final bool collapsible;
+  @override
+  State<_IncidentTextSection> createState() => _IncidentTextSectionState();
+}
+
+class _IncidentTextSectionState extends State<_IncidentTextSection> {
+  bool _expanded = false;
+  @override
+  Widget build(BuildContext context) {
+    if (widget.text.trim().isEmpty) return const SizedBox.shrink();
+    return LayoutBuilder(
+      builder: (context, bounds) {
+        final painter = TextPainter(
+          text: TextSpan(text: widget.text, style: WayFloTypography.body),
+          textDirection: Directionality.of(context),
+          textScaler: MediaQuery.textScalerOf(context),
+          maxLines: 3,
+        )..layout(maxWidth: bounds.maxWidth);
+        final overflow = widget.collapsible && painter.didExceedMaxLines;
+        painter.dispose();
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Divider(height: 32, color: WayFloTokens.borderSubtle),
+            Text(widget.title, style: WayFloTypography.headline),
+            const SizedBox(height: 8),
+            Text(
+              widget.text,
+              style: WayFloTypography.body,
+              maxLines: overflow && !_expanded ? 3 : null,
+              overflow: overflow && !_expanded ? TextOverflow.ellipsis : null,
+            ),
+            if (overflow)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                  onPressed: () => setState(() => _expanded = !_expanded),
+                  child: Text(_expanded ? 'Thu gọn' : 'Xem thêm'),
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 }

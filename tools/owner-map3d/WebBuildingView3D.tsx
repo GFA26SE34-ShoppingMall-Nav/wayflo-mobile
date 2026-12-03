@@ -43,7 +43,7 @@ import type { MultiPolygon } from "polygon-clipping";
 import RealismRig, { registerIn, type RealismRegistry } from "./RealismRig";
 import Label3D from "./Label3D";
 import PoiLabels, { usePoiLogos, type PoiLabel } from "./PoiLabels";
-import { isRestroom, restroomIcon } from './restroom-label.mjs';
+import { isRestroom, restroomIcon, restroomLabel } from './restroom-label.mjs';
 import SceneEffects, { type SceneQuality } from "./SceneEffects";
 import type { FloorModel } from "./useBuildingModels";
 
@@ -1122,7 +1122,7 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
                         : BLOCK_HEIGHT * (space.spaceId === selectedSpaceId ? 2 : 1) + 0.3;
                       return [{
                         id: space.spaceId,
-                        text: space.poiName || 'Nhà vệ sinh',
+                        text: restroom ? restroomLabel(space) : space.poiName!,
                         iconUrl: restroom ? restroomIcon : undefined,
                         position: [space.anchorX, space.anchorY, height] as [number, number, number],
                         priority: space.areaM2 ?? 0,

@@ -493,8 +493,6 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
                       barrierColor: WayFloTokens.scrim,
                       builder: (context) => WayFloGlassDialog(
                         destructiveAction: true,
-                        tone: WayFloOverlayTone.danger,
-                        icon: Icons.delete_outline_rounded,
                         title: const Text('Xóa buổi đi?'),
                         content: const Text('Lịch sử trò chuyện không bị xóa.'),
                         actions: [
