@@ -337,7 +337,7 @@ class _PersonalizedPoiCard extends StatelessWidget {
                               children: [
                                 const Icon(
                                   Icons.star_rounded,
-                                  color: WayFloTokens.warning,
+                                  color: WayFloTokens.ratingStar,
                                   size: 19,
                                 ),
                                 const SizedBox(width: 4),

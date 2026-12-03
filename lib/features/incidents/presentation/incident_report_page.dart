@@ -1,3 +1,5 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_overlays.dart';
+import 'package:wayflo_mobile/core/widgets/trimmed_input.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_flow_ui.dart';
@@ -116,10 +118,8 @@ class _IncidentReportPageState extends State<IncidentReportPage> {
         !_dirty ||
         await showDialog<bool>(
               context: context,
-              builder: (context) => AlertDialog(
-                backgroundColor: WfDashColors.cardBackground,
-                surfaceTintColor: WayFloTokens.transparent,
-                shape: RoundedRectangleBorder(borderRadius: WfDashRadius.all),
+              barrierColor: WayFloTokens.scrim,
+              builder: (context) => WayFloGlassDialog(
                 title: const Text('Bỏ bản nháp?'),
                 content: const Text(
                   'Nội dung và ảnh chưa được lưu. Bạn có muốn rời trang không?',
@@ -208,6 +208,7 @@ class _IncidentReportPageState extends State<IncidentReportPage> {
   void _preview(Uint8List photo) {
     showDialog<void>(
       context: context,
+      barrierColor: WayFloTokens.scrim,
       builder: (context) => Dialog(
         backgroundColor: WfDashColors.cardBackground,
         surfaceTintColor: WayFloTokens.transparent,
@@ -377,7 +378,7 @@ class _IncidentReportPageState extends State<IncidentReportPage> {
   Future<void> _choosePhotoSource() async {
     if (_picking || _sending || _photos.length >= 3) return;
     FocusScope.of(context).unfocus();
-    final source = await showModalBottomSheet<ImageSource>(
+    final source = await showWayFloGlassSheet<ImageSource>(
       context: context,
       isScrollControlled: true,
       backgroundColor: WayFloTokens.bgPrimary,
@@ -489,18 +490,21 @@ class _IncidentReportPageState extends State<IncidentReportPage> {
                       ),
                     ),
                   const SizedBox(height: 10),
-                  TextFormField(
-                    key: const ValueKey('incident-location-note'),
-                    controller: _locationNote,
-                    maxLength: 255,
-                    onChanged: (_) => setState(() {}),
-                    decoration: const InputDecoration(
-                      counterText: '',
-                      filled: true,
-                      fillColor: WayFloTokens.bgPrimary,
-                      contentPadding: EdgeInsets.all(WayFloTokens.space16),
-                      labelText: 'Ghi chú vị trí (không bắt buộc)',
-                      hintText: 'Ví dụ: Dưới chân thang cuốn, cạnh cửa ra vào…',
+                  TrimmedInput(
+                    child: TextFormField(
+                      key: const ValueKey('incident-location-note'),
+                      controller: _locationNote,
+                      maxLength: 255,
+                      onChanged: (_) => setState(() {}),
+                      decoration: const InputDecoration(
+                        counterText: '',
+                        filled: true,
+                        fillColor: WayFloTokens.bgPrimary,
+                        contentPadding: EdgeInsets.all(WayFloTokens.space16),
+                        labelText: 'Ghi chú vị trí (không bắt buộc)',
+                        hintText:
+                            'Ví dụ: Dưới chân thang cuốn, cạnh cửa ra vào…',
+                      ),
                     ),
                   ),
                   const SizedBox(height: WayFloTokens.space20),
@@ -539,35 +543,37 @@ class _IncidentReportPageState extends State<IncidentReportPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        TextFormField(
-                          key: const ValueKey('incident-description'),
-                          controller: _description,
-                          minLines: 3,
-                          maxLines: 6,
-                          maxLength: 1000,
-                          style: WayFloTypography.body.copyWith(
-                            color: WfDashColors.text,
-                          ),
-                          onChanged: (_) => setState(() {}),
-                          validator: (value) => (value ?? '').trim().isEmpty
-                              ? 'Vui lòng mô tả sự cố bạn gặp.'
-                              : null,
-                          decoration: InputDecoration(
-                            hintText:
-                                'Ví dụ: Sàn cạnh thang cuốn bị đổ nước, rất trơn…',
-                            hintStyle: WayFloTypography.body.copyWith(
-                              color: WfDashInput.placeholder,
+                        TrimmedInput(
+                          child: TextFormField(
+                            key: const ValueKey('incident-description'),
+                            controller: _description,
+                            minLines: 3,
+                            maxLines: 6,
+                            maxLength: 1000,
+                            style: WayFloTypography.body.copyWith(
+                              color: WfDashColors.text,
                             ),
-                            counterText: '',
-                            filled: false,
-                            contentPadding: EdgeInsets.all(
-                              WayFloTokens.space16,
+                            onChanged: (_) => setState(() {}),
+                            validator: (value) => (value ?? '').trim().isEmpty
+                                ? 'Vui lòng mô tả sự cố bạn gặp.'
+                                : null,
+                            decoration: InputDecoration(
+                              hintText:
+                                  'Ví dụ: Sàn cạnh thang cuốn bị đổ nước, rất trơn…',
+                              hintStyle: WayFloTypography.body.copyWith(
+                                color: WfDashInput.placeholder,
+                              ),
+                              counterText: '',
+                              filled: false,
+                              contentPadding: EdgeInsets.all(
+                                WayFloTokens.space16,
+                              ),
+                              border: InputBorder.none,
+                              enabledBorder: InputBorder.none,
+                              focusedBorder: InputBorder.none,
+                              errorBorder: InputBorder.none,
+                              focusedErrorBorder: InputBorder.none,
                             ),
-                            border: InputBorder.none,
-                            enabledBorder: InputBorder.none,
-                            focusedBorder: InputBorder.none,
-                            errorBorder: InputBorder.none,
-                            focusedErrorBorder: InputBorder.none,
                           ),
                         ),
                         Padding(
@@ -971,107 +977,52 @@ class _IncidentReportPageState extends State<IncidentReportPage> {
       useRootNavigator: false,
       barrierDismissible: false,
       barrierColor: WayFloTokens.scrim,
-      builder: (dialogContext) => Dialog(
-        backgroundColor: WayFloTokens.bgPrimary,
-        surfaceTintColor: WayFloTokens.transparent,
-        insetPadding: const EdgeInsets.symmetric(
-          horizontal: WayFloTokens.space24,
-          vertical: WayFloTokens.space16,
+      builder: (dialogContext) => WayFloGlassDialog(
+        title: const Text('Đã gửi báo cáo'),
+        icon: Icons.check_circle_outline_rounded,
+        tone: WayFloOverlayTone.success,
+        stackedActions: true,
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('WayFlo đã tiếp nhận báo cáo của bạn.'),
+            const SizedBox(height: 20),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: const BoxDecoration(
+                color: WayFloTokens.selectedFill,
+                borderRadius: WayFloTokens.radiusControl,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(_type!, style: WayFloTypography.headline),
+                  if (location.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(location, style: WayFloTypography.body),
+                  ],
+                ],
+              ),
+            ),
+          ],
         ),
-        constraints: const BoxConstraints(maxWidth: 340),
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(
-            Radius.circular(WayFloTokens.radiusSheetValue),
+        actions: [
+          if (reportId?.isNotEmpty == true)
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).push<void>(
+                MaterialPageRoute(
+                  builder: (_) =>
+                      VisitorIncidentDetailPage(reportId: reportId!),
+                ),
+              ),
+              child: const Text('Xem báo cáo'),
+            ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Quay lại'),
           ),
-        ),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(
-            WayFloTokens.space16,
-            WayFloTokens.space24,
-            WayFloTokens.space16,
-            WayFloTokens.space12,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Center(
-                child: CircleAvatar(
-                  radius: 30,
-                  backgroundColor: WayFloTokens.selectedFill,
-                  child: CircleAvatar(
-                    radius: 18,
-                    backgroundColor: WayFloTokens.brandBlue,
-                    foregroundColor: WayFloTokens.bgPrimary,
-                    child: Icon(Icons.check_rounded),
-                  ),
-                ),
-              ),
-              const SizedBox(height: WayFloTokens.space12),
-              Semantics(
-                header: true,
-                child: const Text(
-                  'Đã gửi báo cáo',
-                  textAlign: TextAlign.center,
-                  style: WayFloTypography.title2,
-                ),
-              ),
-              const SizedBox(height: WayFloTokens.space8),
-              Text(
-                'WayFlo đã tiếp nhận báo cáo của bạn.',
-                textAlign: TextAlign.center,
-                style: WayFloTypography.body.copyWith(
-                  color: WfDashColors.textSecondary,
-                ),
-              ),
-              const SizedBox(height: WayFloTokens.space20),
-              DecoratedBox(
-                decoration: const BoxDecoration(
-                  color: WfDashColors.tint50,
-                  borderRadius: WayFloTokens.radiusControl,
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(WayFloTokens.space12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(_type!, style: WayFloTypography.headline),
-                      if (location.isNotEmpty) ...[
-                        const SizedBox(height: WayFloTokens.space4),
-                        Text(
-                          location,
-                          style: WayFloTypography.body.copyWith(
-                            color: WfDashColors.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: WayFloTokens.space20),
-              if (reportId?.isNotEmpty == true)
-                AppPrimaryButton(
-                  text: 'Xem báo cáo',
-                  onPressed: () => Navigator.of(dialogContext).push<void>(
-                    MaterialPageRoute(
-                      builder: (_) =>
-                          VisitorIncidentDetailPage(reportId: reportId!),
-                    ),
-                  ),
-                ),
-              TextButton(
-                onPressed: () => Navigator.pop(dialogContext),
-                style: TextButton.styleFrom(
-                  foregroundColor: WfDashColors.primary,
-                  minimumSize: const Size(0, WayFloTokens.minimumTouchTarget),
-                  textStyle: WayFloTypography.button,
-                ),
-                child: const Text('Quay lại'),
-              ),
-            ],
-          ),
-        ),
+        ],
       ),
     );
     if (mounted) await _leave();

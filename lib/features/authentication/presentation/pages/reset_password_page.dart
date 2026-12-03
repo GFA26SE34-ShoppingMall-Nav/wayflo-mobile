@@ -1,3 +1,7 @@
+import '../widgets/auth_form_feedback.dart';
+import 'package:wayflo_mobile/core/widgets/trimmed_input.dart';
+import 'package:wayflo_mobile/core/utils/input_validation.dart';
+import 'package:wayflo_mobile/core/widgets/password_requirements.dart';
 import '../widgets/sky_auth_ui.dart';
 import 'package:wayflo_mobile/core/widgets/dash_entry.dart';
 import 'package:flutter/material.dart';
@@ -23,6 +27,8 @@ class ResetPasswordPage extends StatefulWidget {
 
 class _ResetPasswordPageState extends State<ResetPasswordPage> {
   final _formKey = GlobalKey<FormState>();
+  Map<String, String> _apiErrors = {};
+  String? _requestError;
 
   final _newPasswordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
@@ -38,28 +44,9 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
 
   String get _confirmPassword => _confirmPasswordController.text.trim();
 
-  bool get _hasMinimumLength {
-    return _newPassword.length >= 8;
-  }
-
-  bool get _hasUpperAndLowercase {
-    return RegExp(r'[A-Z]').hasMatch(_newPassword) &&
-        RegExp(r'[a-z]').hasMatch(_newPassword);
-  }
-
-  bool get _hasNumberOrSpecialCharacter {
-    return RegExp(r'[0-9!@#$%^&*(),.?":{}|<>_\-+=/\\]').hasMatch(_newPassword);
-  }
-
-  bool get _passwordsMatch {
-    return _confirmPassword.isNotEmpty && _newPassword == _confirmPassword;
-  }
-
-  bool get _isPasswordValid {
-    return _hasMinimumLength &&
-        _hasUpperAndLowercase &&
-        _hasNumberOrSpecialCharacter;
-  }
+  bool get _passwordsMatch =>
+      _confirmPassword.isNotEmpty && _newPassword == _confirmPassword;
+  bool get _isPasswordValid => PasswordValidation(_newPassword).valid;
 
   bool get _canSubmit {
     return _isPasswordValid && _passwordsMatch && !_isSaving;
@@ -77,11 +64,17 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
   }
 
   void _onPasswordChanged(String value) {
-    setState(() {});
+    setState(() {
+      _apiErrors.clear();
+      _requestError = null;
+    });
   }
 
   void _onConfirmPasswordChanged(String value) {
-    setState(() {});
+    setState(() {
+      _apiErrors.clear();
+      _requestError = null;
+    });
   }
 
   Future<void> _savePassword() async {
@@ -133,7 +126,14 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
           (route) => false,
         );
       case ResultFailure(:final failure):
-        AppTopNotification.showError(context, failure.message);
+        final errors = AuthFormErrors.from(failure, {
+          'newPassword',
+          'confirmPassword',
+        });
+        setState(() {
+          _apiErrors = errors.fields;
+          _requestError = errors.message;
+        });
     }
   }
 
@@ -173,12 +173,13 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                 children: [
                   Text(
                     'Mật khẩu mới',
-                    style: WayFloTypography.button.copyWith(
+                    style: WayFloTypography.subheadline.copyWith(
+                      fontWeight: WayFloTypography.semibold,
                       color: WfDashColors.text,
                     ),
                   ),
 
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 6),
 
                   _buildPasswordField(
                     controller: _newPasswordController,
@@ -194,39 +195,22 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                         _hideNewPassword = !_hideNewPassword;
                       });
                     },
-                    validator: (value) {
-                      final password = value ?? '';
-
-                      if (password.isEmpty) {
-                        return 'Vui lòng nhập mật khẩu mới';
-                      }
-
-                      if (!_hasMinimumLength) {
-                        return 'Mật khẩu phải có ít nhất 8 ký tự';
-                      }
-
-                      if (!_hasUpperAndLowercase) {
-                        return 'Cần có cả chữ hoa và chữ thường';
-                      }
-
-                      if (!_hasNumberOrSpecialCharacter) {
-                        return 'Cần có số hoặc ký tự đặc biệt';
-                      }
-
-                      return null;
-                    },
+                    validator: (value) => PasswordValidation(
+                      value ?? '',
+                    ).error(requiredMessage: 'Vui lòng nhập mật khẩu mới'),
                   ),
 
                   const SizedBox(height: 16),
 
                   Text(
                     'Nhập lại mật khẩu mới',
-                    style: WayFloTypography.button.copyWith(
+                    style: WayFloTypography.subheadline.copyWith(
+                      fontWeight: WayFloTypography.semibold,
                       color: WfDashColors.text,
                     ),
                   ),
 
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 6),
 
                   _buildPasswordField(
                     controller: _confirmPasswordController,
@@ -245,19 +229,8 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                         _hideConfirmPassword = !_hideConfirmPassword;
                       });
                     },
-                    validator: (value) {
-                      final confirmPassword = value ?? '';
-
-                      if (confirmPassword.isEmpty) {
-                        return 'Vui lòng nhập lại mật khẩu';
-                      }
-
-                      if (confirmPassword != _newPassword) {
-                        return 'Hai mật khẩu chưa trùng nhau';
-                      }
-
-                      return null;
-                    },
+                    validator: (value) =>
+                        confirmPasswordError(value, _newPassword),
                   ),
 
                   const SizedBox(height: 16),
@@ -265,6 +238,10 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                   _buildPasswordRules(),
 
                   const SizedBox(height: 24),
+                  if (_requestError != null) ...[
+                    AuthFormNotice(_requestError!),
+                    const SizedBox(height: 16),
+                  ],
                   SkyAuthButton(
                     'Lưu và đăng nhập',
                     loading: _isSaving,
@@ -288,7 +265,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
     required ValueChanged<String> onFieldSubmitted,
     required VoidCallback onVisibilityPressed,
     required String? Function(String?) validator,
-    AutovalidateMode autovalidateMode = AutovalidateMode.disabled,
+    AutovalidateMode autovalidateMode = AutovalidateMode.onUserInteraction,
   }) {
     return Focus(
       onKeyEvent: (node, event) {
@@ -312,130 +289,70 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
 
         return KeyEventResult.ignored;
       },
-      child: TextFormField(
-        controller: controller,
-        focusNode: focusNode,
-        obscureText: obscureText,
-        obscuringCharacter: '•',
+      child: TrimmedInput(
+        child: TextFormField(
+          controller: controller,
+          forceErrorText:
+              _apiErrors[controller == _newPasswordController
+                  ? 'newPassword'
+                  : 'confirmPassword'],
+          focusNode: focusNode,
+          obscureText: obscureText,
+          obscuringCharacter: '•',
 
-        // Tắt các can thiệp không cần thiết của trình duyệt.
-        autofillHints: null,
-        autocorrect: false,
-        enableSuggestions: false,
-        enableIMEPersonalizedLearning: false,
+          // Tắt các can thiệp không cần thiết của trình duyệt.
+          autofillHints: null,
+          autocorrect: false,
+          enableSuggestions: false,
+          enableIMEPersonalizedLearning: false,
 
-        keyboardType: TextInputType.text,
-        textInputAction: textInputAction,
-        onChanged: onChanged,
-        onFieldSubmitted: onFieldSubmitted,
-        validator: validator,
-        autovalidateMode: autovalidateMode,
+          keyboardType: TextInputType.text,
+          textInputAction: textInputAction,
+          onChanged: onChanged,
+          onFieldSubmitted: onFieldSubmitted,
+          validator: validator,
+          autovalidateMode: autovalidateMode,
 
-        onTapOutside: (event) {
-          FocusManager.instance.primaryFocus?.unfocus();
-        },
+          onTapOutside: (event) {
+            FocusManager.instance.primaryFocus?.unfocus();
+          },
 
-        style: WayFloTypography.body.copyWith(color: WfDashColors.text),
+          style: WayFloTypography.body.copyWith(color: WfDashColors.text),
 
-        decoration:
-            dashEntryInput(
-              hint: 'Nhập mật khẩu',
-              icon: Icons.lock_outline,
-              suffix: IconButton(
-                tooltip: obscureText ? 'Hiện mật khẩu' : 'Ẩn mật khẩu',
-                onPressed: onVisibilityPressed,
-                icon: Icon(
-                  obscureText
-                      ? Icons.visibility_off_outlined
-                      : Icons.visibility_outlined,
+          decoration:
+              dashEntryInput(
+                hint: 'Nhập mật khẩu',
+                icon: Icons.lock_outline,
+                suffix: IconButton(
+                  tooltip: obscureText ? 'Hiện mật khẩu' : 'Ẩn mật khẩu',
+                  onPressed: onVisibilityPressed,
+                  icon: Icon(
+                    obscureText
+                        ? Icons.visibility_off_outlined
+                        : Icons.visibility_outlined,
+                  ),
+                ),
+              ).copyWith(
+                fillColor: WayFloTokens.bgSecondary,
+                constraints: const BoxConstraints(minHeight: 52),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
+                prefixIconColor: WfDashColors.textSecondary,
+                suffixIconColor: WfDashColors.textSecondary,
+                hintStyle: WayFloTypography.body.copyWith(
+                  color: WfDashColors.textSecondary,
+                ),
+                errorMaxLines: 2,
+                errorStyle: WayFloTypography.caption.copyWith(
+                  color: WayFloTokens.dangerText,
                 ),
               ),
-            ).copyWith(
-              fillColor: WayFloTokens.bgSecondary,
-              constraints: const BoxConstraints(minHeight: 52),
-              prefixIconColor: WfDashColors.textSecondary,
-            ),
-      ),
-    );
-  }
-
-  Widget _buildPasswordRules() {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      decoration: BoxDecoration(
-        color: WayFloTokens.transparent,
-        borderRadius: WayFloTokens.radiusControl,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _PasswordRule(
-            text: 'Tối thiểu 8 ký tự',
-            isCompleted: _hasMinimumLength,
-          ),
-
-          const SizedBox(height: 5),
-
-          _PasswordRule(
-            text: 'Có chữ hoa và chữ thường',
-            isCompleted: _hasUpperAndLowercase,
-          ),
-
-          const SizedBox(height: 5),
-
-          _PasswordRule(
-            text: 'Có số hoặc ký tự đặc biệt',
-            isCompleted: _hasNumberOrSpecialCharacter,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _PasswordRule extends StatelessWidget {
-  final String text;
-  final bool isCompleted;
-
-  const _PasswordRule({required this.text, required this.isCompleted});
-
-  @override
-  Widget build(BuildContext context) {
-    final color = isCompleted
-        ? WfDashColors.success
-        : WfDashColors.textSecondary;
-
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          width: 16,
-          height: 16,
-          decoration: BoxDecoration(
-            color: isCompleted
-                ? WfDashColors.success
-                : WayFloTokens.transparent,
-            shape: BoxShape.circle,
-            border: Border.all(color: color, width: 1.5),
-          ),
-          child: isCompleted
-              ? const Icon(
-                  Icons.check_rounded,
-                  color: WayFloTokens.bgPrimary,
-                  size: 11,
-                )
-              : null,
         ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(
-            text,
-            style: WayFloTypography.button.copyWith(color: color),
-          ),
-        ),
-      ],
+      ),
     );
   }
+
+  Widget _buildPasswordRules() => PasswordRequirements(password: _newPassword);
 }

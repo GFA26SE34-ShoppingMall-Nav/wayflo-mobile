@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_overlays.dart';
 import 'package:wayflo_mobile/core/analytics/view_source.dart';
 import 'package:wayflo_mobile/features/personalization/data/models/poi_category_model.dart';
 import 'package:wayflo_mobile/features/search/presentation/search_discovery_ui.dart';
@@ -223,7 +224,7 @@ class _VisitorEventsPageState extends State<VisitorEventsPage> {
       ])
         PoiCategoryModel(categoryId: type, name: _eventTypeLabel(type)),
     ];
-    final result = await showModalBottomSheet<SearchCategorySelection>(
+    final result = await showWayFloGlassSheet<SearchCategorySelection>(
       context: context,
       isScrollControlled: true,
       sheetAnimationStyle: wayFloSheetAnimationStyle(context),

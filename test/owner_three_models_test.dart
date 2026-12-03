@@ -35,7 +35,52 @@ class _PendingMetadataSource extends FakeMapSource {
       kioskNotes.future;
 }
 
+class _AtmMapSource extends FakeMapSource {
+  @override
+  Future<List<MapSpace>> getSpaces(String buildingId, MapFloor floor) async => [
+    MapSpace(
+      spaceId: 'atm-${floor.floorId}',
+      engineKey: 'atm',
+      floorId: floor.floorId,
+      geometry: const {
+        'type': 'Polygon',
+        'coordinates': [
+          [
+            [0, 0],
+            [4, 0],
+            [4, 4],
+            [0, 4],
+            [0, 0],
+          ],
+        ],
+      },
+      anchorX: 2,
+      anchorY: 2,
+      spaceType: 'room',
+      amenityKind: 'ATM',
+    ),
+  ];
+}
+
 void main() {
+  test(
+    'ATM classification and anchors reach the bundled 3D renderer',
+    () async {
+      final controller = Building3DController(
+        buildingId: 'b',
+        anchor: const GeoAnchor(10, 106),
+        dataSource: _AtmMapSource(),
+      );
+      addTearDown(controller.dispose);
+      await controller.load();
+      final space = (controller.ownerFloorModels.first['spaces'] as List).first;
+      expect(space['amenityKind'], 'ATM');
+      expect(space['anchorX'], 2);
+      expect(space['anchorY'], 2);
+      expect(space['spaceType'], 'room');
+    },
+  );
+
   test(
     'map is ready before optional data and applies logos after a floor switch',
     () async {

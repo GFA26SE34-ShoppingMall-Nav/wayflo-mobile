@@ -500,9 +500,11 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
                 runSpacing: WayFloTokens.space4,
                 children: [
                   const Text('Địa điểm', style: WayFloTypography.title1),
-                  if (_tab == 0 && !_loading)
+                  if (_tab == 0 && (!_loading || _amenities.isNotEmpty))
                     Text(
-                      '$_total địa điểm',
+                      (_amenitySearch?.active ?? false)
+                          ? '${_loading ? '…' : _total} cửa hàng · ${_amenitySearch?.amenityTotal ?? 0} tiện ích'
+                          : '$_total địa điểm',
                       style: WayFloTypography.caption.copyWith(
                         color: WayFloTokens.textSecondary,
                       ),
@@ -571,6 +573,7 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
             ),
           const SizedBox(height: 12),
           WayFloSegmentedControl<int>(
+            segmentFlex: const {0: 2, 1: 3, 2: 4},
             segments: const {
               0: 'Tất cả',
               1: 'Dành cho bạn',
@@ -692,16 +695,32 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
                             FlowPoiRow(
                               key: ValueKey('amenity-row:${item.id}'),
                               catalog: true,
+                              useIcon: true,
                               icon: amenityIcon(item.amenity),
                               title: item.name,
                               subtitle: [
                                 if ((item.floorName ?? '').isNotEmpty)
                                   catalogFloorLabel(item.floorName!),
+                                if ((item.note ?? '').trim().isNotEmpty)
+                                  item.note!.trim(),
                                 if (item.isLift && !item.routable)
                                   'Thang nội bộ',
                               ].join(' · '),
                               onTap: () => _openAmenity(item),
                             ),
+                          if (_amenitySearch?.hasMoreAmenities ?? false)
+                            TextButton(
+                              onPressed: _amenitySearch!.loadingMore
+                                  ? null
+                                  : _amenitySearch.loadMoreAmenities,
+                              child: Text(
+                                _amenitySearch.loadingMore
+                                    ? 'Đang tải…'
+                                    : 'Xem thêm tiện ích',
+                              ),
+                            ),
+                          if (_amenitySearch?.error != null)
+                            DiscoveryNotice(_amenitySearch!.error!),
                           const SizedBox(height: WayFloTokens.space12),
                         ],
                       ),

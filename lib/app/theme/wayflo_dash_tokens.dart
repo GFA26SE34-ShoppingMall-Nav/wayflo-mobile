@@ -31,6 +31,7 @@ abstract final class WayFloTokens {
   static const Color borderSubtle = Color(0xFFE1E6EF);
   static const Color destructive = Color(0xFFB42332);
   static const Color success = Color(0xFF187548);
+  static const Color ratingStar = Color(0xFFF5B301);
   static const Color warning = Color(0xFF8A5600);
   static const Color disabled = Color(0xFFE5E5EA);
   static const Color disabledLabel = Color(0xFF8E8E93);

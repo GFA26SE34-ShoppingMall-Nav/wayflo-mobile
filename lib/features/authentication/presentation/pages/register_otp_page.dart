@@ -1,8 +1,10 @@
+import '../widgets/auth_form_feedback.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import '../widgets/sky_auth_ui.dart';
 import 'package:wayflo_mobile/core/widgets/dash_entry.dart';
 import 'package:wayflo_mobile/core/widgets/dash_auth.dart';
 import 'dart:async';
+import '../../domain/entities/auth_session.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -15,11 +17,21 @@ import 'package:wayflo_mobile/features/personalization/presentation/pages/experi
 class RegisterOtpPage extends StatefulWidget {
   final String fullName;
   final String email;
+  final bool codeJustSent;
+  final Future<void> Function(AuthSession session)? onAuthenticated;
+  final Future<Result<AuthSession>> Function({
+    required String email,
+    required String token,
+  })?
+  verify;
 
   const RegisterOtpPage({
     super.key,
     required this.fullName,
     required this.email,
+    this.codeJustSent = true,
+    this.onAuthenticated,
+    this.verify,
   });
 
   @override
@@ -44,6 +56,8 @@ class _RegisterOtpPageState extends State<RegisterOtpPage> {
   int _resendCount = 0;
 
   bool _isVerifying = false;
+  String? _otpError;
+  String? _requestError;
   bool _isResending = false;
   bool _isResendLocked = false;
 
@@ -51,7 +65,7 @@ class _RegisterOtpPageState extends State<RegisterOtpPage> {
   void initState() {
     super.initState();
 
-    _startCountdown();
+    _startCountdown(widget.codeJustSent ? _resendCooldownSeconds : 0);
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -106,6 +120,10 @@ class _RegisterOtpPageState extends State<RegisterOtpPage> {
   }
 
   void _clearOtp() {
+    setState(() {
+      _otpError = null;
+      _requestError = null;
+    });
     for (final controller in _otpControllers) {
       controller.clear();
     }
@@ -141,15 +159,12 @@ class _RegisterOtpPageState extends State<RegisterOtpPage> {
         _isVerifying = false;
       });
 
-      await _showWarningDialog(
-        message: 'Vui lòng nhập đầy đủ 6 số',
-        description: 'Mã xác thực gồm 6 chữ số.',
-      );
+      setState(() => _otpError = 'Vui lòng nhập đủ mã xác thực gồm 6 chữ số.');
 
       return;
     }
 
-    final result = await AppDependencies.verifyEmail(
+    final result = await (widget.verify ?? AppDependencies.verifyEmail.call)(
       email: widget.email.trim(),
       token: otpCode,
     );
@@ -158,46 +173,43 @@ class _RegisterOtpPageState extends State<RegisterOtpPage> {
     setState(() => _isVerifying = false);
 
     switch (result) {
-      case Success():
-        await _showSuccessDialog();
+      case Success(:final data):
+        await _showSuccessDialog(data);
       case ResultFailure(:final failure):
-        await _showWarningDialog(
-          message: failure.message,
-          description: 'Vui lòng kiểm tra mã trong email và thử lại.',
-        );
+        final errors = AuthFormErrors.from(failure, {'token'});
+        setState(() {
+          _otpError = errors.fields['token'];
+          _requestError = errors.message;
+        });
     }
   }
 
-  Future<void> _showWarningDialog({
-    required String message,
-    required String description,
-  }) async {
-    await showDashAuthDialog(
-      context,
-      title: message,
-      description: description,
-      action: 'Nhập lại',
-      onAction: _clearOtp,
-      allowClose: false,
-    );
-  }
-
-  Future<void> _showSuccessDialog() async {
+  Future<void> _showSuccessDialog(AuthSession session) async {
     await showDashAuthDialog(
       context,
       title: 'Xác thực thành công!',
       description: 'Tài khoản ${widget.email} đã được xác thực.',
-      action: 'Tiếp tục thiết lập',
+      action: widget.onAuthenticated != null
+          ? 'Tiếp tục'
+          : 'Tiếp tục thiết lập',
       success: true,
-      onAction: () => Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute<void>(
-          builder: (context) => ExperienceSetupIntroPage(
-            fullName: widget.fullName,
-            email: widget.email,
+      onAction: () {
+        if (widget.onAuthenticated != null) {
+          unawaited(widget.onAuthenticated!(session));
+          return;
+        }
+        Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute<void>(
+            builder: (context) => ExperienceSetupIntroPage(
+              fullName: widget.fullName.isNotEmpty
+                  ? widget.fullName
+                  : session.user.fullName,
+              email: widget.email,
+            ),
           ),
-        ),
-        (route) => false,
-      ),
+          (route) => false,
+        );
+      },
     );
   }
 
@@ -251,7 +263,7 @@ class _RegisterOtpPageState extends State<RegisterOtpPage> {
             _startCountdown(waitSeconds);
             AppTopNotification.showInfo(
               context,
-              'Vui lòng chờ đủ 60 giây trước khi gửi lại mã.',
+              'Vui lòng chờ trước khi gửi lại mã.',
             );
           } else {
             setState(() {
@@ -266,7 +278,7 @@ class _RegisterOtpPageState extends State<RegisterOtpPage> {
           }
           return;
         }
-        AppTopNotification.showError(context, failure.message);
+        setState(() => _requestError = failure.message);
     }
   }
 
@@ -356,6 +368,24 @@ class _RegisterOtpPageState extends State<RegisterOtpPage> {
               ],
             ),
           ),
+          if (_otpError != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8, left: 12),
+              child: Semantics(
+                liveRegion: true,
+                child: Text(
+                  _otpError!,
+                  style: WayFloTypography.caption.copyWith(
+                    color: WayFloTokens.dangerText,
+                  ),
+                ),
+              ),
+            ),
+          if (_requestError != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: AuthFormNotice(_requestError!),
+            ),
           const SizedBox(height: 16),
           Center(
             child: _isResending
@@ -444,16 +474,26 @@ class _RegisterOtpPageState extends State<RegisterOtpPage> {
             contentPadding: EdgeInsets.zero,
             border: OutlineInputBorder(
               borderRadius: WayFloTokens.radiusControl,
-              borderSide: const BorderSide(color: WfDashInput.border),
+              borderSide: BorderSide(
+                color: _otpError != null
+                    ? WayFloTokens.dangerText
+                    : WfDashInput.border,
+              ),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: WayFloTokens.radiusControl,
-              borderSide: const BorderSide(color: WfDashInput.border),
+              borderSide: BorderSide(
+                color: _otpError != null
+                    ? WayFloTokens.dangerText
+                    : WfDashInput.border,
+              ),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: WayFloTokens.radiusControl,
-              borderSide: const BorderSide(
-                color: WfDashColors.primary,
+              borderSide: BorderSide(
+                color: _otpError != null
+                    ? WayFloTokens.dangerText
+                    : WfDashColors.primary,
                 width: 2,
               ),
             ),
@@ -465,6 +505,12 @@ class _RegisterOtpPageState extends State<RegisterOtpPage> {
   }
 
   void _onOtpInputChanged(int index, String value) {
+    if (_otpError != null || _requestError != null) {
+      setState(() {
+        _otpError = null;
+        _requestError = null;
+      });
+    }
     final digits = value.replaceAll(RegExp(r'\D'), '');
     if (digits.isEmpty) {
       _otpControllers[index].clear();

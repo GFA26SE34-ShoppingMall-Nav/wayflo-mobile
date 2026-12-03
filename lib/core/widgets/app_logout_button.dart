@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_overlays.dart';
 import 'dash_visitor_ui.dart';
 import 'package:flutter/material.dart';
 
@@ -39,15 +40,10 @@ Future<bool> showAppLogoutConfirmation(
 }) async =>
     await showDialog<bool>(
       context: context,
+      barrierColor: WayFloTokens.scrim,
       builder: (ctx) => DashVisitorTheme(
-        child: AlertDialog(
-          backgroundColor: WfDashColors.cardBackground,
-          surfaceTintColor: WayFloTokens.transparent,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(
-              dashboard ? 8 : WfDashRadius.base,
-            ),
-          ),
+        child: WayFloGlassDialog(
+          icon: Icons.logout_rounded,
           title: const Text('Đăng xuất?'),
           content: const Text(
             'Phiên đăng nhập trên thiết bị này sẽ được đóng.',

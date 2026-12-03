@@ -31,7 +31,7 @@ class BuildingRatingStars extends StatelessWidget {
                   ? Icons.star_half_rounded
                   : Icons.star_border_rounded,
               size: size,
-              color: WayFloTokens.warning,
+              color: WayFloTokens.ratingStar,
             ),
         ],
       ),
@@ -302,7 +302,7 @@ class BuildingReviewsSection extends StatelessWidget {
                           icon: const Icon(
                             Icons.star_border_rounded,
                             size: 32,
-                            color: WayFloTokens.textSecondary,
+                            color: WayFloTokens.ratingStar,
                           ),
                         ),
                       ),
@@ -377,9 +377,7 @@ class BuildingReviewsSection extends StatelessWidget {
                           icon: Icon(
                             Icons.star_border_rounded,
                             size: 28,
-                            color: poiStyle
-                                ? WayFloTokens.brandBlue
-                                : WayFloTokens.textMuted,
+                            color: WayFloTokens.ratingStar,
                           ),
                         ),
                       ),

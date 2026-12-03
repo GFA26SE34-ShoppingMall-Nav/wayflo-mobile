@@ -592,7 +592,7 @@ class _BuildingFeaturedPoisState extends State<BuildingFeaturedPois>
               ? Icons.star_rounded
               : Icons.star_outline_rounded,
           color: poi.rating != null && poi.rating! > 0
-              ? WayFloTokens.warning
+              ? WayFloTokens.ratingStar
               : WfDashColors.textSecondary,
           size: 18,
         ),

@@ -1,3 +1,8 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_overlays.dart';
+import 'package:wayflo_mobile/core/widgets/trimmed_input.dart';
+import 'package:wayflo_mobile/core/widgets/continuous_page_background.dart';
+import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
+import 'package:wayflo_mobile/core/widgets/liquid_glass_surface.dart';
 import 'package:wayflo_mobile/core/analytics/view_source.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_network_image.dart';
@@ -135,7 +140,7 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
     if (!mounted) return;
     // Waiting for a decision is not a network operation (also respects reduced-motion users).
     setState(() => _busy = false);
-    final apply = await showModalBottomSheet<bool>(
+    final apply = await showWayFloGlassSheet<bool>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
@@ -159,7 +164,8 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
       setState(() => _busy = false);
       final retry = await showDialog<bool>(
         context: context,
-        builder: (context) => AlertDialog(
+        barrierColor: WayFloTokens.scrim,
+        builder: (context) => WayFloGlassDialog(
           title: const Text('Chưa xác nhận được thay đổi'),
           content: Text(
             error is AppException
@@ -218,7 +224,7 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
   }
 
   Future<void> _duration(VisitStop stop) async {
-    final minutes = await showModalBottomSheet<int>(
+    final minutes = await showWayFloGlassSheet<int>(
       context: context,
       showDragHandle: true,
       useSafeArea: true,
@@ -271,7 +277,7 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
   }
 
   Future<void> _replace(VisitStop stop) async {
-    final selected = await showModalBottomSheet<VisitStop>(
+    final selected = await showWayFloGlassSheet<VisitStop>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -289,7 +295,7 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
   }
 
   Future<void> _more(VisitStop stop) async {
-    final choice = await showModalBottomSheet<String>(
+    final choice = await showWayFloGlassSheet<String>(
       context: context,
       showDragHandle: true,
       useSafeArea: true,
@@ -348,7 +354,7 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
   }
 
   Future<void> _ask() async {
-    final text = await showModalBottomSheet<String>(
+    final text = await showWayFloGlassSheet<String>(
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
@@ -377,7 +383,8 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
       } else {
         await showDialog<void>(
           context: context,
-          builder: (context) => AlertDialog(
+          barrierColor: WayFloTokens.scrim,
+          builder: (context) => WayFloGlassDialog(
             title: const Text('Trợ lý Wayflo'),
             content: SingleChildScrollView(
               child: MarkdownText(
@@ -452,197 +459,230 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
   Widget build(BuildContext context) {
     final plan = _plan;
     final editable = !_busy && !_stale && plan != null && !plan.finished;
-    return Scaffold(
-      backgroundColor: WayFloTokens.bgSecondary,
-      appBar: AppBar(
-        title: const Text('Lộ trình của bạn'),
-        actions: [
-          IconButton(
-            tooltip: 'Tải lại kế hoạch',
-            onPressed: _busy ? null : _load,
-            icon: const Icon(Icons.refresh),
+    return ContinuousPageBackground(
+      force: true,
+      child: Scaffold(
+        backgroundColor: WayFloTokens.transparent,
+        appBar: AppBar(
+          leading: const AppBackButton(),
+          titleSpacing: 0,
+          title: const Text(
+            'Lộ trình của bạn',
+            style: WayFloTypography.title2,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
-          if (plan != null)
-            PopupMenuButton<String>(
-              enabled: !_busy,
-              onSelected: (value) async {
-                if (value == 'DELETE') {
-                  final yes = await showDialog<bool>(
-                    context: context,
-                    builder: (context) => AlertDialog(
-                      title: const Text('Xóa buổi đi?'),
-                      content: const Text('Lịch sử trò chuyện không bị xóa.'),
-                      actions: [
-                        TextButton(
-                          onPressed: () => Navigator.pop(context, false),
-                          child: const Text('Giữ lại'),
-                        ),
-                        TextButton(
-                          onPressed: () => Navigator.pop(context, true),
-                          child: const Text('Xóa'),
-                        ),
-                      ],
-                    ),
-                  );
-                  if (yes == true) {
-                    try {
-                      await _source.delete(plan.id);
-                      if (context.mounted) Navigator.pop(context);
-                    } catch (error) {
-                      _fail(error);
-                    }
-                  }
-                } else {
-                  await _progress(value);
-                }
-              },
-              itemBuilder: (_) => [
-                if (plan.active)
-                  const PopupMenuItem(value: 'PAUSE', child: Text('Tạm dừng')),
-                if (plan.active || plan.status == 'PAUSED')
-                  const PopupMenuItem(
-                    value: 'FINISH',
-                    child: Text('Kết thúc buổi đi'),
-                  ),
-                const PopupMenuItem(
-                  value: 'DELETE',
-                  child: Text('Xóa buổi đi'),
-                ),
-              ],
+          actionsPadding: const EdgeInsets.only(right: WayFloTokens.space8),
+          actions: [
+            _PlanGlassAction(
+              tooltip: 'Tải lại kế hoạch',
+              onPressed: _busy ? null : _load,
+              icon: Icons.refresh_rounded,
             ),
-        ],
-      ),
-      body: SafeArea(
-        child: Column(
-          children: [
-            if (_busy) const LinearProgressIndicator(minHeight: 2),
-            if (_error != null)
-              Column(
-                children: [
-                  AppNotificationCard(
-                    message: _error!,
-                    type: AppNotificationType.error,
-                  ),
-                  TextButton(
-                    onPressed: _busy ? null : _load,
-                    child: const Text('Tải lại'),
-                  ),
-                ],
-              ),
-            if (plan == null)
-              Expanded(
-                child: Center(
-                  child: _busy
-                      ? const CircularProgressIndicator.adaptive()
-                      : const Padding(
-                          padding: EdgeInsets.all(24),
-                          child: Text(
-                            'Chưa mở được buổi đi. Hãy tải lại hoặc tạo lịch trình mới trong Trợ lý.',
+            const SizedBox(width: WayFloTokens.space8),
+            if (plan != null)
+              PopupMenuButton<String>(
+                tooltip: 'Tùy chọn buổi đi',
+                padding: EdgeInsets.zero,
+                icon: const _PlanGlassIcon(icon: Icons.more_vert),
+                enabled: !_busy,
+                onSelected: (value) async {
+                  if (value == 'DELETE') {
+                    final yes = await showDialog<bool>(
+                      context: context,
+                      barrierColor: WayFloTokens.scrim,
+                      builder: (context) => WayFloGlassDialog(
+                        destructiveAction: true,
+                        tone: WayFloOverlayTone.danger,
+                        icon: Icons.delete_outline_rounded,
+                        title: const Text('Xóa buổi đi?'),
+                        content: const Text('Lịch sử trò chuyện không bị xóa.'),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.pop(context, false),
+                            child: const Text('Giữ lại'),
                           ),
-                        ),
-                ),
-              ),
-            if (plan != null) ...[
-              Expanded(
-                child: WayFloRefreshIndicator(
-                  onRefresh: _load,
-                  child: ListView(
-                    padding: const EdgeInsets.all(16),
-                    children: [
-                      _summary(plan),
-                      const SizedBox(height: 16),
-                      Row(
-                        children: [
-                          const Expanded(
-                            child: Text(
-                              'Lịch trình',
-                              style: WayFloTypography.title3,
-                            ),
-                          ),
-                          TextButton.icon(
-                            onPressed: !_busy && !_stale
-                                ? () => _openMap()
-                                : null,
-                            icon: const Icon(Icons.map_outlined),
-                            label: const Text('Bản đồ'),
+                          TextButton(
+                            onPressed: () => Navigator.pop(context, true),
+                            child: const Text('Xóa'),
                           ),
                         ],
                       ),
-                      if (plan.status == 'PAUSED')
-                        const _Notice(
-                          'Buổi đi đang tạm dừng. Tiếp tục khi bạn sẵn sàng.',
-                        ),
-                      if (plan.finished)
-                        const _Notice(
-                          'Buổi đi đã kết thúc. Đây là kế hoạch và tiến độ đã lưu.',
-                        ),
-                      if (plan.active) _execution(plan),
-                      for (final stop in plan.stops)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 12),
-                          child: _timelineStop(
-                            plan,
-                            stop,
-                            editable && !plan.protected(stop),
-                          ),
-                        ),
-                      if (plan.hasReturn)
-                        _panel(
-                          child: ListTile(
-                            contentPadding: EdgeInsets.zero,
-                            leading: const Icon(
-                              Icons.flag_outlined,
-                              color: WayFloTokens.brandBlue,
+                    );
+                    if (yes == true) {
+                      try {
+                        await _source.delete(plan.id);
+                        if (context.mounted) Navigator.pop(context);
+                      } catch (error) {
+                        _fail(error);
+                      }
+                    }
+                  } else {
+                    await _progress(value);
+                  }
+                },
+                itemBuilder: (_) => [
+                  if (plan.active)
+                    const PopupMenuItem(
+                      value: 'PAUSE',
+                      child: Text('Tạm dừng'),
+                    ),
+                  if (plan.active || plan.status == 'PAUSED')
+                    const PopupMenuItem(
+                      value: 'FINISH',
+                      child: Text('Kết thúc buổi đi'),
+                    ),
+                  const PopupMenuItem(
+                    value: 'DELETE',
+                    child: Text('Xóa buổi đi'),
+                  ),
+                ],
+              ),
+          ],
+        ),
+        body: SafeArea(
+          child: Column(
+            children: [
+              if (_busy) const LinearProgressIndicator(minHeight: 2),
+              if (_error != null)
+                Column(
+                  children: [
+                    AppNotificationCard(
+                      message: _error!,
+                      type: AppNotificationType.error,
+                    ),
+                    TextButton(
+                      onPressed: _busy ? null : _load,
+                      child: const Text('Tải lại'),
+                    ),
+                  ],
+                ),
+              if (plan == null)
+                Expanded(
+                  child: Center(
+                    child: _busy
+                        ? const CircularProgressIndicator.adaptive()
+                        : const Padding(
+                            padding: EdgeInsets.all(24),
+                            child: Text(
+                              'Chưa mở được buổi đi. Hãy tải lại hoặc tạo lịch trình mới trong Trợ lý.',
                             ),
-                            title: Text(
-                              'Quay về · ${plan.json['returnLabel'] ?? 'Điểm xuất phát'}',
-                            ),
-                            subtitle: Text(
-                              plan.returnAt == '—'
-                                  ? 'Chưa xác minh được đường về'
-                                  : 'Dự kiến ${plan.returnAt}',
-                            ),
-                            trailing:
-                                plan.active &&
-                                    plan.next == null &&
-                                    plan.returnAt != '—'
-                                ? IconButton(
-                                    tooltip: 'Mở đường quay về',
-                                    onPressed: _busy
-                                        ? null
-                                        : () => _openMap(returning: true),
-                                    icon: const Icon(Icons.directions),
-                                  )
-                                : null,
                           ),
-                        ),
-                      if (plan.canReturn && !plan.finished)
-                        SwitchListTile.adaptive(
-                          contentPadding: EdgeInsets.zero,
-                          title: const Text('Quay về điểm xuất phát'),
-                          subtitle: const Text(
-                            'Tính cả chặng về trong thời gian của bạn',
-                          ),
-                          value: plan.hasReturn,
-                          onChanged: editable
-                              ? (value) => _edit({
-                                  'type': 'RETURN_TO_START',
-                                  'enabled': value,
-                                })
-                              : null,
-                        ),
-                      const SizedBox(height: 8),
-                      const Text(
-                        'Thời gian là ước tính theo bản đồ và thời lượng ghé. Tiến độ do bạn xác nhận, không theo dõi vị trí liên tục.',
-                        style: WayFloTypography.caption,
-                      ),
-                    ],
                   ),
                 ),
-              ),
-              _footer(plan, editable),
+              if (plan != null) ...[
+                Expanded(
+                  child: WayFloRefreshIndicator(
+                    onRefresh: _load,
+                    child: ListView(
+                      padding: const EdgeInsets.all(16),
+                      children: [
+                        _summary(plan),
+                        const SizedBox(height: 16),
+                        Row(
+                          children: [
+                            const Expanded(
+                              child: Text(
+                                'Lịch trình',
+                                style: WayFloTypography.title3,
+                              ),
+                            ),
+                            TextButton.icon(
+                              style: TextButton.styleFrom(
+                                backgroundColor: WayFloTokens.glassSurface,
+                                foregroundColor: WayFloTokens.brandBlue,
+                                shape: const RoundedRectangleBorder(
+                                  borderRadius: WayFloTokens.radiusControl,
+                                ),
+                                minimumSize: const Size(
+                                  0,
+                                  WayFloTokens.minimumTouchTarget,
+                                ),
+                              ),
+                              onPressed: !_busy && !_stale
+                                  ? () => _openMap()
+                                  : null,
+                              icon: const Icon(Icons.map_outlined),
+                              label: const Text('Bản đồ'),
+                            ),
+                          ],
+                        ),
+                        if (plan.status == 'PAUSED')
+                          const _Notice(
+                            'Buổi đi đang tạm dừng. Tiếp tục khi bạn sẵn sàng.',
+                          ),
+                        if (plan.finished)
+                          const _Notice(
+                            'Buổi đi đã kết thúc. Đây là kế hoạch và tiến độ đã lưu.',
+                          ),
+                        if (plan.active) _execution(plan),
+                        for (final stop in plan.stops)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: _timelineStop(
+                              plan,
+                              stop,
+                              editable && !plan.protected(stop),
+                            ),
+                          ),
+                        if (plan.hasReturn)
+                          _panel(
+                            child: ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              leading: const Icon(
+                                Icons.flag_outlined,
+                                color: WayFloTokens.brandBlue,
+                              ),
+                              title: Text(
+                                'Quay về · ${plan.json['returnLabel'] ?? 'Điểm xuất phát'}',
+                              ),
+                              subtitle: Text(
+                                plan.returnAt == '—'
+                                    ? 'Chưa xác minh được đường về'
+                                    : 'Dự kiến ${plan.returnAt}',
+                              ),
+                              trailing:
+                                  plan.active &&
+                                      plan.next == null &&
+                                      plan.returnAt != '—'
+                                  ? IconButton(
+                                      tooltip: 'Mở đường quay về',
+                                      onPressed: _busy
+                                          ? null
+                                          : () => _openMap(returning: true),
+                                      icon: const Icon(Icons.directions),
+                                    )
+                                  : null,
+                            ),
+                          ),
+                        if (plan.canReturn && !plan.finished)
+                          SwitchListTile.adaptive(
+                            contentPadding: EdgeInsets.zero,
+                            title: const Text('Quay về điểm xuất phát'),
+                            subtitle: const Text(
+                              'Tính cả chặng về trong thời gian của bạn',
+                            ),
+                            value: plan.hasReturn,
+                            onChanged: editable
+                                ? (value) => _edit({
+                                    'type': 'RETURN_TO_START',
+                                    'enabled': value,
+                                  })
+                                : null,
+                          ),
+                        const SizedBox(height: 8),
+                        const Text(
+                          'Thời gian là ước tính theo bản đồ và thời lượng ghé. Tiến độ do bạn xác nhận, không theo dõi vị trí liên tục.',
+                          style: WayFloTypography.caption,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                _footer(plan, editable),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
@@ -797,7 +837,9 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
                     backgroundColor: WayFloTokens.actionBlue,
                     child: Text(
                       '${plan.stops.indexWhere((s) => s.id == stop.id) + 1}',
-                      style: const TextStyle(color: Colors.white, fontSize: 12),
+                      style: WayFloTypography.caption.copyWith(
+                        color: WayFloTokens.textInverse,
+                      ),
                     ),
                   ),
                   Expanded(
@@ -824,8 +866,8 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
                           vertical: 5,
                         ),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFE8EDF5),
-                          borderRadius: BorderRadius.circular(12),
+                          color: WayFloTokens.bgTint,
+                          borderRadius: WayFloTokens.radiusControl,
                         ),
                         child: Text(
                           '↳ ${stop.walkMinutes} phút đi bộ tới đây',
@@ -858,7 +900,9 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
                     Text(stop.title, style: WayFloTypography.headline),
                     Text(
                       '${stop.floor} · ${stop.minutes} phút',
-                      style: WayFloTypography.subheadline,
+                      style: WayFloTypography.subheadline.copyWith(
+                        color: WayFloTokens.textSecondary,
+                      ),
                     ),
                   ],
                 ),
@@ -924,58 +968,63 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
     );
   }
 
-  Widget _footer(VisitPlan plan, bool editable) => Container(
-    width: double.infinity,
-    color: Colors.white,
-    padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (!plan.finished && !plan.active)
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton.icon(
-              onPressed: editable && plan.feasible
-                  ? () =>
-                        _progress(plan.status == 'PAUSED' ? 'RESUME' : 'START')
-                  : null,
-              icon: const Icon(Icons.play_arrow),
-              label: Text(
-                plan.status == 'PAUSED'
-                    ? 'Tiếp tục buổi đi'
-                    : 'Bắt đầu buổi đi',
+  Widget _footer(VisitPlan plan, bool editable) => LiquidGlassSurface(
+    borderRadius: WayFloTokens.radiusSheet,
+    tint: WayFloTokens.glassTint,
+    shadow: false,
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (!plan.finished && !plan.active)
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: editable && plan.feasible
+                    ? () => _progress(
+                        plan.status == 'PAUSED' ? 'RESUME' : 'START',
+                      )
+                    : null,
+                icon: const Icon(Icons.play_arrow),
+                label: Text(
+                  plan.status == 'PAUSED'
+                      ? 'Tiếp tục buổi đi'
+                      : 'Bắt đầu buổi đi',
+                ),
               ),
             ),
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 12,
+            children: [
+              if (!plan.finished)
+                TextButton.icon(
+                  onPressed: editable ? _ask : null,
+                  icon: const Icon(Icons.auto_awesome_outlined),
+                  label: const Text('Hỏi trợ lý'),
+                ),
+              if (plan.canUndo && !plan.finished)
+                TextButton.icon(
+                  onPressed: editable ? () => _edit({'type': 'UNDO'}) : null,
+                  icon: const Icon(Icons.undo),
+                  label: const Text('Hoàn tác'),
+                ),
+            ],
           ),
-        Wrap(
-          alignment: WrapAlignment.center,
-          spacing: 12,
-          children: [
-            if (!plan.finished)
-              TextButton.icon(
-                onPressed: editable ? _ask : null,
-                icon: const Icon(Icons.auto_awesome_outlined),
-                label: const Text('Hỏi trợ lý'),
-              ),
-            if (plan.canUndo && !plan.finished)
-              TextButton.icon(
-                onPressed: editable ? () => _edit({'type': 'UNDO'}) : null,
-                icon: const Icon(Icons.undo),
-                label: const Text('Hoàn tác'),
-              ),
-          ],
-        ),
-      ],
+        ],
+      ),
     ),
   );
 }
 
 Widget _panel({required Widget child}) => Container(
-  padding: const EdgeInsets.all(12),
+  padding: const EdgeInsets.all(WayFloTokens.space16),
   decoration: BoxDecoration(
-    color: WayFloTokens.bgPrimary,
+    color: WayFloTokens.glassSurface,
     borderRadius: WayFloTokens.radiusCard,
     border: Border.all(color: WayFloTokens.borderSubtle),
+    boxShadow: WayFloTokens.shadowSoft,
   ),
   child: child,
 );
@@ -1012,7 +1061,14 @@ Widget _tag(IconData icon, String text) => Row(
   children: [
     Icon(icon, size: 16, color: WayFloTokens.actionBlue),
     const SizedBox(width: 4),
-    Flexible(child: Text(text, style: WayFloTypography.caption)),
+    Flexible(
+      child: Text(
+        text,
+        style: WayFloTypography.footnote.copyWith(
+          color: WayFloTokens.textSecondary,
+        ),
+      ),
+    ),
   ],
 );
 
@@ -1029,7 +1085,14 @@ class _Notice extends StatelessWidget {
         color: WayFloTokens.textSecondary,
       ),
       const SizedBox(width: 8),
-      Expanded(child: Text(text, style: WayFloTypography.caption)),
+      Expanded(
+        child: Text(
+          text,
+          style: WayFloTypography.footnote.copyWith(
+            color: WayFloTokens.textSecondary,
+          ),
+        ),
+      ),
     ],
   );
 }
@@ -1099,11 +1162,6 @@ class VisitProposalSheet extends StatelessWidget {
             Row(
               children: [
                 Expanded(child: Text(heading, style: WayFloTypography.title2)),
-                IconButton(
-                  tooltip: 'Đóng xem trước',
-                  onPressed: () => Navigator.pop(context, false),
-                  icon: const Icon(Icons.close),
-                ),
               ],
             ),
             const Text(
@@ -1261,12 +1319,14 @@ class _ReplacementSheetState extends State<_ReplacementSheet> {
             style: WayFloTypography.subheadline,
           ),
           const SizedBox(height: 12),
-          TextField(
-            decoration: const InputDecoration(
-              hintText: 'Tìm địa điểm',
-              prefixIcon: Icon(Icons.search),
+          TrimmedInput(
+            child: TextField(
+              decoration: const InputDecoration(
+                hintText: 'Tìm địa điểm',
+                prefixIcon: Icon(Icons.search),
+              ),
+              onChanged: (v) => setState(() => _query = v.trim().toLowerCase()),
             ),
-            onChanged: (v) => setState(() => _query = v.trim().toLowerCase()),
           ),
           const SizedBox(height: 12),
           Expanded(
@@ -1361,16 +1421,19 @@ class _AskSheetState extends State<_AskSheet> {
       children: [
         const Text('Bạn muốn đổi điều gì?', style: WayFloTypography.title3),
         const SizedBox(height: 12),
-        TextField(
-          controller: text,
-          autofocus: true,
-          minLines: 2,
-          maxLines: 4,
-          maxLength: 1000,
-          decoration: const InputDecoration(
-            hintText: 'Ví dụ: giữ quán cà phê, đổi điểm mua sắm thành nhà sách',
+        TrimmedInput(
+          child: TextField(
+            controller: text,
+            autofocus: true,
+            minLines: 2,
+            maxLines: 4,
+            maxLength: 1000,
+            decoration: const InputDecoration(
+              hintText:
+                  'Ví dụ: giữ quán cà phê, đổi điểm mua sắm thành nhà sách',
+            ),
+            onChanged: (_) => setState(() {}),
           ),
-          onChanged: (_) => setState(() {}),
         ),
         const SizedBox(height: 12),
         FilledButton(
@@ -1380,6 +1443,63 @@ class _AskSheetState extends State<_AskSheet> {
           child: const Text('Nhờ trợ lý đề xuất'),
         ),
       ],
+    ),
+  );
+}
+
+/// Visual-only toolbar surface; navigation callbacks remain owned by the page.
+class _PlanGlassIcon extends StatelessWidget {
+  const _PlanGlassIcon({required this.icon});
+  final IconData icon;
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: WayFloTokens.minimumTouchTarget,
+    child: LiquidGlassSurface(
+      borderRadius: BorderRadius.circular(WayFloTokens.minimumTouchTarget / 2),
+      tint: WayFloTokens.glassTint,
+      boxShadow: WayFloTokens.shadowControl,
+      child: Icon(
+        icon,
+        size: WayFloTokens.space24,
+        color: WayFloTokens.brandBlue,
+      ),
+    ),
+  );
+}
+
+class _PlanGlassAction extends StatelessWidget {
+  const _PlanGlassAction({
+    required this.icon,
+    required this.tooltip,
+    required this.onPressed,
+  });
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback? onPressed;
+  @override
+  Widget build(BuildContext context) => Center(
+    child: SizedBox.square(
+      dimension: WayFloTokens.minimumTouchTarget,
+      child: LiquidGlassSurface(
+        borderRadius: BorderRadius.circular(
+          WayFloTokens.minimumTouchTarget / 2,
+        ),
+        tint: WayFloTokens.glassTint,
+        boxShadow: WayFloTokens.shadowControl,
+        child: Material(
+          type: MaterialType.transparency,
+          child: IconButton(
+            tooltip: tooltip,
+            onPressed: onPressed,
+            style: IconButton.styleFrom(
+              foregroundColor: WayFloTokens.brandBlue,
+              shape: const CircleBorder(),
+              padding: EdgeInsets.zero,
+            ),
+            icon: Icon(icon, size: WayFloTokens.space24),
+          ),
+        ),
+      ),
     ),
   );
 }

@@ -6,7 +6,8 @@ const source = resolve(process.argv[2] ?? "../../../wayflo-frontend/public/model
 const target = fileURLToPath(new URL("../../assets/owner_map3d/models/", import.meta.url));
 mkdirSync(target, { recursive: true });
 
-for (const name of ["elevator", "escalator", "glass-doors"]) {
+const names = process.argv.slice(3);
+for (const name of names.length ? names : ["elevator", "escalator", "glass-doors", "atm"]) {
   const folder = resolve(source, name);
   const model = JSON.parse(readFileSync(resolve(folder, "scene.gltf"), "utf8"));
   const [buffer] = model.buffers;

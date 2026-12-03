@@ -369,6 +369,7 @@ class Building3DController extends ChangeNotifier {
                 'name': s.name,
                 'spaceType': s.spaceType,
                 'category': s.category,
+                'amenityKind': s.amenityKind,
                 'geometry': s.geometry,
                 'anchorX': s.anchorX,
                 'anchorY': s.anchorY,

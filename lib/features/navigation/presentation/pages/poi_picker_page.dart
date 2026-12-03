@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/trimmed_input.dart';
 import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
 import 'package:wayflo_mobile/core/widgets/app_design_widgets.dart';
 import 'package:wayflo_mobile/features/building/presentation/widgets/building_sky_background.dart';
@@ -111,31 +112,33 @@ class _PoiPickerPageState extends State<PoiPickerPage> {
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                child: TextField(
-                  controller: _search,
-                  onChanged: (value) => setState(() => _query = value),
-                  decoration: InputDecoration(
-                    hintText: 'Tìm cửa hàng, tiện ích',
-                    prefixIcon: const Icon(
-                      Icons.search_rounded,
-                      color: NavColors.blue,
-                    ),
-                    suffixIcon: _query.isEmpty
-                        ? null
-                        : IconButton(
-                            tooltip: 'Xóa',
-                            icon: const Icon(Icons.clear_rounded, size: 18),
-                            onPressed: () {
-                              _search.clear();
-                              setState(() => _query = '');
-                            },
-                          ),
-                    filled: true,
-                    fillColor: WayFloTokens.bgPrimary,
-                    contentPadding: const EdgeInsets.symmetric(vertical: 10),
-                    border: OutlineInputBorder(
-                      borderRadius: WfDashRadius.all,
-                      borderSide: BorderSide.none,
+                child: TrimmedInput(
+                  child: TextField(
+                    controller: _search,
+                    onChanged: (value) => setState(() => _query = value),
+                    decoration: InputDecoration(
+                      hintText: 'Tìm cửa hàng, tiện ích',
+                      prefixIcon: const Icon(
+                        Icons.search_rounded,
+                        color: NavColors.blue,
+                      ),
+                      suffixIcon: _query.isEmpty
+                          ? null
+                          : IconButton(
+                              tooltip: 'Xóa',
+                              icon: const Icon(Icons.clear_rounded, size: 18),
+                              onPressed: () {
+                                _search.clear();
+                                setState(() => _query = '');
+                              },
+                            ),
+                      filled: true,
+                      fillColor: WayFloTokens.bgPrimary,
+                      contentPadding: const EdgeInsets.symmetric(vertical: 10),
+                      border: OutlineInputBorder(
+                        borderRadius: WfDashRadius.all,
+                        borderSide: BorderSide.none,
+                      ),
                     ),
                   ),
                 ),

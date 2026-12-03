@@ -1,4 +1,4 @@
-import 'package:wayflo_mobile/features/visitor/presentation/visitor_flow_ui.dart';
+import 'package:wayflo_mobile/core/widgets/wayflo_components.dart';
 import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -227,9 +227,9 @@ void main() {
     );
     await tapText(t, 'Đánh giá');
     expect(paths, ['/api/v1/accounts/me/review-reports']);
-    expect(find.text('Chờ xử lý'), findsOneWidget);
-    expect(find.text('Đã gỡ đánh giá'), findsOneWidget);
-    expect(find.text('Đã giữ lại đánh giá'), findsOneWidget);
+    expect(find.text('Chờ xử lý'), findsNWidgets(2));
+    expect(find.text('Đã gỡ đánh giá'), findsNWidgets(2));
+    expect(find.text('Không chấp nhận'), findsNWidgets(2));
     expect(find.text('Demo Mall'), findsNothing);
   });
 
@@ -307,7 +307,7 @@ void main() {
       await showPage(t, VisitorIncidentListPage(source: source));
       expect(
         find.descendant(
-          of: find.byType(VisitorStatusBadge),
+          of: find.byType(WayFloStatusBadge),
           matching: find.text('Chờ tiếp nhận'),
         ),
         findsOneWidget,
@@ -325,7 +325,7 @@ void main() {
       await t.pumpAndSettle();
       expect(
         find.descendant(
-          of: find.byType(VisitorStatusBadge),
+          of: find.byType(WayFloStatusBadge),
           matching: find.text('Đã hủy'),
         ),
         findsOneWidget,

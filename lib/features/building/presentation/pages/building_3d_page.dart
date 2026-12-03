@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_overlays.dart';
 import 'package:wayflo_mobile/core/analytics/view_source.dart';
 import 'package:wayflo_mobile/core/widgets/sheet_scroll_content.dart';
 import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
@@ -531,6 +532,7 @@ class _Building3DPageState extends State<Building3DPage>
       child: AmenitySheet(
         key: ValueKey('amenity:${amenity.key}'),
         kind: amenity.kind,
+        buildingName: building.name,
         name: amenity.name,
         floorTitle: amenity.floorTitle,
         note: amenity.note,
@@ -942,17 +944,11 @@ class _Building3DPageState extends State<Building3DPage>
 
   void _showQrPreview() => showDialog<void>(
     context: context,
+    barrierColor: WayFloTokens.scrim,
     builder: (dialog) => DashVisitorTheme(
-      child: AlertDialog(
-        backgroundColor: WayFloTokens.bgPrimary,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        title: const Column(
-          children: [
-            Icon(Icons.qr_code_scanner_rounded, size: 32, color: _blue),
-            SizedBox(height: 16),
-            Text('Định vị bằng QR', textAlign: TextAlign.center),
-          ],
-        ),
+      child: WayFloGlassDialog(
+        icon: Icons.qr_code_scanner_rounded,
+        title: const Text('Định vị bằng QR'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -968,7 +964,6 @@ class _Building3DPageState extends State<Building3DPage>
             ),
           ],
         ),
-        actionsAlignment: MainAxisAlignment.center,
         actions: [
           SizedBox(
             width: double.infinity,
@@ -991,7 +986,7 @@ class _Building3DPageState extends State<Building3DPage>
     ),
   );
 
-  void _showHelp(BuildContext context) => showModalBottomSheet<void>(
+  void _showHelp(BuildContext context) => showWayFloGlassSheet<void>(
     context: context,
     showDragHandle: true,
     isScrollControlled: true,
@@ -1448,6 +1443,7 @@ class _Building3DPageState extends State<Building3DPage>
               ),
               const SizedBox(height: WayFloTokens.space4),
               _displayOption('Tất cả', _controller.selectedFloorId == null, () {
+                setState(() => _displayOptionsOpen = false);
                 _controller.setView2D(false);
                 _controller.showWholeBuilding();
               }),
@@ -1456,7 +1452,10 @@ class _Building3DPageState extends State<Building3DPage>
                 _displayOption(
                   floor.shortLabel,
                   _controller.selectedFloorId == floor.floorId,
-                  () => _controller.selectFloor(floor.floorId),
+                  () {
+                    setState(() => _displayOptionsOpen = false);
+                    unawaited(_controller.selectFloor(floor.floorId));
+                  },
                   key: ValueKey('display-floor-${floor.floorId}'),
                 ),
               ],
@@ -1484,7 +1483,7 @@ class _Building3DPageState extends State<Building3DPage>
     if (_relocating) return;
     _relocating = true;
     try {
-      final scan = await showModalBottomSheet<bool>(
+      final scan = await showWayFloGlassSheet<bool>(
         context: context,
         showDragHandle: true,
         isScrollControlled: true,

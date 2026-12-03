@@ -1,3 +1,6 @@
+import 'package:wayflo_mobile/core/widgets/trimmed_input.dart';
+import 'package:wayflo_mobile/features/visitor/presentation/assistant_glass_ui.dart';
+import 'package:wayflo_mobile/core/widgets/wayflo_components.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:wayflo_mobile/features/assistant/data/assistant_models.dart';
@@ -26,7 +29,10 @@ class AssistantFeedbackBar extends StatelessWidget {
         isSelected: value?.rating == rating,
         visualDensity: VisualDensity.compact,
         iconSize: 18,
-        constraints: const BoxConstraints.tightFor(width: 40, height: 40),
+        constraints: const BoxConstraints.tightFor(
+          width: WayFloTokens.minimumTouchTarget,
+          height: WayFloTokens.minimumTouchTarget,
+        ),
         color: WayFloTokens.textSecondary.withValues(alpha: 0.7),
         selectedIcon: Icon(
           like ? Icons.thumb_up_alt : Icons.thumb_down_alt,
@@ -75,10 +81,8 @@ String withSuggestion(String comment, String suggestion) {
 
 /// Asks what was wrong with the answer. Dismissing the sheet still keeps the dislike, without a comment.
 Future<AssistantFeedback> askWhatWentWrong(BuildContext context) async {
-  final picked = await showModalBottomSheet<AssistantFeedback>(
+  final picked = await showAssistantGlassSheet<AssistantFeedback>(
     context: context,
-    showDragHandle: true,
-    isScrollControlled: true,
     builder: (_) => const _CommentSheet(),
   );
   return picked ?? const AssistantFeedback(AssistantRating.dislike);
@@ -113,9 +117,7 @@ class _CommentSheetState extends State<_CommentSheet> {
     final scheme = Theme.of(context).colorScheme;
     return SafeArea(
       child: Padding(
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.viewInsetsOf(context).bottom,
-        ),
+        padding: EdgeInsets.zero,
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(24, 4, 24, 24),
           child: Column(
@@ -124,7 +126,7 @@ class _CommentSheetState extends State<_CommentSheet> {
             children: [
               Text(
                 'Câu trả lời chưa ổn ở đâu?',
-                style: Theme.of(context).textTheme.titleLarge,
+                style: WayFloTypography.title2,
               ),
               const SizedBox(height: 16),
               Wrap(
@@ -132,22 +134,29 @@ class _CommentSheetState extends State<_CommentSheet> {
                 runSpacing: 8,
                 children: [
                   for (final suggestion in assistantFeedbackSuggestions)
-                    ActionChip(
-                      label: Text(suggestion),
-                      onPressed: () => _fill(suggestion),
+                    WayFloFilterChip(
+                      label: suggestion,
+                      selected: _comment.text.contains(suggestion),
+                      onSelected: (_) => setState(() => _fill(suggestion)),
                     ),
                 ],
               ),
               const SizedBox(height: 16),
-              TextField(
-                controller: _comment,
-                maxLength: AssistantFeedback.maxComment,
-                minLines: 2,
-                maxLines: 4,
-                textInputAction: TextInputAction.done,
-                decoration: const InputDecoration(
-                  labelText: 'Góp ý của bạn (không bắt buộc)',
-                  border: OutlineInputBorder(),
+              TrimmedInput(
+                child: TextField(
+                  controller: _comment,
+                  maxLength: AssistantFeedback.maxComment,
+                  minLines: 2,
+                  maxLines: 4,
+                  textInputAction: TextInputAction.done,
+                  decoration: const InputDecoration(
+                    labelText: 'Góp ý của bạn (không bắt buộc)',
+                    filled: true,
+                    fillColor: WayFloTokens.glassTint,
+                    border: OutlineInputBorder(
+                      borderRadius: WayFloTokens.radiusControl,
+                    ),
+                  ),
                 ),
               ),
               const SizedBox(height: 4),
@@ -160,8 +169,8 @@ class _CommentSheetState extends State<_CommentSheet> {
               const SizedBox(height: 20),
               SizedBox(
                 width: double.infinity,
-                height: 50,
-                child: FilledButton(
+                child: WayFloButton(
+                  label: 'Gửi',
                   onPressed: () {
                     final comment = _comment.text.trim();
                     Navigator.pop(
@@ -172,7 +181,6 @@ class _CommentSheetState extends State<_CommentSheet> {
                       ),
                     );
                   },
-                  child: const Text('Gửi'),
                 ),
               ),
             ],

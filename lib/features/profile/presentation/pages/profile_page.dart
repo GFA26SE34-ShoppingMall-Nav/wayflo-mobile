@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/features/legal/presentation/legal_document_page.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_components.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'visitor_password_change_page.dart';
@@ -301,6 +302,35 @@ class _ProfilePageState extends State<ProfilePage> {
                   onTap: () => Navigator.of(context).push<void>(
                     MaterialPageRoute(
                       builder: (_) => const VisitorIncidentListPage(),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const DashProfileSection('Điều khoản và quyền riêng tư'),
+          DashProfileCard(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Column(
+              children: [
+                DashProfileMenu(
+                  icon: Icons.description_outlined,
+                  title: 'Điều khoản dịch vụ',
+                  subtitle: '',
+                  onTap: () => Navigator.of(context).push<void>(
+                    MaterialPageRoute(
+                      builder: (_) => const LegalDocumentPage(),
+                    ),
+                  ),
+                ),
+                const Divider(height: 1, indent: 52),
+                DashProfileMenu(
+                  icon: Icons.privacy_tip_outlined,
+                  title: 'Chính sách quyền riêng tư',
+                  subtitle: '',
+                  onTap: () => Navigator.of(context).push<void>(
+                    MaterialPageRoute(
+                      builder: (_) => const LegalDocumentPage(privacy: true),
                     ),
                   ),
                 ),

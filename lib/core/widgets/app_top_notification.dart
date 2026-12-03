@@ -150,6 +150,7 @@ class _TopNotificationCardState extends State<_TopNotificationCard>
                   child: AppNotificationCard(
                     message: widget.message,
                     type: widget.type,
+                    floating: true,
                   ),
                 ),
               ),
@@ -161,33 +162,42 @@ class _TopNotificationCardState extends State<_TopNotificationCard>
   }
 }
 
-/// The single visual treatment for transient and inline app notices.
+/// Shared notice content; inline notices stay flat, transient banners float.
 class AppNotificationCard extends StatelessWidget {
   const AppNotificationCard({
     super.key,
     required this.message,
     this.type = AppNotificationType.info,
-  });
+    this.floating = false,
+    this.actionLabel,
+    this.onAction,
+  }) : assert((actionLabel == null) == (onAction == null));
   final String message;
   final AppNotificationType type;
+  final bool floating;
+  final String? actionLabel;
+  final VoidCallback? onAction;
 
   @override
   Widget build(BuildContext context) {
-    final (icon, iconColor, iconBackground) = switch (type) {
+    final (icon, foreground, background, border) = switch (type) {
       AppNotificationType.error => (
         Icons.error_outline,
         WayFloTokens.dangerText,
         WayFloTokens.dangerFill,
+        WayFloTokens.dangerBorder,
       ),
       AppNotificationType.success => (
         Icons.check_circle_outline,
         WayFloTokens.successText,
         WayFloTokens.successFill,
+        WayFloTokens.successBorder,
       ),
       AppNotificationType.info => (
         Icons.info_outline,
         WayFloTokens.brandBlue,
         WayFloTokens.selectedFill,
+        WayFloTokens.lightAccent,
       ),
     };
 
@@ -198,33 +208,57 @@ class AppNotificationCard extends StatelessWidget {
         vertical: WayFloTokens.space12,
       ),
       decoration: BoxDecoration(
-        color: WayFloTokens.bgElevated,
-        borderRadius: WayFloTokens.radiusCard,
-        border: Border.all(color: WayFloTokens.borderSubtle),
-        boxShadow: WayFloTokens.shadowSoft,
+        color: background,
+        borderRadius: WayFloTokens.radiusControl,
+        border: Border.all(color: border),
+        boxShadow: floating ? WayFloTokens.shadowControl : null,
       ),
       child: Semantics(
         liveRegion: true,
         child: Row(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            DecoratedBox(
-              decoration: BoxDecoration(
-                color: iconBackground,
-                borderRadius: WayFloTokens.radiusControl,
-              ),
-              child: SizedBox.square(
-                dimension: WayFloTokens.space32,
-                child: Icon(icon, size: WayFloTokens.space20, color: iconColor),
-              ),
+            Padding(
+              padding: const EdgeInsets.only(top: 1),
+              child: Icon(icon, size: WayFloTokens.space20, color: foreground),
             ),
             const SizedBox(width: WayFloTokens.space12),
             Flexible(
-              child: Text(
-                message,
-                style: WayFloTypography.body.copyWith(
-                  color: WayFloTokens.textPrimary,
-                ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    message,
+                    style: WayFloTypography.subheadline.copyWith(
+                      color: foreground,
+                      fontWeight: WayFloTypography.medium,
+                      height: 1.45,
+                    ),
+                  ),
+                  if (onAction != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: TextButton(
+                        onPressed: onAction,
+                        style: TextButton.styleFrom(
+                          foregroundColor: foreground,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 8,
+                          ),
+                          minimumSize: const Size(44, 44),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          textStyle: WayFloTypography.subheadline.copyWith(
+                            fontWeight: WayFloTypography.semibold,
+                            decoration: TextDecoration.underline,
+                          ),
+                        ),
+                        child: Text(actionLabel!),
+                      ),
+                    ),
+                ],
               ),
             ),
           ],

@@ -229,13 +229,15 @@ void main() {
       );
       final fields = find.byType(TextFormField);
       await t.enterText(fields.at(0), 'oldpassword');
-      await t.enterText(fields.at(1), 'newpassword');
+      await t.enterText(fields.at(1), 'NewPassword1');
       await t.enterText(fields.at(2), 'wrong');
+      await t.ensureVisible(find.widgetWithText(FilledButton, 'Đổi mật khẩu'));
       await t.tap(find.widgetWithText(FilledButton, 'Đổi mật khẩu'));
       await t.pumpAndSettle();
       expect(calls, 0);
-      expect(find.text('Mật khẩu xác nhận chưa khớp.'), findsOneWidget);
-      await t.enterText(fields.at(2), 'newpassword');
+      expect(find.text('Mật khẩu nhập lại không khớp.'), findsOneWidget);
+      await t.enterText(fields.at(2), 'NewPassword1');
+      await t.ensureVisible(find.widgetWithText(FilledButton, 'Đổi mật khẩu'));
       await t.tap(find.widgetWithText(FilledButton, 'Đổi mật khẩu'));
       await t.pump();
       expect(calls, 1);
@@ -247,7 +249,7 @@ void main() {
       await t.pumpAndSettle();
       expect(ended, 1);
       expect(find.text('Đã đổi mật khẩu'), findsOneWidget);
-      await t.tap(find.widgetWithText(CupertinoDialogAction, 'Đăng nhập'));
+      await t.tap(find.widgetWithText(FilledButton, 'Đăng nhập'));
       await t.pumpAndSettle();
       expect(signedOut, 1);
     },

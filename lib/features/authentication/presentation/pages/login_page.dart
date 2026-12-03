@@ -1,4 +1,10 @@
+import '../widgets/auth_form_feedback.dart';
+import 'package:wayflo_mobile/core/widgets/trimmed_input.dart';
+import 'package:wayflo_mobile/core/utils/input_validation.dart';
 import '../widgets/sky_auth_ui.dart';
+import 'register_otp_page.dart';
+import 'package:wayflo_mobile/features/onboarding/presentation/pages/onboarding_page.dart';
+import '../../domain/entities/auth_session.dart';
 import 'package:wayflo_mobile/core/widgets/dash_entry.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
@@ -6,16 +12,20 @@ import 'package:wayflo_mobile/core/constants/asset_constants.dart';
 import 'package:wayflo_mobile/core/errors/failure.dart';
 import 'package:wayflo_mobile/core/utils/result.dart';
 import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
-import 'package:wayflo_mobile/core/widgets/app_feedback.dart';
 import 'package:wayflo_mobile/features/authentication/presentation/pages/forgot_password_page.dart';
 import 'package:wayflo_mobile/features/authentication/presentation/pages/register_page.dart';
 import 'package:wayflo_mobile/features/home/presentation/pages/home_page.dart';
 import 'package:wayflo_mobile/features/personalization/presentation/pages/experience_setup_intro_page.dart';
 
 class LoginPage extends StatefulWidget {
-  const LoginPage({super.key, this.notice});
+  const LoginPage({super.key, this.notice, this.login});
 
   final String? notice;
+  final Future<Result<AuthSession>> Function({
+    required String email,
+    required String password,
+  })?
+  login;
 
   @override
   State<LoginPage> createState() => _LoginPageState();
@@ -32,7 +42,9 @@ class _LoginPageState extends State<LoginPage> {
   bool _isLoading = false;
   bool _isGoogleLoading = false;
   String? _passwordApiError;
+  String? _emailApiError;
   String? _requestError;
+  String? _unverifiedEmail;
 
   @override
   void dispose() {
@@ -51,18 +63,20 @@ class _LoginPageState extends State<LoginPage> {
     _replaceControllerText(_emailController, email);
     _replaceControllerText(_passwordController, password);
 
-    if (_passwordApiError != null) {
-      setState(() => _passwordApiError = null);
-    }
+    setState(() {
+      _passwordApiError = null;
+      _emailApiError = null;
+    });
 
     if (!_formKey.currentState!.validate()) return;
 
     setState(() {
       _isLoading = true;
       _requestError = null;
+      _unverifiedEmail = null;
     });
 
-    final result = await AppDependencies.login(
+    final result = await (widget.login ?? AppDependencies.login.call)(
       email: email,
       password: password,
     );
@@ -77,15 +91,29 @@ class _LoginPageState extends State<LoginPage> {
           email: data.user.email,
         );
       case ResultFailure(:final failure):
-        final isInvalidCredentials = failure is InvalidCredentialsFailure;
+        if (_emailController.text.trim() != email ||
+            _passwordController.text.trim() != password) {
+          setState(() => _isLoading = false);
+          return;
+        }
+        final fieldErrors = AuthFormErrors.from(failure, {'email', 'password'});
+        final isInvalidCredentials =
+            failure is InvalidCredentialsFailure &&
+            failure.code != 'EMAIL_NOT_VERIFIED';
 
         setState(() {
           _isLoading = false;
-          _passwordApiError = isInvalidCredentials ? failure.message : null;
+          _passwordApiError =
+              fieldErrors.fields['password'] ??
+              (isInvalidCredentials ? failure.message : null);
+          _emailApiError = fieldErrors.fields['email'];
+          _unverifiedEmail = failure.code == 'EMAIL_NOT_VERIFIED'
+              ? email
+              : null;
         });
 
         if (!isInvalidCredentials) {
-          setState(() => _requestError = failure.message);
+          setState(() => _requestError = fieldErrors.message);
         }
     }
   }
@@ -97,6 +125,7 @@ class _LoginPageState extends State<LoginPage> {
     setState(() {
       _isGoogleLoading = true;
       _requestError = null;
+      _unverifiedEmail = null;
     });
 
     final result = await AppDependencies.googleLogin();
@@ -132,10 +161,47 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   void _clearCredentialError() {
-    if (_passwordApiError == null) return;
-
-    setState(() => _passwordApiError = null);
+    if (_emailApiError == null &&
+        _passwordApiError == null &&
+        _requestError == null &&
+        _unverifiedEmail == null) {
+      return;
+    }
+    setState(() {
+      _passwordApiError = null;
+      _emailApiError = null;
+      _requestError = null;
+      _unverifiedEmail = null;
+    });
   }
+
+  void _openVerification() {
+    final email = _unverifiedEmail;
+    if (email == null || _isLoading || _isGoogleLoading) return;
+    FocusManager.instance.primaryFocus?.unfocus();
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => RegisterOtpPage(
+          fullName: '',
+          email: email,
+          codeJustSent: false,
+          onAuthenticated: (session) async {
+            if (!mounted) return;
+            await _navigateAfterAuth(
+              fullName: session.user.fullName,
+              email: session.user.email,
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _unverifiedNotice() => AuthFormNotice(
+    'Email chưa được xác thực. Nhập mã 6 số WayFlo đã gửi qua email để kích hoạt.',
+    actionLabel: 'Nhập mã xác thực',
+    onAction: _openVerification,
+  );
 
   void _openForgotPassword() {
     FocusManager.instance.primaryFocus?.unfocus();
@@ -208,12 +274,32 @@ class _LoginPageState extends State<LoginPage> {
     }
   }
 
+  void _goBack() {
+    FocusManager.instance.primaryFocus?.unfocus();
+    final navigator = Navigator.of(context);
+    if (navigator.canPop()) {
+      navigator.pop();
+    } else {
+      navigator.pushReplacement(
+        MaterialPageRoute<void>(builder: (_) => const OnboardingPage()),
+      );
+    }
+  }
+
   @override
-  Widget build(BuildContext context) => DashEntryPage(
+  Widget build(BuildContext context) => PopScope(
+    canPop: Navigator.of(context).canPop(),
+    onPopInvokedWithResult: (didPop, result) {
+      if (!didPop) _goBack();
+    },
+    child: _buildPage(),
+  );
+
+  Widget _buildPage() => DashEntryPage(
     background: 'app-soft-blue-portrait.png',
     backgroundLayer: const SkyAuthBackground(),
     backgroundOpacity: 1,
-    header: const SkyAuthHeader(),
+    header: SkyAuthHeader(onBack: _goBack),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -254,7 +340,10 @@ class _LoginPageState extends State<LoginPage> {
               ),
               const SizedBox(height: 8),
               if (_requestError != null) ...[
-                AppInlineNotice(_requestError!, error: true),
+                if (_unverifiedEmail != null)
+                  _unverifiedNotice()
+                else
+                  AuthFormNotice(_requestError!),
                 const SizedBox(height: 12),
               ],
               _buildLoginButton(),
@@ -288,71 +377,65 @@ class _LoginPageState extends State<LoginPage> {
   );
 
   Widget _buildEmailField() {
-    return TextFormField(
-      controller: _emailController,
-      keyboardType: TextInputType.emailAddress,
-      textInputAction: TextInputAction.next,
-      onChanged: (_) => _clearCredentialError(),
-      style: WayFloTypography.body.copyWith(color: WfDashColors.text),
-      decoration: _inputDecoration(
-        hintText: 'Nhập email của bạn',
-        prefixIcon: Icons.mail_outline_rounded,
+    return TrimmedInput(
+      child: TextFormField(
+        controller: _emailController,
+        keyboardType: TextInputType.emailAddress,
+        textInputAction: TextInputAction.next,
+        onChanged: (_) => _clearCredentialError(),
+        style: WayFloTypography.body.copyWith(color: WfDashColors.text),
+        decoration: _inputDecoration(
+          hintText: 'Nhập email của bạn',
+          prefixIcon: Icons.mail_outline_rounded,
+          errorText: _emailApiError,
+        ),
+        validator: (value) {
+          final email = value?.trim() ?? '';
+
+          if (email.isEmpty) {
+            return 'Vui lòng nhập email';
+          }
+
+          if (!isValidEmail(email)) {
+            return 'Email không hợp lệ, ví dụ: ten@example.com.';
+          }
+
+          return null;
+        },
       ),
-      validator: (value) {
-        final email = value?.trim() ?? '';
-
-        if (email.isEmpty) {
-          return 'Vui lòng nhập email';
-        }
-
-        if (!email.contains('@') || !email.contains('.')) {
-          return 'Email chưa đúng định dạng';
-        }
-
-        return null;
-      },
     );
   }
 
   Widget _buildPasswordField() {
-    return TextFormField(
-      controller: _passwordController,
-      obscureText: _obscurePassword,
-      textInputAction: TextInputAction.done,
-      onChanged: (_) => _clearCredentialError(),
-      onFieldSubmitted: (_) => _handleLogin(),
-      style: WayFloTypography.body.copyWith(color: WfDashColors.text),
-      decoration: _inputDecoration(
-        hintText: 'Nhập mật khẩu',
-        prefixIcon: Icons.lock_outline_rounded,
-        errorText: _passwordApiError,
-        suffixIcon: IconButton(
-          onPressed: () {
-            setState(() {
-              _obscurePassword = !_obscurePassword;
-            });
-          },
-          icon: Icon(
-            _obscurePassword
-                ? Icons.visibility_off_outlined
-                : Icons.visibility_outlined,
-            color: WfDashColors.textSecondary,
+    return TrimmedInput(
+      child: TextFormField(
+        controller: _passwordController,
+        obscureText: _obscurePassword,
+        textInputAction: TextInputAction.done,
+        onChanged: (_) => _clearCredentialError(),
+        onFieldSubmitted: (_) => _handleLogin(),
+        style: WayFloTypography.body.copyWith(color: WfDashColors.text),
+        decoration: _inputDecoration(
+          hintText: 'Nhập mật khẩu',
+          prefixIcon: Icons.lock_outline_rounded,
+          errorText: _passwordApiError,
+          suffixIcon: IconButton(
+            onPressed: () {
+              setState(() {
+                _obscurePassword = !_obscurePassword;
+              });
+            },
+            icon: Icon(
+              _obscurePassword
+                  ? Icons.visibility_off_outlined
+                  : Icons.visibility_outlined,
+              color: WfDashColors.textSecondary,
+            ),
           ),
         ),
+        validator: (value) =>
+            PasswordValidation(value ?? '').error(strong: false),
       ),
-      validator: (value) {
-        final password = value ?? '';
-
-        if (password.isEmpty) {
-          return 'Vui lòng nhập mật khẩu';
-        }
-
-        if (password.length < 8 || password.length > 255) {
-          return 'Mật khẩu phải có từ 8 đến 255 ký tự';
-        }
-
-        return null;
-      },
     );
   }
 
