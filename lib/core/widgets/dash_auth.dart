@@ -141,7 +141,6 @@ Future<void> showDashAuthDialog(
     child: WayFloGlassDialog(
       title: Text(title),
       content: Text(description),
-      stackedActions: true,
       actions: [
         FilledButton(
           onPressed: () {

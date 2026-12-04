@@ -209,10 +209,7 @@ class _IncidentReportPageState extends State<IncidentReportPage> {
     showDialog<void>(
       context: context,
       barrierColor: WayFloTokens.scrim,
-      builder: (context) => Dialog(
-        backgroundColor: WfDashColors.cardBackground,
-        surfaceTintColor: WayFloTokens.transparent,
-        shape: RoundedRectangleBorder(borderRadius: WfDashRadius.all),
+      builder: (context) => WayFloGlassFrame(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -983,28 +980,16 @@ class _IncidentReportPageState extends State<IncidentReportPage> {
       barrierColor: WayFloTokens.scrim,
       builder: (dialogContext) => WayFloGlassDialog(
         title: const Text('Đã gửi báo cáo'),
-        stackedActions: true,
         content: Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text('WayFlo đã tiếp nhận báo cáo của bạn.'),
-            const SizedBox(height: 20),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(12),
-              decoration: const BoxDecoration(
-                color: WayFloTokens.selectedFill,
-                borderRadius: WayFloTokens.radiusControl,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(_type!, style: WayFloTypography.headline),
-                  if (location.isNotEmpty) ...[
-                    const SizedBox(height: 4),
-                    Text(location, style: WayFloTypography.body),
-                  ],
-                ],
+            const SizedBox(height: 12),
+            Text(
+              [_type!, if (location.isNotEmpty) location].join(' · '),
+              style: WayFloTypography.subheadline.copyWith(
+                color: WayFloTokens.textPrimary,
               ),
             ),
           ],

@@ -108,8 +108,8 @@ void main() {
           });
         }
         if (state == 'guidance') {
-          await t.ensureVisible(find.text('Xem chặng'));
-          await t.tap(find.text('Xem chặng'));
+          await t.ensureVisible(find.textContaining('MỐC '));
+          await t.tap(find.textContaining('MỐC '));
           await t.pumpAndSettle();
           expect(find.text('Các chặng'), findsOneWidget);
           expect(t.takeException(), isNull);

@@ -4,6 +4,110 @@ import 'package:wayflo_mobile/features/search/presentation/map_search_controller
 import 'support/fake_search_source.dart';
 
 void main() {
+  test(
+    'group counts wait for all utility pages even without a floor filter',
+    () async {
+      final source = FakeSearchSource(
+        respond: (call) async => SearchResult(
+          query: call.query,
+          sections: [
+            SearchSection(SearchResultType.amenity, 2, [
+              SearchItem(
+                type: SearchResultType.amenity,
+                id: 'stop-${call.page}',
+                name: 'Lift',
+                amenity: 'ELEVATOR',
+                floorId: 'f${call.page}',
+              ),
+            ]),
+          ],
+        ),
+      );
+      final controller = MapSearchController(
+        buildingId: 'b',
+        source: source,
+        completeUtilities: true,
+      );
+      addTearDown(controller.dispose);
+      controller.changed('thang');
+      controller.submit();
+      await Future<void>.delayed(Duration.zero);
+      expect(source.calls.map((c) => c.page), [0, 1]);
+      expect(controller.amenities.length, 2);
+      expect(controller.utilitiesComplete, isTrue);
+    },
+  );
+
+  test(
+    'repeated page does not silently turn partial counts into complete counts',
+    () async {
+      final source = FakeSearchSource(
+        respond: (call) async => SearchResult(
+          query: call.query,
+          sections: [
+            const SearchSection(SearchResultType.amenity, 2, [
+              SearchItem(
+                type: SearchResultType.amenity,
+                id: 'same',
+                name: 'WC',
+              ),
+            ]),
+          ],
+        ),
+      );
+      final controller = MapSearchController(
+        buildingId: 'b',
+        source: source,
+        completeUtilities: true,
+      );
+      addTearDown(controller.dispose);
+      controller.changed('WC');
+      controller.submit();
+      await Future<void>.delayed(Duration.zero);
+      expect(controller.utilitiesComplete, isFalse);
+      expect(controller.error, isNotNull);
+      expect(source.calls.length, 2);
+    },
+  );
+
+  test(
+    'kiosk label requests KIOSK and keeps its real endpoint across pages',
+    () async {
+      final source = FakeSearchSource(
+        respond: (call) async => SearchResult.fromJson({
+          'query': call.query,
+          'sections': [
+            {
+              'type': 'KIOSK',
+              'total': 2,
+              'items': [
+                {
+                  'id': 'k-${call.page}',
+                  'name': 'Kiosk',
+                  'spaceId': 's-${call.page}',
+                  'floorId': call.page == 0 ? 'f1' : 'f2',
+                },
+              ],
+            },
+          ],
+        }),
+      );
+      final controller = MapSearchController(buildingId: 'b', source: source);
+      addTearDown(controller.dispose);
+      controller.changed('thiet bi kiosk');
+      controller.submit();
+      await Future<void>.delayed(Duration.zero);
+      expect(source.calls.single.query, 'kiosk');
+      expect(source.calls.single.types, contains(SearchResultType.kiosk));
+      expect(controller.amenities.single.type, SearchResultType.kiosk);
+      expect(controller.amenityTotal, 2);
+      controller.filterAmenitiesByFloor('f2');
+      await Future<void>.delayed(Duration.zero);
+      expect(controller.amenities.single.spaceId, 's-1');
+      expect(controller.hasMoreAmenities, isFalse);
+    },
+  );
+
   test('a failed filtered page keeps data and retries the same page', () async {
     var fail = true;
     final source = FakeSearchSource(

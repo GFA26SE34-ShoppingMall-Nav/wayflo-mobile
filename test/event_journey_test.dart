@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/features/visitor/presentation/visitor_event_building_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
@@ -40,6 +41,42 @@ Widget step(String title, VoidCallback done) => Scaffold(
 );
 
 void main() {
+  testWidgets('hall event arrival opens indoor route to its published space', (
+    t,
+  ) async {
+    final store = MemoryJourneyStore()
+      ..values['mall/hall-space/hall-event'] = true;
+    await t.pumpWidget(
+      MaterialApp(
+        home: EventJourneyPage(
+          event: const VisitorEvent(
+            id: 'hall-event',
+            title: 'Hall event',
+            buildingId: 'mall',
+            building: 'Mall',
+            location: 'Atrium',
+            schedule: '',
+            description: '',
+            isOngoing: true,
+            icon: Icons.event,
+            place: VisitorEventPlace(spaceId: 'hall-space', floorId: 'f2'),
+          ),
+          store: store,
+          buildingLoader: (_) async => mall,
+        ),
+      ),
+    );
+    await t.pump();
+    final page = t.widget<VisitorEventBuildingPage>(
+      find.byType(VisitorEventBuildingPage),
+    );
+    expect(page.place!.spaceId, 'hall-space');
+    expect(page.poiId, isNull);
+    expect(page.openDirections, isTrue);
+    await t.pumpWidget(const SizedBox.shrink());
+    await t.pumpAndSettle();
+  });
+
   testWidgets(
     'building arrival hands off to exact POI, only indoor arrival completes journey',
     (t) async {

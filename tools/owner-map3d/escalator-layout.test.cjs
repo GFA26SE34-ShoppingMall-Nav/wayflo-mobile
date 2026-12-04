@@ -2,12 +2,12 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { buildSync } = require('esbuild');
 const compiled = buildSync({
-  stdin: { contents: 'export { fixturesOf } from "./fixtures"; export { escalatorConnections } from "./escalator-layout";', resolveDir: __dirname },
+  stdin: { contents: 'export { fixturesOf } from "./fixtures"; export { escalatorConnections, escalatorOriginsBelow } from "./escalator-layout";', resolveDir: __dirname },
   bundle: true, write: false, platform: 'node', format: 'cjs',
 }).outputFiles[0].text;
 const subject = { exports: {} };
 new Function('require', 'module', 'exports', compiled)(require, subject, subject.exports);
-const { fixturesOf, escalatorConnections } = subject.exports;
+const { fixturesOf, escalatorConnections, escalatorOriginsBelow } = subject.exports;
 const room = (id, x, y0, y1, type = 'escalator') => ({
   spaceId: id, spaceType: type,
   geometry: { type: 'Polygon', coordinates: [[[x,y0],[x+2.175,y0],[x+2.175,y1],[x,y1],[x,y0]]] },
@@ -53,4 +53,21 @@ test('terminal landings disappear only after the detailed model is available', a
   const items = [{id:'landing',kind:'escalator'},{id:'unlinked',kind:'escalator'}];
   assert.deepEqual(fallbackFixtures(items,{},false,false,['landing']),items);
   assert.deepEqual(fallbackFixtures(items,{},false,true,['landing']),[items[1]]);
+});
+
+test('upper-only guidance retains the actual escalator from the hidden lower floor', () => {
+ const levels = [
+  {floorId:'lower',elevation:0,items:fixturesOf([room('lower-lane',0,0,12)])},
+  {floorId:'upper',elevation:5,items:fixturesOf([room('upper-lane',0,0,12)])},
+ ];
+ const before = JSON.stringify(levels);
+ const origins = escalatorOriginsBelow(levels,new Set(['upper']),2.8);
+ assert.equal(origins.length,1);
+ assert.equal(origins[0].floorId,'lower');
+ assert.equal(origins[0].z,0);
+ assert.equal(origins[0].item.id,'lower-lane');
+ assert.equal(JSON.stringify(levels),before);
+ assert.deepEqual(escalatorOriginsBelow(levels,new Set(['lower','upper']),2.8),[]);
+ assert.deepEqual(escalatorOriginsBelow(levels,new Set(['lower']),2.8),[]);
+ assert.deepEqual(escalatorOriginsBelow([levels[1]],new Set(['upper']),2.8),[]);
 });

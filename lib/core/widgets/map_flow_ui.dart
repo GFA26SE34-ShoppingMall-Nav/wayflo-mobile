@@ -89,9 +89,11 @@ Future<bool> confirmStopDirections(BuildContext context) async =>
       barrierColor: WayFloTokens.scrim,
       builder: (dialogContext) => WayFloGlassDialog(
         title: const Text('Dừng chỉ đường?'),
+        destructiveAction: true,
+        stackedActions: true,
         content: const Text('Bạn có thể bắt đầu lại từ địa điểm này.'),
         actions: [
-          FilledButton(
+          TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
             child: const Text('Tiếp tục đi'),
           ),

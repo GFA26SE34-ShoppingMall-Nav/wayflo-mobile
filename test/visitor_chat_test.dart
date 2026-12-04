@@ -1,3 +1,5 @@
+import 'package:wayflo_mobile/core/widgets/wayflo_components.dart';
+import 'package:wayflo_mobile/app/theme/app_theme.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -75,6 +77,64 @@ class _FakeAssistant implements AssistantSource {
 }
 
 void main() {
+  for (final scale in [1.0, 2.0]) {
+    testWidgets('multiline composer keeps send outside input at scale $scale', (
+      t,
+    ) async {
+      t.view.physicalSize = const Size(320, 740);
+      t.view.devicePixelRatio = 1;
+      t.view.viewInsets = const FakeViewPadding(bottom: 280);
+      addTearDown(t.view.resetPhysicalSize);
+      addTearDown(t.view.resetDevicePixelRatio);
+      addTearDown(t.view.resetViewInsets);
+      String? sent;
+      await t.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: TextScaler.linear(scale)),
+            child: child!,
+          ),
+          home: VisitorAssistantPage(
+            sender: (history) async {
+              sent = history.last.text;
+              return 'Received';
+            },
+          ),
+        ),
+      );
+      await t.enterText(
+        find.byType(TextField),
+        'A long multiline message\nwith a second line\nand a third line',
+      );
+      await t.pumpAndSettle();
+      final button = find.widgetWithIcon(
+        IconButton,
+        Icons.arrow_upward_rounded,
+      );
+      final sendRect = t.getRect(button);
+      final inputRect = t.getRect(find.byType(TextField));
+      final composerRect = t.getRect(
+        find.byKey(const ValueKey('assistant-composer')),
+      );
+      expect(sendRect.width, 44);
+      expect(sendRect.height, 44);
+      expect(sendRect.left, greaterThanOrEqualTo(inputRect.right + 8));
+      expect(sendRect.right, lessThanOrEqualTo(composerRect.right - 12));
+      expect(sendRect.bottom, lessThanOrEqualTo(740 - 280));
+      expect(button.hitTestable(), findsOneWidget);
+      expect(t.takeException(), isNull);
+      await t.tap(button);
+      await t.pumpAndSettle();
+      expect(sent, contains('second line'));
+      expect(find.text('Received'), findsOneWidget);
+      await t.pumpWidget(const SizedBox.shrink());
+      await t.pumpAndSettle();
+    });
+  }
+
   testWidgets(
     'Back returns from conversation to assistant before leaving for map',
     (tester) async {
@@ -352,8 +412,14 @@ void main() {
       find.widgetWithText(FilledButton, 'Wayflo Demo Mall'),
       findsOneWidget,
     );
-    expect(find.widgetWithText(ActionChip, 'Wayflo Demo Mall'), findsNothing);
-    expect(find.widgetWithText(ActionChip, 'Gợi ý chỗ ăn'), findsOneWidget);
+    expect(
+      find.widgetWithText(WayFloFilterChip, 'Wayflo Demo Mall'),
+      findsNothing,
+    );
+    expect(
+      find.widgetWithText(WayFloFilterChip, 'Gợi ý chỗ ăn'),
+      findsOneWidget,
+    );
 
     await tester.tap(find.widgetWithText(FilledButton, 'Wayflo Plaza'));
     await tester.pumpAndSettle();

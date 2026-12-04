@@ -6,6 +6,30 @@ import 'package:wayflo_mobile/core/widgets/app_bottom_navigation.dart';
 import 'package:wayflo_mobile/core/widgets/liquid_glass_surface.dart';
 
 void main() {
+  testWidgets('iOS keeps default blur while Android uses tint-only material', (
+    tester,
+  ) async {
+    for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(platform: platform),
+          home: const Scaffold(
+            body: LiquidGlassSurface(
+              borderRadius: BorderRadius.all(Radius.circular(12)),
+              child: Text('Material'),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        tester.layers.whereType<BackdropFilterLayer>().length,
+        platform == TargetPlatform.android ? 0 : 1,
+      );
+      expect(find.text('Material'), findsOneWidget);
+    }
+  });
+
   testWidgets(
     'map navigation avoids backdrop sampling and remains interactive',
     (tester) async {
@@ -37,7 +61,7 @@ void main() {
   );
 
   testWidgets(
-    '3D scope removes backdrop layer while controls and other glass work',
+    'Android default removes blur layers while controls and glass remain',
     (tester) async {
       var taps = 0;
       await tester.pumpWidget(
@@ -65,7 +89,7 @@ void main() {
         ),
       );
       await tester.pump();
-      expect(tester.layers.whereType<BackdropFilterLayer>(), hasLength(1));
+      expect(tester.layers.whereType<BackdropFilterLayer>(), isEmpty);
       await tester.tap(find.text('3D control'));
       expect(taps, 1);
       expect(find.text('Default glass'), findsOneWidget);

@@ -1,3 +1,5 @@
+import 'package:wayflo_mobile/app/theme/app_theme.dart';
+import 'package:wayflo_mobile/core/widgets/flow_ui.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -170,6 +172,7 @@ void main() {
       addTearDown(t.view.resetDevicePixelRatio);
       await t.pumpWidget(
         MaterialApp(
+          theme: AppTheme.light,
           builder: (context, child) => MediaQuery(
             data: MediaQuery.of(
               context,
@@ -193,6 +196,8 @@ void main() {
                         PoiRecommendation(
                           id: '1',
                           name: 'Book Street',
+                          reason: 'Popular in this mall',
+                          activePromotionCount: 1,
                           floorName: 'First Floor',
                         ),
                         PoiRecommendation(
@@ -221,6 +226,25 @@ void main() {
       );
       await t.pumpAndSettle();
       expect(t.takeException(), isNull);
+      if (large) {
+        await t.scrollUntilVisible(
+          find.text('Book Street'),
+          150,
+          scrollable: find.byWidgetPredicate(
+            (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+          ),
+        );
+        await t.pumpAndSettle();
+      }
+      expect(find.text('Popular in this mall'), findsOneWidget);
+      final row = t.widget<FlowPoiRow>(find.byType(FlowPoiRow).first);
+      expect(row.catalog, isTrue);
+      expect(row.floorLabel, isNotNull);
+      expect(row.reasonTag, 'Popular in this mall');
+      expect(row.hasPromotion, isTrue);
+      expect(find.byIcon(Icons.local_offer_rounded), findsOneWidget);
+      expect(find.byTooltip('Có ưu đãi'), findsOneWidget);
+      expect(find.text('Có ưu đãi'), findsNothing);
       if (!large && const bool.fromEnvironment('CATALOG_TABS_PREVIEW')) {
         await t.runAsync(() async {
           for (final image in t.widgetList<Image>(find.byType(Image))) {
@@ -253,6 +277,8 @@ void main() {
       );
       expect(find.text('Highlands Coffee'), findsOneWidget);
       expect(t.takeException(), isNull);
+      await t.pumpWidget(const SizedBox.shrink());
+      await t.pumpAndSettle();
     });
   }
   testWidgets('building detail loads only a compact recommendation preview', (
@@ -302,7 +328,7 @@ void main() {
       expect(pois.details, 1);
       Navigator.of(t.element(find.byType(VisitorPoiDetailPage))).pop();
       await t.pumpAndSettle();
-      expect(find.text('Dành riêng cho bạn'), findsOneWidget);
+      expect(find.text('Dành riêng cho bạn'), findsNothing);
       expect(recs.fetches.length, 1);
     },
   );

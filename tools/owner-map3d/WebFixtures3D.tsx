@@ -178,11 +178,11 @@ function mergeBlocks(blocks: Block[], colored: boolean): THREE.BufferGeometry | 
 }
 
 /** Các mô hình của một tầng, trong hệ toạ độ mặt bằng của tầng (z hướng lên). `rises`: spaceId → độ cao lên sàn tầng trên mà thang đó nối tới. */
-export default function Fixtures3D({ spaces, rises, shadows = false, hasElevators = false, detailed = true, escalatorLandings = [] }: { spaces: Space[]; rises?: Record<string, number>; shadows?: boolean; hasElevators?: boolean; detailed?: boolean; escalatorLandings?: string[] }) {
+export default function Fixtures3D({ spaces, rises, shadows = false, hasElevators = false, detailed = true, escalatorLandings = [], itemsOverride }: { spaces: Space[]; rises?: Record<string, number>; shadows?: boolean; hasElevators?: boolean; detailed?: boolean; escalatorLandings?: string[]; itemsOverride?: Fixture[] }) {
   // `rises` được tạo mới ở mỗi lần cảnh vẽ lại (kể cả khi chỉ rê chuột): so theo nội dung để chỉ gộp lại khi độ cao đổi.
   const riseKey = JSON.stringify(rises ?? {});
   const stableRises = useMemo(() => JSON.parse(riseKey) as Record<string, number>, [riseKey]);
-  const items = useMemo(() => fixturesOf(spaces), [spaces]);
+  const items = useMemo(() => itemsOverride ?? fixturesOf(spaces), [spaces, itemsOverride]);
   const escalator = useFixtureModel("escalator", detailed && items.some((item) => item.kind === "escalator"));
   const meshes = useMemo(() => {
     const legacyItems = fallbackFixtures(items, stableRises, hasElevators, Boolean(escalator), escalatorLandings);
