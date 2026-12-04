@@ -1,3 +1,6 @@
+import 'package:wayflo_mobile/features/visitor/data/visitor_event.dart';
+import 'package:wayflo_mobile/features/navigation/presentation/controllers/route_controller.dart';
+import 'package:wayflo_mobile/features/navigation/data/models/route_models.dart';
 import 'package:wayflo_mobile/core/analytics/view_source.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:wayflo_mobile/core/widgets/directions_loading_view.dart';
@@ -27,6 +30,7 @@ class VisitorEventBuildingPage extends StatefulWidget {
     required this.buildingId,
     this.loader,
     this.poiId,
+    this.place,
     this.poiSource,
     this.openDirections = false,
     this.previewBeforeDirections = false,
@@ -38,6 +42,7 @@ class VisitorEventBuildingPage extends StatefulWidget {
   final ViewSource viewSource;
   final Future<BuildingModel> Function(String)? loader;
   final String? poiId;
+  final VisitorEventPlace? place;
   final BuildingPoiSource? poiSource;
   final bool openDirections;
   final bool previewBeforeDirections;
@@ -55,7 +60,7 @@ class _VisitorEventBuildingPageState extends State<VisitorEventBuildingPage> {
   Future<BuildingModel> _loadBuilding() =>
       _read().timeout(const Duration(seconds: 12));
   Future<BuildingModel> _read() async {
-    if (widget.poiId?.isNotEmpty == true) {
+    if (widget.place == null && widget.poiId?.isNotEmpty == true) {
       final poi =
           await (widget.poiSource ??
                   ApiBuildingPoiSource.visitor(AppDependencies.dioClient.dio))
@@ -90,7 +95,9 @@ class _VisitorEventBuildingPageState extends State<VisitorEventBuildingPage> {
     future: _building,
     builder: (_, snapshot) {
       if (snapshot.hasData) {
-        if (widget.poiId?.isNotEmpty != true && !widget.openDirections) {
+        if (widget.place == null &&
+            widget.poiId?.isNotEmpty != true &&
+            !widget.openDirections) {
           return eventBuildingDetailsDestination(
             snapshot.data!,
             openedFrom: widget.viewSource,
@@ -100,7 +107,14 @@ class _VisitorEventBuildingPageState extends State<VisitorEventBuildingPage> {
           building: snapshot.data!,
           openedFrom: widget.viewSource,
           initialPoiId: _poi?.id,
-          initialSpaceId: _poi?.spaceId,
+          initialSpaceId: widget.place?.spaceId ?? _poi?.spaceId,
+          initialRouteDestination: widget.openDirections && widget.place != null
+              ? RouteDestination(
+                  name: widget.journeyTitle ?? widget.place!.label,
+                  floorTitle: widget.place!.floorName,
+                  to: SpaceEndpoint(widget.place!.spaceId),
+                )
+              : null,
           openDirectionsToInitialPoi:
               widget.openDirections && !widget.previewBeforeDirections,
           prepareInitialPoi: widget.openDirections,
@@ -113,7 +127,9 @@ class _VisitorEventBuildingPageState extends State<VisitorEventBuildingPage> {
       }
       return VisitorEventScaffold(
         title: widget.openDirections
-            ? 'Chỉ đường đến cửa hàng'
+            ? widget.place != null
+                  ? 'Chỉ đường đến sự kiện'
+                  : 'Chỉ đường đến cửa hàng'
             : 'Tòa nhà tổ chức',
         body: Center(
           child: snapshot.hasError

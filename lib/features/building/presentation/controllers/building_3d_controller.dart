@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/features/search/data/search_models.dart';
 import 'package:wayflo_mobile/core/analytics/view_source.dart';
 import 'dart:async';
 
@@ -73,6 +74,66 @@ class Building3DController extends ChangeNotifier {
       });
     }
     return result;
+  }
+
+  List<MapUtilityStop> _utilityStops = const [];
+
+  List<SearchItem> get utilityItems => [
+    for (final floor in floors)
+      for (final space in _spaces[floor.floorId] ?? const <MapSpace>[])
+        if ((space.isAmenity || space.hasKiosk) &&
+            !_utilityStops.any(
+              (stop) =>
+                  stop.spaceId == space.spaceId &&
+                  stop.kind == space.amenityKind,
+            ))
+          SearchItem(
+            type: space.hasKiosk
+                ? SearchResultType.kiosk
+                : SearchResultType.amenity,
+            id: space.kioskId ?? space.spaceId,
+            name: space.title,
+            buildingId: buildingId,
+            floorId: floor.floorId,
+            floorName: floor.title,
+            spaceId: space.spaceId,
+            amenity: space.amenityKind,
+            note: space.hasKiosk
+                ? kiosks[space.kioskId]?.note
+                : space.amenityNote,
+          ),
+    for (final stop in _utilityStops)
+      if (floors.any((f) => f.floorId == stop.floorId))
+        SearchItem(
+          type: SearchResultType.amenity,
+          id: stop.id,
+          name: stop.name,
+          buildingId: buildingId,
+          floorId: stop.floorId,
+          floorName: floors.firstWhere((f) => f.floorId == stop.floorId).title,
+          spaceId: stop.spaceId,
+          amenity: stop.kind,
+          connectorStopId: stop.id,
+          routable: stop.routable,
+        ),
+  ];
+
+  /// No inferred coordinates: pin only a known published stop or room anchor.
+  Map<String, dynamic>? utilityPin(SearchItem item) {
+    final floor = floors.where((f) => f.floorId == item.floorId).firstOrNull;
+    if (floor == null) return null;
+    final stop = _utilityStops
+        .where((s) => s.id == item.connectorStopId)
+        .firstOrNull;
+    final space = spaceById(item.spaceId);
+    if (stop == null && space == null) return null;
+    return {
+      'id': '${item.type.wire}:${item.id}',
+      'floorId': floor.floorId,
+      'kind': item.type == SearchResultType.kiosk ? 'KIOSK' : item.amenity,
+      'x': (stop?.x ?? space!.anchorX) + floor.offsetX,
+      'y': (stop?.y ?? space!.anchorY) + floor.offsetY,
+    };
   }
 
   final _spaces = <String, List<MapSpace>>{};
@@ -214,7 +275,10 @@ class Building3DController extends ChangeNotifier {
   Future<void> _loadKiosks(int generation) async {
     try {
       final found = await _dataSource.getKiosks(buildingId);
-      if (!_disposed && generation == _loadGeneration) kiosks = found;
+      if (!_disposed && generation == _loadGeneration) {
+        kiosks = found;
+        _notify();
+      }
     } on Object {
       // Kiosk notes are optional; the map spaces already include kiosk markers.
     }
@@ -240,6 +304,7 @@ class Building3DController extends ChangeNotifier {
       final map = await _dataSource.getMap(buildingId, source: viewSource);
       if (generation != _generation) return;
       floors = map.floors;
+      _utilityStops = map.utilityStops;
       anchor = anchor.centredOn(floors);
       _geoCache = null;
       _ownerModelsCache = null;
@@ -544,8 +609,9 @@ class Building3DController extends ChangeNotifier {
     final leg = legIndex == null ? null : r.legs[legIndex];
     final floorId =
         milestone?.floorId ?? leg?.floorId ?? r.steps[stepIndex].floorId;
-    if (floorId == null || !floors.any((floor) => floor.floorId == floorId))
+    if (floorId == null || !floors.any((floor) => floor.floorId == floorId)) {
       return;
+    }
     final floor = floors.firstWhere((floor) => floor.floorId == floorId);
     final view = leg == null || line == null || leg.floorId != floorId
         ? null

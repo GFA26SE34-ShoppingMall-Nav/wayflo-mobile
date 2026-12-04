@@ -32,7 +32,8 @@ type FloorPlanViewProps = {
   route?: [number, number][][];
   activeRoute?: [number, number][];
   /** Mốc đánh dấu trên mặt bằng (điểm đi A, điểm đến B khi thử tìm đường). */
-  pins?: { x: number; y: number; color: string; text: string; label?: string }[];
+  onSelectPin?: (id: string) => void;
+  pins?: { id?: string; icon?: string; x: number; y: number; color: string; text: string; label?: string }[];
   spaceColors?: Record<string, string>;
   poiImages?: Record<string, string>;
   ref?: Ref<PlanHandle>;
@@ -40,7 +41,7 @@ type FloorPlanViewProps = {
 };
 
 // Mặt bằng 2D vẽ bằng SVG từ GeoJSON của backend (mét, y hướng lên: lật y trong geometry.ts).
-export default function FloorPlanView({ bounds, structure, spaces, selectedSpaceId = null, onSelectSpace, layers = allLayers, label, ghost = null, route, activeRoute, pins, spaceColors, poiImages, ref, onManual }: FloorPlanViewProps) {
+export default function FloorPlanView({ bounds, structure, spaces, selectedSpaceId = null, onSelectSpace, layers = allLayers, label, ghost = null, route, activeRoute, pins, onSelectPin, spaceColors, poiImages, ref, onManual }: FloorPlanViewProps) {
   const viewport = useViewport(bounds, onManual);
   const { view, home, size, frame, svg, flyTo, zoom, unit, scale, barMetres } = viewport;
   const [hovered, setHovered] = useState<string | null>(null);
@@ -208,11 +209,17 @@ export default function FloorPlanView({ bounds, structure, spaces, selectedSpace
           strokeLinejoin="round" vectorEffect="non-scaling-stroke"
           className="pointer-events-none" />}
         {pins?.map((pin) => (
-          <g key={pin.text} className="pointer-events-none" transform={`translate(${pin.x} ${-pin.y})`}>
-            <circle r={view.width * 0.014} fill={pin.color} stroke="#fff" strokeWidth={2} vectorEffect="non-scaling-stroke" />
-            <text textAnchor="middle" dominantBaseline="central" fontSize={view.width * 0.016} fontWeight={700} fill="#fff">
+          <g key={pin.id ?? pin.text} className={pin.id ? 'cursor-pointer' : 'pointer-events-none'}
+            onPointerDown={pin.id ? e => e.stopPropagation() : undefined}
+            onPointerUp={pin.id ? e => e.stopPropagation() : undefined}
+            onClick={pin.id ? e => { e.stopPropagation(); onSelectPin?.(pin.id!); } : undefined}
+            transform={`translate(${pin.x} ${-pin.y})`}>
+            <circle r={pin.icon ? unit*20 : view.width * 0.014} fill={pin.icon ? '#fff' : pin.color}
+              stroke={pin.icon ? pin.color : '#fff'} strokeWidth={2} vectorEffect="non-scaling-stroke" />
+            {pin.icon ? <image href={pin.icon} x={-unit*16} y={-unit*16} width={unit*32} height={unit*32}
+              pointerEvents="none" /> : <text textAnchor="middle" dominantBaseline="central" fontSize={view.width * 0.016} fontWeight={700} fill="#fff">
               {pin.text}
-            </text>
+            </text>}
             {pin.label && <text y={-view.width*.025} textAnchor="middle"
               fontSize={unit*15} fontWeight={700} fill={pin.color}
               stroke="#ffffff" strokeWidth={unit*4} paintOrder="stroke">

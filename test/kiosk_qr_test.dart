@@ -1,3 +1,5 @@
+import 'package:wayflo_mobile/features/building/data/datasources/building_poi_source.dart';
+import 'building_poi_ui_test.dart' show FakePois;
 import 'package:wayflo_mobile/features/navigation/presentation/controllers/route_controller.dart';
 import 'package:wayflo_mobile/features/navigation/presentation/pages/route_setup_page.dart';
 import 'support/indoor_directory_action.dart';
@@ -125,10 +127,12 @@ Widget _page({
   _FakeStartPoints? startPoints,
   ScannerBuilder? scanner,
   PreparedRoute? prepared,
+  BuildingPoiSource? catalog,
 }) => MaterialApp(
   home: Building3DPage(
     building: _building,
     dataSource: map,
+    catalogSource: catalog,
     routeDataSource: routes,
     startPointDataSource: startPoints,
     scannerBuilder: scanner,
@@ -709,17 +713,40 @@ void main() {
       'a kiosk is among the places of the map, opens its sheet, and the route goes to it',
       (tester) async {
         final routes = FakeRouteSource();
-        await _open(tester, _page(map: _KioskMapSource(), routes: routes));
+        await _open(
+          tester,
+          _page(map: _KioskMapSource(), routes: routes, catalog: FakePois()),
+        );
 
-        await _openFromList(tester, 'Kiosk sảnh chính');
-
-        expect(find.byKey(const ValueKey('kiosk-name')), findsOneWidget);
-        expect(find.byKey(const ValueKey('kiosk-note')), findsOneWidget);
-        expect(find.textContaining('Đang bảo trì'), findsOneWidget);
-
-        await tester.tap(find.byKey(const ValueKey('kiosk-directions')));
+        await tester.tap(find.byKey(const ValueKey('indoor-directory-open')));
+        await pumpIndoorTransition(tester);
+        await tester.drag(find.text('Địa điểm').first, const Offset(0, -400));
+        await pumpIndoorTransition(tester);
+        await tester.tap(find.byTooltip('Lọc theo danh mục'));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Chọn địa điểm trong tòa nhà'));
+        await tester.tap(
+          find.widgetWithText(CheckedPopupMenuItem<String>, 'Tiện ích'),
+        );
+        await tester.pumpAndSettle();
+        await tester.scrollUntilVisible(
+          find.byKey(const ValueKey('utility-group:KIOSK')).hitTestable(),
+          100,
+          scrollable: find.byType(Scrollable).last,
+        );
+        await tester.tap(find.byKey(const ValueKey('utility-group:KIOSK')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('utility-floor:f1')));
+        await tester.pumpAndSettle();
+        final position = find.byKey(
+          const ValueKey('utility-position:KIOSK:kk'),
+        );
+        await tester.ensureVisible(position);
+        await tester.tap(position);
+        await tester.pumpAndSettle();
+        expect(find.textContaining('Đang bảo trì'), findsOneWidget);
+        await tester.tap(find.text('Chỉ đường'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Chọn điểm bắt đầu'));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Zara'));
         await tester.pumpAndSettle();

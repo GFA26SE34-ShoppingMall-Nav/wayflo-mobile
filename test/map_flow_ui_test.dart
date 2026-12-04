@@ -1,3 +1,5 @@
+import 'package:wayflo_mobile/app/theme/app_theme.dart';
+import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'dart:io';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
@@ -8,6 +10,9 @@ import 'package:wayflo_mobile/core/widgets/map_flow_ui.dart';
 
 void main() {
   setUpAll(() async {
+    await (FontLoader(
+      'Ahem',
+    )..addFont(rootBundle.load('assets/fonts/Geist-Regular.ttf'))).load();
     await (FontLoader(
       'Geist',
     )..addFont(rootBundle.load('assets/fonts/Geist-Regular.ttf'))).load();
@@ -159,32 +164,73 @@ void main() {
       });
     }
   }
-  testWidgets('stop confirmation defaults to keeping the route', (
-    tester,
-  ) async {
-    bool? stopped;
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Builder(
-          builder: (context) => Scaffold(
-            body: TextButton(
-              onPressed: () async =>
-                  stopped = await confirmStopDirections(context),
-              child: const Text('stop'),
+  testWidgets(
+    'stop confirmation uses one red action and keeps cancellation safe',
+    (tester) async {
+      bool? stopped;
+      tester.view.physicalSize = const Size(393, 852);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final previewKey = GlobalKey();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          builder: (context, child) =>
+              RepaintBoundary(key: previewKey, child: child!),
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () async =>
+                    stopped = await confirmStopDirections(context),
+                child: const Text('stop'),
+              ),
             ),
           ),
         ),
-      ),
-    );
-    await tester.tap(find.text('stop'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Tiếp tục đi'));
-    await tester.pumpAndSettle();
-    expect(stopped, false);
-    await tester.tap(find.text('stop'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Dừng chỉ đường'));
-    await tester.pumpAndSettle();
-    expect(stopped, true);
-  });
+      );
+      await tester.tap(find.text('stop'));
+      await tester.pumpAndSettle();
+      final stop = tester.widget<FilledButton>(
+        find.widgetWithText(FilledButton, 'Dừng chỉ đường'),
+      );
+      expect(find.byType(FilledButton), findsOneWidget);
+      expect(
+        find.widgetWithText(OutlinedButton, 'Tiếp tục đi'),
+        findsOneWidget,
+      );
+      expect(stop.style!.backgroundColor!.resolve({}), WayFloTokens.dangerText);
+      final background = stop.style!.backgroundBuilder!(
+        tester.element(find.text('Dừng chỉ đường')),
+        {},
+        const Text('label'),
+      );
+      expect(background, isA<Text>());
+      expect(
+        tester
+            .getSize(find.widgetWithText(FilledButton, 'Dừng chỉ đường'))
+            .width,
+        greaterThan(200),
+      );
+      final boundary =
+          previewKey.currentContext!.findRenderObject()
+              as RenderRepaintBoundary;
+      await tester.runAsync(() async {
+        final image = await boundary.toImage(pixelRatio: 2);
+        final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+        await File(
+          'build/stop-dialog-fixed.png',
+        ).writeAsBytes(bytes!.buffer.asUint8List());
+        image.dispose();
+      });
+      await tester.tap(find.text('Tiếp tục đi'));
+      await tester.pumpAndSettle();
+      expect(stopped, false);
+      await tester.tap(find.text('stop'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Dừng chỉ đường'));
+      await tester.pumpAndSettle();
+      expect(stopped, true);
+    },
+  );
 }

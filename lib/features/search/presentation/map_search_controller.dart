@@ -10,9 +10,13 @@ import 'package:wayflo_mobile/features/search/data/search_source.dart';
 /// `GET /api/v1/search?buildingId=` (every floor, accents ignored, logged for
 /// visitors); below that the map lists the POIs of the floor shown.
 class MapSearchController extends ChangeNotifier {
-  MapSearchController({required this.buildingId, required SearchSource source})
-    : _source = source;
+  MapSearchController({
+    required this.buildingId,
+    required SearchSource source,
+    this.completeUtilities = false,
+  }) : _source = source;
 
+  final bool completeUtilities;
   final String buildingId;
   final SearchSource _source;
 
@@ -37,8 +41,22 @@ class MapSearchController extends ChangeNotifier {
       _result?.items(SearchResultType.poi) ?? const <SearchItem>[];
 
   /// Restrooms, baby care rooms, info desks, and lifts per floor they stop at.
-  List<SearchItem> get _allAmenities =>
-      _result?.items(SearchResultType.amenity) ?? const <SearchItem>[];
+  static const _utilityTypes = [
+    SearchResultType.amenity,
+    SearchResultType.kiosk,
+  ];
+
+  String get _wireQuery =>
+      const [
+        'thi\u1ebft b\u1ecb kiosk',
+        'thiet bi kiosk',
+      ].contains(query.trim().toLowerCase())
+      ? 'kiosk'
+      : query.trim();
+
+  List<SearchItem> get _allAmenities => [
+    for (final type in _utilityTypes) ...?_result?.items(type),
+  ];
   List<SearchItem> get amenities => _allAmenities
       .where((item) => _amenityFloor == null || item.floorId == _amenityFloor)
       .toList();
@@ -46,7 +64,7 @@ class MapSearchController extends ChangeNotifier {
       _amenityFloor == null ? _allAmenityTotal : amenities.length;
   int get _allAmenityTotal =>
       _result?.sections
-          .where((s) => s.type == SearchResultType.amenity)
+          .where((s) => _utilityTypes.contains(s.type))
           .fold<int>(0, (sum, s) => sum + s.total) ??
       0;
 
@@ -81,6 +99,12 @@ class MapSearchController extends ChangeNotifier {
     }
   }
 
+  bool get utilitiesComplete =>
+      !loading &&
+      !loadingMore &&
+      error == null &&
+      _allAmenities.length >= _allAmenityTotal;
+
   bool get hasMoreAmenities =>
       !_amenityExhausted && _allAmenities.length < _allAmenityTotal;
 
@@ -94,7 +118,7 @@ class MapSearchController extends ChangeNotifier {
     final generation = _generation;
     while (!_disposed &&
         generation == _generation &&
-        _amenityFloor != null &&
+        (completeUtilities || _amenityFloor != null) &&
         !loading &&
         !loadingMore &&
         hasMoreAmenities &&
@@ -111,35 +135,40 @@ class MapSearchController extends ChangeNotifier {
     _notify();
     try {
       final result = await _source.search(
-        query.trim(),
+        _wireQuery,
         trigger: SearchTrigger.typing,
         buildingId: buildingId,
-        types: const [SearchResultType.amenity],
+        types: _utilityTypes,
         page: _amenityPage + 1,
         cancelToken: _cancel,
       );
       if (_disposed || generation != _generation) return;
-      final merged = <String, SearchItem>{
-        for (final item in _allAmenities) item.id: item,
-        for (final item in result.items(SearchResultType.amenity))
-          item.id: item,
-      };
-      _amenityExhausted = merged.length == _allAmenities.length;
-      _result = SearchResult(
-        query: query,
-        sections: [
-          for (final section in _result!.sections)
-            if (section.type == SearchResultType.amenity)
-              SearchSection(
-                section.type,
-                result.section(section.type)?.total ?? section.total,
-                merged.values.toList(),
-              )
-            else
-              section,
-        ],
-      );
+      var added = 0;
+      final sections = <SearchSection>[
+        for (final section in _result!.sections)
+          if (!_utilityTypes.contains(section.type)) section,
+      ];
+      for (final type in _utilityTypes) {
+        final old = _result!.items(type);
+        final merged = <String, SearchItem>{
+          for (final item in old) item.id: item,
+          for (final item in result.items(type)) item.id: item,
+        };
+        added += merged.length - old.length;
+        sections.add(
+          SearchSection(
+            type,
+            result.section(type)?.total ?? _result!.section(type)?.total ?? 0,
+            merged.values.toList(),
+          ),
+        );
+      }
+      _amenityExhausted = added == 0;
+      _result = SearchResult(query: query, sections: sections);
       _amenityPage++;
+      if (_amenityExhausted && _allAmenities.length < _allAmenityTotal) {
+        error = 'Chưa tải đủ vị trí tiện ích. Vui lòng thử lại.';
+      }
     } catch (e) {
       if (_disposed || generation != _generation) return;
       error = e is AppException
@@ -166,10 +195,10 @@ class MapSearchController extends ChangeNotifier {
     _notify();
     try {
       final result = await _source.search(
-        query.trim(),
+        _wireQuery,
         trigger: trigger,
         buildingId: buildingId,
-        types: const [SearchResultType.poi, SearchResultType.amenity],
+        types: const [SearchResultType.poi, ..._utilityTypes],
         cancelToken: cancel,
       );
       if (_disposed || generation != _generation) return;

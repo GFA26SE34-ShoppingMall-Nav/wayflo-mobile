@@ -66,7 +66,9 @@ class _VisitorEventDetailsPageState extends State<VisitorEventDetailsPage> {
   }
 
   String get _placeName {
-    if (_hasPoi && event.location.trim().isNotEmpty) return event.location;
+    if ((event.place != null || _hasPoi) && event.location.trim().isNotEmpty) {
+      return event.location;
+    }
     return event.building.trim().isEmpty
         ? 'Địa điểm đang cập nhật'
         : event.building;
@@ -78,7 +80,10 @@ class _VisitorEventDetailsPageState extends State<VisitorEventDetailsPage> {
       MaterialPageRoute<void>(
         builder: (_) => _hasPoi
             ? VisitorEventPoiPage(event: event)
-            : VisitorEventBuildingPage(buildingId: event.buildingId!),
+            : VisitorEventBuildingPage(
+                buildingId: event.buildingId!,
+                place: event.place,
+              ),
       ),
     );
   }

@@ -1,3 +1,4 @@
+import 'package:wayflo_mobile/app/theme/app_theme.dart';
 import 'dart:io';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
@@ -11,6 +12,68 @@ import 'package:wayflo_mobile/core/widgets/continuous_page_background.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_overlays.dart';
 
 void main() {
+  for (final scale in [1.0, 2.0]) {
+    testWidgets(
+      'approved dialog orders secondary before primary and adapts scale $scale',
+      (t) async {
+        t.view.physicalSize = const Size(393, 750);
+        t.view.devicePixelRatio = 1;
+        addTearDown(t.view.resetPhysicalSize);
+        addTearDown(t.view.resetDevicePixelRatio);
+        var primary = 0;
+        var secondary = 0;
+        await t.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.light.copyWith(
+              textTheme: AppTheme.light.textTheme.apply(fontFamily: 'Geist'),
+            ),
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(
+                context,
+              ).copyWith(textScaler: TextScaler.linear(scale)),
+              child: child!,
+            ),
+            home: Scaffold(
+              body: WayFloGlassDialog(
+                title: const Text('Report sent'),
+                content: const Text('Your report has been received.'),
+                actions: [
+                  FilledButton(
+                    onPressed: () => primary++,
+                    child: const Text('View report'),
+                  ),
+                  TextButton(
+                    onPressed: () => secondary++,
+                    child: const Text('Back'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+        await t.pumpAndSettle();
+        final filled = find.widgetWithText(FilledButton, 'View report');
+        final outlined = find.widgetWithText(OutlinedButton, 'Back');
+        final dialog = t.widget<Dialog>(find.byType(Dialog));
+        expect(dialog.backgroundColor, WayFloTokens.bgPrimary);
+        if (scale == 1) {
+          expect(t.getTopLeft(outlined).dy, t.getTopLeft(filled).dy);
+          expect(t.getTopLeft(outlined).dx, lessThan(t.getTopLeft(filled).dx));
+        } else {
+          expect(
+            t.getBottomLeft(outlined).dy,
+            lessThan(t.getTopLeft(filled).dy),
+          );
+        }
+        await t.tap(outlined);
+        await t.tap(filled);
+        expect(secondary, 1);
+        expect(primary, 1);
+        expect(t.takeException(), isNull);
+      },
+    );
+  }
+
   setUpAll(() async {
     await (FontLoader(
       'Geist',

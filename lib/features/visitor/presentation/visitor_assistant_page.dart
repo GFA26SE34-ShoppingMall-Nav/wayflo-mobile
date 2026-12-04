@@ -1,8 +1,6 @@
 import 'package:wayflo_mobile/core/widgets/wayflo_overlays.dart';
 import 'package:wayflo_mobile/core/widgets/trimmed_input.dart';
 import 'assistant_glass_ui.dart';
-import 'package:wayflo_mobile/core/widgets/liquid_glass_surface.dart';
-import 'package:wayflo_mobile/core/widgets/sky_glass_control.dart';
 import 'package:wayflo_mobile/core/analytics/view_source.dart';
 import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
 import 'package:wayflo_mobile/core/widgets/sheet_scroll_content.dart';
@@ -923,83 +921,93 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
                   ],
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.all(WayFloTokens.space12),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    AssistantGlassIconButton(
-                      label: 'Gửi ảnh mã QR',
-                      icon: Icons.qr_code_2_rounded,
-                      size: skyGlassControlSize,
-                      onPressed: _sending || _locationBusy
-                          ? null
-                          : _openQrSheet,
-                    ),
-                    const SizedBox(width: WayFloTokens.space8),
-                    Expanded(
-                      child: LiquidGlassSurface(
-                        borderRadius: skyGlassPillRadius,
-                        tint: WayFloTokens.glassTint,
-                        boxShadow: WayFloTokens.shadowControl,
-                        child: Padding(
-                          padding: const EdgeInsets.all(WayFloTokens.space4),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              Expanded(
-                                child: TrimmedInput(
-                                  child: TextField(
-                                    controller: _text,
-                                    focusNode: _focus,
-                                    minLines: 1,
-                                    maxLines: 4,
-                                    maxLength: 2000,
-                                    textInputAction: TextInputAction.send,
-                                    onSubmitted: (_) => _send(),
-                                    style: WayFloTypography.body,
-                                    decoration: InputDecoration(
-                                      hintText: _typingCode
-                                          ? 'Gõ mã in dưới tem, ví dụ K7Q2-M9XP'
-                                          : 'Hỏi Trợ lý WayFlo…',
-                                      hintMaxLines: 1,
-                                      contentPadding: const EdgeInsets.all(
-                                        WayFloTokens.space12,
-                                      ),
-                                      border: InputBorder.none,
-                                      enabledBorder: InputBorder.none,
-                                      focusedBorder: InputBorder.none,
-                                      filled: false,
-                                      counterText: '',
-                                      hintStyle: WayFloTypography.subheadline
-                                          .copyWith(
-                                            color: WayFloTokens.textSecondary,
-                                          ),
+              DecoratedBox(
+                decoration: const BoxDecoration(
+                  color: WayFloTokens.bgPrimary,
+                  border: Border(
+                    top: BorderSide(color: WayFloTokens.borderSubtle),
+                  ),
+                ),
+                child: Padding(
+                  key: const ValueKey('assistant-composer'),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: WayFloTokens.space12,
+                    vertical: WayFloTokens.space8,
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      AssistantGlassIconButton(
+                        label: 'Gửi ảnh mã QR',
+                        icon: Icons.qr_code_2_rounded,
+                        size: WayFloTokens.minimumTouchTarget,
+                        onPressed: _sending || _locationBusy
+                            ? null
+                            : _openQrSheet,
+                      ),
+                      const SizedBox(width: WayFloTokens.space8),
+                      Expanded(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: WayFloTokens.bgPrimary,
+                            borderRadius: BorderRadius.circular(22),
+                            border: Border.all(
+                              color: WayFloTokens.borderSubtle,
+                            ),
+                          ),
+                          child: TrimmedInput(
+                            child: TextField(
+                              controller: _text,
+                              focusNode: _focus,
+                              minLines: 1,
+                              maxLines: 4,
+                              maxLength: 2000,
+                              textInputAction: TextInputAction.send,
+                              onSubmitted: (_) => _send(),
+                              style: WayFloTypography.body,
+                              decoration: InputDecoration(
+                                hintText: _typingCode
+                                    ? 'Gõ mã in dưới tem, ví dụ K7Q2-M9XP'
+                                    : 'Hỏi Trợ lý WayFlo…',
+                                hintMaxLines: 1,
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: WayFloTokens.space16,
+                                  vertical: WayFloTokens.space12,
+                                ),
+                                border: InputBorder.none,
+                                enabledBorder: InputBorder.none,
+                                focusedBorder: InputBorder.none,
+                                filled: false,
+                                counterText: '',
+                                hintStyle: WayFloTypography.subheadline
+                                    .copyWith(
+                                      color: WayFloTokens.textSecondary,
                                     ),
-                                  ),
-                                ),
                               ),
-                              IconButton.filled(
-                                tooltip: 'Gửi tin nhắn',
-                                style: IconButton.styleFrom(
-                                  backgroundColor: WayFloTokens.actionBlue,
-                                  foregroundColor: WayFloTokens.bgPrimary,
-                                  minimumSize: const Size.square(
-                                    WayFloTokens.mapControlSize,
-                                  ),
-                                  shape: const CircleBorder(),
-                                ),
-                                onPressed: _sending || _locationBusy
-                                    ? null
-                                    : () => _send(),
-                                icon: const Icon(Icons.arrow_upward_rounded),
-                              ),
-                            ],
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: WayFloTokens.space8),
+                      SizedBox.square(
+                        dimension: WayFloTokens.minimumTouchTarget,
+                        child: IconButton.filled(
+                          tooltip: 'Gửi tin nhắn',
+                          style: IconButton.styleFrom(
+                            backgroundColor: WayFloTokens.actionBlue,
+                            foregroundColor: WayFloTokens.bgPrimary,
+                            padding: EdgeInsets.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            shape: const CircleBorder(),
+                          ),
+                          onPressed: _sending || _locationBusy
+                              ? null
+                              : () => _send(),
+                          icon: const Icon(Icons.arrow_upward_rounded),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],

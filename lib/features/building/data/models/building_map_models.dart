@@ -4,7 +4,13 @@ import 'package:wayflo_mobile/features/search/data/amenity_kind.dart';
 
 /// The published map of a building as served to visitors.
 class BuildingMap {
-  const BuildingMap({required this.buildingId, required this.floors});
+  const BuildingMap({
+    required this.buildingId,
+    required this.floors,
+    this.utilityStops = const [],
+  });
+
+  final List<MapUtilityStop> utilityStops;
 
   final String buildingId;
 
@@ -22,7 +28,73 @@ class BuildingMap {
     return BuildingMap(
       buildingId: json['buildingId']?.toString() ?? '',
       floors: List.unmodifiable(floors),
+      utilityStops: MapUtilityStop.fromConnectors(json['connectors']),
     );
+  }
+}
+
+/// Published connector stops; coordinates remain in the floor CAD frame.
+class MapUtilityStop {
+  const MapUtilityStop({
+    required this.id,
+    required this.floorId,
+    required this.kind,
+    required this.name,
+    required this.x,
+    required this.y,
+    this.spaceId,
+    this.routable = true,
+  });
+  final String id, floorId, kind, name;
+  final String? spaceId;
+  final double x, y;
+  final bool routable;
+
+  static List<MapUtilityStop> fromConnectors(Object? raw) {
+    if (raw is! List) return const [];
+    final result = <MapUtilityStop>[];
+    for (final connector in raw.whereType<Map>()) {
+      final kind = switch (connector['type']?.toString().toLowerCase()) {
+        'elevator' => 'ELEVATOR',
+        'stairs' => 'STAIRS',
+        'escalator' => 'ESCALATOR',
+        _ => null,
+      };
+      final stops = connector['stops'];
+      if (kind == null || stops is! List) continue;
+      for (final stop in stops.whereType<Map>()) {
+        final id = stop['connectorStopId']?.toString() ?? '';
+        final floor = stop['floorId']?.toString() ?? '';
+        final x = stop['x'], y = stop['y'];
+        if (id.isEmpty ||
+            floor.isEmpty ||
+            x is! num ||
+            y is! num ||
+            !x.isFinite ||
+            !y.isFinite) {
+          continue;
+        }
+        final display = connector['displayName']?.toString().trim();
+        final label = connector['label']?.toString().trim();
+        result.add(
+          MapUtilityStop(
+            id: id,
+            floorId: floor,
+            kind: kind,
+            name: display != null && display.isNotEmpty
+                ? display
+                : label != null && label.isNotEmpty
+                ? label
+                : amenityLabel(kind),
+            spaceId: stop['spaceId']?.toString(),
+            x: x.toDouble(),
+            y: y.toDouble(),
+            routable: connector['routable'] != false,
+          ),
+        );
+      }
+    }
+    return result;
   }
 }
 

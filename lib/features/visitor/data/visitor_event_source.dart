@@ -35,11 +35,24 @@ class ApiVisitorEventSource implements VisitorEventSource {
         if (item['eventId'] == null || item['eventId'].toString().isEmpty) {
           continue;
         }
+        if (item['status'] != null && item['status'] != 'APPROVED') continue;
         if (item['phase'] != 'ONGOING' && item['phase'] != 'UPCOMING') continue;
         final rawPois = item['pois'];
         final pois = (rawPois is List ? rawPois : const []).whereType<Map>();
         final legacyPoi = item['poi'];
         final poi = pois.firstOrNull ?? (legacyPoi is Map ? legacyPoi : null);
+        final rawPlace = item['place'];
+        final place =
+            rawPlace is Map &&
+                rawPlace['spaceId'] is String &&
+                (rawPlace['spaceId'] as String).isNotEmpty
+            ? VisitorEventPlace(
+                spaceId: rawPlace['spaceId'] as String,
+                floorId: rawPlace['floorId']?.toString(),
+                floorName: rawPlace['floorName']?.toString(),
+                spaceName: rawPlace['spaceName']?.toString(),
+              )
+            : null;
         final start = DateTime.tryParse(
           item['startTime']?.toString() ?? '',
         )?.toLocal();
@@ -52,9 +65,13 @@ class ApiVisitorEventSource implements VisitorEventSource {
           VisitorEvent(
             id: item['eventId']?.toString(),
             buildingId: building.id,
+            place: place,
+            status: item['status']?.toString(),
             title: item['title']?.toString() ?? 'Sự kiện',
             building: building.name,
-            location: poi is Map
+            location: place != null && place.label.isNotEmpty
+                ? place.label
+                : poi is Map
                 ? [
                     poi['poiName'],
                     poi['floorName'],

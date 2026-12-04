@@ -64,6 +64,58 @@ class PerBuildingEvents implements VisitorEventSource {
 }
 
 void main() {
+  test(
+    'live event preserves published hall venue without inventing a POI',
+    () async {
+      final dio = Dio();
+      dio.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (options, handler) {
+            handler.resolve(
+              Response(
+                requestOptions: options,
+                data: {
+                  'success': true,
+                  'data': [
+                    {
+                      'eventId': 'hall-event',
+                      'title': 'Hall event',
+                      'status': 'APPROVED',
+                      'phase': 'ONGOING',
+                      'eventScope': 'BUILDING',
+                      'pois': [],
+                      'place': {
+                        'spaceId': 'hall-space',
+                        'floorId': 'floor-2',
+                        'floorName': 'L2',
+                        'spaceName': 'Atrium',
+                      },
+                      'startTime': '2026-12-04T00:00:00Z',
+                      'endTime': '2026-12-05T00:00:00Z',
+                    },
+                    {
+                      'eventId': 'cancelled',
+                      'title': 'Cancelled',
+                      'status': 'CANCELLED',
+                      'phase': 'ONGOING',
+                    },
+                  ],
+                },
+              ),
+            );
+          },
+        ),
+      );
+      final result = await ApiVisitorEventSource(dio).live(building);
+      expect(result, hasLength(1));
+      expect(result.single.poiId, isNull);
+      expect(result.single.place!.spaceId, 'hall-space');
+      expect(result.single.place!.floorId, 'floor-2');
+      expect(result.single.location, 'Atrium · L2');
+      expect(result.single.place!.toJson()['spaceId'], 'hall-space');
+    },
+  );
+
   late Interceptor supplemental;
   setUp(() {
     supplemental = InterceptorsWrapper(

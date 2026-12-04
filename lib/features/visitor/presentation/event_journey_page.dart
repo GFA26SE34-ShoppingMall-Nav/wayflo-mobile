@@ -65,7 +65,7 @@ class _EventJourneyPageState extends State<EventJourneyPage> {
   VisitorEvent get event => widget.event;
   bool get _hasPoi => event.poiId?.trim().isNotEmpty == true;
   String get _key =>
-      '${event.buildingId}/${event.poiId}/${event.id ?? event.title}';
+      '${event.buildingId}/${event.place?.spaceId ?? event.poiId}/${event.id ?? event.title}';
   Future<BuildingModel> _read() async {
     try {
       _atBuilding = await _store.reachedBuilding(_key);
@@ -101,7 +101,7 @@ class _EventJourneyPageState extends State<EventJourneyPage> {
   }
 
   Future<void> _arrived() async {
-    if (!_hasPoi) {
+    if (!_hasPoi && event.place == null) {
       await _finishBuildingOnly();
       return;
     }
@@ -162,6 +162,7 @@ class _EventJourneyPageState extends State<EventJourneyPage> {
             VisitorEventBuildingPage(
               buildingId: building.id,
               poiId: event.poiId,
+              place: event.place,
               loader: (_) async => building,
               openDirections: true,
               journeyTitle: event.title,
@@ -182,13 +183,29 @@ class _EventJourneyPageState extends State<EventJourneyPage> {
     future: _building,
     builder: (context, snapshot) {
       final building = snapshot.data;
-      if (building != null && _atBuilding && !_hasPoi) {
+      if (building != null && _atBuilding && !_hasPoi && event.place == null) {
         if (!_returningToEvent) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (mounted) unawaited(_finishBuildingOnly());
           });
         }
         return const SizedBox.shrink();
+      }
+      if (building != null &&
+          _atBuilding &&
+          event.place != null &&
+          !_completed) {
+        return VisitorEventBuildingPage(
+          buildingId: building.id,
+          place: event.place,
+          loader: (_) async => building,
+          openDirections: true,
+          journeyTitle: event.title,
+          onJourneyCompleted: () async {
+            await _save(false);
+            if (mounted) setState(() => _completed = true);
+          },
+        );
       }
       if (building != null && _atBuilding && _hasPoi && !_completed) {
         return widget.poiBuilder?.call(building, () => _indoor(building)) ??

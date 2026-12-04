@@ -1,3 +1,5 @@
+import 'package:wayflo_mobile/features/search/data/utility_group.dart';
+import '../widgets/utility_catalog.dart';
 import 'package:wayflo_mobile/core/analytics/view_source.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
@@ -59,6 +61,8 @@ class BuildingPoiListPage extends StatefulWidget {
     this.onScanQr,
     this.amenitySource,
     this.onSelectAmenity,
+    this.utilityItems = const [],
+    this.onSelectUtilityGroup,
   });
   final BuildingModel building;
   final BuildingPoiSource? source;
@@ -77,6 +81,8 @@ class BuildingPoiListPage extends StatefulWidget {
   /// lifts above the stores; a picked one opens its sheet on the map.
   final SearchSource? amenitySource;
   final ValueChanged<SearchItem>? onSelectAmenity;
+  final List<SearchItem> utilityItems;
+  final ValueChanged<UtilityGroup>? onSelectUtilityGroup;
   @override
   State<BuildingPoiListPage> createState() => _BuildingPoiListPageState();
 }
@@ -90,6 +96,8 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
   Timer? _debounce;
   List<BuildingPoi> _items = [];
   List<PoiOption> _floors = [], _categories = [];
+  static const _utilityCategory = '__utilities__';
+  bool get _utilityOnly => _category == _utilityCategory;
   String? _floor, _category, _error, _optionsError;
   bool _loading = true, _moreLoading = false, _hasMore = false;
   int _page = 0, _total = 0, _generation = 0;
@@ -118,11 +126,37 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
       ? (MapSearchController(
           buildingId: widget.building.id,
           source: widget.amenitySource!,
+          completeUtilities: widget.onSelectUtilityGroup != null,
         )..addListener(_amenitiesChanged))
       : null;
-  List<SearchItem> get _amenities => _tab == 0
-      ? _amenitySearch?.amenities ?? const <SearchItem>[]
-      : const <SearchItem>[];
+  List<SearchItem> get _amenities => _tab != 0
+      ? const []
+      : (_utilityOnly && _text.text.trim().length < 2
+            ? widget.utilityItems
+                  .where((i) => _floor == null || i.floorId == _floor)
+                  .toList()
+            : _amenitySearch?.amenities ?? const <SearchItem>[]);
+
+  Future<void> _openUtilityGroup(UtilityGroup group) async {
+    if (widget.onSelectUtilityGroup == null) {
+      _openAmenity(group.items.first);
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    final items = _floor != null
+        ? group.items
+        : await Navigator.of(context).push<List<SearchItem>>(
+            MaterialPageRoute(
+              builder: (_) => UtilityFloorPage(
+                group: group,
+                buildingName: widget.building.name,
+                floorOrder: _floors.map((f) => f.id).toList(),
+              ),
+            ),
+          );
+    if (!mounted || items == null || items.isEmpty) return;
+    widget.onSelectUtilityGroup!(UtilityGroup(group.kind, items));
+  }
 
   void _amenitiesChanged() {
     if (mounted) setState(() {});
@@ -204,7 +238,9 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
           _amenitySearch?.filterAmenitiesByFloor(null);
           filtersChanged = true;
         }
-        if (_category != null && !categories.any((c) => c.id == _category)) {
+        if (_category != null &&
+            !_utilityOnly &&
+            !categories.any((c) => c.id == _category)) {
           _category = null;
           filtersChanged = true;
         }
@@ -239,7 +275,7 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
         size: 8,
         keyword: _text.text.trim(),
         floorId: _floor,
-        categoryId: _category,
+        categoryId: _utilityOnly ? null : _category,
       );
       if (!mounted || generation != _generation) return;
       setState(() {
@@ -504,7 +540,9 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
                   const Text('Địa điểm', style: WayFloTypography.title1),
                   if (_tab == 0 && (!_loading || _amenities.isNotEmpty))
                     Text(
-                      (_amenitySearch?.active ?? false)
+                      _utilityOnly
+                          ? '${_amenities.length} tiện ích'
+                          : (_amenitySearch?.active ?? false)
                           ? '${_loading ? '…' : _total} cửa hàng · ${_amenitySearch?.amenityTotal ?? 0} tiện ích'
                           : '$_total địa điểm',
                       style: WayFloTypography.caption.copyWith(
@@ -597,8 +635,15 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
                 child: _filter(
                   'Danh mục',
                   _category,
-                  _categories,
-                  (v) => setState(() => _category = v),
+                  [
+                    if (widget.onSelectUtilityGroup != null)
+                      const PoiOption(_utilityCategory, 'Tiện ích'),
+                    ..._categories,
+                  ],
+                  (v) => setState(() {
+                    _category = v;
+                    if (_utilityOnly) _tab = 0;
+                  }),
                 ),
               ),
               const SizedBox(width: WayFloTokens.space8),
@@ -676,7 +721,8 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
               ),
               sliver: SliverMainAxisGroup(
                 slivers: [
-                  if (_tab == 0 && (_amenitySearch?.active ?? false))
+                  if (_tab == 0 &&
+                      ((_amenitySearch?.active ?? false) || _utilityOnly))
                     SliverToBoxAdapter(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -691,23 +737,45 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
                               style: WayFloTypography.headline,
                             ),
                           ),
-                          for (final item in _amenities)
-                            FlowPoiRow(
-                              key: ValueKey('amenity-row:${item.id}'),
-                              catalog: true,
-                              useIcon: true,
-                              icon: amenityIcon(item.amenity),
-                              title: item.name,
-                              subtitle: [
-                                if ((item.floorName ?? '').isNotEmpty)
-                                  catalogFloorLabel(item.floorName!),
-                                if ((item.note ?? '').trim().isNotEmpty)
-                                  item.note!.trim(),
-                                if (item.isLift && !item.routable)
-                                  'Thang nội bộ',
-                              ].join(' · '),
-                              onTap: () => _openAmenity(item),
-                            ),
+                          if (widget.onSelectUtilityGroup != null)
+                            for (final group in UtilityGroup.of(_amenities))
+                              UtilityGroupRow(
+                                key: ValueKey('utility-group:${group.kind}'),
+                                group: group,
+                                floorSelected: _floor != null,
+                                complete:
+                                    (_utilityOnly &&
+                                        _text.text.trim().length < 2) ||
+                                    (_amenitySearch?.utilitiesComplete ?? true),
+                                onTap: () {
+                                  if ((_utilityOnly &&
+                                          _text.text.trim().length < 2) ||
+                                      (_amenitySearch?.utilitiesComplete ??
+                                          true)) {
+                                    unawaited(_openUtilityGroup(group));
+                                  }
+                                },
+                              )
+                          else
+                            for (final item in _amenities)
+                              FlowPoiRow(
+                                key: ValueKey('amenity-row:${item.id}'),
+                                catalog: true,
+                                useIcon: true,
+                                icon: item.type == SearchResultType.kiosk
+                                    ? Icons.touch_app_rounded
+                                    : amenityIcon(item.amenity),
+                                title: item.name,
+                                subtitle: [
+                                  if ((item.floorName ?? '').isNotEmpty)
+                                    catalogFloorLabel(item.floorName!),
+                                  if ((item.note ?? '').trim().isNotEmpty)
+                                    item.note!.trim(),
+                                  if (item.isLift && !item.routable)
+                                    'Thang nội bộ',
+                                ].join(' · '),
+                                onTap: () => _openAmenity(item),
+                              ),
                           if (_amenities.isEmpty &&
                               ((_amenitySearch?.loading ?? false) ||
                                   (_amenitySearch?.loadingMore ?? false)))
@@ -742,47 +810,6 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
                       ),
                     ),
                   if (_tab != 0) ...[
-                    SliverToBoxAdapter(
-                      child: Padding(
-                        padding: const EdgeInsets.only(bottom: 16),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Padding(
-                              padding: const EdgeInsets.only(top: 2),
-                              child: Icon(
-                                _tab == 1
-                                    ? Icons.auto_awesome_outlined
-                                    : Icons.local_fire_department_outlined,
-                                color: WayFloTokens.brandBlue,
-                                size: 24,
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    _tab == 1
-                                        ? 'Dành riêng cho bạn'
-                                        : 'Nhiều người ghé',
-                                    style: WayFloTypography.title1,
-                                  ),
-                                  const SizedBox(height: 3),
-                                  Text(
-                                    _tab == 1
-                                        ? 'Dựa trên sở thích và hoạt động của bạn'
-                                        : 'Những địa điểm được quan tâm gần đây',
-                                    style: WayFloTypography.subheadline,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
                     CatalogRecommendations(
                       key: ValueKey(
                         'catalog-recommendations:$_recommendationView',
@@ -801,13 +828,26 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
                           ? RecommendationSectionKind.forYou
                           : RecommendationSectionKind.popular,
                       floorId: _floor,
-                      categoryId: _category,
+                      categoryId: _utilityOnly ? null : _category,
                       keyword: _text.text.trim(),
                       floors: _floors,
                       categories: _categories,
                       onOpen: _openRecommendation,
                     ),
-                  ] else if (_loading && _items.isEmpty)
+                  ] else if (_utilityOnly)
+                    SliverToBoxAdapter(
+                      child:
+                          _amenities.isEmpty &&
+                              !(_amenitySearch?.loading ?? false)
+                          ? const VisitorStateCard(
+                              icon: Icons.location_off_outlined,
+                              title: 'Chưa có tiện ích phù hợp',
+                              message:
+                                  'Thử chọn tầng khác hoặc thay đổi từ khóa.',
+                            )
+                          : const SizedBox.shrink(),
+                    )
+                  else if (_loading && _items.isEmpty)
                     const SliverToBoxAdapter(
                       child: WayFloLoading(label: 'Đang tải địa điểm…'),
                     )
@@ -911,10 +951,7 @@ class _BuildingPoiListPageState extends State<BuildingPoiListPage> {
                               ].whereType<String>().join(' · '),
                               imageUrl: poi.metadata.images.firstOrNull,
                               logoUrl: poi.metadata.logoUrl,
-                              badge: _promotionPoiIds.contains(poi.id)
-                                  ? 'Có ưu đãi'
-                                  : null,
-                              badgeColor: WayFloTokens.actionBlue,
+                              hasPromotion: _promotionPoiIds.contains(poi.id),
                               onTap: () => _open(poi, animatePhoto: true),
                             ),
                           ),

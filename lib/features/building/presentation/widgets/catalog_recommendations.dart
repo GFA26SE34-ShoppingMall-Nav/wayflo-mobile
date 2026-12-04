@@ -2,7 +2,7 @@ import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
-import 'package:wayflo_mobile/core/widgets/app_design_widgets.dart';
+import 'package:wayflo_mobile/core/widgets/flow_ui.dart';
 import 'package:wayflo_mobile/features/recommendation/data/recommendation_models.dart';
 import 'package:wayflo_mobile/features/recommendation/data/recommendation_source.dart';
 import 'package:wayflo_mobile/features/recommendation/presentation/recommendation_controller.dart';
@@ -235,18 +235,22 @@ class _CatalogRecommendationsState extends State<CatalogRecommendations>
                 : const Divider(indent: 76, height: 1);
           }
           final item = items[index ~/ 2];
-          return _PersonalizedPoiCard(
+          return FlowPoiRow(
             key: ValueKey('${widget.kind.name}:${item.id}'),
-            item: item,
-            subtitle: [
-              categoryNames[item.categoryId],
-              catalogFloorLabel(
-                floorNames[item.floorId] ??
-                    item.floorName ??
-                    'Chưa cập nhật tầng',
-              ),
-            ].whereType<String>().join(' · '),
-            imageUrl: item.imageUrl ?? item.logoUrl,
+            catalog: true,
+            reasonTag: item.reason?.trim().isNotEmpty == true
+                ? item.reason!.trim()
+                : null,
+            title: item.name,
+            subtitle: categoryNames[item.categoryId] ?? item.subtitle,
+            floorLabel: catalogFloorLabel(
+              floorNames[item.floorId] ??
+                  item.floorName ??
+                  'Chưa cập nhật tầng',
+            ),
+            imageUrl: item.imageUrl,
+            logoUrl: item.logoUrl,
+            hasPromotion: item.activePromotionCount > 0,
             onTap: () => widget.onOpen(item),
           );
         }, childCount: items.length * 2 + 1),
@@ -259,170 +263,5 @@ class _CatalogRecommendationsState extends State<CatalogRecommendations>
             SliverOpacity(opacity: _fade.value, sliver: child!),
       );
     },
-  );
-}
-
-class _PersonalizedPoiCard extends StatelessWidget {
-  const _PersonalizedPoiCard({
-    super.key,
-    required this.item,
-    required this.subtitle,
-    required this.onTap,
-    this.imageUrl,
-  });
-
-  final PoiRecommendation item;
-  final String subtitle;
-  final String? imageUrl;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final rating = item.rating;
-    final reason = item.reason?.trim();
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Material(
-        color: WayFloTokens.bgPrimary,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: WfDashColors.cardBorder),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 142),
-            child: IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  SizedBox(
-                    width: 126,
-                    child: imageUrl?.trim().isNotEmpty == true
-                        ? AppImageThumbnail(
-                            url: imageUrl,
-                            width: 126,
-                            height: 142,
-                            radius: 0,
-                            decodeWidth: 378,
-                          )
-                        : _PoiImageFallback(name: item.name),
-                  ),
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            item.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: WayFloTypography.headline,
-                          ),
-                          const SizedBox(height: 5),
-                          Text(
-                            subtitle,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: WayFloTypography.body.copyWith(
-                              color: WfDashColors.textSecondary,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          if (rating != null && rating > 0)
-                            Row(
-                              children: [
-                                const Icon(
-                                  Icons.star_rounded,
-                                  color: WayFloTokens.ratingStar,
-                                  size: 19,
-                                ),
-                                const SizedBox(width: 4),
-                                Text(
-                                  rating
-                                      .toStringAsFixed(1)
-                                      .replaceAll('.', ','),
-                                  style: WayFloTypography.button,
-                                ),
-                              ],
-                            )
-                          else
-                            Text(
-                              'Chưa có đánh giá',
-                              style: WayFloTypography.caption.copyWith(
-                                color: WfDashColors.textSecondary,
-                              ),
-                            ),
-                          const SizedBox(height: 9),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 5,
-                            ),
-                            decoration: BoxDecoration(
-                              color: WfDashColors.tint100,
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(
-                                  Icons.auto_awesome_rounded,
-                                  size: 14,
-                                  color: WfDashColors.primary,
-                                ),
-                                const SizedBox(width: 5),
-                                Flexible(
-                                  child: Text(
-                                    reason?.isNotEmpty == true
-                                        ? reason!
-                                        : 'Hợp sở thích của bạn',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: WayFloTypography.caption.copyWith(
-                                      color: WfDashColors.primary,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const Padding(
-                    padding: EdgeInsets.only(right: 8),
-                    child: Icon(
-                      Icons.chevron_right_rounded,
-                      color: WfDashColors.textSecondary,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _PoiImageFallback extends StatelessWidget {
-  const _PoiImageFallback({required this.name});
-  final String name;
-
-  @override
-  Widget build(BuildContext context) => ColoredBox(
-    color: WfDashColors.tint100,
-    child: Center(
-      child: Text(
-        name.trim().isEmpty ? 'WF' : name.trim().characters.first.toUpperCase(),
-        style: WayFloTypography.title1.copyWith(color: WfDashColors.primary),
-      ),
-    ),
   );
 }
