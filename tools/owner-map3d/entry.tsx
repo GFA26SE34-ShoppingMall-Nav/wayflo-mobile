@@ -38,6 +38,7 @@ function modelsOf(input: any[]) {
     const spaces = model.spaces.map((space: any) => ({
       ...space, floorId: model.floorId, geometry: shift(space.geometry, dx, dy),
       anchorX: space.anchorX + dx, anchorY: space.anchorY + dy,
+      landing: space.landing?.at ? { ...space.landing, at: move(space.landing.at, dx, dy) } : space.landing,
     }));
     const points = spaces.flatMap((space: any) => {
       const flatten = (v: any): number[][] => typeof v?.[0] === "number"

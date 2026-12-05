@@ -1,15 +1,25 @@
-// Display only: preserve backend leg vertices and traversal order. The straight
-// segment between floors represents a transfer, not invented stair geometry.
-export function routePath(models, legs, spread = 1) {
+import { escalatorRide } from './escalator-ride.mjs';
+
+export function routePath(models, legs, spread = 1, rides = []) {
   const path = [];
-  for (const leg of legs) {
+  const height = (model) => model.elevation * Math.max(1, spread) + 0.9;
+  const add = (point) => {
+    const previous = path.at(-1);
+    if (!previous || Math.hypot(...point.map((v, i) => v - previous[i])) > 1e-6) path.push(point);
+  };
+  let last = null;
+  legs.forEach((leg, index) => {
     const model = models.find((m) => m.floorId === leg.floorId);
-    if (!model) continue;
-    for (const [x, y] of leg.points) {
-      const point = [x, model.elevation * Math.max(1, spread) + 0.9, -y];
-      const previous = path.at(-1);
-      if (!previous || Math.hypot(...point.map((v, i) => v - previous[i])) > 1e-6) path.push(point);
+    if (!model) return;
+    if (last && last.model !== model && rides[index - 1] === 'escalator' && leg.points.length > 0) {
+      const ride = escalatorRide(last.model.spaces, last.point, model.spaces, leg.points[0]);
+      if (ride) {
+        add([ride[0][0], height(last.model), -ride[0][1]]);
+        add([ride[1][0], height(model), -ride[1][1]]);
+      }
     }
-  }
+    for (const [x, y] of leg.points) add([x, height(model), -y]);
+    if (leg.points.length > 0) last = { model, point: leg.points[leg.points.length - 1] };
+  });
   return path;
 }
