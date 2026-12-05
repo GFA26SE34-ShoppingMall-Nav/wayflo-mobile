@@ -521,6 +521,9 @@ class _OwnerThreeMapViewState extends State<OwnerThreeMapView> {
         'rides': [
           for (final transition in _c.route?.transitions ?? []) transition.type,
         ],
+        'floorOrders': {
+          for (final floor in _c.floors) floor.floorId: floor.displayOrder,
+        },
         'transitions': [
           for (final t in _c.route?.transitions ?? [])
             {

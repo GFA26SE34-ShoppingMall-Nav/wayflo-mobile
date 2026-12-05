@@ -230,8 +230,22 @@ function App() {
   const elevation = (models.find((m) => m.floorId === data.selectedFloorId)?.elevation ?? 0) * spread;
   const step = (data.routes ?? []).find((r: any) => r.kind === "step");
   if (data.viewMode === '2d') return <NativePlan data={data} models={models} routes={routes} colors={spaceColors} />;
+  const overview = !data.selectedFloorId && data.focusedStep == null;
+  const routeOrders = routeLegs.flatMap((leg: { floorId: string }) => {
+    const order = data.floorOrders?.[leg.floorId];
+    return typeof order === 'number' ? [order] : [];
+  });
+  const hiddenFloors = new Set<string>(hidden);
+  if (overview && routeOrders.length === routeLegs.length && new Set(routeOrders).size > 1) {
+    const low = Math.min(...routeOrders);
+    const high = Math.max(...routeOrders);
+    for (const model of models) {
+      const order = data.floorOrders?.[model.floorId];
+      if (order < low || order > high) hiddenFloors.add(model.floorId);
+    }
+  }
   return <SafeScene>
-    <BuildingView3D models={models} selectedFloorId={data.selectedFloorId} hidden={hidden}
+    <BuildingView3D models={models} selectedFloorId={data.selectedFloorId} hidden={hiddenFloors}
       selectedSpaceId={data.selectedSpaceId} onlySelected={data.onlySelected}
       spaceColors={spaceColors}
       followingMilestone={Boolean(data.milestone)}
@@ -242,18 +256,19 @@ function App() {
       dragMode={data.dragMode ?? 'rotate'}
       spread={spread} rides={data.rides ?? []}
       viewMode={data.viewMode ?? '3d'}
-      orderedRouteLegs={data.selectedFloorId ? undefined : routeLegs}
+      orderedRouteLegs={data.selectedFloorId || data.focusedStep != null ? undefined : routeLegs}
       chrome={false} command={{ action: "fit", nonce: data.fit }}
       onSelectSpace={(id) => send("space", id)}
       onSelectFloor={(id) => send("floor", id)}
       onPickOnFloor={(floor, version, space) => space ? send("space", space) : send("floor", floor)}
-      routes={routes}>
+      routes={data.focusedStep != null && step?.points.length > 1 ? undefined : routes}>
       <UtilityPins data={data} models={models} spread={spread} onPick={(id: string) => send('utility', id)} />
       <CanvasHealth />
       <NativeCamera data={data} elevation={elevation} />
       {data.milestone
         ? <RoutePerson position={[data.milestone[0], elevation, -data.milestone[1]]} angle={routePersonAngle(step?.points)} height={1.75} />
-        : <RoutePins data={data} models={models} spread={spread} />}
+         : null}
+      <RoutePins data={data} models={models} spread={spread} />
       {step?.points.length > 1 && <Line
         points={step.points.map(([x, y]: number[]) => [x, elevation + .95, -y])}
         color="#1664FF" lineWidth={5} depthTest={false} renderOrder={1001} />}
@@ -269,14 +284,6 @@ function routePins(data: any) {
     { floorId: first.floorId, point: first.points[0], color: '#16a34a', text: 'A', label: 'Bắt đầu' },
     { floorId: last.floorId, point: last.points[last.points.length-1], color: '#dc2626', text: 'B', label: 'Kết thúc' },
   ];
-  for (const [index, t] of (data.transitions ?? []).entries()) {
-    const leg = data.routeLegs?.[t.afterLeg];
-    if (!leg?.points?.length) continue;
-    const name = t.type === 'elevator' ? 'Thang máy' : t.type === 'escalator' ? 'Thang cuốn' : 'Cầu thang';
-    const floor = (data.models ?? []).find((m: any) => m.floorId === t.toFloorId)?.label ?? '';
-    pins.push({floorId: leg.floorId, point: leg.points[leg.points.length-1],
-      color:'#6d4ecb', text:`T${index+1}`, label:`${name} → ${floor}`});
-  }
   const active = (data.routes ?? []).find((r: any) => r.kind === 'step');
   if (data.focusedStep != null && active?.points?.length) {
     pins.push({floorId:data.selectedFloorId, point:active.points[0], color:'#1664FF',
@@ -286,20 +293,30 @@ function routePins(data: any) {
 }
 
 function RoutePins({ data, models, spread }: any) {
-  return <>{routePins(data).filter(pin => !data.selectedFloorId || pin.floorId === data.selectedFloorId).map(pin => {
+  const guiding = data.focusedStep != null;
+  return <>{routePins(data).filter(pin =>
+    (!data.selectedFloorId || pin.floorId === data.selectedFloorId) &&
+    !guiding
+  ).map(pin => {
     const model = models.find((m: any) => m.floorId === pin.floorId);
     if (!model) return null;
     if (pin.text === 'A') return <group key={pin.text}>
       <RoutePerson position={[pin.point[0], model.elevation*spread, -pin.point[1]]}
         angle={routePersonAngle(data.routeLegs?.[0]?.points)} height={1.75} />
-      <Label3D text="Bắt đầu" position={[pin.point[0], model.elevation*spread+2.4, -pin.point[1]]}
-        height={.6} background="#1664ff" color="#ffffff" />
+      <RouteEndpointMarker pin={pin} elevation={model.elevation * spread} />
     </group>;
-    return <group key={pin.text} position={[pin.point[0], model.elevation*spread+1.2, -pin.point[1]]}>
+    return <RouteEndpointMarker key={pin.text} pin={pin} elevation={model.elevation * spread} />;
+  })}</>;
+}
+
+function RouteEndpointMarker({ pin, elevation }: {
+  pin: { point: [number, number]; text: string; label: string; color: string };
+  elevation: number;
+}) {
+  return <group position={[pin.point[0], elevation + 1.2, -pin.point[1]]}>
       <mesh renderOrder={1010}><sphereGeometry args={[.65,12,12]} /><meshBasicMaterial color={pin.color} depthTest={false} /></mesh>
       <Label3D text={`${pin.text} · ${pin.label}`} position={[0,2,0]} height={1.7} background={pin.color} color="#ffffff" />
-    </group>;
-  })}</>;
+  </group>;
 }
 
 function NativePlan({ data, models, routes, colors }: any) {

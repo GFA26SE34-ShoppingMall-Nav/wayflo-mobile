@@ -193,7 +193,7 @@ type DashedLine = { material: { dashOffset: number } };
  * Nét chạy dùng nét đứt của Line2: mỗi chặng là một "gạch" dài đúng bằng chặng đó, lộ dần bằng cách dịch `dashOffset`.
  * Cảnh chỉ vẽ lại khi cần (frameloop="demand") nên trong lúc có lộ trình, mỗi khung hình tự xin khung kế tiếp.
  */
-export function RouteTrail({ lines, offset, size, place, loops = Infinity }: { lines: { x: number; y: number }[][]; offset: THREE.Vector2; size: number; /** Đặt một điểm của lộ trình vào cảnh; mặc định cảnh trục y hướng lên, mặt bằng nằm trên mặt phẳng xz. */ place?: (point: { x: number; y: number }) => [number, number, number]; /** Số lần chạy lại trước khi đứng yên (hiện cả đường). Mặc định chạy mãi (kiosk). Giới hạn lại ở cảnh nặng để máy không phải vẽ 60 khung hình mỗi giây suốt lúc có lộ trình. */ loops?: number }) {
+export function RouteTrail({ lines, offset, size, place, loops = Infinity, revealOnly = false }: { lines: { x: number; y: number }[][]; offset: THREE.Vector2; size: number; /** Đặt một điểm của lộ trình vào cảnh; mặc định cảnh trục y hướng lên, mặt bằng nằm trên mặt phẳng xz. */ place?: (point: { x: number; y: number }) => [number, number, number]; /** Số lần chạy lại trước khi đứng yên (hiện cả đường). Mặc định chạy mãi (kiosk). Giới hạn lại ở cảnh nặng để máy không phải vẽ 60 khung hình mỗi giây suốt lúc có lộ trình. */ loops?: number; revealOnly?: boolean }) {
   const trails = useMemo<Trail[]>(
     () =>
       lines
@@ -225,6 +225,10 @@ export function RouteTrail({ lines, offset, size, place, loops = Infinity }: { l
     const finished = elapsed >= loops * (duration + 1.4);
     const cycle = elapsed % (duration + 1.4);
     const eased = finished ? 1 : Math.min(1, cycle / duration);
+    if (head.current) {
+      head.current.visible = !revealOnly || eased < 1;
+      if (eased === 0) head.current.position.set(...trails[0].points[0]);
+    }
     let left = total * (1 - (1 - eased) * (1 - eased)); // chậm dần khi tới nơi
     trails.forEach((trail, index) => {
       const shown = THREE.MathUtils.clamp(left, 0, trail.total);
@@ -251,19 +255,20 @@ export function RouteTrail({ lines, offset, size, place, loops = Infinity }: { l
     <group>
       {trails.map((trail, index) => (
         <group key={index}>
-          <Line points={trail.points} color="#fdba74" lineWidth={4} depthTest={false} transparent opacity={0.45} renderOrder={899} />
+          {!revealOnly && <Line points={trail.points} color="#fdba74" lineWidth={4} depthTest={false} transparent opacity={0.45} renderOrder={899} />}
           <Line
             ref={(line) => {
               refs.current[index] = line as unknown as DashedLine | null;
             }}
             points={trail.points}
-            color="#f97316"
-            lineWidth={7}
+            color={revealOnly ? "#1664FF" : "#f97316"}
+            lineWidth={revealOnly ? 5 : 7}
             dashed
             dashSize={trail.total}
             gapSize={trail.total}
             dashOffset={trail.total}
-            depthTest={false}
+            depthTest={revealOnly}
+            depthWrite={false}
             transparent
             renderOrder={900}
           />
@@ -271,16 +276,16 @@ export function RouteTrail({ lines, offset, size, place, loops = Infinity }: { l
       ))}
       <mesh ref={head} position={first} renderOrder={902}>
         <sphereGeometry args={[size * 0.75, 20, 20]} />
-        <meshBasicMaterial color="#fff7ed" depthTest={false} transparent />
+        <meshBasicMaterial color={revealOnly ? "#ffffff" : "#fff7ed"} depthTest={revealOnly} depthWrite={false} transparent />
       </mesh>
-      <mesh position={first} renderOrder={901}>
+      {!revealOnly && <><mesh position={first} renderOrder={901}>
         <sphereGeometry args={[size, 20, 20]} />
         <meshBasicMaterial color="#16a34a" depthTest={false} transparent />
       </mesh>
       <mesh position={last} renderOrder={901}>
         <sphereGeometry args={[size, 20, 20]} />
         <meshBasicMaterial color="#dc2626" depthTest={false} transparent />
-      </mesh>
+      </mesh></>}
     </group>
   );
 }

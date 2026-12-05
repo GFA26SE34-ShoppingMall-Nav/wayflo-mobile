@@ -7,11 +7,8 @@ import { personModel } from "./person-model";
 
 const noRaycast = () => null;
 
-/**
- * Người ở điểm đi của lộ trình, luôn thấy rõ kể cả khi tường, kiosk đứng trước (như đường chỉ dẫn). Vẽ hai lượt: lượt đầu xoá độ
- * sâu trong đúng hình bóng của người, lượt sau vẽ bình thường nên các bộ phận vẫn che nhau đúng.
- */
-export default function RoutePerson({ position, angle, height, occluded = false }: { position: [number, number, number]; /** Vị trí trong cảnh trục y hướng lên. */ angle: number; height: number; /** Bị sàn, tường che thì khuất đi. */ occluded?: boolean }) {
+/** Người ở mốc chỉ đường, mặc định khuất sau vật cản trong cảnh. */
+export default function RoutePerson({ position, angle, height, occluded = true }: { position: [number, number, number]; angle: number; height: number; occluded?: boolean }) {
   const geometry = personModel();
   const clear = useMemo(() => new THREE.ShaderMaterial({
     vertexShader: "void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position.z = gl_Position.w * 0.99999; }",
