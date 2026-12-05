@@ -13,3 +13,6 @@ IconData amenityIcon(String? kind) => switch (kind) {
   'ATM' => Icons.atm_rounded,
   _ => Icons.place_rounded,
 };
+
+IconData utilityIcon(String kind) =>
+    kind == 'KIOSK' ? Icons.touch_app_rounded : amenityIcon(kind);

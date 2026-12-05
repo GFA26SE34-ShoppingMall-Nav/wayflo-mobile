@@ -59,6 +59,9 @@ class _AssistantHistoryPageState extends State<AssistantHistoryPage> {
   @override
   Widget build(BuildContext context) {
     final now = (widget.now ?? DateTime.now)().toLocal();
+    final stackedTime =
+        MediaQuery.sizeOf(context).width < 360 ||
+        MediaQuery.textScalerOf(context).scale(16) > 22;
     return ContinuousPageBackground(
       force: true,
       child: Scaffold(
@@ -164,13 +167,19 @@ class _AssistantHistoryPageState extends State<AssistantHistoryPage> {
                                 WayFloListRow(
                                   icon: Icons.chat_bubble_outline_rounded,
                                   title: item.title,
-                                  subtitle: item.preview.isEmpty
-                                      ? null
-                                      : item.preview,
+                                  subtitle: [
+                                    if (item.preview.isNotEmpty) item.preview,
+                                    if (stackedTime && item.updatedAt != null)
+                                      conversationTimeText(
+                                        item.updatedAt!,
+                                        now,
+                                      ),
+                                  ].join('\n'),
                                   trailing: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      if (item.updatedAt != null)
+                                      if (item.updatedAt != null &&
+                                          !stackedTime)
                                         Text(
                                           conversationTimeText(
                                             item.updatedAt!,
@@ -222,7 +231,7 @@ class _Message extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Center(
-    child: Padding(
+    child: SingleChildScrollView(
       padding: const EdgeInsets.all(24),
       child: Column(
         mainAxisSize: MainAxisSize.min,

@@ -1,3 +1,4 @@
+import 'utility_pin_icon.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_overlays.dart';
 import 'package:wayflo_mobile/core/analytics/view_source.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
@@ -34,6 +35,9 @@ class OwnerThreeMapView extends StatefulWidget {
     this.routeStart,
     this.routeDestination,
     this.renderingEnabled = true,
+    this.utilityPins = const [],
+    this.selectedUtilityId,
+    this.onUtilityTap,
   });
   final Building3DController controller;
   final BuildingModel building;
@@ -42,6 +46,9 @@ class OwnerThreeMapView extends StatefulWidget {
   final RouteEndpoint? routeStart;
   final RouteEndpoint? routeDestination;
   final bool renderingEnabled;
+  final List<Map<String, dynamic>> utilityPins;
+  final String? selectedUtilityId;
+  final ValueChanged<String>? onUtilityTap;
   @override
   State<OwnerThreeMapView> createState() => _OwnerThreeMapViewState();
 }
@@ -305,6 +312,10 @@ class _OwnerThreeMapViewState extends State<OwnerThreeMapView> {
           setState(() {});
           _logoTargets = null;
           _sync();
+        case 'utility':
+          if (data['id'] is String) {
+            widget.onUtilityTap?.call(data['id'] as String);
+          }
         case 'space':
           final id = data['id'];
           if (id == null || (id is String && _c.spaceById(id) != null)) {
@@ -398,6 +409,10 @@ class _OwnerThreeMapViewState extends State<OwnerThreeMapView> {
       _logoTargets = null;
       _sync();
     }
+    if (oldWidget.selectedUtilityId != widget.selectedUtilityId ||
+        !listEquals(oldWidget.utilityPins, widget.utilityPins)) {
+      unawaited(_sync());
+    }
     if (oldWidget.routeStart != widget.routeStart ||
         oldWidget.routeDestination != widget.routeDestination) {
       unawaited(_sync());
@@ -416,7 +431,7 @@ class _OwnerThreeMapViewState extends State<OwnerThreeMapView> {
   }
 
   String get _key =>
-      '${_c.selectedFloorId}|${_c.selectedSpaceId}|'
+      '${_c.selectedFloorId}|${_c.selectedSpaceId}|${jsonEncode(widget.utilityPins)}|${widget.selectedUtilityId}|'
       '${identityHashCode(_c.geoJson)}|${identityHashCode(_c.routeGeoJson)}|${identityHashCode(_c.route)}|'
       '${identityHashCode(_events)}|'
       '${jsonEncode(widget.routeStart?.toJson())}|${jsonEncode(widget.routeDestination?.toJson())}|'
@@ -431,6 +446,15 @@ class _OwnerThreeMapViewState extends State<OwnerThreeMapView> {
     try {
       final routes = ownerRouteFeatures(_c.routeGeoJson, _local);
       final models = _c.ownerFloorModels;
+      final utilityIcons = <String, String>{};
+      for (final kind
+          in widget.utilityPins
+              .map((pin) => pin['kind'])
+              .whereType<String>()
+              .toSet()) {
+        utilityIcons[kind] = await utilityPinIconPng(kind);
+      }
+      if (!mounted) return;
       final payload = {
         if (!identical(models, _sentModels)) 'models': models,
         'events': [
@@ -439,6 +463,10 @@ class _OwnerThreeMapViewState extends State<OwnerThreeMapView> {
               {
                 'id': event.id,
                 'title': event.title,
+                'status': event.status ?? 'APPROVED',
+                'phase': event.isOngoing ? 'ONGOING' : 'UPCOMING',
+                'startTime': event.startTime?.toIso8601String(),
+                'place': event.place?.toJson(),
                 'endTime': event.endTime?.toIso8601String(),
                 'poiIds': event.poiIds.isNotEmpty
                     ? event.poiIds
@@ -447,6 +475,13 @@ class _OwnerThreeMapViewState extends State<OwnerThreeMapView> {
         ],
         'selectedFloorId': _c.selectedFloorId,
         'selectedSpaceId': _c.selectedSpaceId,
+        'utilityPins': widget.utilityPins,
+        'utilityIcons': utilityIcons,
+        'utilityColor':
+            '#${WayFloTokens.brandBlue.toARGB32().toRadixString(16).substring(2)}',
+        'utilityActiveColor':
+            '#${WayFloTokens.actionPressed.toARGB32().toRadixString(16).substring(2)}',
+        'selectedUtilityId': widget.selectedUtilityId,
         'routeEndpoints': [
           if (widget.routeStart case final endpoint?) endpoint.toJson(),
           if (widget.routeDestination case final endpoint?) endpoint.toJson(),

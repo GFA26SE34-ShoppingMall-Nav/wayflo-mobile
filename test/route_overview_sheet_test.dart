@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:wayflo_mobile/app/theme/app_theme.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wayflo_mobile/features/navigation/data/models/route_models.dart';
 import 'package:wayflo_mobile/features/navigation/presentation/controllers/route_controller.dart';
@@ -20,6 +21,7 @@ void main() {
         String? selectedFloor;
         await tester.pumpWidget(
           MaterialApp(
+            theme: AppTheme.light,
             home: Scaffold(
               body: Column(
                 children: [
@@ -43,8 +45,8 @@ void main() {
         final sheet = find.byKey(const ValueKey('route-sheet-gesture'));
         final compactHeight = tester.getSize(sheet).height;
         expect(find.text('Thay đổi'), findsNothing);
-        await tester.tap(find.text('Tầng 2'));
-        expect(selectedFloor, 'f2');
+        expect(find.textContaining('Tầng 1 → Tầng 2'), findsOneWidget);
+        expect(selectedFloor, isNull);
         await tester.drag(sheet, const Offset(0, -100));
         await tester.pumpAndSettle();
         expect(tester.getSize(sheet).height, compactHeight);
@@ -62,73 +64,43 @@ void main() {
     );
   }
 
-  testWidgets(
-    'the overview greys out a mode with no route and switches on a tap',
-    (tester) async {
-      final source = FakeRouteSource(
-        result: twoFloorRoute(
-          availableModes: {RouteMode.fastest, RouteMode.avoidStairs},
-        ),
-      );
-      final controller = RouteController(
-        buildingId: 'b',
-        destination: const RouteDestination(poiId: 'p', name: 'Haidilao'),
-        dataSource: source,
-      )..setStart(const StartPoint(endpoint: PoiEndpoint('z'), title: 'Zara'));
-      addTearDown(controller.dispose);
-      await controller.findRoute();
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: Column(
-              children: [
-                const Expanded(child: ColoredBox(color: Colors.white)),
-                ListenableBuilder(
-                  listenable: controller,
-                  builder: (_, _) => RouteOverviewPanel(
-                    controller: controller,
-                    route: controller.result!,
-                    floorTitles: const {},
-                    shownFloorId: null,
-                    onFloor: (_) {},
-                    onStart: () {},
-                    onChange: () {},
-                    onClose: () {},
-                  ),
-                ),
-              ],
+  testWidgets('overview edits through setup without inline mode switching', (
+    tester,
+  ) async {
+    final source = FakeRouteSource();
+    final controller = RouteController(
+      buildingId: 'b',
+      destination: const RouteDestination(poiId: 'p', name: 'Haidilao'),
+      dataSource: source,
+    )..setStart(const StartPoint(endpoint: PoiEndpoint('z'), title: 'Zara'));
+    addTearDown(controller.dispose);
+    await controller.findRoute();
+    var edits = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: Scaffold(
+          body: Align(
+            alignment: Alignment.bottomCenter,
+            child: RouteOverviewPanel(
+              controller: controller,
+              route: controller.result!,
+              floorTitles: const {},
+              shownFloorId: null,
+              onFloor: (_) {},
+              onStart: () {},
+              onChange: () => edits++,
+              onClose: () {},
             ),
           ),
         ),
-      );
-
-      final modeSelector = find.byKey(const ValueKey('route-mode-selector'));
-      expect(find.textContaining('Không có đường'), findsNothing);
-      await tester.tap(modeSelector);
-      await tester.pumpAndSettle();
-      expect(find.textContaining('Không có đường'), findsOneWidget);
-      expect(
-        tester
-            .widget<TextButton>(
-              find.byKey(const ValueKey('route-mode-ACCESSIBLE')),
-            )
-            .onPressed,
-        isNull,
-      );
-      await tester.pumpAndSettle();
-      expect(source.asked, hasLength(1));
-      expect(find.text('Chi tiết lộ trình'), findsNothing);
-
-      final avoidStairs = find.byKey(const ValueKey('route-mode-AVOID_STAIRS'));
-      await tester.ensureVisible(avoidStairs);
-      await tester.tap(avoidStairs);
-      await tester.pumpAndSettle();
-      expect(source.asked.last.mode, RouteMode.avoidStairs);
-      expect(controller.mode, RouteMode.avoidStairs);
-      expect(controller.phase, RoutePhase.overview);
-      expect(find.text('Tránh thang bộ'), findsOneWidget);
-      expect(find.textContaining('Không có đường'), findsNothing);
-      expect(tester.takeException(), isNull);
-    },
-  );
+      ),
+    );
+    expect(find.byKey(const ValueKey('route-mode-selector')), findsNothing);
+    await tester.tap(find.text('Chỉnh sửa'));
+    expect(edits, 1);
+    expect(source.asked, hasLength(1));
+    expect(controller.phase, RoutePhase.overview);
+    expect(tester.takeException(), isNull);
+  });
 }

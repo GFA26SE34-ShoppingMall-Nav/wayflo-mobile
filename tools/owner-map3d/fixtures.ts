@@ -41,18 +41,27 @@ export function orientedBox(ring: number[][]) {
 }
 
 export function fixturesOf(spaces: Space[]): Fixture[] {
-  return mergeEscalatorFixtures(spaces.flatMap((space): Fixture[] => {
+  return mergeEscalatorFixtures(spaces.flatMap((space): FootedFixture[] => {
     const kind = fixtureKind(space);
     if (!kind) return [];
     const ring = space.geometry.type === "Polygon" ? space.geometry.coordinates[0] : space.geometry.type === "MultiPolygon" ? space.geometry.coordinates[0]?.[0] : undefined;
     const box = ring && ring.length >= 4 ? orientedBox(ring) : null;
     if (!box || box.width < MIN_SIDE) return [];
-    // Một trục có hai góc tương đương cách nhau π. Dùng cùng một chiều lên cho thang cuốn
-    // ở mọi tầng, không phụ thuộc điểm bắt đầu / chiều của vòng đa giác CAD.
+    // Thang cuốn đi lên theo chiều +angle, từ đầu mở trên tầng này (`landing.at`, chân thang); không có `landing` thì dùng
+    // một chiều chung, không phụ thuộc điểm bắt đầu / chiều của vòng đa giác CAD.
     const heading = ((box.angle % Math.PI) + Math.PI) % Math.PI;
     const angle = kind === "escalator" ? (heading > Math.PI - 1e-6 ? 0 : heading) : box.angle;
-    return [{ id: space.spaceId, kind, x: box.x, y: box.y, angle, length: box.length, width: box.width }];
-  }));
+    const item: FootedFixture = { id: space.spaceId, kind, x: box.x, y: box.y, angle, length: box.length, width: box.width };
+    const at = kind === "escalator" ? space.landing?.at : undefined;
+    return [at ? { ...item, foot: at } : item];
+  })).map(({ foot, ...item }) => foot ? { ...item, angle: escalatorAngle(item, foot) } : item);
+}
+
+type FootedFixture = Fixture & { foot?: number[] };
+
+function escalatorAngle(item: Fixture, foot: number[]) {
+  const along = (foot[0] - item.x) * Math.cos(item.angle) + (foot[1] - item.y) * Math.sin(item.angle);
+  return along > 0 ? item.angle + Math.PI : item.angle;
 }
 
 /**

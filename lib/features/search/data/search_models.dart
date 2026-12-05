@@ -18,6 +18,7 @@ enum SearchResultType {
   building('BUILDING'),
   poi('POI'),
   category('CATEGORY'),
+  kiosk('KIOSK'),
 
   /// A restroom, baby care room or info desk (a room), or a lift's / escalator's
   /// / stairs' stop on a floor. Only inside a building, only when asked for.

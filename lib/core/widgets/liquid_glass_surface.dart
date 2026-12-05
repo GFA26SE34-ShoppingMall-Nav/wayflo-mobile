@@ -18,7 +18,7 @@ class LiquidGlassPerformanceScope extends InheritedWidget {
       context
           .dependOnInheritedWidgetOfExactType<LiquidGlassPerformanceScope>()
           ?.allowBackdropBlur ??
-      true;
+      (Theme.of(context).platform != TargetPlatform.android);
 
   @override
   bool updateShouldNotify(LiquidGlassPerformanceScope oldWidget) =>

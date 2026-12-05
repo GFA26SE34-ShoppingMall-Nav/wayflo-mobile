@@ -43,6 +43,7 @@ Future<void> _showReviewRestriction(
     title: const Text('Chưa thể đánh giá'),
     content: Column(
       mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text(
           'Bạn không thể đánh giá tại đây vì bài trước đã vi phạm quy tắc cộng đồng.',

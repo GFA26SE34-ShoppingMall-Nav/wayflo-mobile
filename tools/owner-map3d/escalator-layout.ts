@@ -3,8 +3,8 @@ import type { Fixture } from "./fixtures";
 /** CAD may split a single lane at its midpoint. Join only contiguous,
  * collinear pieces of the same width; parallel neighbouring lanes stay separate.
  * These are display footprints, never navigation spaces or backend edits. */
-export function mergeEscalatorFixtures(items: Fixture[]): Fixture[] {
-  const result: Fixture[] = [];
+export function mergeEscalatorFixtures<T extends Fixture>(items: T[]): T[] {
+  const result: T[] = [];
   for (const item of items) {
     if (item.kind !== "escalator") { result.push(item); continue; }
     let combined = { ...item };
@@ -26,7 +26,7 @@ export function mergeEscalatorFixtures(items: Fixture[]): Fixture[] {
         if (gap < -0.15 || gap > 0.25) continue;
         const low = Math.min(a0, b0), high = Math.max(a1, b1);
         const center = (low + high) / 2;
-        combined = { ...other, x: other.x + cos * center, y: other.y + sin * center,
+        combined = { ...combined, ...other, x: other.x + cos * center, y: other.y + sin * center,
           length: high - low, width: Math.max(other.width, combined.width) };
         result.splice(index, 1);
         changed = true;
@@ -40,7 +40,7 @@ export function mergeEscalatorFixtures(items: Fixture[]): Fixture[] {
 
 /** Pair the normalized lanes on adjacent floors, closest first, like the web.
  * The upper-only footprints are landings, not additional two-metre ramps. */
-export function escalatorConnections(levels: { elevation: number; items: Fixture[] }[], spread: number) {
+export function escalatorConnections(levels: { elevation: number; items: Fixture[] }[], spread: number, onPair?: (lower: Fixture, upper: Fixture, lowerElevation: number, upperElevation: number) => void) {
   const ordered = [...levels].sort((a, b) => a.elevation - b.elevation);
   const rises: Record<string, number> = {};
   const landings = new Set<string>();
@@ -56,9 +56,26 @@ export function escalatorConnections(levels: { elevation: number; items: Fixture
     for (const { a, b } of candidates) {
       if (used.has(a.id) || used.has(b.id)) continue;
       used.add(a.id); used.add(b.id);
+      onPair?.(a, b, lower.elevation, upper.elevation);
       rises[a.id] = rise;
       landings.add(b.id);
     }
   }
   return { rises, landings: [...landings].filter(id => !(id in rises)) };
+}
+
+/** Like kiosk: the upper landing remains open, but its ramp belongs to the hidden floor below. */
+export function escalatorOriginsBelow(
+  levels: { floorId: string; elevation: number; items: Fixture[] }[],
+  shownIds: ReadonlySet<string>, spread: number,
+) {
+  const origins: { floorId: string; z: number; item: Fixture }[] = [];
+  escalatorConnections(levels, spread, (item, _upper, low, high) => {
+    const lower = levels.find(level => level.elevation === low);
+    const upper = levels.find(level => level.elevation === high);
+    if (lower && upper && !shownIds.has(lower.floorId) && shownIds.has(upper.floorId)) {
+      origins.push({ floorId: lower.floorId, z: low * spread, item });
+    }
+  });
+  return origins;
 }

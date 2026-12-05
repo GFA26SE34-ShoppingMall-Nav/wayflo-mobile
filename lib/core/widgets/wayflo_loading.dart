@@ -66,7 +66,7 @@ class WayFloLoading extends StatelessWidget {
       liveRegion: true,
       label: label,
       excludeSemantics: true,
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(horizontal: WayFloTokens.space16),
         child: Column(
           mainAxisSize: MainAxisSize.min,

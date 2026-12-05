@@ -314,7 +314,7 @@ void main() {
       );
       await tapText(t, 'An toàn');
       expect(find.text('Sàn trơn gần thang máy'), findsOneWidget);
-      expect(find.text('Tầng 1 · Store A'), findsOneWidget);
+      expect(find.text('Demo Mall · Tầng 1 · Store A'), findsOneWidget);
       await tapText(t, 'Hủy báo cáo');
       expect(source.cancels, 0);
       await tapText(t, 'Xác nhận hủy');

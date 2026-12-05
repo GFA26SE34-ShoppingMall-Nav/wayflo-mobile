@@ -15,6 +15,8 @@ class FlowPoiRow extends StatelessWidget {
     this.imageUrl,
     this.logoUrl,
     this.badge,
+    this.hasPromotion = false,
+    this.reasonTag,
     this.badgeColor,
     this.icon = Icons.storefront_outlined,
     this.catalog = false,
@@ -24,6 +26,8 @@ class FlowPoiRow extends StatelessWidget {
   });
   final String title, subtitle;
   final String? imageUrl, logoUrl, badge;
+  final bool hasPromotion;
+  final String? reasonTag;
   final Color? badgeColor;
   final IconData icon;
 
@@ -38,6 +42,26 @@ class FlowPoiRow extends StatelessWidget {
     final row = _buildRow(context);
     return SkyPress(child: row);
   }
+
+  Widget _tag(String label, Color color) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+    decoration: BoxDecoration(
+      color: color == WayFloTokens.warningText
+          ? WayFloTokens.warningFill
+          : color.withValues(alpha: .08),
+      border: color == WayFloTokens.warningText
+          ? Border.all(color: WayFloTokens.warningBorder)
+          : null,
+      borderRadius: BorderRadius.circular(6),
+    ),
+    child: Text(
+      label,
+      style: WayFloTypography.caption.copyWith(
+        color: color,
+        fontWeight: FontWeight.w600,
+      ),
+    ),
+  );
 
   Widget _buildRow(BuildContext context) => Padding(
     padding: EdgeInsets.only(bottom: catalog ? 0 : 1),
@@ -60,13 +84,45 @@ class FlowPoiRow extends StatelessWidget {
                 : CrossAxisAlignment.start,
             children: [
               if (catalog)
-                _CatalogIdentity(
-                  name: title,
-                  icon: useIcon ? icon : null,
-                  imageUrl: imageUrl,
-                  logoUrl: logoUrl,
-                  compact: floorLabel != null,
-                  photoHeroTag: photoHeroTag,
+                Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    _CatalogIdentity(
+                      name: title,
+                      icon: useIcon ? icon : null,
+                      imageUrl: imageUrl,
+                      logoUrl: logoUrl,
+                      compact: floorLabel != null,
+                      photoHeroTag: photoHeroTag,
+                    ),
+                    if (hasPromotion)
+                      Positioned(
+                        top: -4,
+                        right: -3,
+                        child: Tooltip(
+                          message: 'Có ưu đãi',
+                          child: Semantics(
+                            label: 'Có ưu đãi',
+                            child: Container(
+                              width: 22,
+                              height: 22,
+                              decoration: BoxDecoration(
+                                color: WayFloTokens.bgPrimary,
+                                borderRadius: BorderRadius.circular(7),
+                                border: Border.all(
+                                  color: WayFloTokens.borderSubtle,
+                                ),
+                              ),
+                              child: const Icon(
+                                Icons.local_offer_rounded,
+                                size: 15,
+                                color: WayFloTokens.promotionAccent,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
                 )
               else if (imageUrl?.trim().isNotEmpty == true)
                 AppImageThumbnail(url: imageUrl, width: 56, height: 56)
@@ -106,21 +162,15 @@ class FlowPoiRow extends StatelessWidget {
                     ),
                     if (badge != null) ...[
                       const SizedBox(height: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: (badgeColor ?? WfDashColors.primary)
-                              .withValues(alpha: .08),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          badge!,
-                          style: WayFloTypography.caption.copyWith(
-                            color: badgeColor ?? WfDashColors.primary,
-                          ),
+                      _tag(badge!, badgeColor ?? WfDashColors.primary),
+                    ],
+                    if (reasonTag != null) ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        reasonTag!,
+                        style: WayFloTypography.caption.copyWith(
+                          color: WayFloTokens.recommendationReason,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ],

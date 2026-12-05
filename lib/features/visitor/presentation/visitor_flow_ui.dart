@@ -118,10 +118,6 @@ Future<bool> confirmVisitorAction(
       barrierColor: WayFloTokens.scrim,
       builder: (ctx) => WayFloGlassDialog(
         destructiveAction: destructive,
-        icon: destructive
-            ? Icons.warning_amber_rounded
-            : Icons.info_outline_rounded,
-        tone: destructive ? WayFloOverlayTone.danger : WayFloOverlayTone.info,
         title: Text(title),
         content: Text(message),
         actions: [

@@ -1,3 +1,6 @@
+import 'package:wayflo_mobile/features/building/data/datasources/building_poi_source.dart';
+import 'package:wayflo_mobile/features/search/data/utility_group.dart';
+import 'utility_map_page.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_overlays.dart';
 import 'package:wayflo_mobile/core/analytics/view_source.dart';
 import 'package:wayflo_mobile/core/widgets/sheet_scroll_content.dart';
@@ -81,6 +84,7 @@ class Building3DPage extends StatefulWidget {
     this.searchSource,
     this.initialCatalogTab,
     this.recommendationSource,
+    this.catalogSource,
     this.startPointDataSource,
     this.scannerBuilder,
     this.openedFrom = ViewSource.home,
@@ -103,6 +107,7 @@ class Building3DPage extends StatefulWidget {
   /// A destination without an asserted current position: opens the start-point picker.
   final RouteDestination? initialRouteDestination;
   final VoidCallback? onBack;
+  final BuildingPoiSource? catalogSource;
   final BuildingMapRemoteDataSource? dataSource;
   final IndoorMapBuilder? mapBuilder;
 
@@ -507,7 +512,38 @@ class _Building3DPageState extends State<Building3DPage>
           ?.title ??
       '';
 
+  UtilityGroup? _utilityMapGroup;
+  String? _utilityPreviousFloor;
+
+  void _openUtilityMap(UtilityGroup group) {
+    FocusScope.of(context).unfocus();
+    _utilityPreviousFloor = _controller.selectedFloorId;
+    setState(() => _utilityMapGroup = group);
+  }
+
+  Future<void> _closeUtilityMap([SearchItem? picked]) async {
+    setState(() => _utilityMapGroup = null);
+    await _controller.selectSpace(null, fly: false);
+    await _controller.selectFloor(_utilityPreviousFloor);
+    if (!mounted || picked == null) return;
+    await _openAmenity(picked);
+    if (!mounted) return;
+    if (picked.type == SearchResultType.kiosk) {
+      await _startKioskDirections();
+    } else {
+      await _startAmenityDirections();
+    }
+  }
+
   Future<void> _openAmenity(SearchItem item) async {
+    if (item.type == SearchResultType.kiosk) {
+      FocusScope.of(context).unfocus();
+      final space = _controller.spaceById(item.spaceId);
+      if (space != null && space.hasKiosk && space.kioskId == item.id) {
+        await _selectSpace(space.spaceId);
+      }
+      return;
+    }
     FocusScope.of(context).unfocus();
     if (_controller.detailPoiId != null) _controller.closePoi();
     setState(() {
@@ -947,19 +983,19 @@ class _Building3DPageState extends State<Building3DPage>
     barrierColor: WayFloTokens.scrim,
     builder: (dialog) => DashVisitorTheme(
       child: WayFloGlassDialog(
-        icon: Icons.qr_code_scanner_rounded,
         title: const Text('Định vị bằng QR'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
               'Quét mã QR tại trung tâm để xác định điểm bắt đầu.',
-              textAlign: TextAlign.center,
+              textAlign: TextAlign.start,
             ),
             const SizedBox(height: 16),
             Text(
               _confirmedQrStart?.title ?? 'Chưa chọn điểm bắt đầu',
-              textAlign: TextAlign.center,
+              textAlign: TextAlign.start,
               style: WayFloTypography.body.copyWith(color: _muted),
             ),
           ],
@@ -1015,7 +1051,8 @@ class _Building3DPageState extends State<Building3DPage>
               backgroundColor: WayFloTokens.mapCanvas,
               extendBodyBehindAppBar: true,
               appBar:
-                  _routeActive ||
+                  _utilityMapGroup != null ||
+                      _routeActive ||
                       _preparingDirections ||
                       _controller.detailPoiId != null ||
                       _directoryOverlay
@@ -1031,50 +1068,79 @@ class _Building3DPageState extends State<Building3DPage>
                     return ClipRect(
                       child: Stack(
                         children: [
-                          // POI and directory panels must not resize the native map.
-                          if (_controller.status == Building3DStatus.ready &&
-                              !_routeActive)
-                            Positioned.fill(child: _buildMapSurface(context)),
-                          Column(
-                            children: [
-                              Expanded(
+                          Positioned.fill(
+                            child: TickerMode(
+                              enabled: _utilityMapGroup == null,
+                              child: Offstage(
+                                offstage: _utilityMapGroup != null,
                                 child: Stack(
-                                  fit: StackFit.expand,
                                   children: [
-                                    if (_routeActive &&
-                                        _controller.status ==
-                                            Building3DStatus.ready)
-                                      _buildMapSurface(context),
-                                    _buildCanvas(
-                                      context,
-                                      topInset: insetBodyTop
-                                          ? 0
-                                          : statusBarInset,
+                                    // POI and directory panels must not resize the native map.
+                                    if (_controller.status ==
+                                            Building3DStatus.ready &&
+                                        !_routeActive &&
+                                        _utilityMapGroup == null)
+                                      Positioned.fill(
+                                        child: _buildMapSurface(context),
+                                      ),
+                                    Column(
+                                      children: [
+                                        Expanded(
+                                          child: Stack(
+                                            fit: StackFit.expand,
+                                            children: [
+                                              if (_routeActive &&
+                                                  _controller.status ==
+                                                      Building3DStatus.ready)
+                                                _buildMapSurface(context),
+                                              _buildCanvas(
+                                                context,
+                                                topInset: insetBodyTop
+                                                    ? 0
+                                                    : statusBarInset,
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                        _buildBottom(),
+                                      ],
                                     ),
+                                    if (!_routeActive &&
+                                        (_controller.detailPoiId != null ||
+                                            _directoryOverlay))
+                                      Positioned(
+                                        top: 0,
+                                        left: 0,
+                                        right: 0,
+                                        height: headerInset,
+                                        child: _buildAppBar(context),
+                                      ),
+                                    if (_directoryOverlay)
+                                      Positioned.fill(child: _buildExplore()),
+                                    ?_buildPoiSheet(),
+                                    ?_buildKioskSheet(),
+                                    ?_buildAmenitySheet(),
+                                    if (_preparingDirections)
+                                      const Positioned.fill(
+                                        child: DirectionsLoadingView(),
+                                      ),
                                   ],
                                 ),
                               ),
-                              _buildBottom(),
-                            ],
-                          ),
-                          if (!_routeActive &&
-                              (_controller.detailPoiId != null ||
-                                  _directoryOverlay))
-                            Positioned(
-                              top: 0,
-                              left: 0,
-                              right: 0,
-                              height: headerInset,
-                              child: _buildAppBar(context),
                             ),
-                          if (_directoryOverlay)
-                            Positioned.fill(child: _buildExplore()),
-                          ?_buildPoiSheet(),
-                          ?_buildKioskSheet(),
-                          ?_buildAmenitySheet(),
-                          if (_preparingDirections)
-                            const Positioned.fill(
-                              child: DirectionsLoadingView(),
+                          ),
+                          if (_utilityMapGroup case final group?)
+                            Positioned.fill(
+                              child: UtilityMapPage(
+                                controller: _controller,
+                                building: building,
+                                group: group,
+                                mapBuilder: widget.mapBuilder,
+                                nativeMapKey: _nativeMapKey,
+                                onClose: () => unawaited(_closeUtilityMap()),
+                                onDirections: (item) =>
+                                    unawaited(_closeUtilityMap(item)),
+                              ),
                             ),
                         ],
                       ),
@@ -1182,6 +1248,7 @@ class _Building3DPageState extends State<Building3DPage>
         builder: (context, _) => OwnerThreeMapView(
           key: _nativeMapKey,
           renderingEnabled:
+              TickerMode.of(context) &&
               !(_directoryOverlay && _directoryCoversMap.value) &&
               !(!_routeActive &&
                   _controller.detailPoiId != null &&
@@ -1589,6 +1656,10 @@ class _Building3DPageState extends State<Building3DPage>
             journeyTitle: _visitorGuidance ? widget.journeyTitle : null,
             onRelocalize: () => _relocalizeRoute(route),
             floorTitle: titles[route.currentStep?.floorId] ?? '',
+            floorOrders: {
+              for (final floor in _controller.floors)
+                floor.floorId: floor.displayOrder,
+            },
             onClose: _requestEndRoute,
           );
         case RoutePhase.arrived:
@@ -2003,11 +2074,14 @@ class _Building3DPageState extends State<Building3DPage>
               child: BuildingPoiListPage(
                 building: building,
                 embedded: true,
+                source: widget.catalogSource,
                 headerDragBuilder: _exploreDragArea,
                 onSelectOnMap: _selectCatalogPoi,
                 amenitySource:
                     widget.searchSource ?? AppDependencies.searchSource,
                 onSelectAmenity: (item) => unawaited(_openAmenity(item)),
+                utilityItems: _controller.utilityItems,
+                onSelectUtilityGroup: _openUtilityMap,
                 searchFocusNode: _catalogSearchFocus,
                 onScanQr: _showQrPreview,
                 initialTab: widget.initialCatalogTab ?? 0,

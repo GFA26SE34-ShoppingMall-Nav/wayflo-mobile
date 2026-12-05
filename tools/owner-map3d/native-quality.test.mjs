@@ -19,3 +19,14 @@ test('framebuffer budget and multisampling respect large screens and GPU limits'
     assert.equal(nativeSamples(p.restingDpr,p.restingDpr,0),0);
   }
 });
+
+test('motion restores original clarity and settles promptly to full idle detail', () => {
+ const p=nativeQuality(2.75,392,751);
+ assert.equal(p.restingDpr,2.75);
+ assert.equal(p.movingDpr,1.75);
+ assert.equal(p.settleMs,240);
+ assert.equal(nativeSamples(p.movingDpr,p.restingDpr,4),0);
+ assert.equal(nativeSamples(p.restingDpr,p.restingDpr,4),4);
+ const low=nativeQuality(1,392,751);
+ assert.equal(low.movingDpr,1);
+});

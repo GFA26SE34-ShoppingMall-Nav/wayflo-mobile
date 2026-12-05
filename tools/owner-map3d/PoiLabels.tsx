@@ -121,9 +121,11 @@ export default function PoiLabels({ labels, selectedId, dot, guiding = false, fo
       const bottom = guiding ? Math.max(TALL + GAP + 16, Math.min(y, size.height - GAP - 16)) : y;
       const box: [number, number, number, number] = [left - half, bottom - TALL - GAP, left + half, bottom + GAP];
       const visible = anchorVisible && canShowLabel(box, kept, size.width, size.height, limit, node.selected);
-      node.element.style.visibility = visible ? "visible" : "hidden";
+      const visibility = visible ? "visible" : "hidden";
+      if (node.element.style.visibility !== visibility) node.element.style.visibility = visibility;
       if (visible) {
-        node.element.style.transform = `translate3d(${Math.round(left - node.width / 2)}px, ${Math.round(bottom - TALL)}px, 0)`;
+        const transform = `translate3d(${Math.round(left - node.width / 2)}px, ${Math.round(bottom - TALL)}px, 0)`;
+        if (node.element.style.transform !== transform) node.element.style.transform = transform;
         kept.push(box);
       }
     }

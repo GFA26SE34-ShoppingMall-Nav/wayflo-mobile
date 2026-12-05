@@ -92,7 +92,7 @@ class BuildingMapRemoteDataSource {
   Future<BuildingMap> getMap(String buildingId, {ViewSource? source}) async {
     try {
       final data = await _get(
-        '${_path(buildingId)}?include=spaces,kiosks'
+        '${_path(buildingId)}?include=spaces,kiosks,connectors'
         '${source == null ? '' : '&source=${source.wire}'}',
       );
       if (data is! Map) throw _badFormat;

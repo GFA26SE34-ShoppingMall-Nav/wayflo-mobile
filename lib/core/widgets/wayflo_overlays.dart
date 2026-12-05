@@ -5,25 +5,24 @@ import 'liquid_glass_surface.dart';
 
 /// Shared material for existing dialogs; callers retain their callbacks/routes.
 class WayFloGlassFrame extends StatelessWidget {
-  static const radius = BorderRadius.all(
-    Radius.circular(WayFloTokens.radiusSheetValue),
-  );
+  static const radius = BorderRadius.all(Radius.circular(20));
   const WayFloGlassFrame({super.key, required this.child});
   final Widget child;
   @override
   Widget build(BuildContext context) => Dialog(
-    backgroundColor: WayFloTokens.transparent,
+    backgroundColor: WayFloTokens.bgPrimary,
     surfaceTintColor: WayFloTokens.transparent,
-    elevation: 0,
+    elevation: 8,
+    shadowColor: WayFloTokens.shadowFloating,
     shape: const RoundedRectangleBorder(borderRadius: WayFloGlassFrame.radius),
     insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
     child: ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 360),
-      child: LiquidGlassSurface(
+      child: Material(
+        color: WayFloTokens.bgPrimary,
         borderRadius: WayFloGlassFrame.radius,
-        tint: WayFloTokens.glassTint,
-        boxShadow: WayFloTokens.shadowRaisedControl,
-        child: Material(type: MaterialType.transparency, child: child),
+        clipBehavior: Clip.antiAlias,
+        child: child,
       ),
     ),
   );
@@ -35,15 +34,12 @@ class WayFloGlassDialog extends StatelessWidget {
     this.title,
     this.content,
     this.actions = const [],
-    this.icon = Icons.info_outline_rounded,
-    this.tone = WayFloOverlayTone.info,
     this.stackedActions = false,
     this.destructiveAction = false,
   });
   final Widget? title, content;
   final List<Widget> actions;
-  final IconData icon;
-  final WayFloOverlayTone tone;
+
   final bool stackedActions, destructiveAction;
 
   Widget _unwrapped(Widget widget) {
@@ -89,16 +85,23 @@ class WayFloGlassDialog extends StatelessWidget {
     final shape = const RoundedRectangleBorder(
       borderRadius: WayFloTokens.radiusControl,
     );
-    final style = FilledButton.styleFrom(
-      minimumSize: const Size.fromHeight(48),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      backgroundColor: destructive
-          ? WayFloTokens.dangerText
-          : WayFloTokens.brandBlue,
-      foregroundColor: foreground,
-      shape: shape,
-      textStyle: WayFloTypography.button,
-    );
+    final style =
+        FilledButton.styleFrom(
+          minimumSize: const Size.fromHeight(48),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          backgroundColor: destructive
+              ? WayFloTokens.dangerText
+              : WayFloTokens.brandBlue,
+          foregroundColor: foreground,
+          shape: shape,
+          textStyle: WayFloTypography.button,
+          elevation: 0,
+          shadowColor: WayFloTokens.transparent,
+          side: BorderSide.none,
+        ).copyWith(
+          backgroundBuilder: (context, states, child) =>
+              child ?? const SizedBox.shrink(),
+        );
     if (primary || destructive) {
       return FilledButton(
         onPressed: callback,
@@ -107,39 +110,50 @@ class WayFloGlassDialog extends StatelessWidget {
             WayFloTokens.textInverse,
           ),
         ),
-        child: label,
+        child: DefaultTextStyle.merge(
+          textAlign: TextAlign.center,
+          child: label!,
+        ),
       );
     }
-    return TextButton(
+    return OutlinedButton(
       onPressed: callback,
-      style: TextButton.styleFrom(
-        minimumSize: const Size.fromHeight(48),
-        foregroundColor: WayFloTokens.textPrimary,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        shape: shape,
-        textStyle: WayFloTypography.button,
-      ),
-      child: label!,
+      style:
+          OutlinedButton.styleFrom(
+            minimumSize: const Size.fromHeight(48),
+            foregroundColor: WayFloTokens.textPrimary,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            shape: shape,
+            backgroundColor: WayFloTokens.bgPrimary,
+            side: const BorderSide(color: WayFloTokens.controlBorder),
+            textStyle: WayFloTypography.button,
+          ).copyWith(
+            backgroundBuilder: (context, states, child) =>
+                child ?? const SizedBox.shrink(),
+          ),
+      child: DefaultTextStyle.merge(textAlign: TextAlign.center, child: label!),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final color = switch (tone) {
-      WayFloOverlayTone.info => WayFloTokens.brandBlue,
-      WayFloOverlayTone.success => WayFloTokens.successText,
-      WayFloOverlayTone.danger => WayFloTokens.dangerText,
-    };
-    final primaryIndex = actions.indexWhere(
-      (a) => _unwrapped(a) is FilledButton,
-    );
+    final primaryIndex = destructiveAction
+        ? actions.length - 1
+        : actions.indexWhere((a) => _unwrapped(a) is FilledButton);
+    final orderedActions = [...actions];
+    if (actions.length == 2 && primaryIndex == 0) {
+      orderedActions
+        ..clear()
+        ..add(actions[1])
+        ..add(actions[0]);
+    }
     final buttons = [
-      for (var i = 0; i < actions.length; i++)
+      for (var i = 0; i < orderedActions.length; i++)
         _action(
-          actions[i],
+          orderedActions[i],
           primary: primaryIndex >= 0
-              ? i == primaryIndex
-              : i == actions.length - 1,
+              ? identical(orderedActions[i], actions[primaryIndex])
+              : i == orderedActions.length - 1,
         ),
     ];
     return WayFloGlassFrame(
@@ -149,59 +163,78 @@ class WayFloGlassDialog extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Center(
-              child: Container(
-                width: 52,
-                height: 52,
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: .10),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(icon, color: color, size: 28),
-              ),
-            ),
             if (title != null) ...[
-              const SizedBox(height: 16),
               DefaultTextStyle(
                 style: WayFloTypography.title3,
-                textAlign: TextAlign.center,
+                textAlign: TextAlign.start,
                 child: Semantics(header: true, child: title!),
               ),
             ],
             if (content != null) ...[
-              const SizedBox(height: 12),
+              const SizedBox(height: 8),
               DefaultTextStyle(
                 style: WayFloTypography.body.copyWith(
                   color: WayFloTokens.textSecondary,
                   height: 1.5,
                 ),
-                textAlign: TextAlign.center,
+                textAlign: TextAlign.start,
                 child: content!,
               ),
             ],
             if (buttons.isNotEmpty) ...[
-              const SizedBox(height: 24),
-              if (buttons.length == 2 &&
-                  !stackedActions &&
-                  MediaQuery.textScalerOf(context).scale(16) <= 20)
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(child: buttons[0]),
-                    const SizedBox(width: 8),
-                    Expanded(child: buttons[1]),
-                  ],
-                )
-              else
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (var i = 0; i < buttons.length; i++) ...[
-                      if (i > 0) const SizedBox(height: 8),
-                      buttons[i],
+              const SizedBox(height: 20),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final halfWidth = (constraints.maxWidth - 8) / 2 - 32;
+                  bool fits(Widget action) {
+                    final button = _unwrapped(action);
+                    final label = button is ButtonStyleButton
+                        ? button.child
+                        : button is CupertinoDialogAction
+                        ? button.child
+                        : null;
+                    if (label is! Text || label.data == null) return false;
+                    final painter = TextPainter(
+                      text: TextSpan(
+                        text: label.data,
+                        style: WayFloTypography.button.copyWith(
+                          fontFamily: Theme.of(
+                            context,
+                          ).textTheme.labelLarge?.fontFamily,
+                        ),
+                      ),
+                      textDirection: Directionality.of(context),
+                      textScaler: MediaQuery.textScalerOf(context),
+                      maxLines: 1,
+                    )..layout();
+                    final result = painter.width <= halfWidth;
+                    painter.dispose();
+                    return result;
+                  }
+
+                  if (buttons.length == 2 &&
+                      !stackedActions &&
+                      orderedActions.every(fits)) {
+                    return Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(child: buttons[0]),
+                        const SizedBox(width: 8),
+                        Expanded(child: buttons[1]),
+                      ],
+                    );
+                  }
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (var i = 0; i < buttons.length; i++) ...[
+                        if (i > 0) const SizedBox(height: 8),
+                        buttons[i],
+                      ],
                     ],
-                  ],
-                ),
+                  );
+                },
+              ),
             ],
           ],
         ),

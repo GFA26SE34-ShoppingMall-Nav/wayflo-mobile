@@ -20,7 +20,7 @@ import type { Feature, Geometry, Space } from "@/lib/api/floor-maps";
 import { spaceKind, spaceTitle, type SpaceKind } from "./space-kinds";
 import { floorColors } from "./category-colors";
 import { connectorLinks } from "./stack";
-import { escalatorConnections } from "./escalator-layout";
+import { escalatorConnections, escalatorOriginsBelow } from "./escalator-layout";
 import Fixtures3D, { fixtureKind, fixturesOf, rampOf, stairPath } from "./WebFixtures3D";
 import Elevators3D from "./Elevators3D";
 import StorefrontDoors3D from "./StorefrontDoors3D";
@@ -43,7 +43,7 @@ import type { MultiPolygon } from "polygon-clipping";
 import RealismRig, { registerIn, type RealismRegistry } from "./RealismRig";
 import Label3D from "./Label3D";
 import PoiLabels, { usePoiLogos, type PoiLabel } from "./PoiLabels";
-import { isRestroom, restroomIcon } from './restroom-label.mjs';
+import { isRestroom, restroomIcon, restroomLabel } from './restroom-label.mjs';
 import SceneEffects, { type SceneQuality } from "./SceneEffects";
 import type { FloorModel } from "./useBuildingModels";
 
@@ -649,7 +649,7 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
           const kind = fixtureKind(space);
           return kind !== "lift" && kind !== "escalator";
         });
-        const kiosks = eventPlacements(events ?? [], floorSpaces);
+        const kiosks = eventPlacements(events ?? [], model.spaces);
         const eventSpaces = new Set(kiosks.map(({ space }) => space.spaceId));
         const roofSpaces = floorSpaces.filter((space) => spaceKind(space) === "room" && !fixtureKind(space) && !space.kioskId && space.amenityKind !== "ATM" && !eventSpaces.has(space.spaceId));
         const roofs = new Map(roofSpaces.map((space) => [space.spaceId, blockOf([space], 0.12, SOLID_TOP)] as const));
@@ -745,6 +745,9 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
 
   // Đường đi trong toạ độ cảnh (y hướng lên), nối các chặng theo thứ tự tầng của lộ trình. Giữa hai chặng khác tầng, đường
   // đi theo thang gần nhất: thang bộ và thang cuốn thì lên / xuống dọc mặt dốc của mô hình, thang máy thì thẳng đứng.
+  // Like the web, resolve connections from all levels even when one is isolated.
+  const connectionLevels = [...models].sort((a, b) => a.elevation - b.elevation);
+  const escalatorLinks = escalatorConnections(connectionLevels.map(model => ({ elevation: model.elevation, items: fixturesOf(model.spaces) })), factor);
   const { tourPath, climbs } = (() => {
     const legs = orderedRouteLegs ? orderedRouteLegs.flatMap((leg) => {
       const model = visible.find((item) => item.floorId === leg.floorId);
@@ -781,7 +784,7 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
         // Mô hình thang cùng loại của cặp tầng này (nằm ở tầng dưới của cặp), nếu có cái ở gần điểm đang đứng.
         const lower = step > 0 ? here : there;
         const fixture = fixturesOf(lower.spaces)
-          .filter((item) => item.kind === kind)
+          .filter((item) => item.kind === kind && (kind !== "escalator" || item.id in escalatorLinks.rises))
           .map((item) => ({ item, gap: Math.hypot(item.x - x, item.y - y) }))
           .sort((p, q) => p.gap - q.gap)[0];
         const near = fixture && fixture.gap < 12 ? fixture.item : null;
@@ -819,9 +822,19 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
   const routeLevels = stacked.filter((model) => routes?.[model.floorId]).map((model) => stacked.indexOf(model));
   const onTour = (model: FloorModel) => routeLevels.length > 0 && stacked.indexOf(model) >= Math.min(...routeLevels) && stacked.indexOf(model) <= Math.max(...routeLevels);
   // Thang có thang khớp ở tầng liền trên thì mô hình của nó vươn tới sàn tầng đó (spaceId của thang tầng dưới → độ cao).
-  // Like the web, resolve connections from all levels even when one is isolated.
-  const connectionLevels = [...models].sort((a, b) => a.elevation - b.elevation);
-  const escalatorLinks = escalatorConnections(connectionLevels.map(model => ({ elevation: model.elevation, items: fixturesOf(model.spaces) })), factor);
+  const shownConnectorIds = new Set(visible.filter(model =>
+    (!touring || onTour(model)) && (!contextFloors || model.floorId === selectedFloorId)
+  ).map(model => model.floorId));
+  const shownConnectorKey = [...shownConnectorIds].sort().join('|');
+  const escalatorsBelow = useMemo(() => {
+    const origins = escalatorOriginsBelow([...models].sort((a,b) => a.elevation-b.elevation).map(model => ({
+      floorId: model.floorId, elevation: model.elevation, items: fixturesOf(model.spaces),
+    })), new Set(shownConnectorKey ? shownConnectorKey.split('|') : []), factor);
+    return [...new Set(origins.map(item => item.floorId))].map(floorId => {
+      const group = origins.filter(item => item.floorId === floorId);
+      return { floorId, z: group[0].z, items: group.map(item => item.item), spaces: [] as Space[] };
+    });
+  }, [models, shownConnectorKey, factor]);
   const rises = { ...Object.fromEntries(connectorLinks(connectionLevels).filter(link => link.type !== "escalator").map((link) => [link.lowerId, (connectionLevels[link.upper].elevation - connectionLevels[link.lower].elevation) * factor])), ...escalatorLinks.rises };
   // Camera đi theo lộ trình bay thấp hơn sàn của tầng liền trên (65% khoảng cách giữa hai tầng gần nhau nhất), nếu không
   // tầng trên chắn giữa camera và đường đi. Chỉ có một tầng thì giữ độ cao theo cỡ toà nhà.
@@ -923,6 +936,10 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
             visibleFloorIds={visible.filter((model) => (!touring || onTour(model)) &&
               (!contextFloors || !selectedFloorId || model.floorId === selectedFloorId)).map((model) => model.floorId)}
             lightweight={!chrome} shadows={chrome && high} animate={chrome && !onlySelected && !touring && !hasRoute} />}
+          {escalatorsBelow.map(group => <group key={`below-${group.floorId}`} position={[0, 0, group.z]}>
+            <Fixtures3D spaces={group.spaces} itemsOverride={group.items}
+              rises={rises} shadows={high} hasElevators escalatorLandings={escalatorLinks.landings} />
+          </group>)}
           {built.map(({ model, walls, glass, base, rooms, roofSpaces, roofs, doorways, kiosks, atms, railings, glossy, matte, canopies, ao }) => {
             const selected = model.floorId === selectedFloorId;
             const z = model.elevation * factor;
@@ -1087,7 +1104,7 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
                 <Atm3D spots={atms} shadows={high} />
                 <MapKiosks3D spaces={model.spaces}
                   onSelect={id => { if (!gestureMoved.current) onSelectSpace?.(id); }} />
-                {!hasRoute && <EventKiosks3D placements={kiosks} showLabels={showPois && presentation.showPois}
+                {<EventKiosks3D placements={kiosks} spaces={model.spaces} doors={doorways} showLabels={!hasRoute && showPois && presentation.showPois}
                   onSelect={(ids) => { if (!gestureMoved.current) onSelectEvents?.(ids); }} />}
                 {/* No generated lobby furniture: the deployed web reference has no benches here. */}
                 {/* Đèn âm trần trên mặt dưới bản sàn của tầng này (trần của tầng ngay dưới). */}
@@ -1122,7 +1139,7 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
                         : BLOCK_HEIGHT * (space.spaceId === selectedSpaceId ? 2 : 1) + 0.3;
                       return [{
                         id: space.spaceId,
-                        text: space.poiName || 'Nhà vệ sinh',
+                        text: restroom ? restroomLabel(space) : space.poiName!,
                         iconUrl: restroom ? restroomIcon : undefined,
                         position: [space.anchorX, space.anchorY, height] as [number, number, number],
                         priority: space.areaM2 ?? 0,
