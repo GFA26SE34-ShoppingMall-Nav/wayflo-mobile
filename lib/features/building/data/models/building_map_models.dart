@@ -210,6 +210,7 @@ class MapSpace {
     this.amenityName,
     this.amenityNote,
     this.routable = true,
+    this.landing,
   });
 
   final String spaceId;
@@ -236,6 +237,8 @@ class MapSpace {
 
   /// False: no way-finding to the room (a staff restroom).
   final bool routable;
+
+  final Map<String, dynamic>? landing;
 
   bool get hasPoi => poiId != null && (poiName ?? '').isNotEmpty;
   bool get hasKiosk => kioskId != null && (kioskName ?? '').isNotEmpty;
@@ -276,6 +279,9 @@ class MapSpace {
       amenityName: json['amenityName']?.toString(),
       amenityNote: json['amenityNote']?.toString(),
       routable: json['routable'] != false,
+      landing: json['landing'] is Map
+          ? Map<String, dynamic>.from(json['landing'] as Map)
+          : null,
     );
   }
 }

@@ -3,8 +3,8 @@ import type { Fixture } from "./fixtures";
 /** CAD may split a single lane at its midpoint. Join only contiguous,
  * collinear pieces of the same width; parallel neighbouring lanes stay separate.
  * These are display footprints, never navigation spaces or backend edits. */
-export function mergeEscalatorFixtures(items: Fixture[]): Fixture[] {
-  const result: Fixture[] = [];
+export function mergeEscalatorFixtures<T extends Fixture>(items: T[]): T[] {
+  const result: T[] = [];
   for (const item of items) {
     if (item.kind !== "escalator") { result.push(item); continue; }
     let combined = { ...item };
@@ -26,7 +26,7 @@ export function mergeEscalatorFixtures(items: Fixture[]): Fixture[] {
         if (gap < -0.15 || gap > 0.25) continue;
         const low = Math.min(a0, b0), high = Math.max(a1, b1);
         const center = (low + high) / 2;
-        combined = { ...other, x: other.x + cos * center, y: other.y + sin * center,
+        combined = { ...combined, ...other, x: other.x + cos * center, y: other.y + sin * center,
           length: high - low, width: Math.max(other.width, combined.width) };
         result.splice(index, 1);
         changed = true;

@@ -438,6 +438,7 @@ class Building3DController extends ChangeNotifier {
                 'amenityName': s.amenityName,
                 'amenityNote': s.amenityNote,
                 'routable': s.routable,
+                'landing': s.landing,
                 'geometry': s.geometry,
                 'anchorX': s.anchorX,
                 'anchorY': s.anchorY,
