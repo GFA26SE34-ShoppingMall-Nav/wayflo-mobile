@@ -9,7 +9,7 @@ import 'support/fake_route_source.dart';
 void main() {
   for (final width in [320.0, 400.0]) {
     testWidgets(
-      'route sheet stays compact after swipes at width $width without ending route',
+      'route sheet expands and collapses after swipes at width $width without ending route',
       (tester) async {
         tester.view.physicalSize = Size(width, 800);
         tester.view.devicePixelRatio = 1;
@@ -47,11 +47,18 @@ void main() {
         expect(find.text('Thay đổi'), findsNothing);
         expect(find.textContaining('Tầng 1 → Tầng 2'), findsOneWidget);
         expect(selectedFloor, isNull);
-        await tester.drag(sheet, const Offset(0, -100));
+        await tester.drag(
+          find.byKey(const ValueKey('route-sheet-drag-handle')),
+          const Offset(0, -100),
+        );
         await tester.pumpAndSettle();
-        expect(tester.getSize(sheet).height, compactHeight);
+        expect(tester.getSize(sheet).height, greaterThan(compactHeight));
+        expect(find.text('Các tầng đi qua'), findsOneWidget);
         expect(find.text('Thay đổi'), findsNothing);
-        await tester.drag(sheet, const Offset(0, 100));
+        await tester.drag(
+          find.byKey(const ValueKey('route-sheet-drag-handle')),
+          const Offset(0, 100),
+        );
         await tester.pumpAndSettle();
         expect(tester.getSize(sheet).height, compactHeight);
         expect(find.text('Xem lộ trình'), findsNothing);
@@ -76,6 +83,7 @@ void main() {
     addTearDown(controller.dispose);
     await controller.findRoute();
     var edits = 0;
+    final requestedLogos = <String>[];
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light,
@@ -84,6 +92,10 @@ void main() {
             alignment: Alignment.bottomCenter,
             child: RouteOverviewPanel(
               controller: controller,
+              loadPoiLogo: (id) async {
+                requestedLogos.add(id);
+                throw StateError("missing logo");
+              },
               route: controller.result!,
               floorTitles: const {},
               shownFloorId: null,
@@ -96,8 +108,12 @@ void main() {
         ),
       ),
     );
+    await tester.pumpAndSettle();
+    expect(requestedLogos, ['z', 'p']);
+    expect(find.text('Xem lộ trình'), findsNothing);
+    expect(find.text('Thu gọn'), findsNothing);
     expect(find.byKey(const ValueKey('route-mode-selector')), findsNothing);
-    await tester.tap(find.text('Chỉnh sửa'));
+    await tester.tap(find.byTooltip('Chỉnh sửa lộ trình'));
     expect(edits, 1);
     expect(source.asked, hasLength(1));
     expect(controller.phase, RoutePhase.overview);

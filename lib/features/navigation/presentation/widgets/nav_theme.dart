@@ -32,11 +32,13 @@ class NavPanel extends StatelessWidget {
     required this.child,
     this.maxHeight = 340,
     this.showHandle = true,
+    this.background,
   });
 
   final Widget child;
   final double maxHeight;
   final bool showHandle;
+  final Gradient? background;
 
   @override
   Widget build(BuildContext context) {
@@ -48,7 +50,8 @@ class NavPanel extends StatelessWidget {
               (maxHeight * MediaQuery.textScalerOf(context).scale(14) / 14)
                   .clamp(0.0, MediaQuery.sizeOf(context).height * .85),
         ),
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
+          gradient: background,
           color: WayFloTokens.bgPrimary,
           borderRadius: MapGeometry.sheet,
           boxShadow: MapGeometry.shadow,
