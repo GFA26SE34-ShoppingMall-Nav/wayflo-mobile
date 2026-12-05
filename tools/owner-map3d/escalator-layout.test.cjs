@@ -71,3 +71,14 @@ test('upper-only guidance retains the actual escalator from the hidden lower flo
  assert.deepEqual(escalatorOriginsBelow(levels,new Set(['lower']),2.8),[]);
  assert.deepEqual(escalatorOriginsBelow([levels[1]],new Set(['upper']),2.8),[]);
 });
+
+test('an escalator rises away from its landing on this floor', () => {
+  const landed = (id, x, at) => ({ ...room(id, x, 0, 12), landing: { at: [x + 1, at], role: 'board' } });
+  const [south, north, plain] = fixturesOf([landed('south', 0, 0), landed('north', 4, 12), room('plain', 8, 0, 12)]);
+  assert.ok(Math.sin(south.angle) > 0.99);
+  assert.ok(Math.sin(north.angle) < -0.99);
+  assert.ok(Math.sin(plain.angle) > 0.99);
+  const [merged] = fixturesOf([room('a', 0, 0, 6), { ...room('b', 0, 6, 12), landing: { at: [1, 12], role: 'board' } }]);
+  assert.equal(merged.length, 12);
+  assert.ok(Math.sin(merged.angle) < -0.99);
+});

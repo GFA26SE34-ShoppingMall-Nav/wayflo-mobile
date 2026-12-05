@@ -745,6 +745,9 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
 
   // Đường đi trong toạ độ cảnh (y hướng lên), nối các chặng theo thứ tự tầng của lộ trình. Giữa hai chặng khác tầng, đường
   // đi theo thang gần nhất: thang bộ và thang cuốn thì lên / xuống dọc mặt dốc của mô hình, thang máy thì thẳng đứng.
+  // Like the web, resolve connections from all levels even when one is isolated.
+  const connectionLevels = [...models].sort((a, b) => a.elevation - b.elevation);
+  const escalatorLinks = escalatorConnections(connectionLevels.map(model => ({ elevation: model.elevation, items: fixturesOf(model.spaces) })), factor);
   const { tourPath, climbs } = (() => {
     const legs = orderedRouteLegs ? orderedRouteLegs.flatMap((leg) => {
       const model = visible.find((item) => item.floorId === leg.floorId);
@@ -781,7 +784,7 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
         // Mô hình thang cùng loại của cặp tầng này (nằm ở tầng dưới của cặp), nếu có cái ở gần điểm đang đứng.
         const lower = step > 0 ? here : there;
         const fixture = fixturesOf(lower.spaces)
-          .filter((item) => item.kind === kind)
+          .filter((item) => item.kind === kind && (kind !== "escalator" || item.id in escalatorLinks.rises))
           .map((item) => ({ item, gap: Math.hypot(item.x - x, item.y - y) }))
           .sort((p, q) => p.gap - q.gap)[0];
         const near = fixture && fixture.gap < 12 ? fixture.item : null;
@@ -819,9 +822,6 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
   const routeLevels = stacked.filter((model) => routes?.[model.floorId]).map((model) => stacked.indexOf(model));
   const onTour = (model: FloorModel) => routeLevels.length > 0 && stacked.indexOf(model) >= Math.min(...routeLevels) && stacked.indexOf(model) <= Math.max(...routeLevels);
   // Thang có thang khớp ở tầng liền trên thì mô hình của nó vươn tới sàn tầng đó (spaceId của thang tầng dưới → độ cao).
-  // Like the web, resolve connections from all levels even when one is isolated.
-  const connectionLevels = [...models].sort((a, b) => a.elevation - b.elevation);
-  const escalatorLinks = escalatorConnections(connectionLevels.map(model => ({ elevation: model.elevation, items: fixturesOf(model.spaces) })), factor);
   const shownConnectorIds = new Set(visible.filter(model =>
     (!touring || onTour(model)) && (!contextFloors || model.floorId === selectedFloorId)
   ).map(model => model.floorId));
