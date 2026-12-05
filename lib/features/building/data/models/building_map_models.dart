@@ -8,9 +8,11 @@ class BuildingMap {
     required this.buildingId,
     required this.floors,
     this.utilityStops = const [],
+    this.escalatorTops = const {},
   });
 
   final List<MapUtilityStop> utilityStops;
+  final Set<String> escalatorTops;
 
   final String buildingId;
 
@@ -29,7 +31,34 @@ class BuildingMap {
       buildingId: json['buildingId']?.toString() ?? '',
       floors: List.unmodifiable(floors),
       utilityStops: MapUtilityStop.fromConnectors(json['connectors']),
+      escalatorTops: _escalatorTops(json['connectors'], floors),
     );
+  }
+
+  static Set<String> _escalatorTops(Object? raw, List<MapFloor> floors) {
+    if (raw is! List) return const {};
+    final order = {
+      for (var i = 0; i < floors.length; i++) floors[i].floorId: i,
+    };
+    final tops = <String>{}, feet = <String>{};
+    for (final connector in raw.whereType<Map>()) {
+      if (connector['type']?.toString().toLowerCase() != 'escalator') continue;
+      final stops = connector['stops'];
+      if (stops is! List) continue;
+      final placed = [
+        for (final stop in stops.whereType<Map>())
+          if (order.containsKey(stop['floorId']?.toString()) &&
+              (stop['spaceId']?.toString() ?? '').isNotEmpty)
+            (
+              level: order[stop['floorId'].toString()]!,
+              spaceId: stop['spaceId'].toString(),
+            ),
+      ]..sort((a, b) => a.level.compareTo(b.level));
+      if (placed.length < 2) continue;
+      feet.add(placed.first.spaceId);
+      tops.addAll(placed.skip(1).map((stop) => stop.spaceId));
+    }
+    return Set.unmodifiable(tops.difference(feet));
   }
 }
 
