@@ -1,9 +1,9 @@
-import type { Fixture } from "./fixtures";
+import type { EndedFixture, Fixture } from "./fixtures";
 
 /** CAD may split a single lane at its midpoint. Join only contiguous,
  * collinear pieces of the same width; parallel neighbouring lanes stay separate.
  * These are display footprints, never navigation spaces or backend edits. */
-export function mergeEscalatorFixtures<T extends Fixture>(items: T[]): T[] {
+export function mergeEscalatorFixtures<T extends EndedFixture>(items: T[]): T[] {
   const result: T[] = [];
   for (const item of items) {
     if (item.kind !== "escalator") { result.push(item); continue; }
@@ -26,7 +26,8 @@ export function mergeEscalatorFixtures<T extends Fixture>(items: T[]): T[] {
         if (gap < -0.15 || gap > 0.25) continue;
         const low = Math.min(a0, b0), high = Math.max(a1, b1);
         const center = (low + high) / 2;
-        combined = { ...combined, ...other, x: other.x + cos * center, y: other.y + sin * center,
+        const kept = footRank(combined) > footRank(other) ? combined : other;
+        combined = { ...combined, ...kept, x: other.x + cos * center, y: other.y + sin * center,
           length: high - low, width: Math.max(other.width, combined.width) };
         result.splice(index, 1);
         changed = true;
@@ -37,6 +38,8 @@ export function mergeEscalatorFixtures<T extends Fixture>(items: T[]): T[] {
   }
   return result;
 }
+
+const footRank = (item: EndedFixture) => (item.end ? (item.atTop ? 1 : 2) : 0);
 
 /** Pair the normalized lanes on adjacent floors, closest first, like the web.
  * The upper-only footprints are landings, not additional two-metre ramps. */

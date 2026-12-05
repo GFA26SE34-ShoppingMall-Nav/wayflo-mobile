@@ -82,3 +82,15 @@ test('an escalator rises away from its landing on this floor', () => {
   assert.equal(merged.length, 12);
   assert.ok(Math.sin(merged.angle) < -0.99);
 });
+
+test('a stacked lane on the middle floor rises from the foot of its own escalator, whatever the piece order', () => {
+  const foot = { ...room('L2:space:obstacle:11', 63.95, 17.375, 25), landing: { at: [65.066, 17.375], role: 'arrive' } };
+  const top = { ...room('L2:space:obstacle:10', 63.95, 25, 32.625), landing: { at: [65.066, 32.625], role: 'board' }, landingAtTop: true };
+  for (const order of [[top, foot], [foot, top]]) {
+    const [lane] = fixturesOf(order);
+    assert.ok(Math.abs(lane.length - 15.25) < 0.001);
+    assert.ok(Math.sin(lane.angle) > 0.99);
+  }
+  const [alone] = fixturesOf([top]);
+  assert.ok(Math.sin(alone.angle) > 0.99);
+});

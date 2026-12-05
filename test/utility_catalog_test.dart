@@ -142,6 +142,41 @@ void main() {
     },
   );
 
+  test('escalator spaces at the upper stop of their connector are tops', () {
+    final map = BuildingMap.fromJson({
+      'buildingId': 'b',
+      'floors': [
+        {'floorId': 't3', 'floorVersionId': 'v3', 'displayOrder': 3},
+        {'floorId': 't1', 'floorVersionId': 'v1', 'displayOrder': 1},
+        {'floorId': 't2', 'floorVersionId': 'v2', 'displayOrder': 2},
+      ],
+      'connectors': [
+        {
+          'type': 'ESCALATOR',
+          'stops': [
+            {'floorId': 't2', 'spaceId': 't2-top', 'x': 0, 'y': 0},
+            {'floorId': 't1', 'spaceId': 't1-foot', 'x': 0, 'y': 0},
+          ],
+        },
+        {
+          'type': 'ESCALATOR',
+          'stops': [
+            {'floorId': 't2', 'spaceId': 't2-foot', 'x': 0, 'y': 0},
+            {'floorId': 't3', 'spaceId': 't3-top', 'x': 0, 'y': 0},
+          ],
+        },
+        {
+          'type': 'ELEVATOR',
+          'stops': [
+            {'floorId': 't1', 'spaceId': 'lift-1', 'x': 0, 'y': 0},
+            {'floorId': 't2', 'spaceId': 'lift-2', 'x': 0, 'y': 0},
+          ],
+        },
+      ],
+    });
+    expect(map.escalatorTops, {'t2-top', 't3-top'});
+  });
+
   test(
     'pins use the actual stop and floor offset, never a made-up position',
     () async {
