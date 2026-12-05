@@ -41,27 +41,28 @@ export function orientedBox(ring: number[][]) {
 }
 
 export function fixturesOf(spaces: Space[]): Fixture[] {
-  return mergeEscalatorFixtures(spaces.flatMap((space): FootedFixture[] => {
+  return mergeEscalatorFixtures(spaces.flatMap((space): EndedFixture[] => {
     const kind = fixtureKind(space);
     if (!kind) return [];
     const ring = space.geometry.type === "Polygon" ? space.geometry.coordinates[0] : space.geometry.type === "MultiPolygon" ? space.geometry.coordinates[0]?.[0] : undefined;
     const box = ring && ring.length >= 4 ? orientedBox(ring) : null;
     if (!box || box.width < MIN_SIDE) return [];
-    // Thang cuốn đi lên theo chiều +angle, từ đầu mở trên tầng này (`landing.at`, chân thang); không có `landing` thì dùng
-    // một chiều chung, không phụ thuộc điểm bắt đầu / chiều của vòng đa giác CAD.
+    // Thang cuốn đi lên theo chiều +angle. Đầu mở trên tầng này (`landing.at`) là chân thang, hoặc là đỉnh với thang là điểm
+    // dừng trên của connector (`landingAtTop`); không có `landing` thì dùng một chiều chung, không phụ thuộc điểm bắt đầu /
+    // chiều của vòng đa giác CAD.
     const heading = ((box.angle % Math.PI) + Math.PI) % Math.PI;
     const angle = kind === "escalator" ? (heading > Math.PI - 1e-6 ? 0 : heading) : box.angle;
-    const item: FootedFixture = { id: space.spaceId, kind, x: box.x, y: box.y, angle, length: box.length, width: box.width };
+    const item: EndedFixture = { id: space.spaceId, kind, x: box.x, y: box.y, angle, length: box.length, width: box.width };
     const at = kind === "escalator" ? space.landing?.at : undefined;
-    return [at ? { ...item, foot: at } : item];
-  })).map(({ foot, ...item }) => foot ? { ...item, angle: escalatorAngle(item, foot) } : item);
+    return [at ? { ...item, end: at, atTop: (space as Space & { landingAtTop?: boolean }).landingAtTop === true } : item];
+  })).map(({ end, atTop, ...item }) => end ? { ...item, angle: escalatorAngle(item, end, atTop === true) } : item);
 }
 
-type FootedFixture = Fixture & { foot?: number[] };
+export type EndedFixture = Fixture & { end?: number[]; atTop?: boolean };
 
-function escalatorAngle(item: Fixture, foot: number[]) {
-  const along = (foot[0] - item.x) * Math.cos(item.angle) + (foot[1] - item.y) * Math.sin(item.angle);
-  return along > 0 ? item.angle + Math.PI : item.angle;
+function escalatorAngle(item: Fixture, end: number[], atTop: boolean) {
+  const along = (end[0] - item.x) * Math.cos(item.angle) + (end[1] - item.y) * Math.sin(item.angle);
+  return along > 0 !== atTop ? item.angle + Math.PI : item.angle;
 }
 
 /**

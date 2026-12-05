@@ -77,6 +77,7 @@ class Building3DController extends ChangeNotifier {
   }
 
   List<MapUtilityStop> _utilityStops = const [];
+  Set<String> _escalatorTops = const {};
 
   List<SearchItem> get utilityItems => [
     for (final floor in floors)
@@ -305,6 +306,7 @@ class Building3DController extends ChangeNotifier {
       if (generation != _generation) return;
       floors = map.floors;
       _utilityStops = map.utilityStops;
+      _escalatorTops = map.escalatorTops;
       anchor = anchor.centredOn(floors);
       _geoCache = null;
       _ownerModelsCache = null;
@@ -439,6 +441,7 @@ class Building3DController extends ChangeNotifier {
                 'amenityNote': s.amenityNote,
                 'routable': s.routable,
                 'landing': s.landing,
+                'landingAtTop': _escalatorTops.contains(s.spaceId),
                 'geometry': s.geometry,
                 'anchorX': s.anchorX,
                 'anchorY': s.anchorY,
