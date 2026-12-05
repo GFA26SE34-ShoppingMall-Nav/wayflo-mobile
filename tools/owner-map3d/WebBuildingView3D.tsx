@@ -21,7 +21,8 @@ import { spaceKind, spaceTitle, type SpaceKind } from "./space-kinds";
 import { floorColors } from "./category-colors";
 import { connectorLinks } from "./stack";
 import { escalatorConnections, escalatorOriginsBelow } from "./escalator-layout";
-import Fixtures3D, { fixtureKind, fixturesOf, rampOf, stairPath } from "./WebFixtures3D";
+import Fixtures3D, { fixtureKind, fixturesOf, stairPath } from "./WebFixtures3D";
+import { escalatorRide } from "./escalator-ride.mjs";
 import Elevators3D from "./Elevators3D";
 import StorefrontDoors3D from "./StorefrontDoors3D";
 import { useFixtureModel } from "./fixture-models";
@@ -774,7 +775,9 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
       const before = leg.line[leg.line.length - 2] ?? [x - 1, y];
       const length = Math.hypot(x - before[0], y - before[1]) || 1;
       const heading: [number, number] = [(x - before[0]) / length, (y - before[1]) / length];
-      for (let level = from, turn = 1; level !== to; level += step, turn = -turn) {
+      const ride = kind === "escalator" ? escalatorRide(leg.model.spaces, [x, y], next.model.spaces, [next.line[0][0], next.line[0][1]]) : null;
+      if (ride) climb.push(at(ride[0][0], ride[0][1], leg.model), at(ride[1][0], ride[1][1], next.model));
+      for (let level = from, turn = 1; kind !== "escalator" && level !== to; level += step, turn = -turn) {
         const here = stacked[level];
         const there = stacked[level + step];
         if (kind === "lift" || kind === null) {
@@ -784,7 +787,7 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
         // Mô hình thang cùng loại của cặp tầng này (nằm ở tầng dưới của cặp), nếu có cái ở gần điểm đang đứng.
         const lower = step > 0 ? here : there;
         const fixture = fixturesOf(lower.spaces)
-          .filter((item) => item.kind === kind && (kind !== "escalator" || item.id in escalatorLinks.rises))
+          .filter((item) => item.kind === kind)
           .map((item) => ({ item, gap: Math.hypot(item.x - x, item.y - y) }))
           .sort((p, q) => p.gap - q.gap)[0];
         const near = fixture && fixture.gap < 12 ? fixture.item : null;
@@ -799,18 +802,11 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
           [x, y] = [exit[0], exit[1]];
           continue;
         }
-        const ramp = near ? rampOf(near) : null;
-        if (ramp) {
-          const [start, end] = step > 0 ? [ramp.bottom, ramp.top] : [ramp.top, ramp.bottom];
-          climb.push(at(start[0], start[1], here), at(end[0], end[1], there));
-          [x, y] = end;
-        } else {
-          // Bản vẽ không có mô hình thang ở đây: tự đi xéo một vế dài RAMP_RUN mét theo hướng đang đi, đổi chiều ở mỗi tầng
-          // (như thang gấp khúc) để sau vài tầng vẫn quay về gần chỗ cũ.
-          const end: [number, number] = [x + heading[0] * RAMP_RUN * turn, y + heading[1] * RAMP_RUN * turn];
-          climb.push(at(end[0], end[1], there));
-          [x, y] = end;
-        }
+        // Bản vẽ không có mô hình thang ở đây: tự đi xéo một vế dài RAMP_RUN mét theo hướng đang đi, đổi chiều ở mỗi tầng
+        // (như thang gấp khúc) để sau vài tầng vẫn quay về gần chỗ cũ.
+        const end: [number, number] = [x + heading[0] * RAMP_RUN * turn, y + heading[1] * RAMP_RUN * turn];
+        climb.push(at(end[0], end[1], there));
+        [x, y] = end;
       }
       climb.push(at(next.line[0][0], next.line[0][1], next.model));
       climbs.push(climb);
@@ -1163,7 +1159,7 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
           </group>
         ))}
         {!chrome && orderedRouteLegs && (() => {
-          const path = routePath(visible, orderedRouteLegs, factor);
+          const path = routePath(visible, orderedRouteLegs, factor, rides);
           if (path.length < 2) return null;
           const origin = path[0];
           const points = path.map((point: number[]) => point.map((v, i) => v - origin[i]) as [number, number, number]);
