@@ -1,5 +1,6 @@
 "use client";
 
+import { routePath } from "./route-path.mjs";
 import { RouteTrail } from "./Scene3D";
 import { supportsWebGL } from "./webgl";
 import { Edges, Grid, Line, OrbitControls } from "@react-three/drei";
@@ -14,7 +15,6 @@ import { CameraDepthRig } from "./CameraDepthRig";
 import { NativeFxaa } from "./NativeFxaa";
 import { NativeQuality } from "./NativeQuality";
 import { routeFrame, sceneFrame } from "./scene-framing.mjs";
-import { routePath } from "./route-path.mjs";
 import { floorPresentation } from "./floor-presentation.mjs";
 import type { Feature, Geometry, Space } from "@/lib/api/floor-maps";
 import { spaceKind, spaceTitle, type SpaceKind } from "./space-kinds";
@@ -564,6 +564,24 @@ function webglAvailable() {
 }
 
 // Xem 3D cả toà nhà: các tầng đã có bản đồ xếp chồng theo cao độ.
+const placeOverviewRoutePoint = (point: { x: number; y: number; z?: number }): [number, number, number] =>
+  [point.x, point.y, point.z ?? 0];
+
+function OverviewRouteTrail({ pathKey }: { pathKey: string }) {
+  const { origin, lines } = useMemo(() => {
+    const points: [number, number, number][] = JSON.parse(pathKey);
+    const origin = points[0];
+    return {
+      origin,
+      lines: [points.map(([x, y, z]) => ({ x: x - origin[0], y: y - origin[1], z: z - origin[2] }))],
+    };
+  }, [pathKey]);
+  return <group position={origin}>
+    <RouteTrail lines={lines} offset={ORIGIN} place={placeOverviewRoutePoint}
+      size={0.65} loops={3} revealOnly />
+  </group>;
+}
+
 export default function BuildingView3D({ models, selectedFloorId, hidden, onlySelected = false, spread = 1, selectedSpaceId = null, onSelectSpace, onSelectFloor, onPickOnFloor, showPois = true, routes, rides, spaceColors, events, onSelectEvents, chrome = true, command = null, tourSignal = 0, onTouring, marker, screenShiftLeft = 0, children, viewMode = "3d", dragMode = "rotate", orderedRouteLegs, followingMilestone = false, routeEndpoints, labelFocus }: BuildingView3DProps) {
   const gestureMoved = useRef(false);
   const onGestureChange = useCallback((moved: boolean) => { gestureMoved.current = moved; }, []);
@@ -1160,13 +1178,7 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
         ))}
         {!chrome && orderedRouteLegs && (() => {
           const path = routePath(visible, orderedRouteLegs, factor, rides);
-          if (path.length < 2) return null;
-          const origin = path[0];
-          const points = path.map((point: number[]) => point.map((v, i) => v - origin[i]) as [number, number, number]);
-          return <group position={origin}>
-            <Line points={points} color="#ffffff" lineWidth={9} depthTest={false} renderOrder={1000} />
-            <Line points={points} color="#1664FF" lineWidth={5} depthTest={false} renderOrder={1001} />
-          </group>;
+          return path.length > 1 ? <OverviewRouteTrail pathKey={JSON.stringify(path)} /> : null;
         })()}
         {children}
       </Canvas>
