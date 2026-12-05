@@ -27,7 +27,7 @@ void main() {
     (const Size(320, 640), 2.0),
     (const Size(740, 360), 1.0),
   ]) {
-    for (final state in ['overview', 'guidance', 'arrival']) {
+    for (final state in ['overview', 'expanded', 'guidance', 'arrival']) {
       testWidgets('Batch7 $state fits ${config.$1} at ${config.$2}', (t) async {
         t.view.physicalSize = config.$1;
         t.view.devicePixelRatio = 1;
@@ -43,7 +43,8 @@ void main() {
         await c.findRoute();
         if (state == 'guidance') c.begin();
         final panel = switch (state) {
-          'overview' => RouteOverviewPanel(
+          'overview' || 'expanded' => RouteOverviewPanel(
+            initiallyExpanded: state == 'expanded',
             controller: c,
             route: c.result!,
             floorTitles: const {},
