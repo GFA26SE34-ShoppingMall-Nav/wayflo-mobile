@@ -1,8 +1,11 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 import 'package:wayflo_mobile/core/errors/api_error_response_mapper.dart';
 import 'package:wayflo_mobile/core/errors/app_exception.dart';
 import 'package:wayflo_mobile/core/network/api_response_decoder.dart';
 import 'package:wayflo_mobile/features/assistant/data/assistant_models.dart';
+import 'package:wayflo_mobile/features/assistant/data/assistant_stream.dart';
 
 abstract class AssistantSource {
   /// One turn: [message] is the visitor's new text (empty when [event] is the turn), [history] what was said before
@@ -45,7 +48,18 @@ abstract class AssistantSource {
   ) => throw UnsupportedError('Cost lookup is not supported.');
 }
 
-class ApiAssistantSource implements AssistantSource {
+abstract interface class AssistantStreamSource {
+  Stream<AssistantStreamEvent> chatStream(
+    String message, {
+    List<AssistantTurn> history = const [],
+    String? conversationId,
+    AssistantContext context = const AssistantContext(),
+    AssistantReplyTo? replyTo,
+    AssistantEvent? event,
+  });
+}
+
+class ApiAssistantSource implements AssistantSource, AssistantStreamSource {
   const ApiAssistantSource(this._dio, {DateTime Function()? now})
     : _now = now ?? DateTime.now;
 
@@ -53,6 +67,8 @@ class ApiAssistantSource implements AssistantSource {
   final DateTime Function() _now;
 
   static const _path = '/api/v1/assistant/chat';
+  static const _streamPath = '/api/v1/assistant/chat/stream';
+  static const _quiet = Duration(seconds: 40);
 
   // The server stops after 20 seconds of model and tool calls; leave room for the network on top.
   static const _patience = Duration(seconds: 50);
@@ -67,29 +83,10 @@ class ApiAssistantSource implements AssistantSource {
     AssistantReplyTo? replyTo,
     AssistantEvent? event,
   }) async {
-    final recent = history.length > _maxHistory
-        ? history.sublist(history.length - _maxHistory)
-        : history;
     try {
       final response = await _dio.post<Object?>(
         _path,
-        data: {
-          'conversationId': ?conversationId,
-          'message': message,
-          'history': [for (final turn in recent) turn.toJson()],
-          'context': {
-            'buildingId': ?context.buildingId,
-            'floorId': ?context.floorId,
-            'routeMode': ?context.routeMode,
-            if (context.location?.usable == true)
-              'location': context.location!.toJson(),
-            'localTime': localTime(_now()),
-            if (context.capabilities.isNotEmpty)
-              'capabilities': context.capabilities,
-          },
-          'replyTo': ?replyTo?.toJson(),
-          'event': ?event?.toJson(),
-        },
+        data: _body(message, history, conversationId, context, replyTo, event),
         options: Options(receiveTimeout: _patience, sendTimeout: _patience),
       );
       final body = ApiResponseDecoder.tryDecodeMap(response.data);
@@ -104,22 +101,118 @@ class ApiAssistantSource implements AssistantSource {
       }
       return AssistantReply.fromJson(data);
     } on DioException catch (error) {
-      final failure = ApiErrorResponseMapper.toException(
-        error.response?.data,
-        statusCode: error.response?.statusCode,
-        fallbackMessage: 'Trợ lý chưa trả lời được. Bạn thử lại nhé.',
-      );
-      // The backend's daily limit of the visitor's chat (never named in tokens to the visitor).
-      if (failure is RateLimitedException &&
-          failure.reason == dailyLimitReason) {
-        throw RateLimitedException(
-          retryAfterSeconds: failure.retryAfterSeconds,
-          reason: failure.reason,
-          message: dailyLimitMessage,
-        );
-      }
-      throw failure;
+      throw _failure(error.response?.data, error.response?.statusCode);
     }
+  }
+
+  @override
+  Stream<AssistantStreamEvent> chatStream(
+    String message, {
+    List<AssistantTurn> history = const [],
+    String? conversationId,
+    AssistantContext context = const AssistantContext(),
+    AssistantReplyTo? replyTo,
+    AssistantEvent? event,
+  }) async* {
+    Future<AssistantReply> plain() => chat(
+      message,
+      history: history,
+      conversationId: conversationId,
+      context: context,
+      replyTo: replyTo,
+      event: event,
+    );
+    final ResponseBody body;
+    try {
+      final response = await _dio.post<ResponseBody>(
+        _streamPath,
+        data: _body(message, history, conversationId, context, replyTo, event),
+        options: Options(
+          responseType: ResponseType.stream,
+          headers: {'Accept': 'text/event-stream, application/json'},
+          receiveTimeout: _quiet,
+          sendTimeout: _patience,
+        ),
+      );
+      body = response.data!;
+    } on DioException catch (error) {
+      final status = error.response?.statusCode;
+      if (status == 404 ||
+          status == 405 ||
+          error.type == DioExceptionType.connectionError ||
+          error.type == DioExceptionType.connectionTimeout) {
+        yield AssistantStreamDone(await plain());
+        return;
+      }
+      throw _failure(await _readError(error.response?.data), status);
+    }
+    try {
+      await for (final update in assistantEvents(parseSse(body.stream))) {
+        yield update;
+      }
+    } on AssistantStreamFailure {
+      throw const ServerException('Trợ lý chưa trả lời được. Bạn thử lại nhé.');
+    } on DioException {
+      throw const ServerException(
+        'Chưa nhận được phản hồi. Bạn thử gửi lại nhé.',
+      );
+    }
+  }
+
+  Map<String, Object?> _body(
+    String message,
+    List<AssistantTurn> history,
+    String? conversationId,
+    AssistantContext context,
+    AssistantReplyTo? replyTo,
+    AssistantEvent? event,
+  ) {
+    final recent = history.length > _maxHistory
+        ? history.sublist(history.length - _maxHistory)
+        : history;
+    return {
+      'conversationId': ?conversationId,
+      'message': message,
+      'history': [for (final turn in recent) turn.toJson()],
+      'context': {
+        'buildingId': ?context.buildingId,
+        'floorId': ?context.floorId,
+        'routeMode': ?context.routeMode,
+        if (context.location?.usable == true)
+          'location': context.location!.toJson(),
+        'localTime': localTime(_now()),
+        if (context.capabilities.isNotEmpty)
+          'capabilities': context.capabilities,
+      },
+      'replyTo': ?replyTo?.toJson(),
+      'event': ?event?.toJson(),
+    };
+  }
+
+  static Future<Object?> _readError(Object? data) async {
+    if (data is! ResponseBody) return data;
+    try {
+      return jsonDecode(await utf8.decoder.bind(data.stream).join());
+    } on Object {
+      return null;
+    }
+  }
+
+  static AppException _failure(Object? data, int? status) {
+    final failure = ApiErrorResponseMapper.toException(
+      data,
+      statusCode: status,
+      fallbackMessage: 'Trợ lý chưa trả lời được. Bạn thử lại nhé.',
+    );
+    // The backend's daily limit of the visitor's chat (never named in tokens to the visitor).
+    if (failure is RateLimitedException && failure.reason == dailyLimitReason) {
+      return RateLimitedException(
+        retryAfterSeconds: failure.retryAfterSeconds,
+        reason: failure.reason,
+        message: dailyLimitMessage,
+      );
+    }
+    return failure;
   }
 
   static const dailyLimitReason = 'CHAT_TOKENS_PER_DAY';
