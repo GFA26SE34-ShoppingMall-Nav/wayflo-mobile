@@ -18,6 +18,7 @@ import 'package:wayflo_mobile/core/errors/app_exception.dart';
 import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
 import 'package:wayflo_mobile/features/assistant/data/assistant_models.dart';
 import 'package:wayflo_mobile/features/assistant/data/assistant_source.dart';
+import 'package:wayflo_mobile/features/assistant/data/assistant_stream.dart';
 import 'package:wayflo_mobile/features/assistant/presentation/assistant_cards.dart';
 import 'package:wayflo_mobile/features/assistant/presentation/assistant_feedback.dart';
 import 'package:wayflo_mobile/features/assistant/presentation/assistant_history_page.dart';
@@ -119,6 +120,7 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
   final _scroll = ScrollController();
   final List<VisitorChatMessage> _messages = [_welcome];
   bool _sending = false;
+  AssistantReply? _draft;
   String? _visitRouteMode;
   bool _openedFromHistory = false;
   bool _typingCode = false;
@@ -165,6 +167,7 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
     AssistantReplyTo? replyTo,
     AssistantEvent? event,
     AssistantDeviceLocation? location,
+    required int generation,
   }) async {
     final sender = widget.sender;
     if (sender != null) {
@@ -175,20 +178,56 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
         if (!identical(m, _welcome))
           AssistantTurn(fromVisitor: m.isUser, text: m.text),
     ];
-    final answer = await _source.chat(
-      event is AssistantStartEvent ? '' : conversation.last.text,
+    final message = event is AssistantStartEvent ? '' : conversation.last.text;
+    final context = AssistantContext(
+      buildingId: widget.buildingId?.call(),
+      routeMode: _visitRouteMode,
+      location: location,
+      capabilities: const [AssistantContext.qrStart, 'LOCATION'],
+    );
+    final source = _source;
+    if (source is! AssistantStreamSource) {
+      final answer = await source.chat(
+        message,
+        history: history,
+        conversationId: _conversationId,
+        context: context,
+        replyTo: replyTo,
+        event: event,
+      );
+      return VisitorChatMessage(answer.reply, isUser: false, reply: answer);
+    }
+    final events = (source as AssistantStreamSource).chatStream(
+      message,
       history: history,
       conversationId: _conversationId,
-      context: AssistantContext(
-        buildingId: widget.buildingId?.call(),
-        routeMode: _visitRouteMode,
-        location: location,
-        capabilities: const [AssistantContext.qrStart, 'LOCATION'],
-      ),
+      context: context,
       replyTo: replyTo,
       event: event,
     );
-    return VisitorChatMessage(answer.reply, isUser: false, reply: answer);
+    void show(AssistantReply? draft) {
+      if (!mounted || generation != _generation) return;
+      setState(() => _draft = draft);
+      if (draft != null) _scrollDown();
+    }
+
+    AssistantReply? done;
+    try {
+      await for (final update in events) {
+        switch (update) {
+          case AssistantStreamPartial(:final reply):
+            show(reply);
+          case AssistantStreamReset():
+            show(null);
+          case AssistantStreamDone(:final reply):
+            done = reply;
+        }
+      }
+      if (done == null) throw StateError('empty response');
+      return VisitorChatMessage(done.reply, isUser: false, reply: done);
+    } finally {
+      if (mounted && generation == _generation) _draft = null;
+    }
   }
 
   /// The option tapped, or the QR sent, for the message being sent; kept so that a retry sends the same thing.
@@ -228,6 +267,7 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
         List.unmodifiable(_messages),
         replyTo: _replyTo,
         event: _event,
+        generation: generation,
       );
       if (!mounted || generation != _generation) return;
       if (answer.text.trim().isEmpty) throw StateError('empty response');
@@ -363,6 +403,7 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
         replyTo: _replyTo,
         event: _event,
         location: fix,
+        generation: request,
       );
       if (!mounted || request != _generation) return;
       if (answer.text.trim().isEmpty) throw StateError('empty response');
@@ -901,7 +942,17 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
                           ],
                         ),
                       ),
-                    if (_sending)
+                    if (_draft case final draft? when _sending)
+                      _bubble(
+                        VisitorChatMessage(
+                          draft.reply,
+                          isUser: false,
+                          reply: draft,
+                        ),
+                        latest: true,
+                        partial: true,
+                      )
+                    else if (_sending)
                       const Align(
                         alignment: Alignment.centerLeft,
                         child: VisitorTypingIndicator(),
@@ -1064,7 +1115,7 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
     ],
   );
 
-  Widget _chips(List<String> labels) => Wrap(
+  Widget _chips(List<String> labels, {bool enabled = true}) => Wrap(
     spacing: 8,
     runSpacing: 8,
     children: [
@@ -1072,19 +1123,25 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
         WayFloFilterChip(
           label: MarkdownText.plain(label),
           selected: false,
-          onSelected: (_) => _send(suggestion: MarkdownText.plain(label)),
+          onSelected: enabled
+              ? (_) => _send(suggestion: MarkdownText.plain(label))
+              : null,
         ),
     ],
   );
 
-  Widget _bubble(VisitorChatMessage message, {required bool latest}) {
+  Widget _bubble(
+    VisitorChatMessage message, {
+    required bool latest,
+    bool partial = false,
+  }) {
     final reply = message.reply;
     final places = [
       for (final card in reply?.cards ?? const <AssistantCard>[])
         if (card is! AssistantRouteCard && card is! AssistantItineraryCard)
           card,
     ];
-    final clarify = latest && !_sending ? reply?.clarify : null;
+    final clarify = partial || (latest && !_sending) ? reply?.clarify : null;
     final options = clarify?.options ?? const <AssistantClarifyOption>[];
     // The question's options are its own buttons: a suggestion saying the same is not shown twice.
     final suggestions = [
@@ -1217,7 +1274,10 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
                       busy: _rating.contains(id),
                       onTap: (rating) => unawaited(_rate(id, rating)),
                     ),
-                  if (clarify != null && clarify.multi && options.isNotEmpty)
+                  if (clarify != null &&
+                      clarify.multi &&
+                      options.isNotEmpty &&
+                      !partial)
                     Padding(
                       padding: const EdgeInsets.only(top: 8),
                       child: _multiChoice(clarify),
@@ -1250,7 +1310,9 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
                                 ),
                                 shape: const StadiumBorder(),
                               ),
-                              onPressed: option.action == 'REQUEST_LOCATION'
+                              onPressed: partial
+                                  ? null
+                                  : option.action == 'REQUEST_LOCATION'
                                   ? (_locationBusy
                                         ? null
                                         : _requestAssistantLocation)
@@ -1286,10 +1348,11 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
                         ],
                       ),
                     ),
-                  if (latest && !_sending && suggestions.isNotEmpty)
+                  if ((partial || (latest && !_sending)) &&
+                      suggestions.isNotEmpty)
                     Padding(
                       padding: const EdgeInsets.only(top: 8),
-                      child: _chips(suggestions),
+                      child: _chips(suggestions, enabled: !partial),
                     ),
                 ],
               ],
