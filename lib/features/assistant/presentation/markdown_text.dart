@@ -11,10 +11,17 @@ class MarkdownText extends StatelessWidget {
 
   static final _bullet = RegExp(r'^\s*[-*•]\s+(.*)$');
   static final _numbered = RegExp(r'^\s*(\d{1,2})[.)]\s+(.*)$');
+  static final _leakedJsonTail = RegExp(
+    r'\n\s*(?:```(?:json)?\s*|\bjson\s*\n\s*)\{\s*"(?:reply|intent|card_refs)"\s*:[\s\S]*$',
+    caseSensitive: false,
+  );
+
+  /// Strips any accidentally leaked trailing structured-output JSON fragment.
+  static String clean(String text) => text.replaceFirst(_leakedJsonTail, '').trimRight();
 
   /// The text without bold markers, for short labels such as suggestion chips.
   static String plain(String text) =>
-      text.replaceAll('**', '').replaceAll('__', '').trim();
+      clean(text).replaceAll('**', '').replaceAll('__', '').trim();
 
   /// "**a** b" as spans: the parts between pairs of ** are bold. An unpaired ** is shown as written.
   static List<InlineSpan> inline(String text, TextStyle style) {
@@ -32,8 +39,9 @@ class MarkdownText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final baseStyle = style.copyWith(height: style.height ?? 1.42);
     final blocks = <Widget>[];
-    for (final line in data.split('\n')) {
+    for (final line in clean(data).split('\n')) {
       final bullet = _bullet.firstMatch(line);
       final numbered = _numbered.firstMatch(line);
       if (bullet != null || numbered != null) {
@@ -41,25 +49,25 @@ class MarkdownText extends StatelessWidget {
         final body = bullet != null ? bullet.group(1)! : numbered!.group(2)!;
         blocks.add(
           Padding(
-            padding: const EdgeInsets.only(top: 3),
+            padding: EdgeInsets.only(top: blocks.isEmpty ? 0 : 6),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                SizedBox(width: 18, child: Text(marker, style: style)),
+                SizedBox(width: 18, child: Text(marker, style: baseStyle)),
                 Expanded(
-                  child: Text.rich(TextSpan(children: inline(body, style))),
+                  child: Text.rich(TextSpan(children: inline(body, baseStyle))),
                 ),
               ],
             ),
           ),
         );
       } else if (line.trim().isEmpty) {
-        blocks.add(const SizedBox(height: 6));
+        blocks.add(const SizedBox(height: 8));
       } else {
         blocks.add(
           Padding(
-            padding: EdgeInsets.only(top: blocks.isEmpty ? 0 : 3),
-            child: Text.rich(TextSpan(children: inline(line, style))),
+            padding: EdgeInsets.only(top: blocks.isEmpty ? 0 : 4),
+            child: Text.rich(TextSpan(children: inline(line, baseStyle))),
           ),
         );
       }

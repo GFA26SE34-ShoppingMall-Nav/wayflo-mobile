@@ -6,11 +6,7 @@ import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:wayflo_mobile/features/assistant/data/assistant_models.dart';
 import 'package:wayflo_mobile/features/search/presentation/amenity_icon.dart';
 
-/// Height of the row that holds the cards under an assistant answer.
-const assistantCardRowHeight = 216.0;
-const _cardWidth = 252.0;
-
-/// Large text uses a vertical shelf so card content can grow naturally.
+/// Vertical list of compact mobile cards under an assistant answer.
 class AssistantCardShelf extends StatelessWidget {
   const AssistantCardShelf({
     super.key,
@@ -21,29 +17,15 @@ class AssistantCardShelf extends StatelessWidget {
   final ValueChanged<AssistantCard> onTap;
   @override
   Widget build(BuildContext context) {
-    if (MediaQuery.textScalerOf(context).scale(14) > 18) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (final card in cards)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: AssistantCardTile(card: card, onTap: () => onTap(card)),
-            ),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (var i = 0; i < cards.length; i++) ...[
+          if (i > 0) const SizedBox(height: WayFloTokens.space8),
+          AssistantCardTile(card: cards[i], onTap: () => onTap(cards[i])),
         ],
-      );
-    }
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          for (var i = 0; i < cards.length; i++) ...[
-            if (i > 0) const SizedBox(width: WayFloTokens.space12),
-            AssistantCardTile(card: cards[i], onTap: () => onTap(cards[i])),
-          ],
-        ],
-      ),
+      ],
     );
   }
 }
@@ -244,25 +226,46 @@ class _Shell extends StatelessWidget {
   final Widget? footer;
 
   @override
-  Widget build(BuildContext context) => LiquidGlassSurface(
-    borderRadius: WayFloTokens.radiusCard,
-    boxShadow: WayFloTokens.shadowControl,
-    child: Material(
-      color: WayFloTokens.transparent,
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(borderRadius: WayFloTokens.radiusCard),
-      child: InkWell(
-        onTap: onTap,
-        child: SizedBox(
-          width: _cardWidth,
+  Widget build(BuildContext context) {
+    final largeText = MediaQuery.textScalerOf(context).scale(14) > 18;
+    const actionLabel = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          'Xem',
+          style: TextStyle(
+            color: AppColors.primary,
+            fontSize: 13,
+            fontWeight: WayFloTypography.semibold,
+          ),
+        ),
+        SizedBox(width: 2),
+        Icon(
+          Icons.chevron_right_rounded,
+          color: AppColors.primary,
+          size: 18,
+        ),
+      ],
+    );
+    return LiquidGlassSurface(
+      borderRadius: WayFloTokens.radiusCard,
+      boxShadow: WayFloTokens.shadowControl,
+      child: Material(
+        color: WayFloTokens.transparent,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(borderRadius: WayFloTokens.radiusCard),
+        child: InkWell(
+          onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: largeText
+                      ? CrossAxisAlignment.start
+                      : CrossAxisAlignment.center,
                   children: [
                     ClipRRect(
                       borderRadius: WayFloTokens.radiusControl,
@@ -277,11 +280,13 @@ class _Shell extends StatelessWidget {
                             title,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: WayFloTypography.headline,
+                            style: WayFloTypography.headline.copyWith(
+                              color: AppColors.textPrimary,
+                            ),
                           ),
                           for (final line in lines)
                             Padding(
-                              padding: const EdgeInsets.only(top: 4),
+                              padding: const EdgeInsets.only(top: 3),
                               child: Text.rich(
                                 TextSpan(
                                   children: [
@@ -298,52 +303,42 @@ class _Shell extends StatelessWidget {
                                     ],
                                   ],
                                 ),
-                                // Metadata stays scannable in a horizontal card.
-                                // The detail screen contains the complete value.
-                                maxLines: 1,
+                                maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
-                                style: WayFloTypography.footnote,
+                                style: WayFloTypography.footnote.copyWith(
+                                  color: AppColors.textSecondary,
+                                ),
                               ),
+                            ),
+                          if (footer != null)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 6),
+                              child: footer,
                             ),
                         ],
                       ),
                     ),
+                    if (!largeText) ...[
+                      const SizedBox(width: 8),
+                      actionLabel,
+                    ],
                   ],
                 ),
-                if (footer != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 10),
-                    child: footer,
+                if (largeText)
+                  const Padding(
+                    padding: EdgeInsets.only(top: 8),
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: actionLabel,
+                    ),
                   ),
-                const SizedBox(height: 12),
-                const Padding(
-                  padding: EdgeInsets.only(top: 8),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      Text(
-                        'Xem',
-                        style: TextStyle(
-                          color: AppColors.primary,
-                          fontWeight: WayFloTypography.semibold,
-                        ),
-                      ),
-                      SizedBox(width: 4),
-                      Icon(
-                        Icons.chevron_right,
-                        color: AppColors.primary,
-                        size: 18,
-                      ),
-                    ],
-                  ),
-                ),
               ],
             ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// The picture on top of a card, or a soft placeholder with an icon when there is none.
