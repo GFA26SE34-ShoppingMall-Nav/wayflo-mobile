@@ -1,6 +1,7 @@
 "use client";
 
 import { routePath } from "./route-path.mjs";
+import { roundFloorRoute } from "./rounded-route.mjs";
 import { RouteTrail } from "./Scene3D";
 import { supportsWebGL } from "./webgl";
 import { Edges, Grid, Line, OrbitControls } from "@react-three/drei";
@@ -26,7 +27,7 @@ import { escalatorRide } from "./escalator-ride.mjs";
 import Elevators3D from "./Elevators3D";
 import StorefrontDoors3D from "./StorefrontDoors3D";
 import { useFixtureModel } from "./fixture-models";
-import { interiorDisplayGeometry } from "./interior-display";
+import { escalatorCutoutEdges, interiorDisplayGeometry } from "./interior-display";
 import { storefrontDoors, type StorefrontDoor } from "./storefront-doors";
 import EventKiosks3D from "./EventKiosks3D";
 import Atm3D from "./Atm3D";
@@ -52,7 +53,9 @@ type BuildingView3DProps = {
   children?: React.ReactNode;
   viewMode?: "2d" | "3d";
   dragMode?: "rotate" | "pan";
+  dimmedFloors?: ReadonlySet<string>;
   orderedRouteLegs?: { floorId: string; points: [number, number][] }[];
+  routeTransitions?: { type: string; afterLeg: number; fromFloorId: string; toFloorId: string }[];
   followingMilestone?: boolean;
   routeEndpoints?: { poiId?: string; spaceId?: string }[];
   labelFocus?: [number, number];
@@ -223,23 +226,31 @@ const isGlossy = (space: Space) => spaceKind(space) === "circulation";
 
 const RAIL_HEIGHT = 1.1;
 /** Lan can quanh mép các giếng trời của một tầng: tấm kính dày 3 cm và tay vịn tối màu, gộp thành hai hình. */
-function railingsOf(spaces: Space[]): { glass: THREE.BufferGeometry | null; rail: THREE.BufferGeometry | null } {
+function railingsOf(spaces: Space[], lowerSpaces: Space[]): { glass: THREE.BufferGeometry | null; rail: THREE.BufferGeometry | null } {
   const panels: THREE.BufferGeometry[] = [];
   const rails: THREE.BufferGeometry[] = [];
   const place = (geometry: THREE.BufferGeometry, a: THREE.Vector2, b: THREE.Vector2, z: number) =>
     geometry.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3((a.x + b.x) / 2, (a.y + b.y) / 2, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.atan2(b.y - a.y, b.x - a.x)), new THREE.Vector3(1, 1, 1)));
+  const addEdge = (a: THREE.Vector2, b: THREE.Vector2) => {
+    const length = a.distanceTo(b);
+    if (length < 0.05) return;
+    panels.push(place(new THREE.BoxGeometry(length, 0.03, RAIL_HEIGHT - 0.08), a, b, (RAIL_HEIGHT - 0.08) / 2));
+    rails.push(place(new THREE.BoxGeometry(length + 0.04, 0.07, 0.06), a, b, RAIL_HEIGHT));
+  };
   for (const space of spaces.filter(isOpen)) {
     for (const shape of shapesOf(space.geometry)) {
       const points = shape.getPoints();
       for (let i = 0; i < points.length; i++) {
-        const a = points[i];
-        const b = points[(i + 1) % points.length];
-        const length = a.distanceTo(b);
-        if (length < 0.05) continue;
-        panels.push(place(new THREE.BoxGeometry(length, 0.03, RAIL_HEIGHT - 0.08), a, b, (RAIL_HEIGHT - 0.08) / 2));
-        rails.push(place(new THREE.BoxGeometry(length + 0.04, 0.07, 0.06), a, b, RAIL_HEIGHT));
+        addEdge(points[i], points[(i + 1) % points.length]);
       }
     }
+  }
+  try {
+    for (const [a, b] of escalatorCutoutEdges(spaces, lowerSpaces)) {
+      addEdge(new THREE.Vector2(...a), new THREE.Vector2(...b));
+    }
+  } catch (error) {
+    console.warn("WayFlo 3D could not resolve escalator cutout edges", error);
   }
   return { glass: merge(panels), rail: merge(rails) };
 }
@@ -582,7 +593,7 @@ function OverviewRouteTrail({ pathKey }: { pathKey: string }) {
   </group>;
 }
 
-export default function BuildingView3D({ models, selectedFloorId, hidden, onlySelected = false, spread = 1, selectedSpaceId = null, onSelectSpace, onSelectFloor, onPickOnFloor, showPois = true, routes, rides, spaceColors, events, onSelectEvents, chrome = true, command = null, tourSignal = 0, onTouring, marker, screenShiftLeft = 0, children, viewMode = "3d", dragMode = "rotate", orderedRouteLegs, followingMilestone = false, routeEndpoints, labelFocus }: BuildingView3DProps) {
+export default function BuildingView3D({ models, selectedFloorId, hidden, onlySelected = false, spread = 1, selectedSpaceId = null, onSelectSpace, onSelectFloor, onPickOnFloor, showPois = true, routes, rides, spaceColors, events, onSelectEvents, chrome = true, command = null, tourSignal = 0, onTouring, marker, screenShiftLeft = 0, children, viewMode = "3d", dragMode = "rotate", orderedRouteLegs, routeTransitions, dimmedFloors, followingMilestone = false, routeEndpoints, labelFocus }: BuildingView3DProps) {
   const gestureMoved = useRef(false);
   const onGestureChange = useCallback((moved: boolean) => { gestureMoved.current = moved; }, []);
   const palette = palettes.light;
@@ -647,6 +658,7 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
   // sát theo cao độ thật (bỏ giãn tầng) để ra hình một toà nhà liền khối.
   const [exterior, setExterior] = useState(false);
   const factor = exterior ? 1 : Math.max(spread, 1);
+  const connectionLevels = useMemo(() => [...models].sort((a, b) => a.elevation - b.elevation), [models]);
 
   // Các nét của lộ trình giữ nguyên giữa các lần vẽ lại (rê chuột qua phòng làm component vẽ lại): nếu tạo mảng mới mỗi lần
   // thì hiệu ứng đường chạy bị bắt đầu lại liên tục.
@@ -687,14 +699,14 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
           roofs,
           kiosks,
           atms: atmSpots(model.spaces, model.structure.openings.features),
-          railings: railingsOf(model.spaces),
+          railings: railingsOf(display.spaces, connectionLevels[connectionLevels.indexOf(model) - 1]?.spaces ?? []),
           canopies: canopiesOf(model),
           ao: wallAoOf(model, display.solids),
           glossy: slabSpaces.filter(isGlossy),
           matte: slabSpaces.filter((space) => !isGlossy(space)),
         };
       }),
-    [visible, events],
+    [visible, events, connectionLevels],
   );
 
   // Vỏ toà nhà theo đường bao liền của từng tầng: chỉ tính khi bật nhìn từ ngoài (ghép đa giác tốn vài trăm ms mỗi tầng).
@@ -765,7 +777,6 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
   // Đường đi trong toạ độ cảnh (y hướng lên), nối các chặng theo thứ tự tầng của lộ trình. Giữa hai chặng khác tầng, đường
   // đi theo thang gần nhất: thang bộ và thang cuốn thì lên / xuống dọc mặt dốc của mô hình, thang máy thì thẳng đứng.
   // Like the web, resolve connections from all levels even when one is isolated.
-  const connectionLevels = [...models].sort((a, b) => a.elevation - b.elevation);
   const escalatorLinks = escalatorConnections(connectionLevels.map(model => ({ elevation: model.elevation, items: fixturesOf(model.spaces) })), factor);
   const { tourPath, climbs } = (() => {
     const legs = orderedRouteLegs ? orderedRouteLegs.flatMap((leg) => {
@@ -918,7 +929,7 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
           background={exterior ? SKY_HORIZON : background}
           onSlow={chrome ? () => setDegraded(true) : undefined}
         />
-        <OwnerOrbitControls target={followingMilestone ? undefined : baseTarget} frame={sceneFrame(cameraModels, factor)} maxPolarAngle={Math.PI * 0.85} dragMode={viewMode === "2d" ? "pan" : dragMode} flat={viewMode === "2d"} onGestureChange={onGestureChange} />
+        <OwnerOrbitControls target={followingMilestone ? undefined : baseTarget} frame={sceneFrame(cameraModels, factor)} dragMode={viewMode === "2d" ? "pan" : dragMode} flat={viewMode === "2d"} onGestureChange={onGestureChange} />
         <SceneFitRig frame={fitFrame} flat={viewMode === "2d"} nonce={`${resetKey}:${homeNonce}`} paused={followingMilestone} />
         {!chrome && <CameraDepthRig frame={sceneFrame(visible, factor)} />}
         {!chrome && <NativeFxaa />}
@@ -948,7 +959,7 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
           {site && <SiteGround site={site} shadows={high} />}
           {liftModel && <Elevators3D model={liftModel} levels={models} spread={factor}
             visibleFloorIds={visible.filter((model) => (!touring || onTour(model)) &&
-              (!contextFloors || !selectedFloorId || model.floorId === selectedFloorId)).map((model) => model.floorId)}
+              (!contextFloors || !selectedFloorId || model.floorId === selectedFloorId) && !dimmedFloors?.has(model.floorId)).map((model) => model.floorId)}
             lightweight={!chrome} shadows={chrome && high} animate={chrome && !onlySelected && !touring && !hasRoute} />}
           {escalatorsBelow.map(group => <group key={`below-${group.floorId}`} position={[0, 0, group.z]}>
             <Fixtures3D spaces={group.spaces} itemsOverride={group.items}
@@ -960,6 +971,25 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
             // Đang đi theo lộ trình: ẩn các tầng không có đường đi, nếu không tầng phía trên che mất đường.
             if (touring && !onTour(model)) return null;
             const presentation = floorPresentation(model.floorId, selectedFloorId);
+            if (dimmedFloors?.has(model.floorId)) {
+              return <group key={model.floorId} position={[0, 0, z]}>
+                {base && <mesh geometry={base} raycast={noRaycast}>
+                  <meshBasicMaterial color="#a4b5cc" transparent opacity={0.20} depthWrite={false} toneMapped={false} />
+                </mesh>}
+                {walls && <mesh geometry={walls} scale={[1, 1, WALL_SCALE]} raycast={noRaycast}>
+                  <meshBasicMaterial color="#96a8be" transparent opacity={0.17} depthWrite={false} toneMapped={false} />
+                </mesh>}
+                {railings.glass && <mesh geometry={railings.glass} raycast={noRaycast}>
+                  <meshBasicMaterial color="#a4b5cc" transparent opacity={0.18} depthWrite={false} toneMapped={false} />
+                </mesh>}
+                {railings.rail && <mesh geometry={railings.rail} raycast={noRaycast}>
+                  <meshBasicMaterial color={palette.rail} transparent opacity={0.45} depthWrite={false} toneMapped={false} />
+                </mesh>}
+                <Fixtures3D spaces={model.spaces}
+                  itemsOverride={fixturesOf(model.spaces).filter(item => item.kind === "escalator")}
+                  rises={rises} escalatorLandings={escalatorLinks.landings} />
+              </group>;
+            }
             if (contextFloors && presentation.dimmed) {
               return <group key={model.floorId} position={[0, 0, z]}>
                 {base && <mesh geometry={base} raycast={noRaycast}>
@@ -1108,12 +1138,17 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
                   </mesh>
                 )}
                 {chrome && trails[model.floorId] ? <RouteTrail lines={trails[model.floorId]} offset={ORIGIN} size={Math.max(reach * 0.007, 0.4)} place={placeRoute} loops={3} /> : null}
-                {!chrome && !orderedRouteLegs && (routes?.[model.floorId] ?? []).filter(line => line.length > 1).map((line, index) => (
-                  <group key={`route-${index}`} position={[line[0][0], line[0][1], 0.95]}>
-                    <Line points={line.map(([x,y]) => [x-line[0][0],y-line[0][1],0])} color="#ffffff" lineWidth={9} depthTest={false} renderOrder={1000} />
-                    <Line points={line.map(([x,y]) => [x-line[0][0],y-line[0][1],0])} color="#1664FF" lineWidth={5} depthTest={false} renderOrder={1001} />
-                  </group>
-                ))}
+                {!chrome && !orderedRouteLegs && (routes?.[model.floorId] ?? []).filter(line => line.length > 1).map((line, index) => {
+                  const [originX, originY] = line[0];
+                  const points = roundFloorRoute(line, model).map(([x, y]): [number, number, number] => [x - originX, y - originY, 0]);
+                  return (
+                    <group key={`route-${index}`} position={[originX, originY, 0.95]}>
+                      {!followingMilestone && <Line points={points} color="#ffffff" lineWidth={9} depthWrite={false} renderOrder={999} />}
+                      <Line points={points} color={followingMilestone ? "#729FFF" : "#1664FF"}
+                        lineWidth={followingMilestone ? 3 : 5} depthWrite={false} renderOrder={1000} />
+                    </group>
+                  );
+                })}
                 <Fixtures3D spaces={model.spaces} rises={rises} shadows={high} hasElevators={Boolean(liftModel)} escalatorLandings={escalatorLinks.landings} />
                 <Atm3D spots={atms} shadows={high} />
                 <MapKiosks3D spaces={model.spaces}
@@ -1177,7 +1212,7 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
           </group>
         ))}
         {!chrome && orderedRouteLegs && (() => {
-          const path = routePath(visible, orderedRouteLegs, factor, rides);
+          const path = routePath(models, orderedRouteLegs, factor, rides, roundFloorRoute, routeTransitions);
           return path.length > 1 ? <OverviewRouteTrail pathKey={JSON.stringify(path)} /> : null;
         })()}
         {children}

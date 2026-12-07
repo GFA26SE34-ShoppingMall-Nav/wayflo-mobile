@@ -770,6 +770,7 @@ class _Building3DPageState extends State<Building3DPage>
       MaterialPageRoute(
         builder: (_) => RouteSetupPage(
           controller: route,
+          buildingName: building.name,
           journeyTitle: widget.journeyTitle,
           sources: [
             PoiStartSource(
@@ -1609,13 +1610,6 @@ class _Building3DPageState extends State<Building3DPage>
     }
   }
 
-  Future<String?> _routePoiLogo(String poiId) async {
-    final brand = _controller.poiBrand(poiId);
-    if (brand.url?.trim().isNotEmpty == true) return brand.url;
-    final id = brand.brandId;
-    return id == null || id.isEmpty ? null : _controller.getBrandLogo(id);
-  }
-
   /// What is under the map: the route, else the list of places.
   Widget _buildBottom() {
     if (_controller.status != Building3DStatus.ready) {
@@ -1642,10 +1636,6 @@ class _Building3DPageState extends State<Building3DPage>
           return RouteOverviewPanel(
             controller: route,
             route: result,
-            loadPoiLogo: _routePoiLogo,
-            floorTitles: titles,
-            shownFloorId: _controller.selectedFloorId,
-            onFloor: _controller.showRouteFloor,
             onOverview: () {
               _controller.setView2D(false);
               _controller.showRoute(result, wholeBuilding: true);

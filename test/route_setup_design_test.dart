@@ -89,13 +89,13 @@ void main() {
           capture.dispose();
         });
       }
-      await t.scrollUntilVisible(find.text('Chỉ dùng thang máy'), 100);
+      await t.scrollUntilVisible(find.text('Xe lăn, xe đẩy'), 100);
       await Scrollable.ensureVisible(
-        t.element(find.text('Chỉ dùng thang máy')),
+        t.element(find.text('Xe lăn, xe đẩy')),
         alignment: 0.5,
       );
       await t.pumpAndSettle();
-      await t.tap(find.text('Chỉ dùng thang máy'));
+      await t.tap(find.text('Xe lăn, xe đẩy'));
       await t.pumpAndSettle();
       expect(c.mode, RouteMode.accessible);
       c.setStart(const StartPoint(endpoint: PoiEndpoint('z'), title: 'Zara'));

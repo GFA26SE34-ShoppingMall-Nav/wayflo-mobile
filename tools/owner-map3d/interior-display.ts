@@ -1,5 +1,6 @@
 import polygonClipping, { type MultiPolygon, type Polygon, type Ring } from "polygon-clipping";
 import type { Geometry, Space, Structure } from "@/lib/api/floor-maps";
+import { orientedBox } from "./fixtures";
 
 const walkways = new Set(["lobby", "corridor"]);
 const polygonsOf = (geometry: Geometry): MultiPolygon => geometry.type === "Polygon" ? [geometry.coordinates as Polygon] : geometry.type === "MultiPolygon" ? geometry.coordinates as MultiPolygon : [];
@@ -14,6 +15,58 @@ function ringArea(ring: Ring) {
 }
 
 const areaOf = (polygons: MultiPolygon) => polygons.reduce((sum, polygon) => sum + ringArea(polygon[0]) - polygon.slice(1).reduce((holes, ring) => holes + ringArea(ring), 0), 0);
+
+/** Guard the sides of an escalator cutout and the closed end of a terminal landing. */
+export function escalatorCutoutEdges(spaces: Space[], lowerSpaces: Space[] = []): [Ring[number], Ring[number]][] {
+  const openings = spaces.filter(space => space.spaceType === "void" || space.spaceType === "atrium")
+    .flatMap(space => polygonsOf(space.geometry));
+  // A ramp may belong to the floor below, with only its opening on this floor.
+  const escalators = [...spaces, ...lowerSpaces].filter(space => space.spaceType === "escalator")
+    .flatMap(space => polygonsOf(space.geometry).flatMap(polygon => {
+      const box = orientedBox(polygon[0]);
+      return box ? [{ polygon, angle: box.angle, space }] : [];
+    }));
+  if (!escalators.length) return [];
+  const edges: [Ring[number], Ring[number]][] = [];
+  const seen = new Set<string>();
+  for (const space of spaces.filter(space => walkways.has(space.spaceType ?? ""))) {
+    for (const ring of polygonsOf(space.geometry).flatMap(polygon => polygon.slice(1))) {
+      if (openings.some(opening => areaOf(polygonClipping.intersection([ring], opening)) > 0.01)) continue;
+      const adjacent = escalators.filter(({ polygon }) => areaOf(polygonClipping.intersection([ring], polygon)) > 0.01);
+      if (!adjacent.length) continue;
+      const local = adjacent.filter(({ space }) => spaces.includes(space));
+      // Only add end rails when the map identifies all local lanes as upper
+      // landings. A continuing ramp or missing landing data keeps the ends open.
+      const exits = local.length && local.every(({ space }) =>
+        (space as Space & { landingAtTop?: boolean }).landingAtTop === true &&
+        space.landing?.at?.slice(0, 2).every(Number.isFinite) && space.landing.at.length >= 2
+      ) ? local.map(({ space }) => space.landing!.at) : [];
+      const axis = local[0]?.angle;
+      const along = ([x, y]: number[]) => x * Math.cos(axis ?? 0) + y * Math.sin(axis ?? 0);
+      const extents = exits.length ? ring.map(along) : [];
+      const min = Math.min(...extents), max = Math.max(...extents);
+      const mid = (min + max) / 2;
+      const exitSide = exits.length && exits.every(point => along(point) >= mid + (max - min) * 0.2) ? 1
+        : exits.length && exits.every(point => along(point) <= mid - (max - min) * 0.2) ? -1 : 0;
+      for (let i = 0; i < ring.length; i++) {
+        const a = ring[i], b = ring[(i + 1) % ring.length];
+        const dx = b[0] - a[0], dy = b[1] - a[1];
+        const length = Math.hypot(dx, dy);
+        const longSide = adjacent.some(({ angle }) =>
+          Math.abs(dx * Math.cos(angle) + dy * Math.sin(angle)) >= length * 0.95);
+        const closedEnd = exitSide !== 0 &&
+          Math.abs(along(a) - along(b)) <= length * 0.32 &&
+          [a, b].every(point => exitSide * (along(point) - mid) <= -(max - min) * 0.2);
+        if (length < 0.05 || (!longSide && !closedEnd)) continue;
+        const key = [a.join(","), b.join(",")].sort().join("|");
+        if (seen.has(key)) continue;
+        seen.add(key);
+        edges.push([a, b]);
+      }
+    }
+  }
+  return edges;
+}
 
 function boundsOf(polygons: MultiPolygon) {
   const points = polygons.flatMap((polygon) => polygon[0]);

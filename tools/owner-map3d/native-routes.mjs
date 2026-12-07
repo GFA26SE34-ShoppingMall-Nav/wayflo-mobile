@@ -11,3 +11,22 @@ export function nativeRoutes(selectedFloorId, features = [], legs = []) {
   }
   return result;
 }
+
+// Endpoint floors stay at full opacity in the overview.
+export function routeOverviewFloors(legs, transitions = []) {
+  const firstRide = transitions[0];
+  const lastRide = transitions.at(-1);
+  const start = firstRide?.afterLeg === -1 ? firstRide.fromFloorId : legs[0]?.floorId;
+  const end = lastRide?.afterLeg === legs.length - 1 ? lastRide.toFloorId : legs.at(-1)?.floorId;
+  return new Set([start, end].filter(Boolean));
+}
+
+export function dimmedRouteFloors(models, endpoints, legs) {
+  const elevations = models.filter(model => endpoints.has(model.floorId)).map(model => model.elevation);
+  const low = Math.min(...elevations);
+  const high = Math.max(...elevations);
+  const routed = new Set(legs.map(leg => leg.floorId));
+  return new Set(models.filter(model => !endpoints.has(model.floorId) && (
+    routed.has(model.floorId) || (model.elevation > low && model.elevation < high)
+  )).map(model => model.floorId));
+}

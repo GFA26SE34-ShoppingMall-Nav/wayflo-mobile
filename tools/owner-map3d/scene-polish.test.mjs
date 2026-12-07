@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { PerspectiveCamera, Vector3 } from 'three';
 import { sceneFrame, routeFrame, cameraPose, BUILDING_SPREAD } from './scene-framing.mjs';
 import { fitLabelText, labelBudget, canShowLabel } from './label-layout.mjs';
-import { nativeRoutes } from './native-routes.mjs';
+import { dimmedRouteFloors, nativeRoutes, routeOverviewFloors } from './native-routes.mjs';
 import { routePath } from './route-path.mjs';
 
 test('route overview fits route points and floor elevations instead of a stale POI or whole footprint', () => {
@@ -37,6 +37,35 @@ test('whole-building route retains all floor legs; selected floor stays isolated
   assert.deepEqual(Object.keys(nativeRoutes(null, [], legs)).sort(), ['2', 'G']);
   assert.deepEqual(nativeRoutes('2', [{ kind: 'line', points: legs[1].points }], legs), { '2': [legs[1].points] });
   assert.deepEqual(nativeRoutes(null), {});
+});
+
+test('overview dims the intermediate floor even for a direct lift, keeping the route coordinates', () => {
+  const legs = [
+    { floorId: '1', points: [[0, 0], [5, 5]] },
+    { floorId: '2', points: [[5, 5], [5, 5]] },
+    { floorId: '3', points: [[5, 5], [10, 8]] },
+  ];
+  const direct = [legs[0], legs[2]];
+  assert.deepEqual([...routeOverviewFloors(direct)], ['1', '3']);
+  assert.deepEqual([...routeOverviewFloors(legs)], ['1', '3']);
+  const actualWalk = [legs[0], { floorId: '2', points: [[5, 5], [6, 5]] }, legs[2]];
+  assert.deepEqual([...routeOverviewFloors(actualWalk)], ['1', '3']);
+  assert.deepEqual([...routeOverviewFloors(legs, [
+    { afterLeg: 0, fromFloorId: '1', toFloorId: '2', type: 'elevator' },
+    { afterLeg: 1, fromFloorId: '2', toFloorId: '3', type: 'escalator' },
+  ])], ['1', '3']);
+  const models = [{ floorId: '1', elevation: 0 }, { floorId: '2', elevation: 4 }, { floorId: '3', elevation: 8 }];
+  const endpoints = routeOverviewFloors(direct);
+  assert.deepEqual([...dimmedRouteFloors(
+    [...models, { floorId: '4', elevation: 12 }], endpoints, direct,
+  )], ['2']);
+  assert.deepEqual([...dimmedRouteFloors(models, endpoints, actualWalk)], ['2']);
+  assert.deepEqual(routePath(models, actualWalk, 3).filter(point => point[1] === 12.9), [
+    [5, 12.9, -5], [6, 12.9, -5],
+  ]);
+  assert.deepEqual(routePath(models, direct, 3), [
+    [0, 0.9, -0], [5, 0.9, -5], [5, 24.9, -5], [10, 24.9, -8],
+  ]);
 });
 
 const floors = [0, 4, 8, 12].map((elevation) => ({ bounds: [10, 20, 160, 120], elevation }));

@@ -1,6 +1,9 @@
 import { Vector3 } from 'three';
 import { cameraPose } from './scene-framing.mjs';
 
+// Allow a near-horizontal side view, with a small margin above the horizon.
+export const maxMapPolarAngle = 87 * Math.PI / 180;
+
 // Bounds follow the visible floor/building, including portrait camera fitting.
 export function cameraLimits(frame, aspect, fov = 42, flat = false) {
   const pose = cameraPose(frame, aspect, fov, flat);
