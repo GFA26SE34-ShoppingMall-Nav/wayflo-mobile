@@ -1,4 +1,3 @@
-import 'package:wayflo_mobile/core/widgets/wayflo_network_image.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_overlays.dart';
 import 'package:wayflo_mobile/core/widgets/sheet_scroll_content.dart';
 import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
@@ -57,29 +56,21 @@ class RouteOverviewPanel extends StatefulWidget {
     super.key,
     required this.controller,
     required this.route,
-    required this.floorTitles,
-    required this.shownFloorId,
-    required this.onFloor,
     required this.onStart,
     required this.onChange,
     required this.onClose,
     this.initiallyExpanded = false,
     this.onOverview,
-    this.loadPoiLogo,
   });
 
   final RouteController controller;
   final RouteResult route;
 
-  final Map<String, String> floorTitles;
-  final String? shownFloorId;
-  final ValueChanged<String> onFloor;
   final VoidCallback onStart;
   final VoidCallback onChange;
   final VoidCallback onClose;
   final bool initiallyExpanded;
   final VoidCallback? onOverview;
-  final Future<String?> Function(String poiId)? loadPoiLogo;
 
   @override
   State<RouteOverviewPanel> createState() => _RouteOverviewPanelState();
@@ -101,9 +92,6 @@ class _RouteOverviewPanelState extends State<RouteOverviewPanel> {
     setState(() => _expanded = value);
     if (_scrollController.hasClients) _scrollController.jumpTo(0);
   }
-
-  String _floorTitle(String id) =>
-      catalogFloorLabel(widget.floorTitles[id] ?? 'Tầng');
 
   Widget _dragRegion(Widget child) => GestureDetector(
     key: const ValueKey('route-sheet-drag-handle'),
@@ -200,7 +188,7 @@ class _RouteOverviewPanelState extends State<RouteOverviewPanel> {
                             style: WayFloTypography.title2,
                           ),
                           Text(
-                            '${route.distanceLabel} · ${route.transitions.length} lần chuyển tầng',
+                            route.distanceLabel,
                             style: WayFloTypography.footnote.copyWith(
                               color: WayFloTokens.textSecondary,
                             ),
@@ -214,16 +202,12 @@ class _RouteOverviewPanelState extends State<RouteOverviewPanel> {
                               constraints.maxWidth < 300 ||
                               MediaQuery.textScalerOf(context).scale(16) > 22;
                           final origin = _RouteEndpointIdentity(
-                            endpoint: widget.controller.start?.endpoint,
                             name: route.from,
-                            loadLogo: widget.loadPoiLogo,
-                            fallback: Icons.my_location_outlined,
+                            icon: Icons.my_location_outlined,
                           );
                           final destination = _RouteEndpointIdentity(
-                            endpoint: widget.controller.destination.endpoint,
                             name: route.to,
-                            loadLogo: widget.loadPoiLogo,
-                            fallback: Icons.place_outlined,
+                            icon: Icons.place_outlined,
                           );
                           if (stacked) {
                             return Column(
@@ -253,38 +237,21 @@ class _RouteOverviewPanelState extends State<RouteOverviewPanel> {
                           );
                         },
                       ),
-                      const SizedBox(height: WayFloTokens.space12),
-                      const Divider(
-                        height: WayFloTokens.space16,
-                        color: WayFloTokens.borderSubtle,
-                      ),
                       if (_expanded) ...[
-                        const Text(
-                          'Các tầng đi qua',
+                        const SizedBox(height: WayFloTokens.space12),
+                        const Divider(
+                          height: WayFloTokens.space16,
+                          color: WayFloTokens.borderSubtle,
+                        ),
+                        Text(
+                          'Chỉ đường tới ${route.to}',
                           style: WayFloTypography.headline,
                         ),
                         const SizedBox(height: WayFloTokens.space8),
-                        _buildFloorDetails(),
-                      ] else if (route.floorIds.isNotEmpty)
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Icon(
-                              Icons.layers_outlined,
-                              size: WayFloTokens.space20,
-                              color: WayFloTokens.textSecondary,
-                            ),
-                            const SizedBox(width: WayFloTokens.space8),
-                            Expanded(
-                              child: Text(
-                                route.floorIds.map(_floorTitle).join(' → '),
-                                style: WayFloTypography.subheadline.copyWith(
-                                  color: WayFloTokens.textSecondary,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
+                        _buildRouteModes(),
+                        const SizedBox(height: WayFloTokens.space12),
+                        _buildRouteSteps(),
+                      ],
                       if (route.notices.isNotEmpty) ...[
                         const SizedBox(height: WayFloTokens.space8),
                         RouteNoticeBanner(notices: route.notices),
@@ -316,187 +283,79 @@ class _RouteOverviewPanelState extends State<RouteOverviewPanel> {
     );
   }
 
-  Widget _buildFloorDetails() {
-    final route = widget.route;
-    final floors = route.floorIds;
-    var currentFloor = floors.firstOrNull;
-    String? previousHeading;
-    final instructions = <Widget>[];
-    if (currentFloor != null) {
-      instructions.add(_floorHeading(currentFloor, 0));
-      previousHeading = currentFloor;
-    }
-    instructions.add(
-      _RouteDetailRow(
-        icon: Icons.location_on_outlined,
-        label: 'Xuất phát từ ${route.from}',
-      ),
+  Widget _buildRouteModes() {
+    final controller = widget.controller;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: WayFloTokens.space8,
+          runSpacing: WayFloTokens.space8,
+          children: [
+            for (final mode in RouteMode.values)
+              if (mode == controller.mode || controller.isModeAvailable(mode))
+                ChoiceChip(
+                  selected: mode == controller.mode,
+                  label: Text(switch (mode) {
+                    RouteMode.fastest => 'Nhanh nhất',
+                    RouteMode.avoidStairs => 'Tránh thang bộ',
+                    RouteMode.accessible => 'Xe lăn, xe đẩy',
+                  }),
+                  onSelected: controller.switchingTo == null
+                      ? (_) => controller.switchMode(mode)
+                      : null,
+                ),
+          ],
+        ),
+        if (controller.switchingTo != null) const LinearProgressIndicator(),
+        if (controller.modeError case final error?)
+          Text(
+            error,
+            style: WayFloTypography.caption.copyWith(
+              color: WayFloTokens.destructive,
+            ),
+          ),
+      ],
     );
-    var transferIndex = 0;
-    for (var index = 0; index < route.steps.length; index++) {
-      final step = route.steps[index];
-      final transfer = step.kind == RouteStepKind.vertical
-          ? route.transitions.elementAtOrNull(transferIndex++)
-          : null;
-      final legIndex = route.legIndexOfStep(index);
-      currentFloor =
-          step.floorId ??
-          transfer?.fromFloorId ??
-          (legIndex == null ? null : route.legs[legIndex].floorId) ??
-          (step.kind == RouteStepKind.arrive
-              ? floors.lastOrNull
-              : currentFloor);
-      if (currentFloor != null && currentFloor != previousHeading) {
-        instructions.add(
-          _floorHeading(currentFloor, floors.indexOf(currentFloor)),
-        );
-        previousHeading = currentFloor;
-      }
-      instructions.add(_RouteDetailRow(icon: stepIcon(step), label: step.text));
-      currentFloor = transfer?.toFloorId ?? currentFloor;
-    }
-    if (!route.steps.any((step) => step.kind == RouteStepKind.arrive)) {
-      final lastFloor = floors.lastOrNull;
-      if (lastFloor != null && lastFloor != previousHeading) {
-        instructions.add(_floorHeading(lastFloor, floors.length - 1));
-      }
-      instructions.add(
-        _RouteDetailRow(icon: Icons.flag_outlined, label: 'Đến ${route.to}'),
-      );
-    }
+  }
+
+  Widget _buildRouteSteps() {
+    final route = widget.route;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: instructions,
+      children: [
+        _RouteDetailRow(
+          icon: Icons.location_on_outlined,
+          label: 'Xuất phát từ ${route.from}',
+        ),
+        for (final step in route.steps)
+          _RouteDetailRow(
+            icon: stepIcon(step),
+            label: step.text,
+            distanceM: step.distanceM,
+          ),
+        if (!route.steps.any((step) => step.kind == RouteStepKind.arrive))
+          _RouteDetailRow(icon: Icons.flag_outlined, label: 'Đến ${route.to}'),
+      ],
     );
   }
-
-  Widget _floorHeading(String id, int index) => Padding(
-    padding: const EdgeInsets.only(top: WayFloTokens.space12),
-    child: Semantics(
-      header: true,
-      child: InkWell(
-        borderRadius: WayFloTokens.radiusControl,
-        onTap: () => widget.onFloor(id),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            minHeight: WayFloTokens.minimumTouchTarget,
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: WayFloTokens.space28,
-                height: WayFloTokens.space28,
-                alignment: Alignment.center,
-                decoration: const BoxDecoration(
-                  color: WayFloTokens.brandBlue,
-                  shape: BoxShape.circle,
-                ),
-                child: Text(
-                  '${index + 1}',
-                  style: WayFloTypography.footnote.copyWith(
-                    color: WayFloTokens.textInverse,
-                  ),
-                ),
-              ),
-              const SizedBox(width: WayFloTokens.space12),
-              Expanded(
-                child: Text(_floorTitle(id), style: WayFloTypography.headline),
-              ),
-            ],
-          ),
-        ),
-      ),
-    ),
-  );
 }
 
-/// Resolves branding by the real POI endpoint, never by its display name.
-class _RouteEndpointIdentity extends StatefulWidget {
-  const _RouteEndpointIdentity({
-    required this.endpoint,
-    required this.name,
-    required this.loadLogo,
-    required this.fallback,
-  });
-  final RouteEndpoint? endpoint;
+class _RouteEndpointIdentity extends StatelessWidget {
+  const _RouteEndpointIdentity({required this.name, required this.icon});
+
   final String name;
-  final Future<String?> Function(String)? loadLogo;
-  final IconData fallback;
-  @override
-  State<_RouteEndpointIdentity> createState() => _RouteEndpointIdentityState();
-}
-
-class _RouteEndpointIdentityState extends State<_RouteEndpointIdentity> {
-  Future<String?>? _logo;
-  String? get _poiId => switch (widget.endpoint) {
-    PoiEndpoint(:final poiId) => poiId,
-    _ => null,
-  };
-  @override
-  void initState() {
-    super.initState();
-    _resolve();
-  }
-
-  @override
-  void didUpdateWidget(covariant _RouteEndpointIdentity oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    final oldId = switch (oldWidget.endpoint) {
-      PoiEndpoint(:final poiId) => poiId,
-      _ => null,
-    };
-    if (oldId != _poiId || oldWidget.loadLogo != widget.loadLogo) _resolve();
-  }
-
-  void _resolve() {
-    final id = _poiId;
-    _logo = id == null || widget.loadLogo == null ? null : _load(id);
-  }
-
-  Future<String?> _load(String id) async {
-    try {
-      return await widget.loadLogo!(id);
-    } catch (_) {
-      return null;
-    }
-  }
+  final IconData icon;
 
   @override
   Widget build(BuildContext context) {
-    Widget fallback() => Icon(
-      widget.fallback,
-      size: WayFloTokens.space20,
-      color: WayFloTokens.brandBlue,
-    );
     return Row(
       children: [
-        ClipRRect(
-          borderRadius: WayFloTokens.radiusControl,
-          child: Container(
-            width: WayFloTokens.space32,
-            height: WayFloTokens.space32,
-            color: WayFloTokens.bgPrimary,
-            child: FutureBuilder<String?>(
-              future: _logo,
-              builder: (context, snapshot) {
-                final url = snapshot.data?.trim();
-                return url == null || url.isEmpty
-                    ? fallback()
-                    : WayFloNetworkImage(
-                        url,
-                        isLogo: true,
-                        fit: BoxFit.contain,
-                        excludeFromSemantics: true,
-                        errorBuilder: (_, error, stack) => fallback(),
-                      );
-              },
-            ),
-          ),
-        ),
+        Icon(icon, size: WayFloTokens.space20, color: WayFloTokens.brandBlue),
         const SizedBox(width: WayFloTokens.space8),
         Expanded(
           child: Text(
-            widget.name,
+            name,
             style: WayFloTypography.subheadline.copyWith(
               fontWeight: WayFloTypography.semibold,
             ),
@@ -508,22 +367,60 @@ class _RouteEndpointIdentityState extends State<_RouteEndpointIdentity> {
 }
 
 class _RouteDetailRow extends StatelessWidget {
-  const _RouteDetailRow({required this.icon, required this.label});
+  const _RouteDetailRow({
+    required this.icon,
+    required this.label,
+    this.distanceM,
+  });
 
   final IconData icon;
   final String label;
+  final double? distanceM;
 
   @override
-  Widget build(BuildContext context) => Padding(
+  Widget build(BuildContext context) => Container(
+    margin: const EdgeInsetsDirectional.only(start: WayFloTokens.space12),
+    decoration: const BoxDecoration(
+      border: BorderDirectional(
+        start: BorderSide(color: WayFloTokens.borderSubtle),
+      ),
+    ),
     padding: const EdgeInsets.symmetric(
       horizontal: WayFloTokens.space12,
       vertical: WayFloTokens.space8,
     ),
     child: Row(
       children: [
-        Icon(icon, size: WayFloTokens.space20, color: WayFloTokens.actionBlue),
+        Container(
+          width: WayFloTokens.space40,
+          height: WayFloTokens.space40,
+          decoration: const BoxDecoration(
+            color: WayFloTokens.selectedFill,
+            borderRadius: WayFloTokens.radiusControl,
+          ),
+          child: Icon(
+            icon,
+            size: WayFloTokens.space20,
+            color: WayFloTokens.actionBlue,
+          ),
+        ),
         const SizedBox(width: WayFloTokens.space12),
-        Expanded(child: Text(label, style: WayFloTypography.body)),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(label, style: WayFloTypography.headline),
+              if (distanceM case final metres?
+                  when metres.isFinite && metres > 0)
+                Text(
+                  '${metres.round()} m',
+                  style: WayFloTypography.caption.copyWith(
+                    color: WayFloTokens.brandBlue,
+                  ),
+                ),
+            ],
+          ),
+        ),
       ],
     ),
   );

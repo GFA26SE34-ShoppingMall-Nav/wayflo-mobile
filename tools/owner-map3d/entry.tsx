@@ -1,5 +1,6 @@
 import UtilityPins from './UtilityPins';
 import { routePersonAngle } from "./route-person.mjs";
+import { roundFloorRoute } from "./rounded-route.mjs";
 import RoutePerson from "./RoutePerson";
 import React, { useEffect, useMemo, useState, useRef } from "react";
 import FloorPlanView, { type PlanHandle } from "./FloorPlanView";
@@ -12,7 +13,9 @@ import BuildingView3D from "./WebBuildingView3D";
 import { addPoiLogos, usePoiLogos } from "./PoiLabels";
 import { supportsWebGL } from "./webgl";
 import { BUILDING_SPREAD } from "./scene-framing.mjs";
-import { nativeRoutes } from "./native-routes.mjs";
+import { maxMapPolarAngle } from "./camera-limits.mjs";
+import { milestoneCameraPose, milestoneDirection, milestoneLabelY, milestonePersonHeight } from "./milestone-camera.mjs";
+import { dimmedRouteFloors, nativeRoutes, routeOverviewFloors } from "./native-routes.mjs";
 import { routeHeading } from './plan-heading.mjs';
 
 import { renderLoopForVisibility } from './render-activity.mjs';
@@ -65,7 +68,12 @@ function modelsOf(input: any[]) {
   });
 }
 
-function NativeCamera({ data, elevation }: { data: any; elevation: number }) {
+type StepFraming = {
+  points: [number, number][];
+  direction: [number, number] | null;
+};
+
+function NativeCamera({ data, elevation, framing }: { data: any; elevation: number; framing: StepFraming }) {
   const { camera, controls, size, invalidate } = useThree();
   const seenCommands = useRef({ camera: 0, focus: -1 });
   const lastSize = useRef('');
@@ -88,7 +96,7 @@ function NativeCamera({ data, elevation }: { data: any; elevation: number }) {
       const spherical = new THREE.Spherical().setFromVector3(offset);
       spherical.theta = data.north ? 0 : spherical.theta + THREE.MathUtils.degToRad(data.rotate ?? 0);
       spherical.phi = THREE.MathUtils.clamp(
-        spherical.phi - THREE.MathUtils.degToRad(data.tilt ?? 0), 0.05, Math.PI / 2.05);
+        spherical.phi - THREE.MathUtils.degToRad(data.tilt ?? 0), 0.05, maxMapPolarAngle);
       camera.position.copy(orbit.target.clone().add(new THREE.Vector3().setFromSpherical(spherical)));
     }
     const viewport = `${size.width}:${size.height}`;
@@ -107,18 +115,17 @@ function NativeCamera({ data, elevation }: { data: any; elevation: number }) {
       const point = data.milestone ?? data.target;
       const target = new THREE.Vector3(point[0], elevation + .9, -point[1]);
       if (data.milestone) {
-        // Roomier follow view: reveal the aisle and upcoming turn around the milestone.
         const forward = orbit.target.clone().sub(camera.position).setY(0).normalize();
-        if (data.focusBearing != null) {
-          const bearing = THREE.MathUtils.degToRad(data.focusBearing);
-          forward.set(Math.sin(bearing), 0, -Math.cos(bearing));
-        } else if (forward.lengthSq() < 1e-4) {
-          forward.set(0, 0, -1);
-        }
-        const position = new THREE.Vector3(point[0], elevation + 5, -point[1])
-          .addScaledVector(forward, -8);
-        target.set(point[0], elevation + .9, -point[1]).addScaledVector(forward, 5);
-        offset.copy(position).sub(target);
+        const pose = milestoneCameraPose({
+          at: data.milestone,
+          elevation,
+          points: framing.points,
+          direction: framing.direction ?? (forward.lengthSq() > 1e-4 ? [forward.x, -forward.z] : null),
+          aspect: size.width / Math.max(1, size.height),
+          fov: (camera as THREE.PerspectiveCamera).fov ?? 42,
+        });
+        target.copy(pose.target);
+        offset.copy(pose.offset);
       } else if (data.focusBearing != null) {
         const bearing = THREE.MathUtils.degToRad(data.focusBearing);
         offset.set(-Math.sin(bearing) * 18, 16, Math.cos(bearing) * 18);
@@ -128,18 +135,21 @@ function NativeCamera({ data, elevation }: { data: any; elevation: number }) {
       const from = new THREE.Spherical().setFromVector3(camera.position.clone().sub(orbit.target));
       const to = new THREE.Spherical().setFromVector3(offset);
       to.theta = from.theta + Math.atan2(Math.sin(to.theta-from.theta), Math.cos(to.theta-from.theta));
-      animation.current = {from, to, target, startTarget: orbit.target.clone(), started: performance.now()};
+      animation.current = {
+        from, to, target, startTarget: orbit.target.clone(), started: performance.now(),
+        duration: data.milestone ? 480 : 280,
+      };
     }
     seenCommands.current.camera = data.camera;
     seenCommands.current.focus = data.focus;
     orbit.update();
     invalidate();
-  }, [data.camera, data.focus, data.fit, data.focusedStep, camera, controls, invalidate, elevation, size.width, size.height]);
+  }, [data.camera, data.focus, data.fit, data.focusedStep, framing, camera, controls, invalidate, elevation, size.width, size.height]);
   useFrame(() => {
     const move = animation.current;
     const orbit = controls as any;
     if (!move || !orbit) return;
-    const t = Math.min((performance.now()-move.started)/280,1);
+    const t = Math.min((performance.now()-move.started)/move.duration,1);
     const k = 1-Math.pow(1-t,3);
     orbit.target.lerpVectors(move.startTarget,move.target,k);
     const spherical = new THREE.Spherical(
@@ -225,27 +235,36 @@ function App() {
     const features = JSON.parse(routeKey);
     return nativeRoutes(data?.selectedFloorId, features, routeLegs);
   }, [routeKey, data?.selectedFloorId, routeLegs, data?.focusedStep]);
+  const milestone = data?.milestone as [number, number] | undefined;
+  const selectedFloorId = data?.selectedFloorId;
+  const [mx, my] = milestone ?? [];
+  const framing = useMemo<StepFraming>(() => {
+    const points = JSON.parse(routeKey).find((feature: any) => feature.kind === "step")?.points ?? [];
+    const direction = mx == null || my == null
+      ? null
+      : milestoneDirection([mx, my], points, routeLegs, selectedFloorId);
+    return { points, direction };
+  }, [routeKey, routeLegs, selectedFloorId, mx, my]);
   if (!data || !models.length) return null;
   const spread = BUILDING_SPREAD;
-  const elevation = (models.find((m) => m.floorId === data.selectedFloorId)?.elevation ?? 0) * spread;
+  const activeFloor = models.find((m) => m.floorId === data.selectedFloorId);
+  const elevation = (activeFloor?.elevation ?? 0) * spread;
   const step = (data.routes ?? []).find((r: any) => r.kind === "step");
   if (data.viewMode === '2d') return <NativePlan data={data} models={models} routes={routes} colors={spaceColors} />;
   const overview = !data.selectedFloorId && data.focusedStep == null;
-  const routeOrders = routeLegs.flatMap((leg: { floorId: string }) => {
-    const order = data.floorOrders?.[leg.floorId];
-    return typeof order === 'number' ? [order] : [];
-  });
   const hiddenFloors = new Set<string>(hidden);
-  if (overview && routeOrders.length === routeLegs.length && new Set(routeOrders).size > 1) {
-    const low = Math.min(...routeOrders);
-    const high = Math.max(...routeOrders);
-    for (const model of models) {
-      const order = data.floorOrders?.[model.floorId];
-      if (order < low || order > high) hiddenFloors.add(model.floorId);
+  let dimmedFloors: Set<string> | undefined;
+  if (overview) {
+    const routeFloors = routeOverviewFloors(routeLegs, data.transitions);
+    if (routeFloors.size > 1 || routeLegs.some((leg: { floorId: string }) => !routeFloors.has(leg.floorId))) {
+      dimmedFloors = dimmedRouteFloors(models, routeFloors, routeLegs);
+      for (const model of models) {
+        if (!routeFloors.has(model.floorId) && !dimmedFloors.has(model.floorId)) hiddenFloors.add(model.floorId);
+      }
     }
   }
   return <SafeScene>
-    <BuildingView3D models={models} selectedFloorId={data.selectedFloorId} hidden={hiddenFloors}
+    <BuildingView3D models={models} selectedFloorId={data.selectedFloorId} hidden={hiddenFloors} dimmedFloors={dimmedFloors}
       selectedSpaceId={data.selectedSpaceId} onlySelected={data.onlySelected}
       spaceColors={spaceColors}
       followingMilestone={Boolean(data.milestone)}
@@ -257,21 +276,28 @@ function App() {
       spread={spread} rides={data.rides ?? []}
       viewMode={data.viewMode ?? '3d'}
       orderedRouteLegs={data.selectedFloorId || data.focusedStep != null ? undefined : routeLegs}
+      routeTransitions={data.transitions}
       chrome={false} command={{ action: "fit", nonce: data.fit }}
       onSelectSpace={(id) => send("space", id)}
       onSelectFloor={(id) => send("floor", id)}
       onPickOnFloor={(floor, version, space) => space ? send("space", space) : send("floor", floor)}
-      routes={data.focusedStep != null && step?.points.length > 1 ? undefined : routes}>
+      routes={routes}>
       <UtilityPins data={data} models={models} spread={spread} onPick={(id: string) => send('utility', id)} />
       <CanvasHealth />
-      <NativeCamera data={data} elevation={elevation} />
-      {data.milestone
-        ? <RoutePerson position={[data.milestone[0], elevation, -data.milestone[1]]} angle={routePersonAngle(step?.points)} height={1.75} />
-         : null}
+      <NativeCamera data={data} elevation={elevation} framing={framing} />
+      {milestone && data.focusedStep != null && (
+        <group position={[milestone[0], elevation + 0.03, -milestone[1]]}>
+          <RoutePerson position={[0, 0, 0]} angle={framing.direction
+            ? Math.atan2(framing.direction[1], framing.direction[0]) + Math.PI / 2
+            : 0} height={milestonePersonHeight} />
+          <Label3D text={`Mốc ${data.focusedStep + 1}`} position={[0, milestoneLabelY, 0]}
+            height={0.44} background="#1664FF" color="#ffffff" occluded />
+        </group>
+      )}
       <RoutePins data={data} models={models} spread={spread} />
-      {step?.points.length > 1 && <Line
-        points={step.points.map(([x, y]: number[]) => [x, elevation + .95, -y])}
-        color="#1664FF" lineWidth={5} depthTest={false} renderOrder={1001} />}
+      {activeFloor && step?.points.length > 1 && <Line
+        points={roundFloorRoute(step.points, activeFloor).map(([x, y]): [number, number, number] => [x, elevation + .95, -y])}
+        color="#1664FF" lineWidth={5} depthWrite={false} renderOrder={1001} />}
     </BuildingView3D>
   </SafeScene>;
 }

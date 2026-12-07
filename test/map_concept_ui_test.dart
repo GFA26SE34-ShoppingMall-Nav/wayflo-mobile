@@ -75,9 +75,6 @@ void main() {
         RouteOverviewPanel(
           controller: idleRouteController(),
           route: twoFloorRoute(),
-          floorTitles: const {'f1': 'Tầng G', 'f2': 'Tầng 1'},
-          shownFloorId: 'f1',
-          onFloor: (_) {},
           onStart: () {},
           onChange: () {},
           onClose: () {},

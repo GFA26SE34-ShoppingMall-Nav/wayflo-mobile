@@ -157,6 +157,17 @@ class RouteController extends ChangeNotifier {
   bool get canSearch =>
       start != null && destination.isSelected && status != RouteStatus.loading;
 
+  Future<RouteResult> previewRoute(
+    StartPoint from,
+    RouteDestination to,
+    RouteMode selectedMode,
+  ) => _dataSource.findRoute(
+    buildingId,
+    from: from.endpoint,
+    to: to.endpoint,
+    mode: selectedMode,
+  );
+
   bool isModeAvailable(RouteMode value) =>
       availableModes?.contains(value) ?? true;
 

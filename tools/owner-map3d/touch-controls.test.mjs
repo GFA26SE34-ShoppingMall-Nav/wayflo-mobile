@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { PerspectiveCamera, TOUCH, Plane, Raycaster, Vector2, Vector3 } from 'three';
-import { cameraLimits } from './camera-limits.mjs';
+import { cameraLimits, maxMapPolarAngle } from './camera-limits.mjs';
 import { sceneFrame } from './scene-framing.mjs';
 import { createRequire } from 'node:module';
 import { TouchOrbitControls, touchTwistDelta } from './touch-controls.mjs';
@@ -79,6 +79,25 @@ test('rotation-disabled flat mode keeps existing two-finger pan/zoom without twi
   canvas.emit('pointerdown',1,100,200); canvas.emit('pointerdown',2,300,200);
   doc.emit('pointermove',1,200,100); doc.emit('pointermove',2,200,300);
   assert.ok(Math.abs(controls.getAzimuthalAngle()-bearing)<1e-9);
+  controls.dispose();
+});
+
+test('the map reaches a nearly horizontal side view without orbiting beneath the target', () => {
+  const { doc, canvas, camera, controls } = fixture();
+  controls.maxPolarAngle = maxMapPolarAngle;
+  controls.enableDamping = true;
+  canvas.emit('pointerdown', 1, 150, 690);
+  doc.emit('pointermove', 1, 150, 30);
+  for (let i = 0; i < 60; i++) controls.update();
+  assert.ok(Math.abs(controls.getPolarAngle() - maxMapPolarAngle) < 1e-6);
+  assert.ok(controls.getPolarAngle() > 85 * Math.PI / 180);
+  assert.ok(camera.position.y > controls.target.y);
+  const bearing = controls.getAzimuthalAngle();
+  doc.emit('pointermove', 1, 270, 30);
+  for (let i = 0; i < 60; i++) controls.update();
+  assert.ok(Math.abs(controls.getAzimuthalAngle() - bearing) > 0.3);
+  assert.ok(camera.position.y > controls.target.y);
+  doc.emit('pointerup', 1);
   controls.dispose();
 });
 
