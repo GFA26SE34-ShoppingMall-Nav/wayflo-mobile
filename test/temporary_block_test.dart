@@ -128,8 +128,8 @@ void main() {
             'blocks': [_closedLift],
             'modes': [
               {'mode': 'FASTEST', 'available': true},
-              {'mode': 'AVOID_STAIRS', 'available': false},
-              {'mode': 'ACCESSIBLE', 'available': false},
+              {'mode': 'ESCALATOR', 'available': false},
+              {'mode': 'ELEVATOR', 'available': false},
             ],
           },
         },
@@ -140,7 +140,7 @@ void main() {
           'b1',
           from: const PoiEndpoint('a'),
           to: const PoiEndpoint('b'),
-          mode: RouteMode.accessible,
+          mode: RouteMode.elevator,
         ),
         throwsA(
           isA<RouteModeUnavailableException>()

@@ -135,7 +135,7 @@ void main() {
             building: _building,
             dataSource: FakeMapSource(),
             routeDataSource: routes,
-            defaultRouteMode: RouteMode.accessible,
+            defaultRouteMode: RouteMode.elevator,
             clock: () => _monday10,
             initialRouteDestination: const RouteDestination(
               poiId: 'Haidilao',
@@ -153,7 +153,7 @@ void main() {
       await _chooseStart(tester, 'Zara');
       await tester.tap(find.text('Xem lộ trình'));
       await tester.pumpAndSettle();
-      expect(routes.asked.single.mode, RouteMode.accessible);
+      expect(routes.asked.single.mode, RouteMode.elevator);
     },
   );
 
@@ -478,7 +478,7 @@ void main() {
     await tester.tap(find.text('Xem lộ trình'));
     await pumpIndoorTransition(tester);
 
-    expect(routes.asked.single.mode, RouteMode.accessible);
+    expect(routes.asked.single.mode, RouteMode.elevator);
   });
 
   testWidgets('a route that cannot be made shows why and can be retried', (

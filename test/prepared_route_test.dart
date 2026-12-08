@@ -26,7 +26,7 @@ const _prepared = PreparedRoute(
     floorTitle: 'Tầng 2',
   ),
   start: StartPoint(endpoint: PoiEndpoint('Zara'), title: 'cạnh Zara'),
-  mode: RouteMode.accessible,
+  mode: RouteMode.elevator,
 );
 
 Future<Building3DController?> _open(
@@ -70,7 +70,7 @@ void main() {
       final asked = routes.asked.single;
       expect((asked.from as PoiEndpoint).poiId, 'Zara');
       expect((asked.to as PoiEndpoint).poiId, 'Haidilao');
-      expect(asked.mode, RouteMode.accessible);
+      expect(asked.mode, RouteMode.elevator);
       expect(map!.route, isNotNull);
       expect(find.text('Chọn địa điểm trong tòa nhà'), findsNothing);
       expect(find.text('Bắt đầu'), findsWidgets);

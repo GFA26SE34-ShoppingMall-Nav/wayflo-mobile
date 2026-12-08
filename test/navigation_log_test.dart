@@ -94,7 +94,7 @@ void main() {
     test('beginning opens it with the route the visitor saw', () async {
       final log = _FakeLog();
       final controller = await _onRoute(log)
-        ..setMode(RouteMode.accessible);
+        ..setMode(RouteMode.elevator);
       await controller.findRoute();
 
       controller.begin();
@@ -104,7 +104,7 @@ void main() {
       expect(started.buildingId, 'b1');
       expect((started.from as PoiEndpoint).poiId, 'zara');
       expect(started.destinationPoiId, 'haidilao');
-      expect(started.mode, RouteMode.accessible);
+      expect(started.mode, RouteMode.elevator);
       expect(started.distanceM, controller.result!.distanceM);
       expect(started.durationS, controller.result!.durationS);
     });
@@ -193,7 +193,7 @@ void main() {
       final controller = await _onRoute(log)
         ..begin();
 
-      controller.setMode(RouteMode.avoidStairs);
+      controller.setMode(RouteMode.escalator);
       await _settle();
 
       expect(log.ends, [('N1', NavigationEnd.cancelled)]);
@@ -355,7 +355,7 @@ void main() {
           'b 1',
           from: const PointEndpoint(floorId: 'f1', x: 1.5, y: 2),
           destinationPoiId: 'haidilao',
-          mode: RouteMode.accessible,
+          mode: RouteMode.elevator,
           distanceM: 120.5,
           durationS: 90,
         );
@@ -369,7 +369,7 @@ void main() {
             'point': {'floorId': 'f1', 'x': 1.5, 'y': 2.0},
           },
           'destinationPoiId': 'haidilao',
-          'mode': 'ACCESSIBLE',
+          'mode': 'ELEVATOR',
           'distanceM': 120.5,
           'durationS': 90,
         });
