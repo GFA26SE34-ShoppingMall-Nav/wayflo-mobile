@@ -296,11 +296,7 @@ class _RouteOverviewPanelState extends State<RouteOverviewPanel> {
               if (mode == controller.mode || controller.isModeAvailable(mode))
                 ChoiceChip(
                   selected: mode == controller.mode,
-                  label: Text(switch (mode) {
-                    RouteMode.fastest => 'Nhanh nhất',
-                    RouteMode.avoidStairs => 'Tránh thang bộ',
-                    RouteMode.accessible => 'Xe lăn, xe đẩy',
-                  }),
+                  label: Text(mode.label),
                   onSelected: controller.switchingTo == null
                       ? (_) => controller.switchMode(mode)
                       : null,

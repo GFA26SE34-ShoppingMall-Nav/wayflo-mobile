@@ -560,11 +560,7 @@ class _ModeTile extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          switch (mode) {
-                            RouteMode.fastest => 'Nhanh nhất',
-                            RouteMode.avoidStairs => 'Không đi thang bộ',
-                            RouteMode.accessible => 'Xe lăn, xe đẩy',
-                          },
+                          mode.label,
                           style: WayFloTypography.headline.copyWith(
                             color: selected
                                 ? WayFloTokens.brandBlue
@@ -572,14 +568,7 @@ class _ModeTile extends StatelessWidget {
                           ),
                         ),
                         Text(
-                          !available
-                              ? 'Không có đường'
-                              : switch (mode) {
-                                  RouteMode.fastest => 'Đi mọi loại thang',
-                                  RouteMode.avoidStairs =>
-                                    'Thang cuốn hoặc thang máy',
-                                  RouteMode.accessible => 'Chỉ dùng thang máy',
-                                },
+                          !available ? 'Không có đường' : mode.hint,
                           style: WayFloTypography.caption.copyWith(
                             color: WayFloTokens.textSecondary,
                           ),

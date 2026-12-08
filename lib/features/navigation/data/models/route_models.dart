@@ -3,20 +3,20 @@ import 'package:wayflo_mobile/core/errors/route_notice.dart';
 enum RouteMode {
   fastest(
     'FASTEST',
-    'Lộ trình đề xuất',
-    'Có thể đi thang bộ, thang cuốn hoặc thang máy',
+    'Nhanh nhất',
+    'Đi mọi loại thang',
     'Không có đường tới đây.',
   ),
-  avoidStairs(
-    'AVOID_STAIRS',
-    'Tránh thang bộ',
-    'Chuyển tầng bằng thang cuốn hoặc thang máy',
-    'Không có đường tránh thang bộ tới đây.',
+  escalator(
+    'ESCALATOR',
+    'Thang cuốn',
+    'Chỉ đi thang cuốn',
+    'Không có đường chỉ đi thang cuốn tới đây.',
   ),
-  accessible(
-    'ACCESSIBLE',
-    'Chỉ dùng thang máy',
-    'Chuyển tầng bằng thang máy, phù hợp xe lăn và xe đẩy',
+  elevator(
+    'ELEVATOR',
+    'Thang máy',
+    'Chỉ đi thang máy, hợp với xe lăn, xe đẩy',
     'Không có đường chỉ dùng thang máy tới đây.',
   );
 
@@ -28,7 +28,11 @@ enum RouteMode {
   final String noRoute;
 
   static RouteMode? fromCode(String? code) {
-    final wanted = code?.toUpperCase();
+    final wanted = switch (code?.toUpperCase()) {
+      'AVOID_STAIRS' => 'ESCALATOR',
+      'ACCESSIBLE' => 'ELEVATOR',
+      final other => other,
+    };
     for (final mode in values) {
       if (mode.code == wanted) return mode;
     }

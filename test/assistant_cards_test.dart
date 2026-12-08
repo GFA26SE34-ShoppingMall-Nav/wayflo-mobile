@@ -24,7 +24,7 @@ const _routeJson = {
   'toLabel': 'Nhà vệ sinh',
   'toPoiId': null,
   'toFloorName': 'Tầng 2',
-  'mode': 'ACCESSIBLE',
+  'mode': 'ELEVATOR',
   'distanceM': 96,
   'minutes': 2,
   'floors': 1,
@@ -338,7 +338,7 @@ void main() {
       expect((card.from as PoiEndpoint).poiId, 'katinat');
       expect((card.to as SpaceEndpoint).spaceId, 'wc-2');
       expect(card.toPoiId, isNull);
-      expect(card.mode, RouteMode.accessible);
+      expect(card.mode, RouteMode.elevator);
       expect(card.minutes, 2);
       expect(card.steps, hasLength(5));
       expect(card.warnings, ['Thang cuốn A']);

@@ -16,7 +16,7 @@ Map<String, dynamic> fixture({int minutes = 30, String status = 'DRAFT'}) => {
   'version': 1,
   'conversationId': 'c1',
   'buildingId': 'b1',
-  'mode': 'ACCESSIBLE',
+  'mode': 'ELEVATOR',
   'startKnown': true,
   'canReturnToStart': true,
   'startAt': '2026-11-04T14:00:00+07:00',
@@ -203,7 +203,7 @@ void main() {
   test('venue times preserve offset and navigation mode survives parsing', () {
     final plan = VisitPlan(fixture());
     expect(plan.end, '15:20');
-    expect(plan.mode.code, 'ACCESSIBLE');
+    expect(plan.mode.code, 'ELEVATOR');
     expect(plan.stops.first.walkFrom!.toJson(), {'poiId': 'start'});
     expect(plan.stops[1].pinned, isTrue);
   });
