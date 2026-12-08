@@ -256,12 +256,15 @@ class WayFloGlassSheetSurface extends StatelessWidget {
   final Widget child;
   final bool dismissible, showHandle;
   @override
-  Widget build(BuildContext context) => LiquidGlassSurface(
-    borderRadius: WayFloTokens.radiusSheet,
-    tint: WayFloTokens.glassTint,
-    shadow: false,
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: const BoxDecoration(
+      color: WayFloTokens.bgPrimary,
+      borderRadius: WayFloTokens.radiusSheet,
+    ),
     child: Material(
-      type: MaterialType.transparency,
+      color: WayFloTokens.bgPrimary,
+      borderRadius: WayFloTokens.radiusSheet,
+      clipBehavior: Clip.antiAlias,
       child: SafeArea(
         top: false,
         child: Column(
