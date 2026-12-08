@@ -23,7 +23,7 @@ const account = <String, Object?>{
   'role': 'VISITOR',
 };
 const preferences = <String, Object?>{
-  'routeMode': 'ACCESSIBLE',
+  'routeMode': 'ELEVATOR',
   'personalizationEnabled': true,
   'preferredCategories': ['coffee'],
   'description': {
@@ -118,12 +118,12 @@ void main() {
     expect(find.byIcon(Icons.badge_outlined), findsOneWidget);
     await t.tap(find.text('Sinh viên'));
     await t.scrollUntilVisible(
-      find.text('Lộ trình đề xuất').hitTestable(),
+      find.text('Nhanh nhất').hitTestable(),
       100,
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.byIcon(Icons.schedule_outlined), findsOneWidget);
-    await t.tap(find.text('Lộ trình đề xuất'));
+    await t.tap(find.text('Nhanh nhất'));
     await t.pump();
     await t.tap(find.text('Lưu thay đổi'));
     await t.pumpAndSettle();

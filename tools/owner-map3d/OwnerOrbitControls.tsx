@@ -1,14 +1,14 @@
 import { useEffect, useMemo } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { TouchOrbitControls } from './touch-controls.mjs';
-import { cameraLimits } from './camera-limits.mjs';
+import { cameraLimits, maxMapPolarAngle } from './camera-limits.mjs';
 import { Raycaster, Vector2, Vector3 } from 'three';
 
 // Use the controller shipped with the same Three.js version as the renderer.
 // The old three-stdlib touch implementation could dereference a missing finger.
-export function OwnerOrbitControls({ target, frame, maxPolarAngle, onGestureChange, dragMode = 'rotate', flat = false }: {
+export function OwnerOrbitControls({ target, frame, onGestureChange, dragMode = 'rotate', flat = false }: {
   frame?: Parameters<typeof cameraLimits>[0];
-  target?: [number, number, number]; maxPolarAngle: number;
+  target?: [number, number, number];
   onGestureChange?: (moved: boolean) => void;
   dragMode?: 'pan' | 'rotate';
   flat?: boolean;
@@ -27,11 +27,11 @@ export function OwnerOrbitControls({ target, frame, maxPolarAngle, onGestureChan
     controls.minAzimuthAngle = -Infinity;
     controls.maxAzimuthAngle = Infinity;
     controls.minPolarAngle = flat ? 0.001 : 0.15;
-    controls.maxPolarAngle = flat ? 0.001 : maxPolarAngle;
+    controls.maxPolarAngle = flat ? 0.001 : maxMapPolarAngle;
     if (x != null && y != null && z != null) controls.target.set(x, y, z);
     controls.update();
     invalidate();
-  }, [controls, x, y, z, maxPolarAngle, invalidate, flat]);
+  }, [controls, x, y, z, invalidate, flat]);
   const limits = frame ? cameraLimits(frame, size.width / Math.max(size.height, 1), (camera as any).fov ?? 42, flat) : null;
   const [cx, cy, cz] = limits?.center ?? [];
   useEffect(() => {

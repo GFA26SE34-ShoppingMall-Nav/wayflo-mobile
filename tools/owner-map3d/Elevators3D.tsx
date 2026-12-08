@@ -4,7 +4,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { elevatorPose, elevatorShafts, prepareElevatorModel, type ElevatorLevel, type ElevatorShaft } from "./elevator-model";
+import { cabinFit, elevatorPose, elevatorShafts, prepareElevatorModel, type ElevatorLevel, type ElevatorShaft } from "./elevator-model";
 import { batchStaticModel } from "./static-model.mjs";
 import { prepareStaticElevatorStack } from "./static-elevator-model";
 
@@ -46,8 +46,7 @@ function Shaft({ model, shaft, shadows, animate }: { model: GLTF; shaft: Elevato
   const highest = shaft.landings[shaft.landings.length - 1].z;
   const gaps = shaft.landings.slice(1).map((landing, index) => landing.z - shaft.landings[index].z).filter((gap) => gap > 0);
   const carHeight = Math.min(3.4, (gaps.length ? Math.min(...gaps) : 4) * 0.85);
-  const length = Math.min(shaft.length * 0.78, 3.2);
-  const width = Math.min(shaft.width * 0.78, 3.2);
+  const { length, width, x, y } = cabinFit(shaft);
   const scale: [number, number, number] = [length / instances.size.x, width / instances.size.y, carHeight / instances.size.z];
   const height = highest - lowest + carHeight + 0.15;
   const clipDuration = animations[0]?.duration ?? 0;
@@ -68,7 +67,7 @@ function Shaft({ model, shaft, shadows, animate }: { model: GLTF; shaft: Elevato
     if (moving) invalidate();
   });
   return (
-    <group position={[shaft.x, shaft.y, lowest]} rotation={[0, 0, shaft.angle]}>
+    <group position={[x, y, lowest]} rotation={[0, 0, shaft.angle]}>
       {/* One continuous transparent shaft and guide rails, not a stretched cabin. */}
       <mesh position={[0, 0, height / 2]} raycast={noRaycast}>
         <boxGeometry args={[length + 0.15, width + 0.15, height]} />

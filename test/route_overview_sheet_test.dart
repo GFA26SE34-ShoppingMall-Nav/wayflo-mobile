@@ -18,7 +18,6 @@ void main() {
         var starts = 0;
         var closes = 0;
         var overviews = 0;
-        String? selectedFloor;
         await tester.pumpWidget(
           MaterialApp(
             theme: AppTheme.light,
@@ -29,9 +28,6 @@ void main() {
                   RouteOverviewPanel(
                     controller: idleRouteController(),
                     route: twoFloorRoute(),
-                    floorTitles: const {'f1': 'Tầng 1', 'f2': 'Tầng 2'},
-                    shownFloorId: null,
-                    onFloor: (id) => selectedFloor = id,
                     onStart: () => starts++,
                     onChange: () {},
                     onClose: () => closes++,
@@ -45,15 +41,24 @@ void main() {
         final sheet = find.byKey(const ValueKey('route-sheet-gesture'));
         final compactHeight = tester.getSize(sheet).height;
         expect(find.text('Thay đổi'), findsNothing);
-        expect(find.textContaining('Tầng 1 → Tầng 2'), findsOneWidget);
-        expect(selectedFloor, isNull);
+        expect(find.textContaining('Tầng 1 → Tầng 2'), findsNothing);
         await tester.drag(
           find.byKey(const ValueKey('route-sheet-drag-handle')),
           const Offset(0, -100),
         );
         await tester.pumpAndSettle();
         expect(tester.getSize(sheet).height, greaterThan(compactHeight));
-        expect(find.text('Các tầng đi qua'), findsOneWidget);
+        expect(find.text('Các tầng đi qua'), findsNothing);
+        expect(find.text('Tầng 1'), findsNothing);
+        expect(find.text('Tầng 2'), findsNothing);
+        final transfer = find.text('Dùng thang máy lên Tầng 2');
+        expect(transfer, findsOneWidget);
+        final stepAfterTransfer = find.text('Đi 40 m tại Tầng 2');
+        expect(stepAfterTransfer, findsOneWidget);
+        expect(
+          tester.getTopLeft(transfer).dy,
+          lessThan(tester.getTopLeft(stepAfterTransfer).dy),
+        );
         expect(find.text('Thay đổi'), findsNothing);
         await tester.drag(
           find.byKey(const ValueKey('route-sheet-drag-handle')),
@@ -83,7 +88,6 @@ void main() {
     addTearDown(controller.dispose);
     await controller.findRoute();
     var edits = 0;
-    final requestedLogos = <String>[];
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light,
@@ -92,14 +96,7 @@ void main() {
             alignment: Alignment.bottomCenter,
             child: RouteOverviewPanel(
               controller: controller,
-              loadPoiLogo: (id) async {
-                requestedLogos.add(id);
-                throw StateError("missing logo");
-              },
               route: controller.result!,
-              floorTitles: const {},
-              shownFloorId: null,
-              onFloor: (_) {},
               onStart: () {},
               onChange: () => edits++,
               onClose: () {},
@@ -109,7 +106,8 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(requestedLogos, ['z', 'p']);
+    expect(find.byIcon(Icons.my_location_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.place_outlined), findsOneWidget);
     expect(find.text('Xem lộ trình'), findsNothing);
     expect(find.text('Thu gọn'), findsNothing);
     expect(find.byKey(const ValueKey('route-mode-selector')), findsNothing);

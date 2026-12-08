@@ -221,9 +221,9 @@ class _VisitBriefState extends State<_VisitBrief> {
               VisitBrief(
                 'Lên lộ trình trong tòa nhà cho mình khoảng $minutes phút. '
                 '${selected.isEmpty ? 'Mình chưa có mong muốn cụ thể, bạn gợi ý giúp.' : 'Mình muốn ${selected.join(', ').toLowerCase()}. '}'
-                '${accessible ? 'Cần đường đi không có bậc, dùng chế độ ACCESSIBLE. ' : ''}'
+                '${accessible ? 'Cần đường đi không có bậc, dùng chế độ ELEVATOR. ' : ''}'
                 'Chừa khoảng 10 phút dự phòng, không cần cố xếp kín lịch.',
-                accessible ? 'ACCESSIBLE' : 'FASTEST',
+                accessible ? 'ELEVATOR' : 'FASTEST',
               ),
             ),
           ),

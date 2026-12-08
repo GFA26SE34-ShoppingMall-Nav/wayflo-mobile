@@ -11,11 +11,12 @@ type Label3DProps = {
   height: number;
   background: string;
   color: string;
+  occluded?: boolean;
 };
 
 const SCALE = 3;
 
-export default function Label3D({ text, position, height, background, color }: Label3DProps) {
+export default function Label3D({ text, position, height, background, color, occluded = false }: Label3DProps) {
   const { texture, aspect } = useMemo(() => {
     const canvas = document.createElement("canvas");
     const context = canvas.getContext("2d");
@@ -45,7 +46,7 @@ export default function Label3D({ text, position, height, background, color }: L
   return (
     <sprite position={position} scale={[height * aspect, height, 1]} renderOrder={10}>
       {/* toneMapped={false}: giữ đúng màu chữ và nền của nhãn, nếu không bộ ánh xạ tông của cảnh làm trắng thành xám, khó đọc. */}
-      <spriteMaterial map={texture} transparent depthTest={false} toneMapped={false} />
+      <spriteMaterial map={texture} transparent depthTest={occluded} depthWrite={!occluded} toneMapped={false} />
     </sprite>
   );
 }

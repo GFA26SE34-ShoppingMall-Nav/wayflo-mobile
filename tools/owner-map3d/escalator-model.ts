@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import type { Fixture } from "./fixtures";
 import { canRenderEscalator } from "./escalator-visibility.mjs";
+import { escalatorLaneLayout } from "./escalator-layout";
 
 type ModelPart = { geometry: THREE.BufferGeometry; material: THREE.Material | THREE.Material[]; transparent: boolean };
 export type EscalatorModel = { parts: ModelPart[]; length: number; width: number; rise: number };
@@ -37,12 +38,9 @@ export function prepareEscalatorModel(scene: THREE.Object3D): EscalatorModel {
 /** Match the CAD footprint and the connected upper floor, including the building's floor-spread setting. */
 export function escalatorMatrices(items: Fixture[], rises: Record<string, number>, model: Pick<EscalatorModel, "length" | "width" | "rise">): THREE.Matrix4[] {
   return items.filter((item) => canRenderEscalator(item, rises)).flatMap((item) => {
-    const lanes = item.width >= 3.2 ? 2 : 1;
-    const width = Math.min(item.width / lanes - 0.3, 1.4);
     const rotation = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), item.angle);
-    const scale = new THREE.Vector3(item.length * 0.96 / model.length, width / model.width, rises[item.id] / model.rise);
-    return Array.from({ length: lanes }, (_, index) => {
-      const offset = lanes === 1 ? 0 : (index - 0.5) * (width + 0.35);
+    return escalatorLaneLayout(item.width).map(({ width, offset }) => {
+      const scale = new THREE.Vector3(item.length / model.length, width / model.width, rises[item.id] / model.rise);
       const position = new THREE.Vector3(item.x - Math.sin(item.angle) * offset, item.y + Math.cos(item.angle) * offset, 0);
       return new THREE.Matrix4().compose(position, rotation, scale);
     });

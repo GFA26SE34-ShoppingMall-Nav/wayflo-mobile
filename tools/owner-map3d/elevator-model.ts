@@ -3,8 +3,30 @@ import type { Space } from "@/lib/api/floor-maps";
 import { fixturesOf, type Fixture } from "./fixtures";
 import { connectorLinks } from "./stack";
 
-export type ElevatorLevel = { floorId: string; elevation: number; spaces: Space[] };
-export type ElevatorShaft = Fixture & { landings: { floorId: string; z: number }[] };
+type Opening = { geometry: { type: string; coordinates: number[][] }; properties: { spaceAId?: string; spaceBId?: string } };
+export type ElevatorLevel = { floorId: string; elevation: number; spaces: Space[]; structure?: { openings?: { features?: Opening[] } } };
+export type ElevatorShaft = Fixture & { landings: { floorId: string; z: number }[]; front?: number };
+
+function shaftDoor(item: Fixture, levels: ElevatorLevel[], ids: ReadonlySet<string>) {
+  for (const { structure } of levels) for (const { geometry, properties } of structure?.openings?.features ?? []) {
+    if (geometry.type !== "LineString" || geometry.coordinates.length < 2) continue;
+    if (!(properties.spaceAId && ids.has(properties.spaceAId)) && !(properties.spaceBId && ids.has(properties.spaceBId))) continue;
+    const [ax, ay] = geometry.coordinates[0], [bx, by] = geometry.coordinates[geometry.coordinates.length - 1], length = Math.hypot(bx - ax, by - ay);
+    if (length < 0.4) continue;
+    let nx = -(by - ay) / length, ny = (bx - ax) / length;
+    const gap = (ax - item.x) * nx + (ay - item.y) * ny;
+    if (gap < 0) { nx = -nx; ny = -ny; }
+    return { angle: Math.atan2(ny, nx), front: Math.abs(gap) };
+  }
+  return null;
+}
+
+export function cabinFit(shaft: ElevatorShaft) {
+  const length = Math.min(shaft.length * 0.78, 3.2);
+  const width = Math.min(shaft.width * (shaft.front === undefined ? 0.78 : 0.9), 3.2);
+  const shift = shaft.front === undefined ? 0 : Math.max(0, shaft.front - length / 2);
+  return { length, width, x: shaft.x + Math.cos(shaft.angle) * shift, y: shaft.y + Math.sin(shaft.angle) * shift };
+}
 
 /** Group only connected lift rooms; a stack is one shaft, not one cabin per floor. */
 export function elevatorShafts(levels: ElevatorLevel[], spread: number, visible: ReadonlySet<string>): ElevatorShaft[] {
@@ -29,7 +51,10 @@ export function elevatorShafts(levels: ElevatorLevel[], spread: number, visible:
     if (!shown.length) return [];
     const first = group[0].item;
     const heading = ((first.angle % Math.PI) + Math.PI) % Math.PI;
-    return [{ ...first, angle: heading > Math.PI - 1e-6 ? 0 : heading, length: Math.min(...group.map(({ item }) => item.length)), width: Math.min(...group.map(({ item }) => item.width)), landings: shown.map(({ floorId, z }) => ({ floorId, z })) }];
+    const length = Math.min(...group.map(({ item }) => item.length)), width = Math.min(...group.map(({ item }) => item.width));
+    const door = shaftDoor(first, ordered, new Set(group.map(({ item }) => item.id)));
+    const across = door !== null && Math.abs(Math.sin(door.angle - first.angle)) > 0.7;
+    return [{ ...first, angle: door ? door.angle : heading > Math.PI - 1e-6 ? 0 : heading, length: across ? width : length, width: across ? length : width, ...(door ? { front: door.front } : {}), landings: shown.map(({ floorId, z }) => ({ floorId, z })) }];
   });
 }
 

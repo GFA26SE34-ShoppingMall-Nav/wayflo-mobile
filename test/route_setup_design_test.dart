@@ -89,15 +89,15 @@ void main() {
           capture.dispose();
         });
       }
-      await t.scrollUntilVisible(find.text('Chỉ dùng thang máy'), 100);
+      await t.scrollUntilVisible(find.text('Thang máy'), 100);
       await Scrollable.ensureVisible(
-        t.element(find.text('Chỉ dùng thang máy')),
+        t.element(find.text('Thang máy')),
         alignment: 0.5,
       );
       await t.pumpAndSettle();
-      await t.tap(find.text('Chỉ dùng thang máy'));
+      await t.tap(find.text('Thang máy'));
       await t.pumpAndSettle();
-      expect(c.mode, RouteMode.accessible);
+      expect(c.mode, RouteMode.elevator);
       c.setStart(const StartPoint(endpoint: PoiEndpoint('z'), title: 'Zara'));
       await t.pumpAndSettle();
       expect(

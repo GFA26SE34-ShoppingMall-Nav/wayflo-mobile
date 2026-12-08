@@ -4,6 +4,7 @@ import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import Escalators3D from "./Escalators3D";
 import { fallbackFixtures } from "./escalator-visibility.mjs";
+import { escalatorLaneLayout } from "./escalator-layout";
 import { useFixtureModel } from "./fixture-models";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { Space } from "@/lib/api/floor-maps";
@@ -84,15 +85,13 @@ function escalator(b: Builder, length: number, width: number, reach?: number) {
   const rise = reach ?? 2;
   const run = Math.max(length * 0.62, 2);
   const flat = Math.min(length * 0.14, 1);
-  const lanes = width >= 3.2 ? 2 : 1;
-  const lane = Math.min(width / lanes - 0.3, 1.4);
   const slope = Math.atan2(rise, run);
   const span = Math.hypot(run, rise);
   const tilt: Vec3 = [0, -slope, 0];
   // điểm nằm trên mặt dốc, cách mặt dốc `up` theo phương vuông góc với nó
   const above = (up: number): [number, number] => [-Math.sin(slope) * up, rise / 2 + Math.cos(slope) * up];
-  for (let index = 0; index < lanes; index++) {
-    const g = b.at([0, lanes === 1 ? 0 : (index - 0.5) * (lane + 0.35), 0]);
+  for (const { width: lane, offset } of escalatorLaneLayout(width)) {
+    const g = b.at([0, offset, 0]);
     const [tx, tz] = above(0.2);
     const [gx, gz] = above(0.62);
     const [hx, hz] = above(1.08);
