@@ -212,7 +212,6 @@ export function RouteTrail({ lines, offset, size, place, loops = Infinity, revea
   // Chạy hết đường trong 2,5–7 giây tuỳ độ dài, rồi nghỉ 1,4 giây trước khi chạy lại.
   const duration = THREE.MathUtils.clamp(total / 14, 2.5, 7);
   const refs = useRef<(DashedLine | null)[]>([]);
-  const behindRefs = useRef<(DashedLine | null)[]>([]);
   const head = useRef<THREE.Mesh>(null);
   const started = useRef<number | null>(null);
   const invalidate = useThree((state) => state.invalidate);
@@ -238,8 +237,6 @@ export function RouteTrail({ lines, offset, size, place, loops = Infinity, revea
       left -= trail.total;
       const line = refs.current[index];
       if (line) line.material.dashOffset = trail.total - shown;
-      const behind = behindRefs.current[index];
-      if (behind) behind.material.dashOffset = trail.total - shown;
       // Chấm dẫn đầu nằm trên chặng đang chạy.
       if (head.current && shown > 0 && (shown < trail.total || index === trails.length - 1)) {
         let segment = 1;
@@ -261,21 +258,6 @@ export function RouteTrail({ lines, offset, size, place, loops = Infinity, revea
       {trails.map((trail, index) => (
         <group key={index}>
           {!revealOnly && <Line points={trail.points} color="#fdba74" lineWidth={4} depthTest={false} transparent opacity={0.45} renderOrder={899} />}
-          {revealOnly && <Line
-            ref={(line) => { behindRefs.current[index] = line as unknown as DashedLine | null; }}
-            points={trail.points}
-            color="#1664FF"
-            lineWidth={4}
-            dashed
-            dashSize={trail.total}
-            gapSize={trail.total}
-            dashOffset={trail.total}
-            depthFunc={THREE.GreaterDepth}
-            depthWrite={false}
-            transparent
-            opacity={0.48}
-            renderOrder={899}
-          />}
           <Line
             ref={(line) => {
               refs.current[index] = line as unknown as DashedLine | null;

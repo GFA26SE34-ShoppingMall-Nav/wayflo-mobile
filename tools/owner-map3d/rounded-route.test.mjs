@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { roundFloorRoute, roundRouteCorners } from "./rounded-route.mjs";
+import { roundFloorRoute, roundFloorStep, roundRouteCorners } from "./rounded-route.mjs";
 
 test("a tight turn rounds within its adjoining segments and keeps the endpoints", () => {
   const route = [[0, 0, 2], [1, 0, 2], [1, 0, 2], [1, 0.2, 2]];
@@ -37,4 +37,14 @@ test("a wall inside the cut keeps the original corner while an open aisle rounds
   });
   assert.deepEqual(roundFloorRoute(path, floor(0)), path);
   assert.ok(roundFloorRoute(path, floor(2)).length > path.length);
+});
+
+test("the highlighted steps share the base line's curve at their boundary", () => {
+  const floor = { structure: { solids: { features: [] }, columns: { features: [] } } };
+  const line = [[0, 0], [4, 0], [4, 0], [4, 3]];
+  const first = roundFloorStep(line.slice(0, 3), [line], floor);
+  const second = roundFloorStep(line.slice(2), [line], floor);
+  assert.deepEqual(first.at(-1), second[0]);
+  assert.notDeepEqual(first.at(-1), [4, 0]);
+  assert.deepEqual([...first, ...second.slice(1)], roundFloorRoute(line, floor));
 });

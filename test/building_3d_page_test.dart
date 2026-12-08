@@ -11,6 +11,7 @@ import 'package:wayflo_mobile/features/building/data/models/building_map_models.
 import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
 import 'package:wayflo_mobile/features/building/presentation/pages/building_3d_page.dart';
 import 'package:wayflo_mobile/features/building/presentation/widgets/building_details_sheet.dart';
+import 'building_poi_ui_test.dart' show FakePois;
 import 'support/fake_map_source.dart';
 import 'support/fake_search_source.dart';
 
@@ -30,9 +31,15 @@ class _PendingMapSource extends FakeMapSource {
       _map.future;
 }
 
-Widget _app(FakeMapSource source, {FakeSearchSource? search}) => MaterialApp(
+Widget _app(
+  FakeMapSource source, {
+  FakeSearchSource? search,
+  int? initialCatalogTab,
+}) => MaterialApp(
   home: Building3DPage(
     building: building,
+    initialCatalogTab: initialCatalogTab,
+    catalogSource: initialCatalogTab == null ? null : FakePois(),
     dataSource: source,
     searchSource: search ?? FakeSearchSource(),
     mapBuilder: (context, controller, onTap) =>
@@ -217,6 +224,26 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('Định vị bằng QR'), findsOneWidget);
+  });
+
+  testWidgets('the all-places entry opens expanded and can still collapse', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_app(FakeMapSource(), initialCatalogTab: 0));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    final directory = find.byKey(const ValueKey('building-3d-explore-sheet'));
+    final expandedHeight = tester.getSize(directory).height;
+    final screenHeight =
+        tester.view.physicalSize.height / tester.view.devicePixelRatio;
+    expect(expandedHeight, closeTo(screenHeight, 1));
+    expect(find.text('Nhiều người ghé').hitTestable(), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Đổi chiều cao danh sách'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(tester.getSize(directory).height, closeTo(expandedHeight / 2, 1));
   });
 
   testWidgets('a building without a published map says so', (tester) async {

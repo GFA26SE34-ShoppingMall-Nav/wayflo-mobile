@@ -9,14 +9,15 @@ const epsilon = 0.001;
  * @param {[number, number, number][]} source
  * @param {0 | 1 | 2} heightAxis
  * @param {(start: number[], corner: number[], end: number[]) => boolean} [canRound]
+ * @param {[number, number]} [range] Inclusive indices in the deduplicated line.
  */
-export function roundRouteCorners(source, heightAxis = 1, canRound) {
-  const points = source.filter((point, index) =>
-    index === 0 || point.some((value, axis) => value !== source[index - 1][axis])
-  );
-  if (points.length < 3) return points;
-  const rounded = [points[0]];
+export function roundRouteCorners(source, heightAxis = 1, canRound, range) {
+  const points = withoutRepeats(source);
+  if (points.length < 3) return range ? points.slice(range[0], range[1] + 1) : points;
+  const [from, to] = range ?? [0, points.length - 1];
+  const rounded = from === 0 ? [points[0]] : [];
   for (let i = 1; i < points.length - 1; i++) {
+    if (i < from || i > to) continue;
     const [previous, corner, next] = [points[i - 1], points[i], points[i + 1]];
     const incoming = corner.map((value, axis) => value - previous[axis]);
     const outgoing = next.map((value, axis) => value - corner[axis]);
@@ -37,6 +38,8 @@ export function roundRouteCorners(source, heightAxis = 1, canRound) {
       continue;
     }
     for (let sample = 0; sample <= cornerSamples; sample++) {
+      if ((i === from && sample < cornerSamples / 2) ||
+          (i === to && sample > cornerSamples / 2)) continue;
       const t = sample / cornerSamples;
       const u = 1 - t;
       rounded.push(/** @type {[number, number, number]} */ (
@@ -46,8 +49,14 @@ export function roundRouteCorners(source, heightAxis = 1, canRound) {
       ));
     }
   }
-  rounded.push(points[points.length - 1]);
+  if (to === points.length - 1) rounded.push(points[to]);
   return rounded;
+}
+
+function withoutRepeats(points) {
+  return points.filter((point, index) =>
+    index === 0 || point.some((value, axis) => value !== points[index - 1][axis])
+  );
 }
 
 const floorWallBounds = new WeakMap();
@@ -79,7 +88,7 @@ function wallBounds(model) {
 
 // A quadratic stays inside the triangle of its three control points. Use its
 // bounds conservatively: near walls, keep the exact polyline from routing.
-export function roundFloorRoute(points, model) {
+export function roundFloorRoute(points, model, range) {
   const walls = wallBounds(model);
   return roundRouteCorners(points.map(([x, y]) => [x, y, 0]), 2, (start, corner, end) => {
     const left = Math.min(start[0], corner[0], end[0]);
@@ -89,5 +98,24 @@ export function roundFloorRoute(points, model) {
     return !walls.some(([wallLeft, wallBottom, wallRight, wallTop]) =>
       left <= wallRight && right >= wallLeft && bottom <= wallTop && top >= wallBottom
     );
-  }).map(([x, y]) => [x, y]);
+  }, range).map(([x, y]) => [x, y]);
+}
+
+// Use the same corner samples as the base line. Consecutive steps meet at the
+// midpoint of a rounded turn instead of ending at the old sharp vertex.
+export function roundFloorStep(step, lines, model) {
+  const points = withoutRepeats(step);
+  if (points.length < 2) return points;
+  let match;
+  for (const line of lines) {
+    const source = withoutRepeats(line);
+    for (let from = 0; from + points.length <= source.length; from++) {
+      if (!points.every(([x, y], i) => x === source[from + i][0] && y === source[from + i][1])) continue;
+      if (match) return roundFloorRoute(step, model);
+      match = { source, from };
+    }
+  }
+  return match
+    ? roundFloorRoute(match.source, model, [match.from, match.from + points.length - 1])
+    : roundFloorRoute(step, model);
 }

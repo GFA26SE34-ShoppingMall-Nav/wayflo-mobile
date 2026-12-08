@@ -33,5 +33,31 @@ test('route path climbs an escalator from its lower open end to its upper open e
   assert.deepEqual(routePath(models, legs, 2, ['escalator']), [
     [53.4, 8.9, -15.3], [62.8, 8.9, -16.5], [62.837, 8.9, -17.375], [62.862, 16.9, -32.625], [62.9, 16.9, -33.5], [68.2, 16.9, -33.5],
   ]);
-  assert.equal(routePath(models, legs, 2, ['elevator']).length, 4);
+  assert.deepEqual(routePath(models, legs, 2, ['elevator']), [
+    [53.4, 8.9, -15.3], [62.8, 8.9, -16.5], [62.8, 16.9, -16.5], [62.9, 16.9, -33.5], [68.2, 16.9, -33.5],
+  ]);
+});
+
+test('lift drops straight down at the end of the walk, then walks to the next leg start like Kiosk', () => {
+  const models = [{ floorId: 'T1', elevation: 0, spaces: [] }, { floorId: 'T3', elevation: 8, spaces: [] }];
+  const legs = [{ floorId: 'T3', points: [[10, 4], [20, 4]] }, { floorId: 'T1', points: [[21.5, 5], [30, 5]] }];
+  const lift = [[10, 16.9, -4], [20, 16.9, -4], [20, 0.9, -4], [21.5, 0.9, -5], [30, 0.9, -5]];
+  assert.deepEqual(routePath(models, legs, 2, ['elevator']), lift);
+  assert.deepEqual(routePath(models, legs, 2, [], undefined,
+    [{ afterLeg: 0, fromFloorId: 'T3', toFloorId: 'T1', type: 'ELEVATOR' }]), lift);
+  // Không rõ loại thang: đi như thang máy (Kiosk cũng vậy).
+  assert.deepEqual(routePath(models, legs, 2), lift);
+  // Thang bộ giữ nét xéo nối thẳng hai chặng.
+  assert.deepEqual(routePath(models, legs, 2, ['stairs']), [
+    [10, 16.9, -4], [20, 16.9, -4], [21.5, 0.9, -5], [30, 0.9, -5],
+  ]);
+});
+
+test('lift drop starts from the drawn (rounded) end of the walk', () => {
+  const models = [{ floorId: 'A', elevation: 0, spaces: [] }, { floorId: 'B', elevation: 4, spaces: [] }];
+  const legs = [{ floorId: 'A', points: [[0, 0], [5, 0]] }, { floorId: 'B', points: [[6, 0], [6, 3]] }];
+  const shrink = (points) => points.map(([x, y], i) => (i === points.length - 1 ? [x - 0.5, y] : [x, y]));
+  assert.deepEqual(routePath(models, legs, 1, ['elevator'], shrink), [
+    [0, 0.9, -0], [4.5, 0.9, -0], [4.5, 4.9, -0], [6, 4.9, -0], [5.5, 4.9, -3],
+  ]);
 });
