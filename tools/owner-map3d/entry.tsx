@@ -1,6 +1,6 @@
 import UtilityPins from './UtilityPins';
 import { routePersonAngle } from "./route-person.mjs";
-import { roundFloorRoute } from "./rounded-route.mjs";
+import { roundFloorStep } from "./rounded-route.mjs";
 import RoutePerson from "./RoutePerson";
 import React, { useEffect, useMemo, useState, useRef } from "react";
 import FloorPlanView, { type PlanHandle } from "./FloorPlanView";
@@ -15,6 +15,9 @@ import { supportsWebGL } from "./webgl";
 import { BUILDING_SPREAD } from "./scene-framing.mjs";
 import { maxMapPolarAngle } from "./camera-limits.mjs";
 import { milestoneCameraPose, milestoneDirection, milestoneLabelY, milestonePersonHeight } from "./milestone-camera.mjs";
+import { floorOccluders, sightBlocked } from "./milestone-occlusion.mjs";
+import { spaceKind } from "./space-kinds";
+import { fixtureKind } from "./WebFixtures3D";
 import { dimmedRouteFloors, nativeRoutes, routeOverviewFloors } from "./native-routes.mjs";
 import { routeHeading } from './plan-heading.mjs';
 
@@ -73,7 +76,9 @@ type StepFraming = {
   direction: [number, number] | null;
 };
 
-function NativeCamera({ data, elevation, framing }: { data: any; elevation: number; framing: StepFraming }) {
+function NativeCamera({ data, elevation, framing, occluders }: {
+  data: any; elevation: number; framing: StepFraming; occluders: ReturnType<typeof floorOccluders>;
+}) {
   const { camera, controls, size, invalidate } = useThree();
   const seenCommands = useRef({ camera: 0, focus: -1 });
   const lastSize = useRef('');
@@ -123,6 +128,7 @@ function NativeCamera({ data, elevation, framing }: { data: any; elevation: numb
           direction: framing.direction ?? (forward.lengthSq() > 1e-4 ? [forward.x, -forward.z] : null),
           aspect: size.width / Math.max(1, size.height),
           fov: (camera as THREE.PerspectiveCamera).fov ?? 42,
+          blocked: occluders.length ? (eye, point) => sightBlocked(occluders, elevation, eye, point) : undefined,
         });
         target.copy(pose.target);
         offset.copy(pose.offset);
@@ -144,7 +150,7 @@ function NativeCamera({ data, elevation, framing }: { data: any; elevation: numb
     seenCommands.current.focus = data.focus;
     orbit.update();
     invalidate();
-  }, [data.camera, data.focus, data.fit, data.focusedStep, framing, camera, controls, invalidate, elevation, size.width, size.height]);
+  }, [data.camera, data.focus, data.fit, data.focusedStep, framing, occluders, camera, controls, invalidate, elevation, size.width, size.height]);
   useFrame(() => {
     const move = animation.current;
     const orbit = controls as any;
@@ -245,12 +251,19 @@ function App() {
       : milestoneDirection([mx, my], points, routeLegs, selectedFloorId);
     return { points, direction };
   }, [routeKey, routeLegs, selectedFloorId, mx, my]);
+  const occluderFloor = models.find((m) => m.floorId === selectedFloorId);
+  // Same rooms WebBuildingView3D caps with a roof (event kiosks aside).
+  const occluders = useMemo(() => floorOccluders(occluderFloor, (occluderFloor?.spaces ?? []).filter((space: any) =>
+    spaceKind(space) === "room" && !fixtureKind(space) && !space.kioskId && space.amenityKind !== "ATM")), [occluderFloor]);
   if (!data || !models.length) return null;
   const spread = BUILDING_SPREAD;
   const activeFloor = models.find((m) => m.floorId === data.selectedFloorId);
   const elevation = (activeFloor?.elevation ?? 0) * spread;
   const step = (data.routes ?? []).find((r: any) => r.kind === "step");
   if (data.viewMode === '2d') return <NativePlan data={data} models={models} routes={routes} colors={spaceColors} />;
+  const stepPath = activeFloor && step?.points.length > 1
+    ? roundFloorStep(step.points, routes[activeFloor.floorId] ?? [], activeFloor)
+    : [];
   const overview = !data.selectedFloorId && data.focusedStep == null;
   const hiddenFloors = new Set<string>(hidden);
   let dimmedFloors: Set<string> | undefined;
@@ -284,20 +297,21 @@ function App() {
       routes={routes}>
       <UtilityPins data={data} models={models} spread={spread} onPick={(id: string) => send('utility', id)} />
       <CanvasHealth />
-      <NativeCamera data={data} elevation={elevation} framing={framing} />
+      <NativeCamera data={data} elevation={elevation} framing={framing} occluders={occluders} />
       {milestone && data.focusedStep != null && (
         <group position={[milestone[0], elevation + 0.03, -milestone[1]]}>
           <RoutePerson position={[0, 0, 0]} angle={framing.direction
             ? Math.atan2(framing.direction[1], framing.direction[0]) + Math.PI / 2
-            : 0} height={milestonePersonHeight} />
+            : 0} height={milestonePersonHeight} occluded={!activeFloor}
+            showDirection={!data.lastStep && framing.direction != null} />
           <Label3D text={`Mốc ${data.focusedStep + 1}`} position={[0, milestoneLabelY, 0]}
-            height={0.44} background="#1664FF" color="#ffffff" occluded />
+            height={0.44} background="#1664FF" color="#ffffff" occluded={!activeFloor} />
         </group>
       )}
       <RoutePins data={data} models={models} spread={spread} />
-      {activeFloor && step?.points.length > 1 && <Line
-        points={roundFloorRoute(step.points, activeFloor).map(([x, y]): [number, number, number] => [x, elevation + .95, -y])}
-        color="#1664FF" lineWidth={5} depthWrite={false} renderOrder={1001} />}
+      {stepPath.length > 1 && <Line
+        points={stepPath.map(([x, y]): [number, number, number] => [x, elevation + .95, -y])}
+        color="#1664FF" lineWidth={5} depthTest={false} depthWrite={false} transparent renderOrder={1001} />}
     </BuildingView3D>
   </SafeScene>;
 }

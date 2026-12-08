@@ -57,6 +57,7 @@ const _data = Recommendations(
           buildingId: 'b',
           floorId: 'f',
           categoryId: 'c',
+          reason: 'Nhiều người ghé ở WayFlo Mall',
         ),
       ],
     ),
@@ -196,7 +197,7 @@ void main() {
                         PoiRecommendation(
                           id: '1',
                           name: 'Book Street',
-                          reason: 'Popular in this mall',
+                          reason: 'Cùng tầng với bạn',
                           activePromotionCount: 1,
                           floorName: 'First Floor',
                         ),
@@ -236,11 +237,11 @@ void main() {
         );
         await t.pumpAndSettle();
       }
-      expect(find.text('Popular in this mall'), findsOneWidget);
+      expect(find.text('Cùng tầng với bạn'), findsOneWidget);
       final row = t.widget<FlowPoiRow>(find.byType(FlowPoiRow).first);
       expect(row.catalog, isTrue);
       expect(row.floorLabel, isNotNull);
-      expect(row.reasonTag, 'Popular in this mall');
+      expect(row.reasonTag, 'Cùng tầng với bạn');
       expect(row.hasPromotion, isTrue);
       expect(find.byIcon(Icons.local_offer_rounded), findsOneWidget);
       expect(find.byTooltip('Có ưu đãi'), findsOneWidget);
@@ -362,6 +363,7 @@ void main() {
       await t.tap(find.byKey(const ValueKey('catalog-tab-2')));
       await t.pumpAndSettle();
       expect(find.text('Quán phổ biến'), findsOneWidget);
+      expect(find.text('Nhiều người ghé ở WayFlo Mall'), findsNothing);
       expect(find.text('Quán cho bạn'), findsNothing);
       await t.tap(find.byTooltip('Lọc theo tầng'));
       await t.pumpAndSettle();

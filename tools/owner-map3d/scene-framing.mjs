@@ -20,11 +20,19 @@ export function sceneFrame(models, spread = 1) {
     reach: Math.max(maxX - minX, maxY - minY, 10) };
 }
 
+// A route over several floors is seen from low on the side: from the usual
+// steep view the floor above covers the route below it. Degrees above the
+// horizon; the orbit still lets the visitor look down from higher.
+export const routeOverviewElevation = 20;
+const sideways = Math.hypot(0.62, 0.92);
+
 export function cameraPose(frame, aspect, fov = 42, flat = false) {
   const target = new Vector3(frame.cx, frame.midY, -frame.cy);
   const singleFloor = frame.topY - frame.bottom < 5;
-  const direction = (flat ? new Vector3(0, 1, 0.001)
-    : new Vector3(0.62, 0.72 + (frame.topY - frame.midY) / frame.reach, 0.92)).normalize();
+  const lift = frame.routeFloors > 1
+    ? Math.tan(routeOverviewElevation * Math.PI / 180) * sideways
+    : 0.72 + (frame.topY - frame.midY) / frame.reach;
+  const direction = (flat ? new Vector3(0, 1, 0.001) : new Vector3(0.62, lift, 0.92)).normalize();
   const right = new Vector3(0, 1, 0).cross(direction).normalize();
   const up = direction.clone().cross(right).normalize();
   const tanY = Math.tan(fov * Math.PI / 360) * (singleFloor && !flat ? .94 : .90);
@@ -56,5 +64,6 @@ export function routeFrame(models, routes, spread = 1) {
       Math.max(...xs) + padding, Math.max(...ys) + padding,
     ] }];
   });
-  return segments.length ? sceneFrame(segments, spread) : null;
+  if (!segments.length) return null;
+  return { ...sceneFrame(segments, spread), routeFloors: new Set(segments.map(segment => segment.elevation)).size };
 }

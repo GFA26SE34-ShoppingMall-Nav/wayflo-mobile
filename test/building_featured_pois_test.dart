@@ -1,14 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:wayflo_mobile/core/widgets/wayflo_network_image.dart';
 import 'package:wayflo_mobile/features/building/presentation/widgets/building_featured_pois.dart';
 import 'package:wayflo_mobile/features/recommendation/data/recommendation_models.dart';
 import 'support/fake_recommendation_source.dart';
 import 'building_events_section_test.dart' show building;
 
 void main() {
-  testWidgets('POI shelf prefers storefront photo over logo or icon', (
-    t,
-  ) async {
+  testWidgets('store cards show photos without popularity text', (t) async {
     const photoUrl = 'https://example.com/storefront.jpg';
     final source = FakeRecommendationSource(
       const Recommendations(
@@ -22,6 +21,8 @@ void main() {
                 name: 'Cafe',
                 buildingId: 'mall',
                 logoUrl: 'https://example.com/logo.png',
+                floorName: 'Tầng 1',
+                reason: 'Nhiều người ghé ở WayFlo Mall',
               ),
             ],
           ),
@@ -35,6 +36,7 @@ void main() {
           body: BuildingFeaturedPois(
             building: building,
             source: source,
+            splitByKind: true,
             onViewAll: () {},
             photoLoader: (_) async {
               loads++;
@@ -46,10 +48,11 @@ void main() {
     );
     await t.pumpAndSettle();
     expect(loads, 1);
-    expect(
-      t.widget<Image>(find.byType(Image)).image,
-      const NetworkImage(photoUrl),
-    );
+    final image = t.widget<WayFloNetworkImage>(find.byType(WayFloNetworkImage));
+    expect(image.url, photoUrl);
+    expect(find.text('Cafe'), findsOneWidget);
+    expect(find.text('Tầng 1'), findsOneWidget);
+    expect(find.textContaining('Nhiều người ghé ở'), findsNothing);
     expect(find.byIcon(Icons.storefront_outlined), findsNothing);
     expect(t.takeException(), isNull);
   });
