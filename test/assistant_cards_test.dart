@@ -69,6 +69,21 @@ void main() {
       );
     });
 
+    testWidgets('strips leaked trailing json block from rendered reply', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          const MarkdownText(
+            'Trong mall có:\n- **Gong Cha** · Tầng 1\njson\n{\n  "reply": "Trong mall...',
+            style: style,
+          ),
+        ),
+      );
+      expect(find.text('Gong Cha · Tầng 1'), findsOneWidget);
+      expect(find.textContaining('"reply"'), findsNothing);
+    });
+
     testWidgets('draws bullets, numbers and paragraphs', (tester) async {
       await tester.pumpWidget(
         _host(
@@ -247,11 +262,11 @@ void main() {
       );
     });
 
-    testWidgets('a long event fits inside the horizontal card shelf', (
+    testWidgets('a long event fits inside the vertical card shelf', (
       tester,
     ) async {
       await tester.pumpWidget(
-        _host(
+        _scrollHost(
           AssistantCardShelf(
             cards: [
               AssistantEventCard(
@@ -264,6 +279,15 @@ void main() {
                 venueName: 'Starbucks',
                 buildingName: 'Wayflo Demo Mall',
               ),
+              const AssistantPoiCard(
+                poiId: 'poi-2',
+                title: 'Phúc Long',
+                category: 'Cà phê',
+                floorName: 'Tầng 1',
+                buildingName: 'Wayflo Demo Mall',
+                openNow: true,
+                hoursToday: '09:00-22:00',
+              ),
             ],
             onTap: (_) {},
           ),
@@ -273,7 +297,12 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.text('Workshop'), findsOneWidget);
       expect(find.text('Đang diễn ra'), findsOneWidget);
-      expect(find.text('Xem'), findsOneWidget);
+      expect(find.text('Xem'), findsNWidgets(2));
+      final firstRect = tester.getRect(
+        find.text('Workshop Nghệ thuật Pha chế Cà phê cuối tuần'),
+      );
+      final secondRect = tester.getRect(find.text('Phúc Long'));
+      expect(secondRect.top, greaterThan(firstRect.bottom));
     });
 
     testWidgets('a building shows its address and opening hours', (

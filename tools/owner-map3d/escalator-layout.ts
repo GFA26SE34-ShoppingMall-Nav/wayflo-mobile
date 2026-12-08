@@ -1,5 +1,15 @@
 import type { EndedFixture, Fixture } from "./fixtures";
 
+// Fill the measured CAD width while keeping a small seam between independent lanes.
+export function escalatorLaneLayout(footprintWidth: number) {
+  const count = footprintWidth >= 3.2 ? 2 : 1;
+  const pitch = footprintWidth / count;
+  const width = pitch - 0.08;
+  return Array.from({ length: count }, (_, index) => ({
+    width, offset: (index - (count - 1) / 2) * pitch,
+  }));
+}
+
 /** CAD may split a single lane at its midpoint. Join only contiguous,
  * collinear pieces of the same width; parallel neighbouring lanes stay separate.
  * These are display footprints, never navigation spaces or backend edits. */

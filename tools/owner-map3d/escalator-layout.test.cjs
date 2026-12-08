@@ -2,12 +2,22 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { buildSync } = require('esbuild');
 const compiled = buildSync({
-  stdin: { contents: 'export { fixturesOf } from "./fixtures"; export { escalatorConnections, escalatorOriginsBelow } from "./escalator-layout";', resolveDir: __dirname },
+  stdin: { contents: 'export { fixturesOf } from "./fixtures"; export { escalatorConnections, escalatorOriginsBelow, escalatorLaneLayout } from "./escalator-layout";', resolveDir: __dirname },
   bundle: true, write: false, platform: 'node', format: 'cjs',
 }).outputFiles[0].text;
 const subject = { exports: {} };
 new Function('require', 'module', 'exports', compiled)(require, subject, subject.exports);
-const { fixturesOf, escalatorConnections, escalatorOriginsBelow } = subject.exports;
+const { fixturesOf, escalatorConnections, escalatorOriginsBelow, escalatorLaneLayout } = subject.exports;
+
+test('escalator lanes fill the CAD width without overlapping', () => {
+  for (const width of [2.175, 4.35]) {
+    const lanes = escalatorLaneLayout(width);
+    const left = lanes[0].offset - lanes[0].width / 2;
+    const right = lanes.at(-1).offset + lanes.at(-1).width / 2;
+    assert.ok(Math.abs(right - left - (width - 0.08)) < 1e-9);
+    if (lanes.length === 2) assert.ok(lanes[0].offset + lanes[0].width / 2 < lanes[1].offset - lanes[1].width / 2);
+  }
+});
 const room = (id, x, y0, y1, type = 'escalator') => ({
   spaceId: id, spaceType: type,
   geometry: { type: 'Polygon', coordinates: [[[x,y0],[x+2.175,y0],[x+2.175,y1],[x,y1],[x,y0]]] },

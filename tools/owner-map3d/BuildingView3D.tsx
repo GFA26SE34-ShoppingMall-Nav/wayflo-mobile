@@ -445,7 +445,7 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
         <hemisphereLight args={["#ffffff", "#9aa3b2", palette.hemisphere]} />
         <directionalLight position={[cx + reach, topY + reach * 1.4, -cy + reach * 0.6]} intensity={1.7} />
         <directionalLight position={[cx - reach, topY + reach * 0.6, -cy - reach]} intensity={0.5} />
-        <OwnerOrbitControls target={[cx, midY, -cy]} maxPolarAngle={Math.PI / 2.05} onGestureChange={onGestureChange} dragMode={viewMode === '2d' ? 'pan' : dragMode} flat={viewMode === '2d'} />
+        <OwnerOrbitControls target={[cx, midY, -cy]} onGestureChange={onGestureChange} dragMode={viewMode === '2d' ? 'pan' : dragMode} flat={viewMode === '2d'} />
         <SceneFitRig frame={frame} flat={viewMode === '2d'} />
         <ZoomRig command={zoom} />
         {touring && tourPath.length >= 2 && <TourRig path={tourPath} back={tourBack} height={tourHeight} onDone={stopTour} />}
