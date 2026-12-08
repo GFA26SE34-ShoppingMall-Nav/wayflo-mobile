@@ -160,11 +160,13 @@ void main() {
   });
 
   group('RouteMode', () {
-    test('reads a preference, an old or unknown one as the fastest', () {
-      expect(RouteMode.fromPreference('ACCESSIBLE'), RouteMode.accessible);
-      expect(RouteMode.fromPreference('avoid_stairs'), RouteMode.avoidStairs);
+    test('reads a preference; old codes as their new mode, an unknown one as the fastest', () {
+      expect(RouteMode.fromPreference('ELEVATOR'), RouteMode.elevator);
+      expect(RouteMode.fromPreference('escalator'), RouteMode.escalator);
+      expect(RouteMode.fromPreference('ACCESSIBLE'), RouteMode.elevator);
+      expect(RouteMode.fromPreference('avoid_stairs'), RouteMode.escalator);
       expect(RouteMode.fromPreference('FEWEST_TRANSFERS'), RouteMode.fastest);
-      expect(RouteMode.fromPreference('ELEVATOR'), RouteMode.fastest);
+      expect(RouteMode.fromPreference('WHEELCHAIR'), RouteMode.fastest);
       expect(RouteMode.fromPreference(null), RouteMode.fastest);
     });
 
@@ -172,11 +174,11 @@ void main() {
       final route = RouteResult.fromJson({
         'modes': [
           {'mode': 'FASTEST', 'available': true},
-          {'mode': 'AVOID_STAIRS', 'available': true},
-          {'mode': 'ACCESSIBLE', 'available': false},
+          {'mode': 'ESCALATOR', 'available': true},
+          {'mode': 'ELEVATOR', 'available': false},
         ],
       });
-      expect(route.availableModes, {RouteMode.fastest, RouteMode.avoidStairs});
+      expect(route.availableModes, {RouteMode.fastest, RouteMode.escalator});
       expect(RouteResult.fromJson({}).availableModes, isNull);
     });
   });

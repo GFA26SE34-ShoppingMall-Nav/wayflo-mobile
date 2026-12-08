@@ -7,8 +7,8 @@ import 'package:wayflo_mobile/features/navigation/data/models/route_models.dart'
 extension RouteModeIcon on RouteMode {
   IconData get icon => switch (this) {
     RouteMode.fastest => Icons.timer_outlined,
-    RouteMode.avoidStairs => Icons.escalator_rounded,
-    RouteMode.accessible => Icons.accessible_rounded,
+    RouteMode.escalator => Icons.escalator_rounded,
+    RouteMode.elevator => Icons.elevator_rounded,
   };
 }
 
