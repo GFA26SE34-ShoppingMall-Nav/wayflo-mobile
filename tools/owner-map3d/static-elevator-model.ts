@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { prepareElevatorModel, type ElevatorShaft } from "./elevator-model";
+import { cabinFit, prepareElevatorModel, type ElevatorShaft } from "./elevator-model";
 import { batchStaticModel } from "./static-model.mjs";
 
 /** One material batch for the whole static stack, not one per cabin/landing. */
@@ -18,10 +18,10 @@ export function prepareStaticElevatorStack(scene: THREE.Object3D, shafts: Elevat
     const highest = shaft.landings[shaft.landings.length - 1].z;
     const gaps = shaft.landings.slice(1).map((landing, index) => landing.z - shaft.landings[index].z).filter(gap => gap > 0);
     const carHeight = Math.min(3.4, (gaps.length ? Math.min(...gaps) : 4) * 0.85);
-    const length = Math.min(shaft.length * 0.78, 3.2), width = Math.min(shaft.width * 0.78, 3.2);
+    const { length, width, x, y } = cabinFit(shaft);
     const height = highest - lowest + carHeight + 0.15;
     const group = new THREE.Group();
-    group.position.set(shaft.x, shaft.y, lowest); group.rotation.z = shaft.angle;
+    group.position.set(x, y, lowest); group.rotation.z = shaft.angle;
     const shell = new THREE.Mesh(box, glass);
     shell.scale.set(length + 0.15, width + 0.15, height); shell.position.z = height / 2;
     group.add(shell);
@@ -42,7 +42,7 @@ export function prepareStaticElevatorStack(scene: THREE.Object3D, shafts: Elevat
       const cabin = batchStaticModel(model.car);
       carGeometries.push(...cabin.geometries);
       const placement = new THREE.Group();
-      placement.position.set(shaft.x, shaft.y, lowest); placement.rotation.z = shaft.angle;
+      placement.position.set(x, y, lowest); placement.rotation.z = shaft.angle;
       placement.scale.set(length / model.size.x, width / model.size.y, carHeight / model.size.z);
       placement.add(cabin.object);
       cars.push({object: placement, shaft});
