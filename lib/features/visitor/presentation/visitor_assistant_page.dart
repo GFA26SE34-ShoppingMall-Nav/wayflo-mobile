@@ -1291,25 +1291,30 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
                         children: [
                           for (final option in options)
                             FilledButton.tonal(
-                              style: FilledButton.styleFrom(
-                                backgroundColor: option.opensQrSheet
-                                    ? WayFloTokens.actionBlue
-                                    : WayFloTokens.selectedFill,
-                                foregroundColor: option.opensQrSheet
-                                    ? WayFloTokens.bgPrimary
-                                    : WayFloTokens.brandBlue,
-                                side: option.opensQrSheet
-                                    ? BorderSide.none
-                                    : const BorderSide(
-                                        color: WayFloTokens.lightAccent,
-                                      ),
-                                elevation: 0,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 14,
-                                  vertical: 10,
-                                ),
-                                shape: const StadiumBorder(),
-                              ),
+                              style:
+                                  FilledButton.styleFrom(
+                                    backgroundColor: option.opensQrSheet
+                                        ? WayFloTokens.actionBlue
+                                        : WayFloTokens.selectedFill,
+                                    foregroundColor: option.opensQrSheet
+                                        ? WayFloTokens.bgPrimary
+                                        : WayFloTokens.brandBlue,
+                                    side: option.opensQrSheet
+                                        ? BorderSide.none
+                                        : const BorderSide(
+                                            color: WayFloTokens.lightAccent,
+                                          ),
+                                    elevation: 0,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 14,
+                                      vertical: 10,
+                                    ),
+                                    shape: const StadiumBorder(),
+                                  ).copyWith(
+                                    backgroundBuilder:
+                                        (context, states, child) =>
+                                            child ?? const SizedBox.shrink(),
+                                  ),
                               onPressed: partial
                                   ? null
                                   : option.action == 'REQUEST_LOCATION'

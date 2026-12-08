@@ -3,6 +3,8 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:wayflo_mobile/app/theme/app_theme.dart';
+import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:wayflo_mobile/features/assistant/data/assistant_models.dart';
 import 'package:wayflo_mobile/features/assistant/data/assistant_source.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_assistant_page.dart';
@@ -72,6 +74,7 @@ Future<void> _open(
 }) async {
   await tester.pumpWidget(
     MaterialApp(
+      theme: AppTheme.light,
       home: Scaffold(
         body: VisitorAssistantPage(
           source: assistant,
@@ -419,7 +422,27 @@ void main() {
       // The plan's card is no longer the latest answer: its buttons are gone.
       expect(find.widgetWithText(OutlinedButton, 'Rút ngắn'), findsNothing);
 
-      await tester.tap(find.widgetWithText(FilledButton, 'Cà phê'));
+      final clarifyButton = find.widgetWithText(FilledButton, 'Cà phê');
+      final buttonWidget = tester.widget<FilledButton>(clarifyButton);
+      const probe = SizedBox();
+      expect(
+        buttonWidget.style!.backgroundBuilder!(
+          tester.element(clarifyButton),
+          {},
+          probe,
+        ),
+        same(probe),
+      );
+      expect(
+        buttonWidget.style!.backgroundColor!.resolve({}),
+        WayFloTokens.selectedFill,
+      );
+      expect(
+        buttonWidget.style!.foregroundColor!.resolve({}),
+        WayFloTokens.brandBlue,
+      );
+
+      await tester.tap(clarifyButton);
       await tester.pumpAndSettle();
       expect(assistant.turns.last.event!.toJson(), {
         'type': 'VISIT_ACTION',
