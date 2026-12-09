@@ -121,23 +121,9 @@ class _QrScanPageState extends State<QrScanPage> {
                 MediaQuery.viewInsetsOf(context).bottom + 20,
               ),
               child: SheetScrollContent(
-                header: [
-                  Row(
-                    children: [
-                      const Expanded(
-                        child: Text(
-                          'Mã điểm bắt đầu',
-                          style: WayFloTypography.title2,
-                        ),
-                      ),
-                      IconButton(
-                        tooltip: 'Đóng',
-                        onPressed: () => Navigator.pop(sheetContext),
-                        icon: const Icon(Icons.close),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
+                header: const [
+                  Text('Mã điểm bắt đầu', style: WayFloTypography.title2),
+                  SizedBox(height: 8),
                 ],
                 children: [
                   const Text('Nhập mã bên dưới QR tại trung tâm.'),
@@ -171,10 +157,15 @@ class _QrScanPageState extends State<QrScanPage> {
                   FilledButton(
                     key: const ValueKey('qr-code-submit'),
                     onPressed: submit,
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size.fromHeight(50),
-                      backgroundColor: WayFloTokens.brandBlue,
-                    ),
+                    style:
+                        FilledButton.styleFrom(
+                          minimumSize: const Size.fromHeight(50),
+                          backgroundColor: WayFloTokens.brandBlue,
+                          foregroundColor: WayFloTokens.bgPrimary,
+                        ).copyWith(
+                          backgroundBuilder: (_, _, child) =>
+                              child ?? const SizedBox.shrink(),
+                        ),
                     child: const Text('Xác nhận'),
                   ),
                 ],
