@@ -6,10 +6,9 @@ import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
-import 'dart:io';
-import 'dart:typed_data' show BytesBuilder;
 import 'dart:ui' as ui;
 
+import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -23,6 +22,8 @@ import 'package:webview_flutter_android/webview_flutter_android.dart';
 import '../controllers/building_3d_controller.dart';
 import 'indoor_map_view.dart';
 import 'indoor_geojson.dart' show ownerRouteFeatures;
+import 'owner_web_scene_stub.dart'
+    if (dart.library.js_interop) 'owner_web_scene_web.dart';
 
 /// Only the canvas is web-based; Flutter retains authentication, APIs and UI.
 class OwnerThreeMapView extends StatefulWidget {
@@ -55,6 +56,7 @@ class OwnerThreeMapView extends StatefulWidget {
 
 class _OwnerThreeMapViewState extends State<OwnerThreeMapView> {
   WebViewController? _web;
+  OwnerWebSceneBridge? _webScene;
   bool _ready = false;
   bool _failed = false;
   String _failureCode = '';
@@ -67,25 +69,53 @@ class _OwnerThreeMapViewState extends State<OwnerThreeMapView> {
   int _logoGeneration = 0;
   Map<String, ({String? url, String? brandId, String? photo})>? _logoTargets;
   final _logoImages = <String, Future<String?>>{};
-  late final _logoClient = HttpClient()
-    ..connectionTimeout = const Duration(seconds: 5);
+  late final _logoDio = Dio(
+    BaseOptions(
+      connectTimeout: const Duration(seconds: 5),
+      receiveTimeout: const Duration(seconds: 5),
+      responseType: ResponseType.bytes,
+    ),
+  );
   Building3DController get _c => widget.controller;
+
+  bool get _hasOwnerScene => _web != null || _webScene != null;
+
+  Future<void> _runJs(String script) async {
+    if (_web != null) {
+      await _web!.runJavaScript(script);
+    } else if (_webScene != null) {
+      await _webScene!.eval(script);
+    }
+  }
 
   @override
   void initState() {
     super.initState();
     _c.addListener(_sync);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && _web == null) widget.onPresentationChanged?.call(true);
-    });
-    // Keep desktop/web previews working; native mobile uses the Owner renderer.
-    if (!kIsWeb &&
-        (defaultTargetPlatform == TargetPlatform.android ||
-            defaultTargetPlatform == TargetPlatform.iOS)) {
+    if (kIsWeb) {
+      _webScene = createOwnerWebSceneBridge(
+        onMessage: _rawMessage,
+        onLoaded: _probe,
+        onError: () => _fail('page'),
+      );
+      if (_webScene != null) {
+        unawaited(_loadEvents(widget.building));
+        _loadTimeout = Timer(const Duration(seconds: 12), () {
+          if (!_ready) {
+            _probe();
+            _fail('timeout');
+          }
+        });
+      }
+    } else if (defaultTargetPlatform == TargetPlatform.android ||
+        defaultTargetPlatform == TargetPlatform.iOS) {
       _web = WebViewController()
         ..setBackgroundColor(WayFloTokens.mapCanvas)
         ..setJavaScriptMode(JavaScriptMode.unrestricted)
-        ..addJavaScriptChannel('WayFloNative', onMessageReceived: _message)
+        ..addJavaScriptChannel(
+          'WayFloNative',
+          onMessageReceived: (m) => _rawMessage(m.message),
+        )
         ..setNavigationDelegate(
           NavigationDelegate(
             onNavigationRequest: (r) =>
@@ -117,6 +147,9 @@ class _OwnerThreeMapViewState extends State<OwnerThreeMapView> {
         }
       });
     }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && !_hasOwnerScene) widget.onPresentationChanged?.call(true);
+    });
   }
 
   Future<String?> _loadLogoImage(
@@ -131,11 +164,10 @@ class _OwnerThreeMapViewState extends State<OwnerThreeMapView> {
             .timeout(const Duration(seconds: 5));
       }
       if (url == null || !mounted) return null;
-      final request = await _logoClient.getUrl(Uri.parse(url));
-      final response = await request.close().timeout(
-        const Duration(seconds: 5),
-      );
-      final mime = response.headers.contentType?.mimeType;
+      final response = await _logoDio.get<List<int>>(url);
+      final contentType =
+          response.headers.value(Headers.contentTypeHeader) ?? '';
+      final mime = contentType.split(';').first.trim().toLowerCase();
       const allowed = {
         'image/png',
         'image/jpeg',
@@ -144,22 +176,15 @@ class _OwnerThreeMapViewState extends State<OwnerThreeMapView> {
         'image/gif',
       };
       const maxBytes = 2 * 1024 * 1024;
+      final data = response.data;
       if (response.statusCode != 200 ||
-          !allowed.contains(mime) ||
-          response.contentLength > maxBytes) {
-        request.abort();
+          data == null ||
+          data.isEmpty ||
+          data.length > maxBytes ||
+          !allowed.contains(mime)) {
         return null;
       }
-      final bytes = BytesBuilder(copy: false);
-      await for (final chunk in response.timeout(const Duration(seconds: 5))) {
-        bytes.add(chunk);
-        if (bytes.length > maxBytes) {
-          request.abort();
-          return null;
-        }
-      }
-      if (bytes.isEmpty) return null;
-      final encoded = bytes.takeBytes();
+      final encoded = Uint8List.fromList(data);
       if (!thumbnail && encoded.length <= 128 * 1024) {
         return 'data:$mime;base64,${base64Encode(encoded)}';
       }
@@ -233,7 +258,7 @@ class _OwnerThreeMapViewState extends State<OwnerThreeMapView> {
       };
       if (logos.isEmpty) continue;
       try {
-        await _web!.runJavaScript(
+        await _runJs(
           'window.WayFloMap?.addPoiLogos(${jsonEncode(logos)});',
         );
         sent += logos.length;
@@ -290,10 +315,10 @@ class _OwnerThreeMapViewState extends State<OwnerThreeMapView> {
     );
   }
 
-  void _message(JavaScriptMessage message) {
+  void _rawMessage(String raw) {
     if (!mounted) return;
     try {
-      final data = jsonDecode(message.message) as Map<String, dynamic>;
+      final data = jsonDecode(raw) as Map<String, dynamic>;
       switch (data['type']) {
         case 'presented':
           if (data['key'] == _key && _sentKey == _key) {
@@ -356,11 +381,13 @@ class _OwnerThreeMapViewState extends State<OwnerThreeMapView> {
   }
 
   Future<void> _probe() async {
-    if (!mounted || _web == null) return;
+    if (!mounted || !_hasOwnerScene) return;
     try {
-      final result = await _web!.runJavaScriptReturningResult(
-        "JSON.stringify({state:document.readyState,bridge:typeof window.WayFloMap,native:typeof window.WayFloNative,canvases:document.querySelectorAll('canvas').length})",
-      );
+      const script =
+          "JSON.stringify({state:document.readyState,bridge:typeof window.WayFloMap,native:typeof window.WayFloNative,canvases:document.querySelectorAll('canvas').length})";
+      final result = _web != null
+          ? await _web!.runJavaScriptReturningResult(script)
+          : await _webScene!.evalResult(script);
       _log('probe $result');
     } on Object catch (error) {
       _log('probe-error ${error.runtimeType}');
@@ -382,7 +409,7 @@ class _OwnerThreeMapViewState extends State<OwnerThreeMapView> {
 
   Future<void> _syncRenderActivity() async {
     try {
-      await _web?.runJavaScript(
+      await _runJs(
         'window.WayFloMap?.setRenderingEnabled?.(${widget.renderingEnabled});',
       );
     } catch (_) {
@@ -396,7 +423,7 @@ class _OwnerThreeMapViewState extends State<OwnerThreeMapView> {
     if (oldWidget.renderingEnabled != widget.renderingEnabled) {
       unawaited(_syncRenderActivity());
     }
-    if (oldWidget.building.id != widget.building.id && _web != null) {
+    if (oldWidget.building.id != widget.building.id && _hasOwnerScene) {
       _events = const [];
       unawaited(_loadEvents(widget.building));
       unawaited(_sync());
@@ -439,7 +466,7 @@ class _OwnerThreeMapViewState extends State<OwnerThreeMapView> {
       '${_c.fitCount}|${_c.focusCount}|${_c.cameraCount}|${_c.routeTourSignal}';
 
   Future<void> _sync() async {
-    if (!_ready || _failed || _sending || !mounted || _web == null) return;
+    if (!_ready || _failed || _sending || !mounted || !_hasOwnerScene) return;
     if (_sentKey == _key) return;
     _sending = true;
     widget.onPresentationChanged?.call(false);
@@ -566,7 +593,7 @@ class _OwnerThreeMapViewState extends State<OwnerThreeMapView> {
                 'window.WayFloNative.postMessage(JSON.stringify({type:"presented",key:${jsonEncode(key)}}))));';
       // The frame acknowledgement can arrive before the platform call returns.
       _sentKey = key;
-      await _web!.runJavaScript(
+      await _runJs(
         'window.WayFloMap.setState(${jsonEncode(payload)});$present',
       );
       await _syncRenderActivity();
@@ -583,18 +610,19 @@ class _OwnerThreeMapViewState extends State<OwnerThreeMapView> {
 
   @override
   void dispose() {
-    _logoClient.close(force: true);
+    _logoDio.close(force: true);
     _loadTimeout?.cancel();
     _c.removeListener(_sync);
     _web
         ?.runJavaScript('window.WayFloMap?.dispose();')
         .catchError((Object _) {});
+    _webScene?.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    if (_web == null || _failed) {
+    if (!_hasOwnerScene || _failed) {
       return Stack(
         children: [
           Positioned.fill(
@@ -622,23 +650,31 @@ class _OwnerThreeMapViewState extends State<OwnerThreeMapView> {
         ],
       );
     }
-    PlatformWebViewWidgetCreationParams viewParams =
-        PlatformWebViewWidgetCreationParams(
-          controller: _web!.platform,
-          gestureRecognizers: {
-            Factory<OneSequenceGestureRecognizer>(
-              () => EagerGestureRecognizer(),
-            ),
-          },
-        );
-    if (_web!.platform is AndroidWebViewController) {
-      // WebGL owns an Android surface. Compose it natively instead of routing
-      // every camera frame through a Flutter SurfaceTexture/virtual display.
-      viewParams =
-          AndroidWebViewWidgetCreationParams.fromPlatformWebViewWidgetCreationParams(
-            viewParams,
-            displayWithHybridComposition: true,
+    final Widget sceneWidget;
+    if (_webScene != null) {
+      sceneWidget = _webScene!.buildView();
+    } else {
+      PlatformWebViewWidgetCreationParams viewParams =
+          PlatformWebViewWidgetCreationParams(
+            controller: _web!.platform,
+            gestureRecognizers: {
+              Factory<OneSequenceGestureRecognizer>(
+                () => EagerGestureRecognizer(),
+              ),
+            },
           );
+      if (_web!.platform is AndroidWebViewController) {
+        // WebGL owns an Android surface. Compose it natively instead of routing
+        // every camera frame through a Flutter SurfaceTexture/virtual display.
+        viewParams =
+            AndroidWebViewWidgetCreationParams.fromPlatformWebViewWidgetCreationParams(
+              viewParams,
+              displayWithHybridComposition: true,
+            );
+      }
+      sceneWidget = WebViewWidget.fromPlatformCreationParams(
+        params: viewParams,
+      );
     }
     return Stack(
       children: [
@@ -647,9 +683,7 @@ class _OwnerThreeMapViewState extends State<OwnerThreeMapView> {
             enabled: widget.renderingEnabled,
             child: Offstage(
               offstage: !widget.renderingEnabled,
-              child: WebViewWidget.fromPlatformCreationParams(
-                params: viewParams,
-              ),
+              child: sceneWidget,
             ),
           ),
         ),

@@ -18,6 +18,7 @@ import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:pointer_interceptor/pointer_interceptor.dart';
 import 'package:wayflo_mobile/core/widgets/app_sheet_handle.dart';
 import 'package:wayflo_mobile/core/widgets/approved_entry_background.dart';
 import 'package:wayflo_mobile/core/widgets/map_flow_ui.dart';
@@ -1106,7 +1107,7 @@ class _Building3DPageState extends State<Building3DPage>
                                             ],
                                           ),
                                         ),
-                                        _buildBottom(),
+                                        PointerInterceptor(child: _buildBottom()),
                                       ],
                                     ),
                                     if (!_routeActive &&
