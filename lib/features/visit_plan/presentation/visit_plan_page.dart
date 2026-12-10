@@ -68,10 +68,44 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
   final String _operationSession = DateTime.now().microsecondsSinceEpoch
       .toString();
 
+  final ScrollController _scroll = ScrollController();
+  final GlobalKey _currentKey = GlobalKey();
+  final Set<String> _expanded = {};
+  bool _showInfo = false;
+  Timer? _ticker;
+
   @override
   void initState() {
     super.initState();
     unawaited(_load(initial: true));
+  }
+
+  @override
+  void dispose() {
+    _ticker?.cancel();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  /// Re-renders once a minute so the countdown / lateness stays fresh.
+  void _syncTicker(VisitPlan plan) {
+    if (plan.active) {
+      _ticker ??= Timer.periodic(const Duration(minutes: 1), (_) {
+        if (mounted) setState(() {});
+      });
+    } else {
+      _ticker?.cancel();
+      _ticker = null;
+    }
+  }
+
+  /// Brings the current stop to roughly the upper third of the screen.
+  void _scrollToCurrent() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final ctx = _currentKey.currentContext;
+      if (!mounted || ctx == null) return;
+      Scrollable.ensureVisible(ctx, alignment: .3, duration: Duration.zero);
+    });
   }
 
   Future<void> _load({bool initial = false}) async {
@@ -86,6 +120,8 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
         _plan = plan;
         _stale = false;
       });
+      _syncTicker(plan);
+      if (initial && plan.active) _scrollToCurrent();
       if (initial && widget.proposalId != null) {
         try {
           final proposal = await _source.proposal(
@@ -231,13 +267,37 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
         action,
         stopId: stop?.id,
       );
-      if (mounted) setState(() => _plan = updated);
+      if (mounted) {
+        setState(() => _plan = updated);
+        _syncTicker(updated);
+        if (updated.active) _scrollToCurrent();
+      }
     } catch (error) {
       _fail(error);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
+
+  Future<bool> _confirmSwipe(String title, String confirm) async =>
+      await showDialog<bool>(
+        context: context,
+        barrierColor: WayFloTokens.scrim,
+        builder: (context) => WayFloGlassDialog(
+          title: Text(title),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Hủy'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(confirm),
+            ),
+          ],
+        ),
+      ) ??
+      false;
 
   Future<void> _duration(VisitStop stop) async {
     final minutes = await showWayFloGlassSheet<int>(
@@ -310,7 +370,7 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
     }
   }
 
-  Future<void> _more(VisitStop stop) async {
+  Future<void> _more(VisitStop stop, {bool current = false}) async {
     final choice = await showWayFloGlassSheet<String>(
       context: context,
       showDragHandle: true,
@@ -337,7 +397,12 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
               ),
               ('UP', Icons.arrow_upward, 'Đưa lên'),
               ('DOWN', Icons.arrow_downward, 'Đưa xuống'),
-              ('REMOVE', Icons.remove_circle_outline, 'Bỏ điểm này'),
+              if (!stop.pinned)
+                ('REPLACE', Icons.swap_horiz_rounded, 'Đổi sang địa điểm khác'),
+              ('DURATION', Icons.schedule_rounded, 'Chỉnh thời lượng ghé'),
+              if (current)
+                ('SKIP', Icons.redo_rounded, 'Bỏ qua điểm này (không ghé)'),
+              ('REMOVE', Icons.remove_circle_outline, 'Xóa điểm khỏi lộ trình'),
             ])
               ListTile(
                 leading: Icon(icon),
@@ -350,6 +415,14 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
       ),
     );
     if (!mounted || choice == null) return;
+    switch (choice) {
+      case 'REPLACE':
+        return _replace(stop);
+      case 'DURATION':
+        return _duration(stop);
+      case 'SKIP':
+        return _progress('SKIP', stop: stop);
+    }
     final operation = <String, dynamic>{'stopId': stop.id};
     switch (choice) {
       case 'PIN':
@@ -369,13 +442,13 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
     await _edit(operation);
   }
 
-  Future<void> _ask() async {
+  Future<void> _ask({String initial = ''}) async {
     final text = await showWayFloGlassSheet<String>(
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
       useSafeArea: true,
-      builder: (_) => const _AskSheet(),
+      builder: (_) => _AskSheet(initial: initial),
     );
     if (text == null || !mounted || _plan == null) return;
     setState(() {
@@ -433,8 +506,7 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
   }) {
     final RouteDestination? destination = returning && plan.returnTo != null
         ? RouteDestination(
-            name:
-                plan.json['returnLabel']?.toString().trim().isNotEmpty == true
+            name: plan.json['returnLabel']?.toString().trim().isNotEmpty == true
                 ? plan.json['returnLabel'].toString().trim()
                 : 'Điểm quay về',
             to: plan.returnTo,
@@ -659,105 +731,227 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
                   child: WayFloRefreshIndicator(
                     onRefresh: _load,
                     child: ListView(
-                      padding: const EdgeInsets.all(16),
+                      controller: _scroll,
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
                       children: [
-                        _summary(plan),
-                        const SizedBox(height: 16),
                         Row(
                           children: [
-                            const Expanded(
-                              child: Text(
-                                'Lịch trình',
-                                style: WayFloTypography.title3,
+                            Expanded(
+                              child: Wrap(
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                spacing: 8,
+                                runSpacing: 4,
+                                children: [
+                                  const Text(
+                                    'Lịch trình',
+                                    style: WayFloTypography.title3,
+                                  ),
+                                  _countPill('${plan.stops.length} điểm'),
+                                ],
                               ),
                             ),
-                            TextButton.icon(
-                              style: TextButton.styleFrom(
-                                backgroundColor: WayFloTokens.glassSurface,
-                                foregroundColor: WayFloTokens.brandBlue,
-                                shape: const RoundedRectangleBorder(
-                                  borderRadius: WayFloTokens.radiusControl,
-                                ),
-                                minimumSize: const Size(
-                                  0,
-                                  WayFloTokens.minimumTouchTarget,
-                                ),
-                              ),
+                            const SizedBox(width: 8),
+                            OutlinedButton.icon(
+                              style:
+                                  OutlinedButton.styleFrom(
+                                    backgroundColor: WayFloTokens.bgPrimary,
+                                    foregroundColor: WayFloTokens.brandBlue,
+                                    side: const BorderSide(
+                                      color: WayFloTokens.lightAccent,
+                                    ),
+                                    shape: const RoundedRectangleBorder(
+                                      borderRadius: WayFloTokens.radiusControl,
+                                    ),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 8,
+                                    ),
+                                    minimumSize: const Size(
+                                      0,
+                                      WayFloTokens.minimumTouchTarget,
+                                    ),
+                                  ).copyWith(
+                                    backgroundBuilder: (_, _, child) =>
+                                        child ?? const SizedBox.shrink(),
+                                  ),
                               onPressed: !_busy && !_stale
                                   ? () => _openMap()
                                   : null,
-                              icon: const Icon(Icons.map_outlined),
+                              icon: const Icon(Icons.map_outlined, size: 18),
                               label: const Text('Bản đồ'),
                             ),
                           ],
                         ),
+                        const SizedBox(height: 10),
+                        _overviewCard(plan),
                         if (plan.status == 'PAUSED')
-                          const _Notice(
-                            'Buổi đi đang tạm dừng. Tiếp tục khi bạn sẵn sàng.',
-                          ),
-                        if (plan.finished)
-                          const _Notice(
-                            'Buổi đi đã kết thúc. Đây là kế hoạch và tiến độ đã lưu.',
-                          ),
-                        if (plan.active) _execution(plan),
-                        for (final stop in plan.stops)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 12),
-                            child: _timelineStop(
-                              plan,
-                              stop,
-                              editable && !plan.protected(stop),
+                          const Padding(
+                            padding: EdgeInsets.only(bottom: 12),
+                            child: _Notice(
+                              'Buổi đi đang tạm dừng. Tiếp tục khi bạn sẵn sàng.',
                             ),
                           ),
+                        if (plan.finished)
+                          const Padding(
+                            padding: EdgeInsets.only(bottom: 12),
+                            child: _Notice(
+                              'Buổi đi đã kết thúc. Đây là kế hoạch và tiến độ đã lưu.',
+                            ),
+                          ),
+                        if (plan.stops.isNotEmpty)
+                          _edgeNode(
+                            time: plan.start,
+                            icon: Icons.play_arrow_rounded,
+                            iconBg: WayFloTokens.brandBlue,
+                            iconFg: WayFloTokens.textInverse,
+                            title: 'Xuất phát',
+                            subtitle: plan.day(),
+                            start: true,
+                          ),
+                        for (var i = 0; i < plan.stops.length; i++) ...[
+                          if (i > 0 && (plan.stops[i].walkMinutes ?? 0) > 0)
+                            _walkConnector(plan.stops[i].walkMinutes!),
+                          _timelineStop(
+                            plan,
+                            plan.stops[i],
+                            i,
+                            editable && !plan.protected(plan.stops[i]),
+                            isLast:
+                                i == plan.stops.length - 1 && plan.hasReturn,
+                          ),
+                        ],
+                        if (!plan.hasReturn && plan.stops.isNotEmpty)
+                          _edgeNode(
+                            time: plan.end,
+                            icon: Icons.flag_rounded,
+                            iconBg: WayFloTokens.successFill,
+                            iconFg: WayFloTokens.successText,
+                            title: 'Kết thúc khoảng ${plan.end}',
+                            subtitle:
+                                'Trước ${plan.returnBy} · Chừa ${plan.buffer} phút dự phòng',
+                            start: false,
+                          ),
                         if (plan.hasReturn)
-                          _panel(
-                            child: ListTile(
-                              contentPadding: EdgeInsets.zero,
-                              leading: const Icon(
-                                Icons.flag_outlined,
-                                color: WayFloTokens.brandBlue,
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: _panel(
+                              child: ListTile(
+                                contentPadding: EdgeInsets.zero,
+                                leading: Container(
+                                  width: 40,
+                                  height: 40,
+                                  decoration: const BoxDecoration(
+                                    color: WayFloTokens.selectedFill,
+                                    borderRadius: WayFloTokens.radiusControl,
+                                  ),
+                                  child: const Icon(
+                                    Icons.flag_outlined,
+                                    color: WayFloTokens.brandBlue,
+                                    size: 20,
+                                  ),
+                                ),
+                                title: Text(
+                                  'Quay về · ${plan.json['returnLabel'] ?? 'Điểm xuất phát'}',
+                                  style: WayFloTypography.headline,
+                                ),
+                                subtitle: Text(
+                                  plan.returnAt == '—'
+                                      ? 'Chưa xác minh được đường về'
+                                      : 'Dự kiến ${plan.returnAt} · Trước ${plan.returnBy}',
+                                  style: WayFloTypography.footnote.copyWith(
+                                    color: WayFloTokens.textSecondary,
+                                  ),
+                                ),
+                                trailing:
+                                    plan.active &&
+                                        plan.next == null &&
+                                        plan.returnAt != '—'
+                                    ? IconButton(
+                                        tooltip: 'Mở đường quay về',
+                                        onPressed: _busy
+                                            ? null
+                                            : () => _openMap(returning: true),
+                                        icon: const Icon(
+                                          Icons.directions,
+                                          color: WayFloTokens.brandBlue,
+                                        ),
+                                      )
+                                    : null,
                               ),
-                              title: Text(
-                                'Quay về · ${plan.json['returnLabel'] ?? 'Điểm xuất phát'}',
-                              ),
-                              subtitle: Text(
-                                plan.returnAt == '—'
-                                    ? 'Chưa xác minh được đường về'
-                                    : 'Dự kiến ${plan.returnAt}',
-                              ),
-                              trailing:
-                                  plan.active &&
-                                      plan.next == null &&
-                                      plan.returnAt != '—'
-                                  ? IconButton(
-                                      tooltip: 'Mở đường quay về',
-                                      onPressed: _busy
-                                          ? null
-                                          : () => _openMap(returning: true),
-                                      icon: const Icon(Icons.directions),
-                                    )
-                                  : null,
                             ),
                           ),
                         if (plan.canReturn && !plan.finished)
-                          SwitchListTile.adaptive(
-                            contentPadding: EdgeInsets.zero,
-                            title: const Text('Quay về điểm xuất phát'),
-                            subtitle: const Text(
-                              'Tính cả chặng về trong thời gian của bạn',
+                          Padding(
+                            padding: const EdgeInsets.only(top: 12),
+                            child: _panel(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 4,
+                              ),
+                              child: SwitchListTile.adaptive(
+                                contentPadding: EdgeInsets.zero,
+                                title: const Text(
+                                  'Quay về điểm xuất phát',
+                                  style: WayFloTypography.headline,
+                                ),
+                                subtitle: Text(
+                                  'Tính cả chặng về trong thời gian của bạn',
+                                  style: WayFloTypography.caption.copyWith(
+                                    color: WayFloTokens.textSecondary,
+                                  ),
+                                ),
+                                activeTrackColor: WayFloTokens.brandBlue,
+                                value: plan.hasReturn,
+                                onChanged: editable
+                                    ? (value) => _edit({
+                                        'type': 'RETURN_TO_START',
+                                        'enabled': value,
+                                      })
+                                    : null,
+                              ),
                             ),
-                            value: plan.hasReturn,
-                            onChanged: editable
-                                ? (value) => _edit({
-                                    'type': 'RETURN_TO_START',
-                                    'enabled': value,
-                                  })
-                                : null,
                           ),
-                        const SizedBox(height: 8),
-                        const Text(
-                          'Thời gian là ước tính theo bản đồ và thời lượng ghé. Tiến độ do bạn xác nhận, không theo dõi vị trí liên tục.',
-                          style: WayFloTypography.caption,
+                        if (plan.stops.any((s) => s.suggested))
+                          Padding(
+                            padding: const EdgeInsets.only(top: 12),
+                            child: Row(
+                              children: [
+                                const Icon(
+                                  Icons.auto_awesome_outlined,
+                                  size: 14,
+                                  color: WayFloTokens.textSecondary,
+                                ),
+                                const SizedBox(width: 6),
+                                Expanded(
+                                  child: Text(
+                                    'Điểm có biểu tượng này do trợ lý gợi ý thêm.',
+                                    style: WayFloTypography.caption.copyWith(
+                                      color: WayFloTokens.textSecondary,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        const SizedBox(height: 14),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Icon(
+                              Icons.shield_outlined,
+                              size: 15,
+                              color: WayFloTokens.textSecondary,
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                'Thời gian là ước tính theo bản đồ và thời lượng ghé. Tiến độ do bạn xác nhận, không theo dõi vị trí liên tục.',
+                                style: WayFloTypography.caption.copyWith(
+                                  color: WayFloTokens.textSecondary,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),
@@ -772,128 +966,198 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
     );
   }
 
-  Widget _summary(VisitPlan plan) => _panel(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Icon(Icons.schedule, color: WayFloTokens.brandBlue),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (plan.day() case final day?) ...[
-                    Text(
-                      '$day · bắt đầu ${plan.start}',
-                      style: WayFloTypography.subheadline,
-                    ),
-                    const SizedBox(height: 2),
-                  ],
-                  Text(
-                    plan.hasReturn
-                        ? 'Về điểm xuất phát ~${plan.returnAt}'
-                        : 'Kết thúc khoảng ${plan.end}',
-                    style: WayFloTypography.title3,
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Trước ${plan.returnBy} · Chừa ${plan.buffer} phút dự phòng',
-                    style: WayFloTypography.caption,
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        Wrap(
-          spacing: 12,
-          runSpacing: 8,
-          children: [
-            _tag(Icons.directions_walk, '${plan.walking} phút đi bộ'),
-            _tag(Icons.route, '${plan.stops.length} điểm'),
-            _tag(Icons.accessible_forward, plan.mode.label),
-          ],
-        ),
-        if (plan.flex != null && plan.feasible && plan.hasStart)
-          Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: Text(
-              'Còn ${plan.flex!.clamp(0, 720)} phút thư thả ngoài thời gian dự phòng.',
-              style: WayFloTypography.subheadline,
-            ),
-          ),
-        for (final warning in plan.warnings)
-          Padding(
-            padding: const EdgeInsets.only(top: 10),
-            child: _Notice(warning),
-          ),
-      ],
-    ),
-  );
+  static const _stopScopedWarnings = {
+    'NO_WAY',
+    'CLOSED',
+    'AFTER_CLOSE',
+    'POI_UNAVAILABLE',
+    'MEAL_OUT_OF_HOURS',
+  };
 
-  Widget _execution(VisitPlan plan) {
-    final current = plan.next;
+  /// Warnings that belong to one stop are shown on that stop's own card.
+  List<String> _stopWarnings(VisitPlan plan, VisitStop stop) => [
+    for (final raw in plan.json['warnings'] as List? ?? const [])
+      if (raw is Map &&
+          raw['name'] == stop.title &&
+          _stopScopedWarnings.contains(raw['code']))
+        warningText(visitMap(raw)),
+  ];
+
+  /// One header card for the schedule: progress, time left, metrics and
+  /// plan-level notes. Replaces the old standalone summary card.
+  Widget _overviewCard(VisitPlan plan) {
+    final total = plan.stops.length;
+    final done = plan.stops.where(plan.protected).length;
+    final remaining = plan.stops
+        .where((s) => !plan.protected(s))
+        .fold<int>(0, (sum, s) => sum + s.minutes + (s.walkMinutes ?? 0));
+    final allDone = plan.active && plan.next == null;
+    final currentId = plan.active ? plan.next?.id : null;
+    final floors = <String>[];
+    for (final stop in plan.stops) {
+      if (stop.floor.isNotEmpty &&
+          (floors.isEmpty || floors.last != stop.floor)) {
+        floors.add(stop.floor);
+      }
+    }
+    final hasInfo = !plan.hasStart || !plan.hasReturn;
+    final scoped = {
+      for (final stop in plan.stops) ..._stopWarnings(plan, stop),
+    };
+    final general = plan.warnings
+        .skip(hasInfo ? 1 : 0)
+        .where((w) => !scoped.contains(w))
+        .toList();
     return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.only(bottom: 14),
       child: _panel(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('BÂY GIỜ', style: WayFloTypography.caption),
-            const SizedBox(height: 6),
-            Text(
-              current?.title ?? 'Bạn đã ghé xong các điểm',
-              style: WayFloTypography.title3,
-            ),
-            if (current != null) ...[
-              Text(
-                plan.stopStatus(current.id) == 'ARRIVED'
-                    ? 'Bạn đã xác nhận đang ở đây'
-                    : 'Điểm tiếp theo · ${current.floor}',
-                style: WayFloTypography.subheadline,
-              ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 4,
-                children: [
-                  FilledButton.icon(
-                    onPressed: _busy || _stale
-                        ? null
-                        : () => _openMap(stop: current, directions: true),
-                    icon: const Icon(Icons.directions_outlined),
-                    label: const Text('Chỉ đường'),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: allDone
+                        ? WayFloTokens.successFill
+                        : WayFloTokens.selectedFill,
+                    borderRadius: WayFloTokens.radiusControl,
                   ),
-                  OutlinedButton(
-                    onPressed: _busy || _stale
-                        ? null
-                        : () => _progress(
-                            plan.stopStatus(current.id) == 'ARRIVED'
-                                ? 'DONE'
-                                : 'ARRIVE',
-                            stop: current,
-                          ),
-                    child: Text(
-                      plan.stopStatus(current.id) == 'ARRIVED'
-                          ? 'Xong, đi tiếp'
-                          : 'Đã đến',
+                  child: Icon(
+                    allDone ? Icons.check_circle_rounded : Icons.route_rounded,
+                    color: allDone
+                        ? WayFloTokens.successText
+                        : WayFloTokens.brandBlue,
+                    size: 22,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        allDone
+                            ? 'B\u1ea1n \u0111\u00e3 gh\u00e9 xong c\u00e1c \u0111i\u1ec3m'
+                            : '$done/$total \u0111i\u1ec3m \u0111\u00e3 gh\u00e9',
+                        style: WayFloTypography.title3,
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        allDone
+                            ? 'C\u00f3 th\u1ec3 quay v\u1ec1 ho\u1eb7c k\u1ebft th\u00fac bu\u1ed5i \u0111i'
+                            : 'C\u00f2n ~$remaining ph\u00fat \u00b7 d\u1ef1 ki\u1ebfn xong ${plan.end}',
+                        style: WayFloTypography.footnote.copyWith(
+                          color: allDone
+                              ? WayFloTokens.successText
+                              : WayFloTokens.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (hasInfo)
+                  IconButton(
+                    tooltip:
+                        'L\u01b0u \u00fd v\u1ec1 gi\u1edd d\u1ef1 ki\u1ebfn',
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () => setState(() => _showInfo = !_showInfo),
+                    icon: Icon(
+                      _showInfo
+                          ? Icons.info_rounded
+                          : Icons.info_outline_rounded,
+                      color: WayFloTokens.brandBlue,
                     ),
                   ),
-                  TextButton(
-                    onPressed: _busy || _stale
-                        ? null
-                        : () => _progress('SKIP', stop: current),
-                    child: const Text('Bỏ qua'),
-                  ),
+              ],
+            ),
+            if (total > 0) ...[
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  for (var i = 0; i < total; i++) ...[
+                    if (i > 0) const SizedBox(width: 4),
+                    Expanded(
+                      child: Container(
+                        height: 6,
+                        decoration: BoxDecoration(
+                          color: plan.protected(plan.stops[i])
+                              ? WayFloTokens.success
+                              : plan.stops[i].id == currentId
+                              ? WayFloTokens.brandBlue
+                              : WayFloTokens.selectedFill,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                      ),
+                    ),
+                  ],
                 ],
               ),
-            ] else
-              const Text(
-                'Bạn có thể mở chặng quay về bên dưới hoặc kết thúc buổi đi.',
+            ],
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                _metricChip(
+                  Icons.directions_walk_rounded,
+                  '${plan.walking} ph\u00fat \u0111i b\u1ed9',
+                ),
+                _metricChip(switch (plan.mode) {
+                  RouteMode.elevator => Icons.elevator_outlined,
+                  RouteMode.escalator => Icons.escalator_outlined,
+                  RouteMode.fastest => Icons.bolt_rounded,
+                }, plan.mode.label),
+                if (floors.length > 1)
+                  _metricChip(Icons.layers_outlined, floors.join(' \u2192 ')),
+              ],
+            ),
+            if (plan.flex != null && plan.feasible && plan.hasStart)
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: WayFloTokens.successFill,
+                    borderRadius: WayFloTokens.radiusControl,
+                    border: Border.all(color: WayFloTokens.successBorder),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.check_circle_outline_rounded,
+                        size: 15,
+                        color: WayFloTokens.successText,
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          'C\u00f2n ${plan.flex!.clamp(0, 720)} ph\u00fat th\u01b0 th\u1ea3 ngo\u00e0i th\u1eddi gian d\u1ef1 ph\u00f2ng.',
+                          style: WayFloTypography.footnote.copyWith(
+                            color: WayFloTokens.successText,
+                            fontWeight: WayFloTypography.medium,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            if (_showInfo && hasInfo)
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: _Notice(plan.warnings.first),
+              ),
+            for (final warning in general)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: _Notice(warning),
               ),
           ],
         ),
@@ -901,86 +1165,538 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
     );
   }
 
-  Widget _timelineStop(VisitPlan plan, VisitStop stop, bool editable) =>
-      IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SizedBox(
-              width: 45,
-              child: Padding(
-                padding: const EdgeInsets.only(top: 16),
+  /// Start / end markers that sit on the timeline rail itself.
+  Widget _edgeNode({
+    required String time,
+    required IconData icon,
+    required Color iconBg,
+    required Color iconFg,
+    required String title,
+    String? subtitle,
+    required bool start,
+  }) {
+    final timeColWidth = (46.0 * MediaQuery.textScalerOf(context).scale(1))
+        .clamp(46.0, 74.0);
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            width: timeColWidth,
+            child: Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                time,
+                style: WayFloTypography.caption.copyWith(
+                  fontWeight: WayFloTypography.bold,
+                  color: WayFloTokens.textPrimary,
+                ),
+              ),
+            ),
+          ),
+          SizedBox(
+            width: 28,
+            child: Column(
+              children: [
+                Container(
+                  width: 24,
+                  height: 24,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: iconBg,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(icon, size: 14, color: iconFg),
+                ),
+                if (start)
+                  Expanded(
+                    child: Container(
+                      width: 2,
+                      color: WayFloTokens.actionBlue.withValues(alpha: .28),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Padding(
+              padding: EdgeInsets.only(bottom: start ? 10 : 0, top: 1),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: WayFloTypography.headline),
+                  if (subtitle != null)
+                    Text(
+                      subtitle,
+                      style: WayFloTypography.footnote.copyWith(
+                        color: WayFloTokens.textSecondary,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// One-line row for a finished / skipped stop; tap to expand.
+  Widget _collapsedStop(VisitStop stop, String state) {
+    final skipped = state == 'SKIPPED';
+    return Material(
+      color: skipped
+          ? WayFloTokens.bgTint.withValues(alpha: .72)
+          : WayFloTokens.bgPrimary,
+      shape: RoundedRectangleBorder(
+        borderRadius: WayFloTokens.radiusCard,
+        side: BorderSide(
+          color: skipped
+              ? WayFloTokens.borderSubtle
+              : WayFloTokens.successBorder,
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => setState(() => _expanded.add(stop.id)),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          child: Row(
+            children: [
+              Icon(
+                skipped
+                    ? Icons.redo_rounded
+                    : Icons.check_circle_outline_rounded,
+                size: 18,
+                color: skipped
+                    ? WayFloTokens.textSecondary
+                    : WayFloTokens.successText,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
                 child: Text(
-                  stop.arrive,
-                  style: WayFloTypography.caption.copyWith(
-                    fontWeight: FontWeight.w700,
+                  stop.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: WayFloTypography.subheadline.copyWith(
+                    color: WayFloTokens.textSecondary,
+                    decoration: skipped ? TextDecoration.lineThrough : null,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                skipped ? '\u0110\u00e3 b\u1ecf qua' : '\u0110\u00e3 xong',
+                style: WayFloTypography.caption.copyWith(
+                  color: WayFloTokens.textSecondary,
+                ),
+              ),
+              const Icon(
+                Icons.expand_more_rounded,
+                size: 20,
+                color: WayFloTokens.textSecondary,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Countdown while visiting / lateness warning for the current stop.
+  Widget? _timingBanner(VisitPlan plan, VisitStop stop, String state) {
+    final now = DateTime.now();
+    final arrive = DateTime.tryParse(stop.json['arriveAt'] as String? ?? '');
+    final leave = DateTime.tryParse(stop.json['leaveAt'] as String? ?? '');
+    int? late;
+    String? text;
+    if (state == 'ARRIVED' && leave != null) {
+      final left = leave.difference(now).inMinutes;
+      if (left >= 0) {
+        if (left > 720) return null;
+        return _timingChip(
+          Icons.timer_outlined,
+          'C\u00f2n $left/${stop.minutes} ph\u00fat \u1edf \u0111\u00e2y',
+          warn: false,
+        );
+      }
+      late = -left;
+      text = 'Qu\u00e1 gi\u1edd d\u1ef1 ki\u1ebfn $late ph\u00fat';
+    } else if (state == 'PENDING' && arrive != null) {
+      late = now.difference(arrive).inMinutes;
+      text = 'Tr\u1ec5 $late ph\u00fat so v\u1edbi d\u1ef1 ki\u1ebfn';
+    }
+    if (late == null || late < 5 || late > 720 || text == null) return null;
+    final minutesLate = late;
+    final hasLater = plan.stops.any(
+      (s) => !plan.protected(s) && s.id != stop.id,
+    );
+    return _timingChip(
+      Icons.warning_amber_rounded,
+      text,
+      warn: true,
+      action: hasLater && !_busy && !_stale
+          ? () => _ask(
+              initial:
+                  'M\u00ecnh \u0111ang tr\u1ec5 $minutesLate ph\u00fat, h\u00e3y r\u00fat ng\u1eafn c\u00e1c \u0111i\u1ec3m c\u00f2n l\u1ea1i cho k\u1ecbp.',
+            )
+          : null,
+    );
+  }
+
+  Widget _timingChip(
+    IconData icon,
+    String text, {
+    required bool warn,
+    VoidCallback? action,
+  }) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+    decoration: BoxDecoration(
+      color: warn ? WayFloTokens.warningFill : WayFloTokens.successFill,
+      borderRadius: WayFloTokens.radiusControl,
+      border: Border.all(
+        color: warn ? WayFloTokens.warningBorder : WayFloTokens.successBorder,
+      ),
+    ),
+    child: Wrap(
+      spacing: 8,
+      runSpacing: 2,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              icon,
+              size: 15,
+              color: warn ? WayFloTokens.warningText : WayFloTokens.successText,
+            ),
+            const SizedBox(width: 5),
+            Flexible(
+              child: Text(
+                text,
+                style: WayFloTypography.footnote.copyWith(
+                  color: warn
+                      ? WayFloTokens.warningText
+                      : WayFloTokens.successText,
+                  fontWeight: WayFloTypography.semibold,
+                ),
+              ),
+            ),
+          ],
+        ),
+        if (action != null)
+          InkWell(
+            onTap: action,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Text(
+                'R\u00fat ng\u1eafn c\u00e1c \u0111i\u1ec3m sau',
+                style: WayFloTypography.footnote.copyWith(
+                  color: WayFloTokens.brandBlue,
+                  fontWeight: WayFloTypography.bold,
+                ),
+              ),
+            ),
+          ),
+      ],
+    ),
+  );
+
+  Widget _walkConnector(int walkMinutes) {
+    final timeColWidth = (46.0 * MediaQuery.textScalerOf(context).scale(1))
+        .clamp(46.0, 74.0);
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(width: timeColWidth),
+          SizedBox(
+            width: 28,
+            child: Center(
+              child: Container(
+                width: 2,
+                color: WayFloTokens.actionBlue.withValues(alpha: .28),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: WayFloTokens.bgPrimary.withValues(alpha: .9),
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(color: WayFloTokens.borderSubtle),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.directions_walk_rounded,
+                        size: 14,
+                        color: WayFloTokens.brandBlue,
+                      ),
+                      const SizedBox(width: 5),
+                      Flexible(
+                        child: Text(
+                          '$walkMinutes phút đi bộ tới đây',
+                          style: WayFloTypography.caption.copyWith(
+                            color: WayFloTokens.textSecondary,
+                            fontWeight: WayFloTypography.medium,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _timelineStop(
+    VisitPlan plan,
+    VisitStop stop,
+    int index,
+    bool editable, {
+    required bool isLast,
+  }) {
+    final state = plan.stopStatus(stop.id);
+    final isCurrent = plan.active && plan.next?.id == stop.id;
+    final isDone = state == 'DONE';
+    final isSkipped = state == 'SKIPPED';
+    final badgeBg = isDone
+        ? WayFloTokens.success
+        : isSkipped
+        ? WayFloTokens.disabled
+        : isCurrent
+        ? WayFloTokens.actionBlue
+        : WayFloTokens.selectedFill;
+    final badgeFg = isDone || isCurrent
+        ? WayFloTokens.textInverse
+        : isSkipped
+        ? WayFloTokens.textSecondary
+        : WayFloTokens.brandBlue;
+    final timeColWidth = (46.0 * MediaQuery.textScalerOf(context).scale(1))
+        .clamp(46.0, 74.0);
+    final collapsed = (isDone || isSkipped) && !_expanded.contains(stop.id);
+    return KeyedSubtree(
+      key: isCurrent ? _currentKey : null,
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
             SizedBox(
-              width: 24,
-              child: Column(
-                children: [
-                  const SizedBox(height: 14),
-                  CircleAvatar(
-                    radius: 11,
-                    backgroundColor: WayFloTokens.actionBlue,
-                    child: Text(
-                      '${plan.stops.indexWhere((s) => s.id == stop.id) + 1}',
+              width: timeColWidth,
+              child: Padding(
+                padding: EdgeInsets.only(top: collapsed ? 10 : 14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      stop.arrive,
                       style: WayFloTypography.caption.copyWith(
-                        color: WayFloTokens.textInverse,
+                        fontWeight: WayFloTypography.bold,
+                        color: isSkipped
+                            ? WayFloTokens.textSecondary
+                            : WayFloTokens.textPrimary,
                       ),
                     ),
-                  ),
-                  Expanded(
-                    child: Container(
-                      width: 2,
-                      color: WayFloTokens.actionBlue.withValues(alpha: .3),
+                    if (stop.leave != '—' && !collapsed)
+                      Text(
+                        stop.leave,
+                        style: WayFloTypography.caption.copyWith(
+                          fontSize: 11,
+                          color: WayFloTokens.textSecondary,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            SizedBox(
+              width: 28,
+              child: Column(
+                children: [
+                  SizedBox(height: collapsed ? 8 : 12),
+                  Container(
+                    width: 24,
+                    height: 24,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: badgeBg,
+                      shape: BoxShape.circle,
+                      border: isCurrent
+                          ? Border.all(
+                              color: WayFloTokens.lightAccent,
+                              width: 2,
+                            )
+                          : null,
                     ),
+                    child: isDone
+                        ? Icon(Icons.check_rounded, size: 14, color: badgeFg)
+                        : isSkipped
+                        ? Icon(Icons.remove_rounded, size: 14, color: badgeFg)
+                        : Text(
+                            '${index + 1}',
+                            style: WayFloTypography.caption.copyWith(
+                              color: badgeFg,
+                              fontWeight: WayFloTypography.bold,
+                            ),
+                          ),
                   ),
+                  if (!isLast)
+                    Expanded(
+                      child: Container(
+                        width: 2,
+                        color: isDone
+                            ? WayFloTokens.success.withValues(alpha: .35)
+                            : WayFloTokens.actionBlue.withValues(alpha: .28),
+                      ),
+                    ),
                 ],
               ),
             ),
             const SizedBox(width: 8),
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _stopCard(plan, stop, editable),
-                  if (stop.walkMinutes != null && stop.walkMinutes! > 0)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: WayFloTokens.bgTint,
-                          borderRadius: WayFloTokens.radiusControl,
-                        ),
-                        child: Text(
-                          '↳ ${stop.walkMinutes} phút đi bộ tới đây',
-                          style: WayFloTypography.caption,
-                        ),
+              child: Padding(
+                padding: EdgeInsets.only(bottom: isLast ? 4 : 10),
+                child: collapsed
+                    ? _collapsedStop(stop, state)
+                    : _stopCard(
+                        plan,
+                        stop,
+                        editable,
+                        isCurrent: isCurrent,
+                        index: index,
+                        onCollapse: (isDone || isSkipped)
+                            ? () => setState(() => _expanded.remove(stop.id))
+                            : null,
                       ),
-                    ),
-                ],
               ),
             ),
           ],
         ),
-      );
+      ),
+    );
+  }
 
-  Widget _stopCard(VisitPlan plan, VisitStop stop, bool editable) {
+  Widget _stopCard(
+    VisitPlan plan,
+    VisitStop stop,
+    bool editable, {
+    required bool isCurrent,
+    required int index,
+    VoidCallback? onCollapse,
+  }) {
     final state = plan.stopStatus(stop.id);
-    return _panel(
+    final isArrived = state == 'ARRIVED';
+    final isDone = state == 'DONE';
+    final isSkipped = state == 'SKIPPED';
+    final timing = isCurrent ? _timingBanner(plan, stop, state) : null;
+    final card = Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        gradient: isCurrent
+            ? LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  WayFloTokens.bgPrimary,
+                  WayFloTokens.selectedFill.withValues(alpha: .55),
+                ],
+              )
+            : null,
+        color: isCurrent
+            ? null
+            : isSkipped
+            ? WayFloTokens.bgTint.withValues(alpha: .72)
+            : WayFloTokens.bgPrimary,
+        borderRadius: WayFloTokens.radiusCard,
+        border: Border.all(
+          color: isCurrent
+              ? WayFloTokens.brandBlue
+              : isDone
+              ? WayFloTokens.successBorder
+              : WayFloTokens.borderSubtle,
+          width: isCurrent ? 1.5 : 1,
+        ),
+        boxShadow: isSkipped
+            ? null
+            : isCurrent
+            ? WayFloTokens.shadowControl
+            : WayFloTokens.shadowSoft,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (isCurrent) ...[
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: isArrived
+                        ? WayFloTokens.successFill
+                        : WayFloTokens.brandBlue,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        isArrived
+                            ? Icons.place_rounded
+                            : Icons.navigation_rounded,
+                        size: 13,
+                        color: isArrived
+                            ? WayFloTokens.successText
+                            : WayFloTokens.textInverse,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        'BÂY GIỜ',
+                        style: WayFloTypography.caption.copyWith(
+                          color: isArrived
+                              ? WayFloTokens.successText
+                              : WayFloTokens.textInverse,
+                          fontWeight: WayFloTypography.bold,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Text(
+                  'Chặng ${index + 1}/${plan.stops.length}',
+                  style: WayFloTypography.footnote.copyWith(
+                    color: WayFloTokens.brandBlue,
+                    fontWeight: WayFloTypography.semibold,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+          ],
           Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               _placeImage(stop),
               const SizedBox(width: 12),
@@ -988,7 +1704,33 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(stop.title, style: WayFloTypography.headline),
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            stop.title,
+                            style: WayFloTypography.headline.copyWith(
+                              color: isSkipped
+                                  ? WayFloTokens.textSecondary
+                                  : WayFloTokens.textPrimary,
+                              decoration: isSkipped
+                                  ? TextDecoration.lineThrough
+                                  : null,
+                            ),
+                          ),
+                        ),
+                        if (stop.suggested)
+                          const Padding(
+                            padding: EdgeInsets.only(left: 6),
+                            child: Icon(
+                              Icons.auto_awesome_outlined,
+                              size: 14,
+                              color: WayFloTokens.textSecondary,
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 2),
                     Text(
                       '${stop.floor} · ${stop.minutes} phút',
                       style: WayFloTypography.subheadline.copyWith(
@@ -1001,123 +1743,447 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
               if (editable)
                 IconButton(
                   tooltip: 'Tùy chỉnh ${stop.title}',
-                  onPressed: () => _more(stop),
-                  icon: const Icon(Icons.more_horiz),
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () => _more(stop, current: isCurrent),
+                  icon: const Icon(
+                    Icons.more_horiz_rounded,
+                    color: WayFloTokens.textSecondary,
+                  ),
+                )
+              else if (onCollapse != null)
+                IconButton(
+                  tooltip: 'Thu gọn ${stop.title}',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: onCollapse,
+                  icon: const Icon(
+                    Icons.expand_less_rounded,
+                    color: WayFloTokens.textSecondary,
+                  ),
                 ),
             ],
           ),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 8,
-            runSpacing: 6,
-            children: [
-              if (stop.pinned || stop.suggested)
-                _tag(
-                  stop.pinned
-                      ? Icons.push_pin
-                      : stop.suggested
-                      ? Icons.auto_awesome_outlined
-                      : Icons.person_outline,
-                  stop.pinned
-                      ? 'Giữ địa điểm'
-                      : stop.suggested
-                      ? 'Gợi ý thêm'
-                      : 'Bạn chọn',
-                ),
-              if (state != 'PENDING')
-                _tag(Icons.check_circle_outline, switch (state) {
-                  'ARRIVED' => 'Đang ghé',
-                  'DONE' => 'Đã xong',
-                  _ => 'Đã bỏ qua',
-                }),
-              if (stop.paired) _tag(Icons.people_outline, 'Hoạt động cùng lúc'),
-            ],
-          ),
-          if (editable)
+          if (stop.pinned || state != 'PENDING' || stop.paired) ...[
+            const SizedBox(height: 10),
             Wrap(
-              spacing: 8,
+              spacing: 6,
+              runSpacing: 6,
               children: [
-                TextButton.icon(
-                  onPressed: stop.pinned ? null : () => _replace(stop),
-                  icon: const Icon(Icons.swap_horiz, size: 18),
-                  label: const Text('Đổi nơi'),
-                ),
-                TextButton.icon(
-                  onPressed: () => _duration(stop),
-                  icon: const Icon(Icons.schedule, size: 18),
-                  label: const Text('Thời lượng'),
-                ),
+                if (state != 'PENDING')
+                  _statusPill(
+                    switch (state) {
+                      'ARRIVED' => Icons.place_rounded,
+                      'DONE' => Icons.check_circle_outline_rounded,
+                      _ => Icons.redo_rounded,
+                    },
+                    switch (state) {
+                      'ARRIVED' => 'Đang ghé',
+                      'DONE' => 'Đã xong',
+                      _ => 'Đã bỏ qua',
+                    },
+                    bg: switch (state) {
+                      'ARRIVED' || 'DONE' => WayFloTokens.successFill,
+                      _ => WayFloTokens.bgTint,
+                    },
+                    fg: switch (state) {
+                      'ARRIVED' || 'DONE' => WayFloTokens.successText,
+                      _ => WayFloTokens.textSecondary,
+                    },
+                  ),
+                if (stop.pinned)
+                  _statusPill(
+                    Icons.push_pin_rounded,
+                    'Giữ địa điểm',
+                    bg: WayFloTokens.selectedFill,
+                    fg: WayFloTokens.brandBlue,
+                  ),
+                if (stop.paired)
+                  _statusPill(
+                    Icons.people_outline_rounded,
+                    'Hoạt động cùng lúc',
+                    bg: WayFloTokens.bgTint,
+                    fg: WayFloTokens.textSecondary,
+                  ),
               ],
             ),
-          if (!stop.routeKnown)
-            const Text(
-              'Chặng tới đây chưa được xác minh',
-              style: WayFloTypography.caption,
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget _footer(VisitPlan plan, bool editable) => LiquidGlassSurface(
-    borderRadius: WayFloTokens.radiusSheet,
-    tint: WayFloTokens.glassTint,
-    shadow: false,
-    child: Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (!plan.finished && !plan.active)
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton.icon(
-                onPressed: editable && plan.feasible
-                    ? () => _progress(
-                        plan.status == 'PAUSED' ? 'RESUME' : 'START',
-                      )
-                    : null,
-                icon: const Icon(Icons.play_arrow),
-                label: Text(
-                  plan.status == 'PAUSED'
-                      ? 'Tiếp tục buổi đi'
-                      : 'Bắt đầu buổi đi',
+          ],
+          for (final warning in _stopWarnings(plan, stop))
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: WayFloTokens.warningFill,
+                  borderRadius: WayFloTokens.radiusControl,
+                  border: Border.all(color: WayFloTokens.warningBorder),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(
+                      Icons.info_outline_rounded,
+                      size: 15,
+                      color: WayFloTokens.warningText,
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        warning,
+                        style: WayFloTypography.footnote.copyWith(
+                          color: WayFloTokens.warningText,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
-          Wrap(
-            alignment: WrapAlignment.center,
-            spacing: 12,
-            children: [
-              if (!plan.finished)
-                TextButton.icon(
-                  onPressed: editable ? _ask : null,
-                  icon: const Icon(Icons.auto_awesome_outlined),
-                  label: const Text('Hỏi trợ lý'),
+          if (isCurrent) ...[
+            if (timing != null) ...[const SizedBox(height: 10), timing],
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                FilledButton.icon(
+                  onPressed: _busy || _stale
+                      ? null
+                      : isArrived
+                      ? () => _progress('DONE', stop: stop)
+                      : () => _openMap(stop: stop, directions: true),
+                  icon: Icon(
+                    isArrived
+                        ? Icons.check_circle_outline_rounded
+                        : Icons.directions_rounded,
+                    size: 18,
+                  ),
+                  label: Text(isArrived ? 'Xong, đi tiếp' : 'Chỉ đường'),
                 ),
-              if (plan.canUndo && !plan.finished)
-                TextButton.icon(
-                  onPressed: editable ? () => _edit({'type': 'UNDO'}) : null,
-                  icon: const Icon(Icons.undo),
-                  label: const Text('Hoàn tác'),
+                OutlinedButton.icon(
+                  onPressed: _busy || _stale
+                      ? null
+                      : isArrived
+                      ? () => _openMap(stop: stop, directions: true)
+                      : () => _progress('ARRIVE', stop: stop),
+                  icon: Icon(
+                    isArrived
+                        ? Icons.directions_outlined
+                        : Icons.where_to_vote_outlined,
+                    size: 18,
+                  ),
+                  label: Text(isArrived ? 'Chỉ đường' : 'Đã đến'),
                 ),
+              ],
+            ),
+          ],
+          if (editable && (!plan.active || isCurrent)) ...[
+            if (isCurrent) ...[
+              const SizedBox(height: 10),
+              const Divider(height: 1, color: WayFloTokens.borderSubtle),
             ],
-          ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                _stopActionChip(
+                  icon: Icons.swap_horiz_rounded,
+                  label: 'Đổi nơi',
+                  onTap: stop.pinned ? null : () => _replace(stop),
+                ),
+                _stopActionChip(
+                  icon: Icons.schedule_rounded,
+                  label: 'Thời lượng',
+                  onTap: () => _duration(stop),
+                ),
+              ],
+            ),
+          ],
+          if (!stop.routeKnown && (index > 0 || plan.hasStart)) ...[
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                const Icon(
+                  Icons.info_outline_rounded,
+                  size: 14,
+                  color: WayFloTokens.warningText,
+                ),
+                const SizedBox(width: 4),
+                Expanded(
+                  child: Text(
+                    'Chặng tới đây chưa được xác minh',
+                    style: WayFloTypography.caption.copyWith(
+                      color: WayFloTokens.warningText,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
         ],
+      ),
+    );
+    if (!isCurrent || !plan.active || _busy || _stale) return card;
+    // Swipe shortcuts for the current stop; both ask for confirmation first.
+    Widget swipeBg(bool right) => Container(
+      alignment: right ? Alignment.centerLeft : Alignment.centerRight,
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      decoration: BoxDecoration(
+        color: right ? WayFloTokens.successFill : WayFloTokens.bgTint,
+        borderRadius: WayFloTokens.radiusCard,
+      ),
+      child: Icon(
+        right ? Icons.check_circle_outline_rounded : Icons.redo_rounded,
+        color: right ? WayFloTokens.successText : WayFloTokens.textSecondary,
+      ),
+    );
+    return Dismissible(
+      key: ValueKey('swipe-${stop.id}-$state'),
+      background: swipeBg(true),
+      secondaryBackground: swipeBg(false),
+      confirmDismiss: (direction) async {
+        if (direction == DismissDirection.endToStart) {
+          if (await _confirmSwipe(
+            'B\u1ecf qua ${stop.title}?',
+            'B\u1ecf qua',
+          )) {
+            await _progress('SKIP', stop: stop);
+          }
+        } else if (isArrived) {
+          if (await _confirmSwipe(
+            'Xong ${stop.title}, \u0111i ti\u1ebfp?',
+            'Xong',
+          )) {
+            await _progress('DONE', stop: stop);
+          }
+        } else if (await _confirmSwipe(
+          'X\u00e1c nh\u1eadn b\u1ea1n \u0111\u00e3 \u0111\u1ebfn ${stop.title}?',
+          '\u0110\u00e3 \u0111\u1ebfn',
+        )) {
+          await _progress('ARRIVE', stop: stop);
+        }
+        return false;
+      },
+      child: card,
+    );
+  }
+
+  Widget _footer(VisitPlan plan, bool editable) => DecoratedBox(
+    decoration: const BoxDecoration(
+      color: WayFloTokens.bgPrimary,
+      border: Border(top: BorderSide(color: WayFloTokens.borderSubtle)),
+      boxShadow: WayFloTokens.shadowControl,
+    ),
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final compactScale =
+              box.maxWidth >= 280 &&
+              MediaQuery.textScalerOf(context).scale(1) <= 1.35;
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (!plan.finished && !plan.active) ...[
+                FilledButton.icon(
+                  onPressed: editable && plan.feasible
+                      ? () => _progress(
+                          plan.status == 'PAUSED' ? 'RESUME' : 'START',
+                        )
+                      : null,
+                  icon: const Icon(Icons.play_arrow_rounded),
+                  label: Text(
+                    plan.status == 'PAUSED'
+                        ? 'Tiếp tục buổi đi'
+                        : 'Bắt đầu buổi đi',
+                  ),
+                ),
+                const SizedBox(height: 6),
+              ],
+              if (!plan.finished)
+                if (compactScale)
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: editable ? _ask : null,
+                          icon: const Icon(
+                            Icons.auto_awesome_outlined,
+                            size: 18,
+                          ),
+                          label: const Text('Hỏi trợ lý'),
+                        ),
+                      ),
+                      if (plan.canUndo) ...[
+                        const SizedBox(width: 10),
+                        OutlinedButton.icon(
+                          onPressed: editable
+                              ? () => _edit({'type': 'UNDO'})
+                              : null,
+                          icon: const Icon(Icons.undo_rounded, size: 18),
+                          label: const Text('Hoàn tác'),
+                        ),
+                      ],
+                    ],
+                  )
+                else
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      OutlinedButton.icon(
+                        onPressed: editable ? _ask : null,
+                        icon: const Icon(Icons.auto_awesome_outlined, size: 18),
+                        label: const Text('Hỏi trợ lý'),
+                      ),
+                      if (plan.canUndo)
+                        OutlinedButton.icon(
+                          onPressed: editable
+                              ? () => _edit({'type': 'UNDO'})
+                              : null,
+                          icon: const Icon(Icons.undo_rounded, size: 18),
+                          label: const Text('Hoàn tác'),
+                        ),
+                    ],
+                  ),
+            ],
+          );
+        },
       ),
     ),
   );
 }
 
-Widget _panel({required Widget child}) => Container(
-  padding: const EdgeInsets.all(WayFloTokens.space16),
-  decoration: BoxDecoration(
-    color: WayFloTokens.glassSurface,
+Widget _panel({
+  required Widget child,
+  EdgeInsetsGeometry padding = const EdgeInsets.all(14),
+}) => DecoratedBox(
+  decoration: const BoxDecoration(
     borderRadius: WayFloTokens.radiusCard,
-    border: Border.all(color: WayFloTokens.borderSubtle),
     boxShadow: WayFloTokens.shadowSoft,
   ),
-  child: child,
+  child: Material(
+    color: WayFloTokens.bgPrimary,
+    shape: const RoundedRectangleBorder(
+      borderRadius: WayFloTokens.radiusCard,
+      side: BorderSide(color: WayFloTokens.borderSubtle),
+    ),
+    clipBehavior: Clip.antiAlias,
+    child: Padding(padding: padding, child: child),
+  ),
+);
+
+Widget _countPill(String text) => Container(
+  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+  decoration: BoxDecoration(
+    color: WayFloTokens.selectedFill,
+    borderRadius: BorderRadius.circular(999),
+  ),
+  child: Text(
+    text,
+    style: WayFloTypography.caption.copyWith(
+      color: WayFloTokens.brandBlue,
+      fontWeight: WayFloTypography.semibold,
+    ),
+  ),
+);
+
+Widget _metricChip(IconData icon, String text) => Container(
+  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+  decoration: BoxDecoration(
+    color: WayFloTokens.bgTint,
+    borderRadius: BorderRadius.circular(8),
+  ),
+  child: Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Icon(icon, size: 14, color: WayFloTokens.brandBlue),
+      const SizedBox(width: 4),
+      Flexible(
+        child: Text(
+          text,
+          style: WayFloTypography.footnote.copyWith(
+            color: WayFloTokens.textPrimary,
+            fontWeight: WayFloTypography.medium,
+          ),
+        ),
+      ),
+    ],
+  ),
+);
+
+Widget _statusPill(
+  IconData icon,
+  String text, {
+  required Color bg,
+  required Color fg,
+}) => Container(
+  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+  decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(8)),
+  child: Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Icon(icon, size: 13, color: fg),
+      const SizedBox(width: 4),
+      Flexible(
+        child: Text(
+          text,
+          style: WayFloTypography.caption.copyWith(
+            color: fg,
+            fontWeight: WayFloTypography.medium,
+          ),
+        ),
+      ),
+    ],
+  ),
+);
+
+Widget _stopActionChip({
+  required IconData icon,
+  required String label,
+  required VoidCallback? onTap,
+}) => Material(
+  color: onTap == null ? WayFloTokens.bgTint : WayFloTokens.selectedFill,
+  borderRadius: WayFloTokens.radiusControl,
+  child: InkWell(
+    onTap: onTap,
+    borderRadius: WayFloTokens.radiusControl,
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 36),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              icon,
+              size: 15,
+              color: onTap == null
+                  ? WayFloTokens.disabledLabel
+                  : WayFloTokens.brandBlue,
+            ),
+            const SizedBox(width: 5),
+            Flexible(
+              child: Text(
+                label,
+                style: WayFloTypography.footnote.copyWith(
+                  color: onTap == null
+                      ? WayFloTokens.disabledLabel
+                      : WayFloTokens.brandBlue,
+                  fontWeight: WayFloTypography.semibold,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  ),
 );
 
 Widget _placeImage(VisitStop stop) {
@@ -1147,44 +2213,39 @@ Widget _placeImage(VisitStop stop) {
   );
 }
 
-Widget _tag(IconData icon, String text) => Row(
-  mainAxisSize: MainAxisSize.min,
-  children: [
-    Icon(icon, size: 16, color: WayFloTokens.actionBlue),
-    const SizedBox(width: 4),
-    Flexible(
-      child: Text(
-        text,
-        style: WayFloTypography.footnote.copyWith(
-          color: WayFloTokens.textSecondary,
-        ),
-      ),
-    ),
-  ],
-);
-
 class _Notice extends StatelessWidget {
   const _Notice(this.text);
   final String text;
   @override
-  Widget build(BuildContext context) => Row(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      const Icon(
-        Icons.info_outline,
-        size: 18,
-        color: WayFloTokens.textSecondary,
-      ),
-      const SizedBox(width: 8),
-      Expanded(
-        child: Text(
-          text,
-          style: WayFloTypography.footnote.copyWith(
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+    decoration: BoxDecoration(
+      color: WayFloTokens.bgTint,
+      borderRadius: WayFloTokens.radiusControl,
+      border: Border.all(color: WayFloTokens.borderSubtle),
+    ),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Padding(
+          padding: EdgeInsets.only(top: 1),
+          child: Icon(
+            Icons.info_outline_rounded,
+            size: 16,
             color: WayFloTokens.textSecondary,
           ),
         ),
-      ),
-    ],
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            text,
+            style: WayFloTypography.footnote.copyWith(
+              color: WayFloTokens.textSecondary,
+            ),
+          ),
+        ),
+      ],
+    ),
   );
 }
 
@@ -1485,13 +2546,14 @@ class _ReplacementSheetState extends State<_ReplacementSheet> {
 }
 
 class _AskSheet extends StatefulWidget {
-  const _AskSheet();
+  const _AskSheet({this.initial = ''});
+  final String initial;
   @override
   State<_AskSheet> createState() => _AskSheetState();
 }
 
 class _AskSheetState extends State<_AskSheet> {
-  final text = TextEditingController();
+  late final text = TextEditingController(text: widget.initial);
   @override
   void dispose() {
     text.dispose();

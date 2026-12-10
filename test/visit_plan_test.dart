@@ -224,9 +224,16 @@ void main() {
     final source = FakeVisits();
     await open(tester, source);
     expect(find.text('Lộ trình của bạn'), findsOneWidget);
-    expect(find.text('Kết thúc khoảng 15:20'), findsOneWidget);
-    expect(find.textContaining('Chưa tính đường quay về'), findsOneWidget);
     expect(find.text('Cà phê'), findsOneWidget);
+    await tester.tap(find.byTooltip('Lưu ý về giờ dự kiến'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Chưa tính đường quay về'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Kết thúc khoảng 15:20'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Kết thúc khoảng 15:20'), findsOneWidget);
     expect(find.text('Bắt đầu buổi đi'), findsOneWidget);
     expect(find.text('Hỏi trợ lý'), findsOneWidget);
   });
@@ -466,6 +473,8 @@ void main() {
     (tester) async {
       final source = FakeVisits();
       await open(tester, source);
+      await tester.ensureVisible(find.text('Đổi nơi').first);
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Đổi nơi').first);
       await tester.pumpAndSettle();
       expect(source.previews, 0);

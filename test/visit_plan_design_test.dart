@@ -58,9 +58,27 @@ void main() {
         await t.pumpAndSettle();
         expect(t.takeException(), isNull);
         expect(find.text('Chọn điểm bắt đầu'), findsNothing);
-        for (final warning in source.current.warnings) {
+        // The first warning is the informational start/return note, which now
+        // lives behind the (i) icon in the summary card.
+        final infoWarning = source.current.warnings.first;
+        for (final warning in source.current.warnings.skip(1)) {
+          await t.scrollUntilVisible(
+            find.text(warning),
+            120,
+            scrollable: find.byType(Scrollable).first,
+          );
           expect(find.text(warning), findsOneWidget);
         }
+        expect(find.text(infoWarning), findsNothing);
+        await t.ensureVisible(find.byTooltip('Lưu ý về giờ dự kiến'));
+        await t.pumpAndSettle();
+        await t.tap(find.byTooltip('Lưu ý về giờ dự kiến'));
+        await t.pumpAndSettle();
+        expect(find.text(infoWarning), findsOneWidget);
+        await t.ensureVisible(find.byTooltip('Lưu ý về giờ dự kiến'));
+        await t.pumpAndSettle();
+        await t.tap(find.byTooltip('Lưu ý về giờ dự kiến'));
+        await t.pumpAndSettle();
         expect(
           t
               .widget<FilledButton>(
