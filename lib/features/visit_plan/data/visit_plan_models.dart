@@ -29,6 +29,10 @@ class VisitStop {
   String get arrive => visitClock(json['arriveAt'] as String?);
   String get leave => visitClock(json['leaveAt'] as String?);
   RouteEndpoint? get walkFrom => AssistantRouteCard.endpoint(json['walkFrom']);
+  String? get walkFromLabel {
+    final raw = json['walkFromLabel']?.toString().trim();
+    return raw == null || raw.isEmpty ? null : raw;
+  }
 }
 
 class VisitPlan {

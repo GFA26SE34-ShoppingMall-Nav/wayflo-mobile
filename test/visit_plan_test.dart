@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wayflo_mobile/core/errors/app_exception.dart';
+import 'package:wayflo_mobile/features/navigation/data/models/route_models.dart';
 import 'package:wayflo_mobile/features/visit_plan/data/visit_plan_models.dart';
 import 'package:wayflo_mobile/features/visit_plan/data/visit_plan_source.dart';
 import 'package:wayflo_mobile/features/visit_plan/presentation/visit_plan_page.dart';
@@ -518,6 +519,97 @@ void main() {
       );
       expect(summaries.where((s) => s.compact).length, 1);
       expect(summaries.last.card.stops.first.title, 'Quán đã đổi');
+    },
+  );
+
+  test(
+    'directions to subsequent stops start from the last visited stop instead of asking for a start point',
+    () {
+      // Stop 1 without a known start point returns null so RouteSetupPage asks for a start point.
+      final noStartPlan = VisitPlan({
+        ...fixture(status: 'ACTIVE'),
+        'startKnown': false,
+        'stops': [
+          {
+            'stopId': 's1',
+            'poiId': 'routine',
+            'title': 'Routine',
+            'floorName': 'Tầng 1',
+            'minutes': 30,
+            'walkFrom': null,
+          },
+          {
+            'stopId': 's2',
+            'poiId': 'bitis',
+            'title': "Biti's",
+            'floorName': 'Tầng 1',
+            'minutes': 30,
+            'walkFrom': {'poiId': 'routine'},
+            'walkFromLabel': 'Routine',
+          },
+          {
+            'stopId': 's3',
+            'poiId': 'miniso',
+            'title': 'Miniso',
+            'floorName': 'Tầng 2',
+            'minutes': 30,
+            'walkFrom': {'poiId': 'bitis'},
+            'walkFromLabel': "Biti's",
+          },
+          {
+            'stopId': 's4',
+            'poiId': 'phuclong',
+            'title': 'Phúc Long',
+            'floorName': 'Tầng 3',
+            'minutes': 30,
+            'walkFrom': {'poiId': 'miniso'},
+            'walkFromLabel': 'Miniso',
+          },
+        ],
+      });
+      expect(
+        VisitPlanPage.preparedRouteFor(
+          noStartPlan,
+          stop: noStartPlan.stops[0],
+          directions: true,
+        ),
+        isNull,
+      );
+
+      // Once Routine (s1) is DONE, directions to Biti's (s2) start directly from Routine.
+      final afterFirstDone = VisitPlan({
+        ...noStartPlan.json,
+        'progress': {
+          'status': 'ACTIVE',
+          'stops': {'s1': 'DONE'},
+        },
+      });
+      final leg2 = VisitPlanPage.preparedRouteFor(
+        afterFirstDone,
+        stop: afterFirstDone.stops[1],
+        directions: true,
+      )!;
+      expect((leg2.start.endpoint as PoiEndpoint).poiId, 'routine');
+      expect(leg2.start.title, 'Routine');
+      expect(leg2.destination.poiId, 'bitis');
+      expect(leg2.mode, RouteMode.elevator);
+
+      // If Biti's (s2) is SKIPPED, directions to Miniso (s3) still start from Routine (the last actually visited stop), not Biti's!
+      final afterSecondSkipped = VisitPlan({
+        ...noStartPlan.json,
+        'progress': {
+          'status': 'ACTIVE',
+          'stops': {'s1': 'DONE', 's2': 'SKIPPED'},
+        },
+      });
+      final leg3 = VisitPlanPage.preparedRouteFor(
+        afterSecondSkipped,
+        stop: afterSecondSkipped.stops[2],
+        directions: true,
+      )!;
+      expect((leg3.start.endpoint as PoiEndpoint).poiId, 'routine');
+      expect(leg3.start.title, 'Routine');
+      expect(leg3.destination.poiId, 'miniso');
     },
   );
 }

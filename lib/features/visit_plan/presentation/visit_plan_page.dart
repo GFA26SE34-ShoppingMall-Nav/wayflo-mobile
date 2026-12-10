@@ -17,6 +17,7 @@ import 'package:wayflo_mobile/features/assistant/data/assistant_source.dart';
 import 'package:wayflo_mobile/features/assistant/presentation/markdown_text.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
 import 'package:wayflo_mobile/features/building/presentation/pages/building_3d_page.dart';
+import 'package:wayflo_mobile/features/navigation/data/models/route_models.dart';
 import 'package:wayflo_mobile/features/navigation/presentation/controllers/route_controller.dart';
 import '../data/visit_plan_models.dart';
 import '../data/visit_plan_source.dart';
@@ -37,6 +38,21 @@ class VisitPlanPage extends StatefulWidget {
   final AssistantSource? assistant;
   final Future<void> Function(VisitPlan plan, VisitStop? stop, bool directions)?
   onOpenMap;
+
+  /// Resolves a pre-populated route when the visitor's starting point is already
+  /// known (either the last stop they reached/finished, or the plan's known origin).
+  static PreparedRoute? preparedRouteFor(
+    VisitPlan plan, {
+    VisitStop? stop,
+    bool directions = false,
+    bool returning = false,
+  }) => _VisitPlanPageState.preparedRouteFor(
+    plan,
+    stop: stop,
+    directions: directions,
+    returning: returning,
+  );
+
   @override
   State<VisitPlanPage> createState() => _VisitPlanPageState();
 }
@@ -409,6 +425,66 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
     }
   }
 
+  static PreparedRoute? preparedRouteFor(
+    VisitPlan plan, {
+    VisitStop? stop,
+    bool directions = false,
+    bool returning = false,
+  }) {
+    final RouteDestination? destination = returning && plan.returnTo != null
+        ? RouteDestination(
+            name:
+                plan.json['returnLabel']?.toString().trim().isNotEmpty == true
+                ? plan.json['returnLabel'].toString().trim()
+                : 'Điểm quay về',
+            to: plan.returnTo,
+          )
+        : directions && stop != null
+        ? RouteDestination(
+            poiId: stop.poiId,
+            name: stop.title,
+            floorTitle: stop.floor,
+          )
+        : null;
+    if (destination == null) return null;
+
+    VisitStop? lastVisited;
+    for (final candidate in plan.stops) {
+      if (stop != null && candidate.id == stop.id) break;
+      final state = plan.stopStatus(candidate.id);
+      if (state == 'DONE' || state == 'ARRIVED') {
+        lastVisited = candidate;
+      }
+    }
+    if (lastVisited != null && lastVisited.poiId != stop?.poiId) {
+      return PreparedRoute(
+        destination: destination,
+        start: StartPoint(
+          endpoint: PoiEndpoint(lastVisited.poiId),
+          title: lastVisited.title,
+          subtitle: lastVisited.floor.isEmpty ? null : lastVisited.floor,
+        ),
+        mode: plan.mode,
+      );
+    }
+
+    if (directions && stop != null) {
+      final index = plan.stops.indexWhere((s) => s.id == stop.id);
+      final walkFrom = stop.walkFrom;
+      if (walkFrom != null && (index > 0 || plan.hasStart)) {
+        return PreparedRoute(
+          destination: destination,
+          start: StartPoint(
+            endpoint: walkFrom,
+            title: stop.walkFromLabel ?? 'Điểm bạn đang đứng',
+          ),
+          mode: plan.mode,
+        );
+      }
+    }
+    return null;
+  }
+
   Future<void> _openMap({
     VisitStop? stop,
     bool directions = false,
@@ -426,6 +502,12 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
           .get<Map<String, dynamic>>('/api/v1/buildings/${plan.buildingId}');
       final building = BuildingModel.fromJson(visitMap(response.data?['data']));
       if (!mounted) return;
+      final prepared = VisitPlanPage.preparedRouteFor(
+        plan,
+        stop: stop,
+        directions: directions,
+        returning: returning,
+      );
       // This opens the existing route setup/overview, never marks a stop arrived automatically.
       await Navigator.of(context).push<void>(
         MaterialPageRoute(
@@ -433,7 +515,10 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
             building: building,
             initialPoiId: stop?.poiId,
             openedFrom: ViewSource.assistant,
-            initialRouteDestination: returning && plan.returnTo != null
+            preparedRoute: prepared,
+            initialRouteDestination: prepared != null
+                ? null
+                : returning && plan.returnTo != null
                 ? RouteDestination(name: 'Điểm quay về', to: plan.returnTo)
                 : directions && stop != null
                 ? RouteDestination(
@@ -442,7 +527,8 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
                     floorTitle: stop.floor,
                   )
                 : null,
-            openDirectionsToInitialPoi: directions && stop != null,
+            openDirectionsToInitialPoi:
+                prepared == null && directions && stop != null,
             defaultRouteMode: plan.mode,
             journeyTitle: 'Lộ trình của bạn',
           ),
