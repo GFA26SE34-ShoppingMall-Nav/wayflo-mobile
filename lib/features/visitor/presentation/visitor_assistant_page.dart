@@ -29,6 +29,7 @@ import 'package:wayflo_mobile/features/building/presentation/widgets/building_de
 import 'package:wayflo_mobile/features/navigation/presentation/controllers/route_controller.dart';
 import 'package:wayflo_mobile/features/start_point/data/parse_start_point_code.dart';
 import 'package:wayflo_mobile/features/start_point/data/qr_image_decoder.dart';
+import 'package:wayflo_mobile/features/start_point/presentation/qr_scan_page.dart';
 import '../data/visitor_poi_source.dart';
 import 'assistant_event_navigation.dart';
 import 'visitor_event_details_page.dart';
@@ -90,6 +91,7 @@ class VisitorAssistantPage extends StatefulWidget {
     this.buildingLoader,
     this.qrPhotoPicker = _takeQrPhoto,
     this.qrPhotoReader = decodeQrFromImage,
+    this.qrScannerBuilder,
   });
   final Future<AssistantDeviceLocation?> Function()? locationRequester;
   final Future<BuildingModel> Function(String buildingId)? buildingLoader;
@@ -98,6 +100,7 @@ class VisitorAssistantPage extends StatefulWidget {
   final AssistantSource? source;
   final QrPhotoPicker qrPhotoPicker;
   final QrPhotoReader qrPhotoReader;
+  final ScannerBuilder? qrScannerBuilder;
 
   /// The building the visitor is looking at, read when a message is sent.
   final String? Function()? buildingId;
@@ -444,7 +447,26 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
       _focus.requestFocus();
       return;
     }
-    await _sendQrPhoto(camera: way == AssistantQrSource.camera);
+    if (way == AssistantQrSource.camera) {
+      await _scanQrCamera();
+      return;
+    }
+    await _sendQrPhoto(camera: false);
+  }
+
+  /// Opens the live camera QR scanner (works on mobile and web browsers via getUserMedia).
+  Future<void> _scanQrCamera() async {
+    final code = await Navigator.of(context).push<String>(
+      MaterialPageRoute(
+        builder: (_) => QrScanPage(
+          scannerBuilder: widget.qrScannerBuilder,
+          pickImage: () => widget.qrPhotoPicker(camera: false),
+          readImage: widget.qrPhotoReader,
+        ),
+      ),
+    );
+    if (code == null || !mounted) return;
+    await _send(event: AssistantStartEvent(code: code, via: 'PHOTO'));
   }
 
   /// Reads the QR on the phone and sends only its code: the photo itself never leaves the device.
@@ -1291,25 +1313,30 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
                         children: [
                           for (final option in options)
                             FilledButton.tonal(
-                              style: FilledButton.styleFrom(
-                                backgroundColor: option.opensQrSheet
-                                    ? WayFloTokens.actionBlue
-                                    : WayFloTokens.selectedFill,
-                                foregroundColor: option.opensQrSheet
-                                    ? WayFloTokens.bgPrimary
-                                    : WayFloTokens.brandBlue,
-                                side: option.opensQrSheet
-                                    ? BorderSide.none
-                                    : const BorderSide(
-                                        color: WayFloTokens.lightAccent,
-                                      ),
-                                elevation: 0,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 14,
-                                  vertical: 10,
-                                ),
-                                shape: const StadiumBorder(),
-                              ),
+                              style:
+                                  FilledButton.styleFrom(
+                                    backgroundColor: option.opensQrSheet
+                                        ? WayFloTokens.actionBlue
+                                        : WayFloTokens.selectedFill,
+                                    foregroundColor: option.opensQrSheet
+                                        ? WayFloTokens.bgPrimary
+                                        : WayFloTokens.brandBlue,
+                                    side: option.opensQrSheet
+                                        ? BorderSide.none
+                                        : const BorderSide(
+                                            color: WayFloTokens.lightAccent,
+                                          ),
+                                    elevation: 0,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 14,
+                                      vertical: 10,
+                                    ),
+                                    shape: const StadiumBorder(),
+                                  ).copyWith(
+                                    backgroundBuilder:
+                                        (context, states, child) =>
+                                            child ?? const SizedBox.shrink(),
+                                  ),
                               onPressed: partial
                                   ? null
                                   : option.action == 'REQUEST_LOCATION'

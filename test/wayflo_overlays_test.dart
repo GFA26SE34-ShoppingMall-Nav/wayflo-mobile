@@ -249,4 +249,36 @@ void main() {
     await t.pumpAndSettle();
     expect(deleted, isFalse);
   });
+
+  testWidgets('bottom sheet surface is opaque so underlying content does not bleed through', (
+    t,
+  ) async {
+    await t.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () => showWayFloGlassSheet<void>(
+                context: context,
+                builder: (_) => const Text('Sheet content'),
+              ),
+              child: const Text('Mở sheet'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await t.tap(find.text('Mở sheet'));
+    await t.pumpAndSettle();
+    final sheetMaterial = t.widget<Material>(
+      find
+          .descendant(
+            of: find.byType(WayFloGlassSheetSurface),
+            matching: find.byType(Material),
+          )
+          .first,
+    );
+    expect(sheetMaterial.color, WayFloTokens.bgPrimary);
+    expect(sheetMaterial.color?.a, 1.0);
+  });
 }

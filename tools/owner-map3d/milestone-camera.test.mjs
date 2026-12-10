@@ -40,3 +40,13 @@ test("a short turn follows the outgoing leg and a transfer uses the approach on 
   assert.ok(approach[0] === 0 && approach[1] === 1);
   assert.equal(milestoneDirection(at, [], legs, "2"), null);
 });
+
+test("a short step still leaves room to see the surrounding corridor", () => {
+  const { target, offset } = milestoneCameraPose({
+    at: [0, 0], elevation: 0, points: [[0, 0], [1, 0]],
+    direction: [1, 0], aspect: 0.65, fov: 42,
+  });
+  assert.ok(offset.length() >= 14);
+  assert.ok(offset.y < -offset.x);
+  assert.ok(target.x > 0);
+});

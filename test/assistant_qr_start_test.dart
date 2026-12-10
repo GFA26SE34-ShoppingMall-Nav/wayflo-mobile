@@ -3,8 +3,11 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:wayflo_mobile/app/theme/app_theme.dart';
+import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:wayflo_mobile/features/assistant/data/assistant_models.dart';
 import 'package:wayflo_mobile/features/assistant/data/assistant_source.dart';
+import 'package:wayflo_mobile/features/start_point/presentation/qr_scan_page.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_assistant_page.dart';
 
 class _Assistant extends AssistantSource {
@@ -64,20 +67,47 @@ const _done = AssistantReply(reply: 'Bạn đang ở sảnh chính.');
 
 final _photo = Uint8List.fromList(List.filled(4, 7));
 
+ScannerBuilder _cameraThatReads(String raw) =>
+    (context, onCode) => _ReadsOnce(raw: raw, onCode: onCode);
+
+class _ReadsOnce extends StatefulWidget {
+  const _ReadsOnce({required this.raw, required this.onCode});
+  final String raw;
+  final void Function(String raw) onCode;
+  @override
+  State<_ReadsOnce> createState() => _ReadsOnceState();
+}
+
+class _ReadsOnceState extends State<_ReadsOnce> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => widget.onCode(widget.raw),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => const ColoredBox(color: Colors.black);
+}
+
 Future<void> _open(
   WidgetTester tester,
   _Assistant assistant, {
   Future<Uint8List?> Function({required bool camera})? picker,
   Future<String?> Function(Uint8List)? reader,
+  ScannerBuilder? scanner,
 }) async {
   await tester.pumpWidget(
     MaterialApp(
+      theme: AppTheme.light,
       home: Scaffold(
         body: VisitorAssistantPage(
           source: assistant,
           qrPhotoPicker: picker ?? ({required camera}) async => _photo,
           qrPhotoReader:
               reader ?? (_) async => 'https://wayflo.site/s/K7Q2M9XP',
+          qrScannerBuilder: scanner,
         ),
       ),
     ),
@@ -93,22 +123,23 @@ Future<void> _useSheet(WidgetTester tester, String way) async {
 
 void main() {
   testWidgets(
-    'A photo of the QR is read on the phone and only its code is sent',
+    'Quét mã QR opens the live camera scanner and sends only the scanned code',
     (tester) async {
       final assistant = _Assistant([_done]);
-      bool? cameraUsed;
+      var pickerCalled = false;
       await _open(
         tester,
         assistant,
+        scanner: _cameraThatReads('https://wayflo.site/s/K7Q2M9XP'),
         picker: ({required camera}) async {
-          cameraUsed = camera;
+          pickerCalled = true;
           return _photo;
         },
       );
       await _useSheet(tester, 'Quét mã QR');
 
       final turn = assistant.turns.single;
-      expect(cameraUsed, isTrue);
+      expect(pickerCalled, isFalse);
       expect(turn.message, '');
       expect((turn.event! as AssistantStartEvent).code, 'K7Q2M9XP');
       expect((turn.event! as AssistantStartEvent).via, 'PHOTO');
@@ -118,17 +149,12 @@ void main() {
         'via': 'PHOTO',
       });
       expect(turn.context.capabilities, ['QR_START', 'LOCATION']);
-      // The visitor's bubble shows the photo and the code, then the answer.
       expect(find.text('Mã QR · K7Q2-M9XP'), findsOneWidget);
-      expect(
-        find.byWidgetPredicate((w) => w is Image && w.image is MemoryImage),
-        findsOneWidget,
-      );
       expect(find.text('Bạn đang ở sảnh chính.'), findsOneWidget);
     },
   );
 
-  testWidgets('A picture from the gallery is sent as an upload', (
+  testWidgets('A picture from the gallery is sent as an upload with preview', (
     tester,
   ) async {
     final assistant = _Assistant([_done]);
@@ -146,6 +172,10 @@ void main() {
     expect(
       (assistant.turns.single.event! as AssistantStartEvent).via,
       'UPLOAD',
+    );
+    expect(
+      find.byWidgetPredicate((w) => w is Image && w.image is MemoryImage),
+      findsOneWidget,
     );
   });
 
@@ -178,7 +208,7 @@ void main() {
   ) async {
     final assistant = _Assistant([_done]);
     await _open(tester, assistant, reader: (_) async => null);
-    await _useSheet(tester, 'Quét mã QR');
+    await _useSheet(tester, 'Chọn ảnh có sẵn');
     expect(assistant.turns, isEmpty);
     expect(
       find.textContaining('Không tìm thấy mã QR trong ảnh'),
@@ -195,7 +225,7 @@ void main() {
       assistant,
       reader: (_) async => 'https://wayflo.site/kiosk/go?share=abc',
     );
-    await _useSheet(tester, 'Quét mã QR');
+    await _useSheet(tester, 'Chọn ảnh có sẵn');
     expect(assistant.turns, isEmpty);
     expect(
       find.textContaining('không phải mã QR điểm bắt đầu'),
@@ -203,10 +233,20 @@ void main() {
     );
   });
 
-  testWidgets('Backing out of the camera sends nothing', (tester) async {
+  testWidgets('Backing out of the camera scanner sends nothing', (
+    tester,
+  ) async {
     final assistant = _Assistant([_done]);
-    await _open(tester, assistant, picker: ({required camera}) async => null);
+    await _open(
+      tester,
+      assistant,
+      scanner: (context, onCode) => const ColoredBox(color: Colors.black),
+    );
     await _useSheet(tester, 'Quét mã QR');
+    expect(find.byType(QrScanPage), findsOneWidget);
+    await tester.tap(find.byTooltip('Quay lại'));
+    await tester.pumpAndSettle();
+    expect(find.byType(QrScanPage), findsNothing);
     expect(assistant.turns, isEmpty);
   });
 
@@ -419,7 +459,27 @@ void main() {
       // The plan's card is no longer the latest answer: its buttons are gone.
       expect(find.widgetWithText(OutlinedButton, 'Rút ngắn'), findsNothing);
 
-      await tester.tap(find.widgetWithText(FilledButton, 'Cà phê'));
+      final clarifyButton = find.widgetWithText(FilledButton, 'Cà phê');
+      final buttonWidget = tester.widget<FilledButton>(clarifyButton);
+      const probe = SizedBox();
+      expect(
+        buttonWidget.style!.backgroundBuilder!(
+          tester.element(clarifyButton),
+          {},
+          probe,
+        ),
+        same(probe),
+      );
+      expect(
+        buttonWidget.style!.backgroundColor!.resolve({}),
+        WayFloTokens.selectedFill,
+      );
+      expect(
+        buttonWidget.style!.foregroundColor!.resolve({}),
+        WayFloTokens.brandBlue,
+      );
+
+      await tester.tap(clarifyButton);
       await tester.pumpAndSettle();
       expect(assistant.turns.last.event!.toJson(), {
         'type': 'VISIT_ACTION',
