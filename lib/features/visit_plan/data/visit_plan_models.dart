@@ -11,6 +11,24 @@ String visitClock(String? value) {
   return match?.group(1) ?? value;
 }
 
+String? visitDay(String? value, DateTime now) {
+  final match = RegExp(r'^(\d{4})-(\d{2})-(\d{2})T').firstMatch(value ?? '');
+  if (match == null) return null;
+  final day = DateTime(
+    int.parse(match.group(1)!),
+    int.parse(match.group(2)!),
+    int.parse(match.group(3)!),
+  );
+  final diff = day.difference(DateTime(now.year, now.month, now.day)).inDays;
+  final date = '${match.group(3)}/${match.group(2)}';
+  return switch (diff) {
+    0 => null,
+    1 => 'Ngày mai ($date)',
+    -1 => 'Hôm qua ($date)',
+    _ => 'Ngày $date',
+  };
+}
+
 class VisitStop {
   VisitStop(this.json);
   final Map<String, dynamic> json;
@@ -56,6 +74,9 @@ class VisitPlan {
   int get walking => (json['walkMinutes'] as num?)?.toInt() ?? 0;
   int get buffer => (json['bufferMinutes'] as num?)?.toInt() ?? 0;
   int? get flex => (json['flexMinutes'] as num?)?.toInt();
+  String get start => visitClock(json['startAt'] as String?);
+  String? day([DateTime? now]) =>
+      visitDay(json['startAt'] as String?, now ?? DateTime.now());
   String get end => visitClock(json['endAt'] as String?);
   String get returnBy => visitClock(json['returnBy'] as String?);
   String get returnAt => visitClock(json['returnAt'] as String?);

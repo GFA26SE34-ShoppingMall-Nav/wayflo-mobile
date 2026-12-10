@@ -235,12 +235,13 @@ class _CatalogRecommendationsState extends State<CatalogRecommendations>
                 : const Divider(indent: 76, height: 1);
           }
           final item = items[index ~/ 2];
+          final reason = widget.kind == RecommendationSectionKind.forYou
+              ? item.reason?.trim()
+              : null;
           return FlowPoiRow(
             key: ValueKey('${widget.kind.name}:${item.id}'),
             catalog: true,
-            reasonTag: item.reason?.trim().isNotEmpty == true
-                ? item.reason!.trim()
-                : null,
+            reasonTag: reason?.isEmpty == true ? null : reason,
             title: item.name,
             subtitle: categoryNames[item.categoryId] ?? item.subtitle,
             floorLabel: catalogFloorLabel(

@@ -1141,11 +1141,14 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
                 {!chrome && !orderedRouteLegs && (routes?.[model.floorId] ?? []).filter(line => line.length > 1).map((line, index) => {
                   const [originX, originY] = line[0];
                   const points = roundFloorRoute(line, model).map(([x, y]): [number, number, number] => [x - originX, y - originY, 0]);
+                  if (points.length < 2) return null;
                   return (
                     <group key={`route-${index}`} position={[originX, originY, 0.95]}>
-                      {!followingMilestone && <Line points={points} color="#ffffff" lineWidth={9} depthWrite={false} renderOrder={999} />}
+                      {!followingMilestone && <Line points={points} color="#ffffff" lineWidth={9}
+                        depthTest={!selectedFloorId} depthWrite={false} transparent renderOrder={999} />}
                       <Line points={points} color={followingMilestone ? "#729FFF" : "#1664FF"}
-                        lineWidth={followingMilestone ? 3 : 5} depthWrite={false} renderOrder={1000} />
+                        lineWidth={followingMilestone ? 3 : 5} depthTest={!selectedFloorId}
+                        depthWrite={false} transparent renderOrder={1000} />
                     </group>
                   );
                 })}

@@ -472,14 +472,6 @@ class _BuildingFeaturedPoisState extends State<BuildingFeaturedPois>
                                         color: WayFloTokens.bgPrimary,
                                       ),
                                     ),
-                                  Text(
-                                    _reason(poi, kind),
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: WayFloTypography.caption.copyWith(
-                                      color: WayFloTokens.bgPrimary,
-                                    ),
-                                  ),
                                 ],
                               ),
                             ),

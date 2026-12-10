@@ -209,6 +209,15 @@ void main() {
     expect(plan.stops[1].pinned, isTrue);
   });
 
+  test('a plan on another day says which day', () {
+    final plan = VisitPlan(fixture());
+    expect(plan.start, '14:00');
+    expect(plan.day(DateTime(2026, 11, 4, 23)), isNull);
+    expect(plan.day(DateTime(2026, 11, 3, 22, 46)), 'Ngày mai (04/11)');
+    expect(plan.day(DateTime(2026, 11, 5, 9)), 'Hôm qua (04/11)');
+    expect(plan.day(DateTime(2026, 11, 20)), 'Ngày 04/11');
+  });
+
   testWidgets('dedicated page shows timeline and explicit missing return leg', (
     tester,
   ) async {
@@ -353,7 +362,11 @@ void main() {
     await tester.tap(find.text('Đã đến'));
     await tester.pumpAndSettle();
     expect(find.text('Xong, đi tiếp'), findsOneWidget);
-    await tester.ensureVisible(find.byTooltip('Tùy chỉnh Cà phê'));
+    await tester.scrollUntilVisible(
+      find.byTooltip('Tùy chỉnh Cà phê'),
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Tùy chỉnh Cà phê'));
     await tester.pumpAndSettle();
@@ -435,11 +448,17 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Uống cà phê'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Thang máy'));
+    await tester.tap(find.text('Thang máy'));
+    await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Lên lộ trình'));
     await tester.tap(find.text('Lên lộ trình'));
     await tester.pumpAndSettle();
     expect(brief?.message, contains('120 phút'));
     expect(brief?.message, contains('uống cà phê'));
+    expect(brief?.message, contains('chỉ đi thang máy'));
+    expect(brief?.message, isNot(contains('ELEVATOR')));
+    expect(brief?.routeMode, 'ELEVATOR');
   });
 
   testWidgets(

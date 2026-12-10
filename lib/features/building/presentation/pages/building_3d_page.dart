@@ -172,7 +172,7 @@ class _Building3DPageState extends State<Building3DPage>
   late bool _preparingDirections =
       widget.openDirectionsToInitialPoi || widget.prepareInitialPoi;
   final _compactDirectoryKey = GlobalKey();
-  final _directoryCoversMap = ValueNotifier(false);
+  late final _directoryCoversMap = ValueNotifier(widget.initialCatalogTab == 0);
   final _poiCoversMap = ValueNotifier(false);
   late DraggableScrollableController _poiSheetController =
       _newPoiSheetController();
@@ -205,8 +205,10 @@ class _Building3DPageState extends State<Building3DPage>
 
   AnimationController? _exploreMotionController;
   AnimationController get _exploreMotion =>
-      _exploreMotionController ??= AnimationController.unbounded(vsync: this)
-        ..addListener(_updateMapVisibility);
+      _exploreMotionController ??= AnimationController.unbounded(
+        vsync: this,
+        value: widget.initialCatalogTab == 0 ? 1 : 0,
+      )..addListener(_updateMapVisibility);
   double _availableHeight = 600;
   double _compactExtent = 0;
   double _dragDistance = 0;

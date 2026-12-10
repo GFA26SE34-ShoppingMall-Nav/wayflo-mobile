@@ -785,6 +785,13 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  if (plan.day() case final day?) ...[
+                    Text(
+                      '$day · bắt đầu ${plan.start}',
+                      style: WayFloTypography.subheadline,
+                    ),
+                    const SizedBox(height: 2),
+                  ],
                   Text(
                     plan.hasReturn
                         ? 'Về điểm xuất phát ~${plan.returnAt}'
