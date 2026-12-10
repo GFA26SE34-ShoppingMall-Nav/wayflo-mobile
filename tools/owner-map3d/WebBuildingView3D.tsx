@@ -26,9 +26,12 @@ import Fixtures3D, { fixtureKind, fixturesOf, stairPath } from "./WebFixtures3D"
 import { escalatorRide } from "./escalator-ride.mjs";
 import Elevators3D from "./Elevators3D";
 import StorefrontDoors3D from "./StorefrontDoors3D";
+import BuildingDoors3D from "./BuildingDoors3D";
+import BlockProps3D from "./BlockProps3D";
+import { blockProps, floorBlocks, routeOnlyZones, type Block, type RouteBlockedArea } from "./block-props";
 import { useFixtureModel } from "./fixture-models";
 import { escalatorCutoutEdges, interiorDisplayGeometry } from "./interior-display";
-import { storefrontDoors, type StorefrontDoor } from "./storefront-doors";
+import { buildingDoors, storefrontDoors, type BuildingDoor, type StorefrontDoor } from "./storefront-doors";
 import EventKiosks3D from "./EventKiosks3D";
 import Atm3D from "./Atm3D";
 import { atmSpots, type AtmSpot } from "./atm-model";
@@ -51,6 +54,8 @@ import type { FloorModel } from "./useBuildingModels";
 
 type BuildingView3DProps = {
   children?: React.ReactNode;
+  blocks?: Block[];
+  routeBlockedAreas?: RouteBlockedArea[];
   viewMode?: "2d" | "3d";
   dragMode?: "rotate" | "pan";
   dimmedFloors?: ReadonlySet<string>;
@@ -193,6 +198,35 @@ function merge(parts: THREE.BufferGeometry[]): THREE.BufferGeometry | null {
   return merged;
 }
 
+/** Vùng đang bị chặn: mảng đỏ trong mờ sát sàn và viền đỏ, không bắt chuột. */
+function BlockedZones({ zones }: { zones: [number, number][][][] }) {
+  const { fill, outline } = useMemo(() => {
+    const shapes = zones.flatMap((rings) => shapesOf({ type: "Polygon", coordinates: rings } as Geometry));
+    const edges: number[] = [];
+    for (const rings of zones) {
+      for (const ring of rings) {
+        ring.forEach(([x, y], index) => {
+          const [nx, ny] = ring[(index + 1) % ring.length];
+          edges.push(x, y, 0, nx, ny, 0);
+        });
+      }
+    }
+    const lines = new THREE.BufferGeometry();
+    lines.setAttribute("position", new THREE.Float32BufferAttribute(edges, 3));
+    return { fill: new THREE.ShapeGeometry(shapes), outline: lines };
+  }, [zones]);
+  useEffect(() => () => { fill.dispose(); outline.dispose(); }, [fill, outline]);
+  return (
+    <group position={[0, 0, 0.08]} raycast={() => null}>
+      <mesh geometry={fill} raycast={() => null} renderOrder={2}>
+        <meshBasicMaterial color="#dc2626" opacity={0.35} transparent depthWrite={false} side={THREE.DoubleSide} />
+      </mesh>
+      <lineSegments geometry={outline} raycast={() => null} renderOrder={3}>
+        <lineBasicMaterial color="#dc2626" />
+      </lineSegments>
+    </group>
+  );
+}
 const flatOf = (spaces: Space[]) => merge(spaces.flatMap((space) => shapesOf(space.geometry)).map((shape) => new THREE.ShapeGeometry(shape)));
 /** Khối đùn từ mặt bằng của các phòng, cao `depth`, đáy ở `z0`. */
 const blockOf = (spaces: Space[], depth: number, z0 = 0) =>
@@ -397,6 +431,7 @@ type Built = {
   roofSpaces: Space[];
   roofs: Map<string, THREE.BufferGeometry | null>;
   doorways: StorefrontDoor[];
+  entrances: BuildingDoor[];
   kiosks: EventPlacement[];
   atms: AtmSpot[];
   /** Phòng chia theo loại sàn (bóng / nhám), chia sẵn một lần để FloorRooms không gộp lại hình mỗi lần vẽ lại. */
@@ -593,7 +628,7 @@ function OverviewRouteTrail({ pathKey }: { pathKey: string }) {
   </group>;
 }
 
-export default function BuildingView3D({ models, selectedFloorId, hidden, onlySelected = false, spread = 1, selectedSpaceId = null, onSelectSpace, onSelectFloor, onPickOnFloor, showPois = true, routes, rides, spaceColors, events, onSelectEvents, chrome = true, command = null, tourSignal = 0, onTouring, marker, screenShiftLeft = 0, children, viewMode = "3d", dragMode = "rotate", orderedRouteLegs, routeTransitions, dimmedFloors, followingMilestone = false, routeEndpoints, labelFocus }: BuildingView3DProps) {
+export default function BuildingView3D({ models, selectedFloorId, hidden, onlySelected = false, spread = 1, selectedSpaceId = null, onSelectSpace, onSelectFloor, onPickOnFloor, showPois = true, routes, rides, spaceColors, events, onSelectEvents, chrome = true, command = null, tourSignal = 0, onTouring, marker, screenShiftLeft = 0, children, viewMode = "3d", dragMode = "rotate", orderedRouteLegs, routeTransitions, dimmedFloors, followingMilestone = false, routeEndpoints, labelFocus, blocks, routeBlockedAreas }: BuildingView3DProps) {
   const gestureMoved = useRef(false);
   const onGestureChange = useCallback((moved: boolean) => { gestureMoved.current = moved; }, []);
   const palette = palettes.light;
@@ -686,9 +721,11 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
         const roofs = new Map(roofSpaces.map((space) => [space.spaceId, blockOf([space], 0.12, SOLID_TOP)] as const));
         return {
           model,
-          walls: extrude(display.solids.filter((feature) => feature.properties.material !== "glass")),
+          // Display cleanup cuts column footprints out of the wall solids.
+          walls: extrude([...display.solids.filter((feature) => feature.properties.material !== "glass"), ...model.structure.columns.features]),
           glass: extrude(display.solids.filter((feature) => feature.properties.material === "glass")),
           doorways: storefrontDoors(model.structure.openings.features, display.spaces, display.solids),
+          entrances: buildingDoors(model.structure.openings.features, model.spaces, display.solids),
           base: blockOf(slabSpaces, BASE_DEPTH, -BASE_DEPTH - 0.15),
           rooms: new Map(slabSpaces.map((space) => {
             const kind = spaceKind(space);
@@ -708,6 +745,11 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
       }),
     [visible, events, connectionLevels],
   );
+  const closures = useMemo(() => new Map(built.map(({ model, doorways }) => {
+    const offset: [number, number] = (model as FloorModel & { offset?: [number, number] }).offset ?? [0, 0];
+    const props = blockProps(floorBlocks(blocks ?? [], model.floorId, offset), model.floorId, model.spaces, doorways);
+    return [model.floorId, { props, zones: routeOnlyZones(routeBlockedAreas ?? [], model.floorId, offset, props) }];
+  })), [built, blocks, routeBlockedAreas]);
 
   // Vỏ toà nhà theo đường bao liền của từng tầng: chỉ tính khi bật nhìn từ ngoài (ghép đa giác tốn vài trăm ms mỗi tầng).
   const shells = useMemo(() => {
@@ -965,7 +1007,7 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
             <Fixtures3D spaces={group.spaces} itemsOverride={group.items}
               rises={rises} shadows={high} hasElevators escalatorLandings={escalatorLinks.landings} />
           </group>)}
-          {built.map(({ model, walls, glass, base, rooms, roofSpaces, roofs, doorways, kiosks, atms, railings, glossy, matte, canopies, ao }) => {
+          {built.map(({ model, walls, glass, base, rooms, roofSpaces, roofs, doorways, entrances, kiosks, atms, railings, glossy, matte, canopies, ao }) => {
             const selected = model.floorId === selectedFloorId;
             const z = model.elevation * factor;
             // Đang đi theo lộ trình: ẩn các tầng không có đường đi, nếu không tầng phía trên che mất đường.
@@ -1102,6 +1144,16 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
                 {/* Mặt tiền kính của gian hàng (khối tường vật liệu "glass" trong bản vẽ). */}
                 <StorefrontDoors3D doors={doorways} logos={logosBySpace} shadows={high} realism={realism} wallScale={WALL_SCALE}
                   detailDistance={chrome ? undefined : reach * 0.65} />
+                <BuildingDoors3D doors={entrances} shadows={high} realism={realism} wallScale={WALL_SCALE} exterior={exterior} />
+                {(() => {
+                  const closure = closures.get(model.floorId);
+                  if (!closure) return null;
+                  return <>
+                    {closure.zones.length > 0 && <BlockedZones zones={closure.zones} />}
+                    <BlockProps3D props={closure.props} wallScale={followingMilestone || hasRoute ? 1 : WALL_SCALE}
+                      labelHeight={Math.min(Math.max(reach * 0.02, 1.2), 2.4)} occluded={!selectedFloorId} />
+                  </>;
+                })()}
                 {glass && (
                   <mesh ref={registerIn(realism, WALL_ROLE)} geometry={glass} scale={[1, 1, WALL_SCALE]} raycast={noRaycast} renderOrder={2}>
                     <meshStandardMaterial color={palette.glass} roughness={0.08} metalness={0.15} transparent opacity={0.38} depthWrite={false} />

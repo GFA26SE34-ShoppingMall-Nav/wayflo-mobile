@@ -18,7 +18,8 @@ import { milestoneCameraPose, milestoneDirection, milestoneLabelY, milestonePers
 import { floorOccluders, sightBlocked } from "./milestone-occlusion.mjs";
 import { spaceKind } from "./space-kinds";
 import { fixtureKind } from "./WebFixtures3D";
-import { dimmedRouteFloors, nativeRoutes, routeOverviewFloors } from "./native-routes.mjs";
+import { dimmedRouteFloors, nativeRoutes, routeOverviewFloors, verticalStepApproach } from "./native-routes.mjs";
+import { elevatorApproaches, elevatorDoorAt, withElevatorApproach } from "./elevator-route";
 import { routeHeading } from './plan-heading.mjs';
 
 import { renderLoopForVisibility } from './render-activity.mjs';
@@ -235,22 +236,36 @@ function App() {
   const routeKey = JSON.stringify(data?.routes ?? []);
   const eventKey = JSON.stringify(data?.events ?? []);
   const events = useMemo(() => JSON.parse(eventKey), [eventKey]);
+  const blockKey = JSON.stringify(data?.blocks ?? []);
+  const blocks = useMemo(() => JSON.parse(blockKey), [blockKey]);
+  const blockedAreaKey = JSON.stringify(data?.routeBlockedAreas ?? []);
+  const routeBlockedAreas = useMemo(() => JSON.parse(blockedAreaKey), [blockedAreaKey]);
   const routeLegKey = JSON.stringify(data?.routeLegs ?? []);
   const routeLegs = useMemo(() => JSON.parse(routeLegKey), [routeLegKey]);
+  const transferKey = JSON.stringify(data?.transitions ?? []);
+  const elevatorStopKey = JSON.stringify(data?.elevatorStops ?? []);
+  const liftApproaches = useMemo(() => elevatorApproaches(models, routeLegs, JSON.parse(transferKey), JSON.parse(elevatorStopKey)),
+    [models, routeLegs, transferKey, elevatorStopKey]);
   const routes = useMemo(() => {
     const features = JSON.parse(routeKey);
     return nativeRoutes(data?.selectedFloorId, features, routeLegs);
   }, [routeKey, data?.selectedFloorId, routeLegs, data?.focusedStep]);
   const milestone = data?.milestone as [number, number] | undefined;
   const selectedFloorId = data?.selectedFloorId;
+  const verticalStep = data?.verticalStep;
   const [mx, my] = milestone ?? [];
   const framing = useMemo<StepFraming>(() => {
-    const points = JSON.parse(routeKey).find((feature: any) => feature.kind === "step")?.points ?? [];
+    const segment = JSON.parse(routeKey).find((feature: any) => feature.kind === "step")?.points ?? [];
+    const at: [number, number] | undefined = mx == null || my == null ? undefined : [mx, my];
+    const door = verticalStep ? elevatorDoorAt(at, selectedFloorId, liftApproaches) : undefined;
+    const points = verticalStep
+      ? at && door ? [at, door] : []
+      : withElevatorApproach(segment, selectedFloorId, liftApproaches);
     const direction = mx == null || my == null
       ? null
       : milestoneDirection([mx, my], points, routeLegs, selectedFloorId);
     return { points, direction };
-  }, [routeKey, routeLegs, selectedFloorId, mx, my]);
+  }, [routeKey, routeLegs, selectedFloorId, verticalStep, liftApproaches, mx, my]);
   const occluderFloor = models.find((m) => m.floorId === selectedFloorId);
   // Same rooms WebBuildingView3D caps with a roof (event kiosks aside).
   const occluders = useMemo(() => floorOccluders(occluderFloor, (occluderFloor?.spaces ?? []).filter((space: any) =>
@@ -261,8 +276,12 @@ function App() {
   const elevation = (activeFloor?.elevation ?? 0) * spread;
   const step = (data.routes ?? []).find((r: any) => r.kind === "step");
   if (data.viewMode === '2d') return <NativePlan data={data} models={models} routes={routes} colors={spaceColors} />;
-  const stepPath = activeFloor && step?.points.length > 1
-    ? roundFloorStep(step.points, routes[activeFloor.floorId] ?? [], activeFloor)
+  const floorLines = activeFloor ? routes[activeFloor.floorId] ?? [] : [];
+  const drawnLines = activeFloor ? floorLines.map(line => withElevatorApproach(line, activeFloor.floorId, liftApproaches)) : [];
+  const activeLine = data.verticalStep ? verticalStepApproach(floorLines, milestone) : step?.points ?? [];
+  const highlighted = activeFloor ? withElevatorApproach(activeLine, activeFloor.floorId, liftApproaches) : [];
+  const stepPath = activeFloor && highlighted.length > 1
+    ? roundFloorStep(highlighted, drawnLines, activeFloor)
     : [];
   const overview = !data.selectedFloorId && data.focusedStep == null;
   const hiddenFloors = new Set<string>(hidden);
@@ -284,6 +303,8 @@ function App() {
       routeEndpoints={data.routeEndpoints}
       labelFocus={data.milestone ?? routes[data.selectedFloorId]?.[0]?.[0]}
       events={events}
+      blocks={blocks}
+      routeBlockedAreas={routeBlockedAreas}
       onSelectEvents={(ids) => send("events", ids)}
       dragMode={data.dragMode ?? 'rotate'}
       spread={spread} rides={data.rides ?? []}
@@ -294,7 +315,7 @@ function App() {
       onSelectSpace={(id) => send("space", id)}
       onSelectFloor={(id) => send("floor", id)}
       onPickOnFloor={(floor, version, space) => space ? send("space", space) : send("floor", floor)}
-      routes={routes}>
+      routes={activeFloor && liftApproaches.length ? { ...routes, [activeFloor.floorId]: drawnLines } : routes}>
       <UtilityPins data={data} models={models} spread={spread} onPick={(id: string) => send('utility', id)} />
       <CanvasHealth />
       <NativeCamera data={data} elevation={elevation} framing={framing} occluders={occluders} />

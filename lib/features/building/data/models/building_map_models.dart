@@ -73,9 +73,11 @@ class MapUtilityStop {
     required this.y,
     this.spaceId,
     this.routable = true,
+    this.connectorId,
   });
   final String id, floorId, kind, name;
   final String? spaceId;
+  final String? connectorId;
   final double x, y;
   final bool routable;
 
@@ -116,6 +118,7 @@ class MapUtilityStop {
                 ? label
                 : amenityLabel(kind),
             spaceId: stop['spaceId']?.toString(),
+            connectorId: connector['connectorId']?.toString(),
             x: x.toDouble(),
             y: y.toDouble(),
             routable: connector['routable'] != false,
@@ -231,6 +234,7 @@ class MapSpace {
     this.name,
     this.spaceType,
     this.category,
+    this.areaM2,
     this.poiId,
     this.poiName,
     this.kioskId,
@@ -248,6 +252,7 @@ class MapSpace {
   final String? name;
   final String? spaceType;
   final String? category;
+  final double? areaM2;
   final Map<String, dynamic> geometry;
 
   /// A point inside the room: where its POI is shown.
@@ -295,6 +300,7 @@ class MapSpace {
       name: json['name']?.toString(),
       spaceType: json['spaceType']?.toString(),
       category: json['category']?.toString(),
+      areaM2: (json['areaM2'] as num?)?.toDouble(),
       geometry: json['geometry'] is Map
           ? Map<String, dynamic>.from(json['geometry'] as Map)
           : const {},

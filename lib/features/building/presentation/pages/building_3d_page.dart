@@ -290,10 +290,9 @@ class _Building3DPageState extends State<Building3DPage>
     if (origin == null) return;
     _dragDistance += details.delta.dy;
     final compact = !_exploreVisible;
-    final fromFull = origin > (_collapsedHeight + _expandedHeight) / 2;
     _exploreMotion.value =
         (origin - _dragDistance).clamp(
-          fromFull ? _collapsedHeight : _compactExtent,
+          _compactExtent,
           compact ? _collapsedHeight : _expandedHeight,
         ) /
         _availableHeight;
@@ -307,7 +306,7 @@ class _Building3DPageState extends State<Building3DPage>
     final up = velocity < -300 || (velocity <= 300 && _dragDistance < -24);
     if (!_exploreVisible) {
       if (up) {
-        _openExploreDirectory();
+        _openExploreDirectory(expanded: true);
       } else {
         _snapExplore(_compactExtent, compact: true);
       }
@@ -315,13 +314,12 @@ class _Building3DPageState extends State<Building3DPage>
     }
     final fromFull = origin > (_collapsedHeight + _expandedHeight) / 2;
     final down = velocity > 300 || (velocity >= -300 && _dragDistance >= 24);
-    if (!fromFull && _dragDistance > 60 && velocity >= -300) {
+    if ((fromFull && down) ||
+        (!fromFull && _dragDistance > 60 && velocity >= -300)) {
       _snapExplore(_compactExtent, compact: true);
       return;
     }
-    _snapExplore(
-      up || (fromFull && !down) ? _expandedHeight : _collapsedHeight,
-    );
+    _snapExplore(up || fromFull ? _expandedHeight : _collapsedHeight);
   }
 
   void _cancelExploreDrag() {
@@ -348,12 +346,12 @@ class _Building3DPageState extends State<Building3DPage>
     child: child,
   );
 
-  void _openExploreDirectory() {
+  void _openExploreDirectory({bool expanded = false}) {
     if (_exploreVisible) return;
     _measureCompactDirectory();
     _exploreMotion.value = _panelHeight / _availableHeight;
     setState(() => _exploreVisible = true);
-    _snapExplore(_collapsedHeight);
+    _snapExplore(expanded ? _expandedHeight : _collapsedHeight);
   }
 
   /// The way-finding in progress; the panels and the setup page all read it.
@@ -372,6 +370,9 @@ class _Building3DPageState extends State<Building3DPage>
       anchor: GeoAnchor(building.latitude ?? 0, building.longitude ?? 0),
       dataSource:
           widget.dataSource ?? AppDependencies.buildingMapRemoteDataSource,
+      loadMapBlocks: widget.dataSource == null
+          ? AppDependencies.blockRemoteDataSource.mapBlocks
+          : null,
       viewSource: widget.openedFrom,
     );
     if (_preparingDirections) {
@@ -740,7 +741,7 @@ class _Building3DPageState extends State<Building3DPage>
       mode: mode,
       // Temporary blocks (a lift closed, a shop shut) change the route while it is shown: ask now and then.
       blocksVersion: widget.routeDataSource == null
-          ? AppDependencies.blocksVersion
+          ? (_) => _controller.refreshMapBlocks()
           : null,
       // the visitor's way-findings are logged (a page given a route source is a test: nothing is sent)
       navigationLog: widget.routeDataSource == null
@@ -1512,12 +1513,21 @@ class _Building3DPageState extends State<Building3DPage>
                 style: WayFloTypography.caption.copyWith(color: _muted),
               ),
               const SizedBox(height: WayFloTokens.space4),
-              _displayOption('Tất cả', _controller.selectedFloorId == null, () {
-                setState(() => _displayOptionsOpen = false);
-                _controller.setView2D(false);
-                _controller.showWholeBuilding();
-              }),
-              for (final floor in _controller.floors) ...[
+              if (_controller.route?.singleFloorId == null)
+                _displayOption(
+                  'Tất cả',
+                  _controller.selectedFloorId == null,
+                  () {
+                    setState(() => _displayOptionsOpen = false);
+                    _controller.setView2D(false);
+                    _controller.showWholeBuilding();
+                  },
+                ),
+              for (final floor in _controller.floors.where(
+                (floor) =>
+                    (_controller.route?.singleFloorId ?? floor.floorId) ==
+                    floor.floorId,
+              )) ...[
                 const SizedBox(height: WayFloTokens.space4),
                 _displayOption(
                   floor.shortLabel,
@@ -1938,7 +1948,7 @@ class _Building3DPageState extends State<Building3DPage>
             key: const ValueKey('indoor-directory-open'),
             label: 'Danh sách ${_controller.pois.length} địa điểm',
             hint: 'Vuốt lên để mở',
-            onIncrease: _openExploreDirectory,
+            onIncrease: () => _openExploreDirectory(expanded: true),
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: _openExploreDirectory,

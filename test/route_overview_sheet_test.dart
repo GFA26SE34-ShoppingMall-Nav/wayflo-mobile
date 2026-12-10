@@ -1,12 +1,144 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:wayflo_mobile/app/theme/app_theme.dart';
+import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:wayflo_mobile/core/errors/route_notice.dart';
 import 'package:wayflo_mobile/features/navigation/data/models/route_models.dart';
 import 'package:wayflo_mobile/features/navigation/presentation/controllers/route_controller.dart';
 import 'package:wayflo_mobile/features/navigation/presentation/widgets/route_panels.dart';
 import 'support/fake_route_source.dart';
 
 void main() {
+  testWidgets(
+    'expanded route modes fit one row and the selected button is blue',
+    (tester) async {
+      tester.view.physicalSize = const Size(520, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final source = FakeRouteSource();
+      final controller = RouteController(
+        buildingId: 'b',
+        destination: const RouteDestination(poiId: 'p', name: 'Haidilao'),
+        dataSource: source,
+      )..setStart(const StartPoint(endpoint: PoiEndpoint('z'), title: 'Zara'));
+      addTearDown(controller.dispose);
+      await controller.findRoute();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          home: Scaffold(
+            body: ListenableBuilder(
+              listenable: controller,
+              builder: (context, child) => RouteOverviewPanel(
+                controller: controller,
+                route: controller.result!,
+                initiallyExpanded: true,
+                onStart: () {},
+                onChange: () {},
+                onClose: () {},
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final buttons = [
+        for (final mode in RouteMode.values)
+          find.widgetWithText(OutlinedButton, mode.label),
+      ];
+      final height = tester.getTopLeft(buttons.first).dy;
+      for (final button in buttons) {
+        expect(button.hitTestable(), findsOneWidget);
+        expect(tester.getTopLeft(button).dy, height);
+      }
+      Future<Color> paintedFill(Finder button) async {
+        final surface = find
+            .ancestor(of: button, matching: find.byType(RepaintBoundary))
+            .first;
+        final boundary = tester.renderObject<RenderRepaintBoundary>(surface);
+        final sample =
+            tester.getTopLeft(button) -
+            tester.getTopLeft(surface) +
+            const Offset(10, 22);
+        return (await tester.runAsync(() async {
+          final image = await boundary.toImage();
+          try {
+            final bytes = (await image.toByteData(
+              format: ui.ImageByteFormat.rawRgba,
+            ))!;
+            final index =
+                (sample.dy.round() * image.width + sample.dx.round()) * 4;
+            return Color.fromARGB(
+              bytes.getUint8(index + 3),
+              bytes.getUint8(index),
+              bytes.getUint8(index + 1),
+              bytes.getUint8(index + 2),
+            );
+          } finally {
+            image.dispose();
+          }
+        }))!;
+      }
+
+      expect(await paintedFill(buttons.first), WayFloTokens.brandBlue);
+
+      await tester.tap(buttons.last);
+      await tester.pumpAndSettle();
+      expect(source.asked.last.mode, RouteMode.elevator);
+      expect(await paintedFill(buttons.first), WayFloTokens.bgPrimary);
+      expect(await paintedFill(buttons.last), WayFloTokens.brandBlue);
+      expect(
+        tester
+            .widget<OutlinedButton>(buttons.last)
+            .style
+            ?.foregroundColor
+            ?.resolve({}),
+        WayFloTokens.bgPrimary,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('the route notice shows the full reopening date at phone width', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 740);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: RouteNoticeBanner(
+            notices: [
+              RouteNotice(
+                blockId: 'block-1',
+                targetType: 'ZONE',
+                label: 'Vùng Tầng 1',
+                reasonCode: 'MAINTENANCE',
+                endTime: DateTime(2026, 12, 10, 23),
+                detourExtraM: 20,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    expect(find.text('Vùng Tầng 1 đang bảo trì'), findsOneWidget);
+    expect(find.text('Mở lại dự kiến 23:00 · 10/12/2026'), findsOneWidget);
+    expect(find.text('Đi vòng thêm 20 m', findRichText: true), findsOneWidget);
+    await tester.tap(find.byType(RouteNoticeBanner));
+    await tester.pumpAndSettle();
+    expect(find.text('Cập nhật lộ trình'), findsOneWidget);
+    expect(find.textContaining('23:00 ngày 10/12/2026'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   for (final width in [320.0, 400.0]) {
     testWidgets(
       'route sheet expands and collapses after swipes at width $width without ending route',

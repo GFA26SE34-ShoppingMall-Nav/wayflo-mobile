@@ -136,10 +136,6 @@ abstract final class AppDependencies {
     locate: locationService.lastKnownLocation,
   );
 
-  /// The version of the blocks in force on a building's map; it changes when one starts, ends or is lifted.
-  static Future<String?> blocksVersion(String buildingId) async =>
-      (await blockRemoteDataSource.mapBlocks(buildingId)).version;
-
   static final AuthRemoteDataSource authRemoteDataSource = AuthRemoteDataSource(
     dioClient.dio,
   );

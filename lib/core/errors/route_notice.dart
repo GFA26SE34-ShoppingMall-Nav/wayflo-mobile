@@ -48,15 +48,24 @@ class RouteNotice {
   /// "đang bảo trì" for a reason code.
   static String reasonText(String code) => _reasons[code] ?? 'tạm đóng';
 
-  /// "Thang máy L1–L3 đang bảo trì, dự kiến mở lại lúc 15:30."
-  String get sentence {
-    final until = endTime;
-    final when = until == null ? '' : ', dự kiến mở lại lúc ${clockOf(until)}';
+  String get statusText {
     final what = label.isEmpty ? 'Lối này' : label;
-    return '$what ${reasonText(reasonCode)}$when.';
+    return '$what ${reasonText(reasonCode)}';
   }
 
-  /// "15:30".
-  static String clockOf(DateTime time) =>
-      '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
+  /// "Thang máy L1–L3 đang bảo trì, dự kiến mở lại lúc 15:30 ngày 10/12/2026."
+  String get sentence => '$statusText$reopeningText.';
+
+  String get reopeningText {
+    final schedule = reopeningSchedule();
+    return schedule == null ? '' : ', dự kiến mở lại lúc $schedule';
+  }
+
+  String? reopeningSchedule({String dateSeparator = ' ngày '}) {
+    final until = endTime?.toLocal();
+    if (until == null) return null;
+    String two(int n) => n.toString().padLeft(2, '0');
+    return '${two(until.hour)}:${two(until.minute)}$dateSeparator'
+        '${two(until.day)}/${two(until.month)}/${until.year}';
+  }
 }

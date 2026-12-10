@@ -58,6 +58,91 @@ export function storefrontDoors(openings: Feature<OpeningProps>[], spaces: Space
   });
 }
 
+/** Cửa của toà nhà: cửa chính ra ngoài (`main`), cửa trong của sảnh đệm (`inner`), cửa thoát hiểm / lối phụ ra ngoài (`exit`). */
+export type BuildingDoor = { id: string; kind: "main" | "inner" | "exit"; x: number; y: number; /** Góc xoay để mặt ngoài của cửa (-y) quay ra ngoài. */ angle: number; width: number; height: number };
+
+/** Cửa ra ngoài rộng từ mức này là cửa chính, hẹp hơn là lối thoát hiểm / lối phụ (mét). */
+const MAIN_WIDTH = 2.2;
+/** Sảnh có cửa chính và nhỏ hơn mức này là sảnh đệm: cửa của nó sang sảnh trong cũng dựng cửa kính (m²). */
+const VESTIBULE_AREA = 150;
+
+function contains(space: Space, x: number, y: number) {
+  const polygons = space.geometry.type === "Polygon" ? [space.geometry.coordinates] : space.geometry.type === "MultiPolygon" ? space.geometry.coordinates : [];
+  return polygons.some(([ring]) => {
+    let inside = false;
+    for (let i = 0, j = (ring?.length ?? 0) - 1; i < (ring?.length ?? 0); j = i++) {
+      const [ax, ay] = ring[i], [bx, by] = ring[j];
+      if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) inside = !inside;
+    }
+    return inside;
+  });
+}
+
+/**
+ * Cửa ra vào của toà nhà: cửa chỉ một phía thuộc toà nhà, ở sảnh, hành lang hoặc cầu thang. Bản vẽ hay tách một cửa thành vài
+ * đoạn nối nhau trên cùng bức tường và thêm nét cánh mở vuông góc: các đoạn được gộp, nét vuông góc bị bỏ.
+ */
+export function buildingDoors(openings: Feature<OpeningProps>[], spaces: Space[], solids: Feature<SolidProps>[] = []): BuildingDoor[] {
+  const byId = new Map(spaces.map((space) => [space.spaceId, space]));
+  type Part = { id: string; a: [number, number]; b: [number, number]; length: number; sides: Space[] };
+  const parts: Part[] = openings.flatMap((opening) => {
+    if (opening.geometry.type !== "LineString" || opening.properties.openingType !== "door") return [];
+    const line = opening.geometry.coordinates;
+    if (line.length < 2) return [];
+    const a = line[0], b = line[line.length - 1], length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (!Number.isFinite(length) || length < 0.6) return [];
+    const ids = [opening.properties.spaceAId, opening.properties.spaceBId].filter(Boolean) as string[];
+    const sides = ids.flatMap((id) => byId.get(id) ?? []);
+    // Phòng của cửa không còn trong bản vẽ thì không biết cửa dẫn đi đâu: bỏ qua.
+    return sides.length && sides.length === ids.length ? [{ id: opening.id ?? [...a, ...b].join(":"), a, b, length, sides }] : [];
+  });
+
+  // Gộp các đoạn cùng phương, cùng đường thẳng, cách nhau không quá 0,8 m.
+  const outer = parts.filter(({ sides }) => sides.length === 1 && (walkways.has(sides[0].spaceType ?? "") || sides[0].spaceType === "stair"));
+  const groups: { space: Space; id: string; a: [number, number]; b: [number, number] }[] = [];
+  for (const part of [...outer].sort((p, q) => q.length - p.length)) {
+    const space = part.sides[0];
+    let used = false;
+    for (const group of groups) {
+      if (group.space !== space) continue;
+      const length = Math.hypot(group.b[0] - group.a[0], group.b[1] - group.a[1]);
+      const ux = (group.b[0] - group.a[0]) / length, uy = (group.b[1] - group.a[1]) / length;
+      const along = [part.a, part.b].map(([x, y]) => (x - group.a[0]) * ux + (y - group.a[1]) * uy);
+      const off = [part.a, part.b].map(([x, y]) => Math.abs((y - group.a[1]) * ux - (x - group.a[0]) * uy));
+      const low = Math.min(...along), high = Math.max(...along);
+      if (low > length + 0.8 || high < -0.8) continue;
+      if (Math.max(...off) < 0.3) {
+        const from = Math.min(0, low), to = Math.max(length, high), [gx, gy] = group.a;
+        group.a = [gx + ux * from, gy + uy * from];
+        group.b = [gx + ux * to, gy + uy * to];
+        used = true;
+        break;
+      }
+      // Nét cánh mở: cắt ngang cửa, gần vuông góc.
+      if (Math.abs(along[1] - along[0]) < part.length * 0.3 && Math.min(...off) < part.length * 0.6) { used = true; break; }
+    }
+    if (!used) groups.push({ space, id: part.id, a: part.a, b: part.b });
+  }
+
+  const place = (id: string, kind: BuildingDoor["kind"], a: [number, number], b: [number, number], inside: Space): BuildingDoor => {
+    const x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2, width = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    let nx = -(b[1] - a[1]) / width, ny = (b[0] - a[0]) / width;
+    if (contains(inside, x + nx * 0.6, y + ny * 0.6)) { nx = -nx; ny = -ny; }
+    return { id, kind, x, y, angle: Math.atan2(nx, -ny), width, height: Math.min(adjacentFacadeHeight([a, b], solids, 0.4) ?? 3, 4.5) };
+  };
+  const width = ({ a, b }: { a: [number, number]; b: [number, number] }) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const isMain = (group: (typeof groups)[number]) => group.space.spaceType !== "stair" && width(group) >= MAIN_WIDTH;
+  const doors = groups.map((group) => place(group.id, isMain(group) ? "main" : "exit", group.a, group.b, group.space));
+
+  const vestibules = new Set(groups.filter((group) => isMain(group) && (group.space.areaM2 ?? Infinity) < VESTIBULE_AREA).map((group) => group.space));
+  for (const part of parts) {
+    if (part.sides.length !== 2 || part.length < 1.2 || !part.sides.every((space) => walkways.has(space.spaceType ?? ""))) continue;
+    const vestibule = part.sides.find((space) => vestibules.has(space)), hall = part.sides.find((space) => space !== vestibule);
+    if (vestibule && hall) doors.push(place(part.id, "inner", part.a, part.b, hall));
+  }
+  return doors;
+}
+
 /** The download is a catalog of 24 variants. Extract the closed double door only, baking its parent transforms. */
 export function prepareGlassDoorModel(scene: THREE.Object3D) {
   scene.updateWorldMatrix(true, true);

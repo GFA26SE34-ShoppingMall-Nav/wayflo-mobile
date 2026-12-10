@@ -3,7 +3,14 @@ import { test } from 'node:test';
 import { PerspectiveCamera, Vector3 } from 'three';
 import { sceneFrame, routeFrame, cameraPose, BUILDING_SPREAD } from './scene-framing.mjs';
 import { fitLabelText, labelBudget, canShowLabel } from './label-layout.mjs';
-import { dimmedRouteFloors, nativeRoutes, routeOverviewFloors } from './native-routes.mjs';
+import { dimmedRouteFloors, nativeRoutes, routeOverviewFloors, verticalStepApproach } from './native-routes.mjs';
+
+test('a transfer highlights only the real approach ending at its milestone', () => {
+  const approach = [[0, 0], [0, 5], [2, 5]];
+  const unrelated = [[2, 5], [3, 6], [4, 7]];
+  assert.deepEqual(verticalStepApproach([unrelated, approach], [2.001, 5]), approach);
+  assert.deepEqual(verticalStepApproach([unrelated], [2, 5]), []);
+});
 import { routePath } from './route-path.mjs';
 
 test('route overview fits route points and floor elevations instead of a stale POI or whole footprint', () => {

@@ -433,6 +433,7 @@ class _OwnerThreeMapViewState extends State<OwnerThreeMapView> {
   String get _key =>
       '${_c.selectedFloorId}|${_c.selectedSpaceId}|${jsonEncode(widget.utilityPins)}|${widget.selectedUtilityId}|'
       '${identityHashCode(_c.geoJson)}|${identityHashCode(_c.routeGeoJson)}|${identityHashCode(_c.route)}|'
+      '${identityHashCode(_c.mapBlocks)}|'
       '${identityHashCode(_events)}|'
       '${jsonEncode(widget.routeStart?.toJson())}|${jsonEncode(widget.routeDestination?.toJson())}|'
       '${_c.fitCount}|${_c.focusCount}|${_c.cameraCount}|${_c.routeTourSignal}';
@@ -455,8 +456,11 @@ class _OwnerThreeMapViewState extends State<OwnerThreeMapView> {
         utilityIcons[kind] = await utilityPinIconPng(kind);
       }
       if (!mounted) return;
+      final focusedStep = _c.focusedStep;
+      final steps = _c.route?.steps ?? const <RouteStep>[];
       final payload = {
         if (!identical(models, _sentModels)) 'models': models,
+        'elevatorStops': _c.elevatorRouteStops,
         'events': [
           for (final event in _events)
             if (event.id != null)
@@ -490,11 +494,24 @@ class _OwnerThreeMapViewState extends State<OwnerThreeMapView> {
         'dragMode': 'rotate',
         'viewMode': _c.view2D ? '2d' : '3d',
         'routes': routes,
-        'focusedStep': _c.focusedStep,
+        'blocks': _c.ownerBlocks,
+        'routeBlockedAreas': [
+          for (final area
+              in _c.route?.blockedAreas ?? const <RouteBlockedArea>[])
+            {
+              'blockId': area.blockId,
+              'floorId': area.floorId,
+              'rings': area.rings,
+            },
+        ],
+        'focusedStep': focusedStep,
         'milestone': _c.routeMilestone,
-        'lastStep':
-            _c.focusedStep != null &&
-            _c.focusedStep == (_c.route?.steps.length ?? 0) - 1,
+        'lastStep': focusedStep != null && focusedStep == steps.length - 1,
+        'verticalStep':
+            focusedStep != null &&
+            focusedStep >= 0 &&
+            focusedStep < steps.length &&
+            steps[focusedStep].kind == RouteStepKind.vertical,
         'routeLegs': [
           for (final leg in _c.route?.legs ?? [])
             {

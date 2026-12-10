@@ -237,6 +237,10 @@ class _RouteOverviewPanelState extends State<RouteOverviewPanel> {
                           );
                         },
                       ),
+                      if (route.notices.isNotEmpty) ...[
+                        const SizedBox(height: WayFloTokens.space8),
+                        RouteNoticeBanner(notices: route.notices),
+                      ],
                       if (_expanded) ...[
                         const SizedBox(height: WayFloTokens.space12),
                         const Divider(
@@ -251,10 +255,6 @@ class _RouteOverviewPanelState extends State<RouteOverviewPanel> {
                         _buildRouteModes(),
                         const SizedBox(height: WayFloTokens.space12),
                         _buildRouteSteps(),
-                      ],
-                      if (route.notices.isNotEmpty) ...[
-                        const SizedBox(height: WayFloTokens.space8),
-                        RouteNoticeBanner(notices: route.notices),
                       ],
                       if (route.endsBeside)
                         const Padding(
@@ -285,23 +285,39 @@ class _RouteOverviewPanelState extends State<RouteOverviewPanel> {
 
   Widget _buildRouteModes() {
     final controller = widget.controller;
+    final selectedMode = controller.switchingTo ?? controller.mode;
+    final modes = RouteMode.values
+        .where(
+          (mode) => mode == controller.mode || controller.isModeAvailable(mode),
+        )
+        .toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Wrap(
-          spacing: WayFloTokens.space8,
-          runSpacing: WayFloTokens.space8,
-          children: [
-            for (final mode in RouteMode.values)
-              if (mode == controller.mode || controller.isModeAvailable(mode))
-                ChoiceChip(
-                  selected: mode == controller.mode,
-                  label: Text(mode.label),
-                  onSelected: controller.switchingTo == null
-                      ? (_) => controller.switchMode(mode)
-                      : null,
+        LayoutBuilder(
+          builder: (context, constraints) => SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minWidth: constraints.maxWidth),
+              child: IntrinsicWidth(
+                child: Row(
+                  spacing: WayFloTokens.space8,
+                  children: [
+                    for (final mode in modes)
+                      Expanded(
+                        child: _OverviewModeButton(
+                          mode: mode,
+                          selected: mode == selectedMode,
+                          onPressed: controller.switchingTo == null
+                              ? () => controller.switchMode(mode)
+                              : null,
+                        ),
+                      ),
+                  ],
                 ),
-          ],
+              ),
+            ),
+          ),
         ),
         if (controller.switchingTo != null) const LinearProgressIndicator(),
         if (controller.modeError case final error?)
@@ -333,6 +349,62 @@ class _RouteOverviewPanelState extends State<RouteOverviewPanel> {
         if (!route.steps.any((step) => step.kind == RouteStepKind.arrive))
           _RouteDetailRow(icon: Icons.flag_outlined, label: 'Đến ${route.to}'),
       ],
+    );
+  }
+}
+
+class _OverviewModeButton extends StatelessWidget {
+  const _OverviewModeButton({
+    required this.mode,
+    required this.selected,
+    required this.onPressed,
+  });
+
+  final RouteMode mode;
+  final bool selected;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final fill = selected ? WayFloTokens.brandBlue : WayFloTokens.bgPrimary;
+    final foreground = selected
+        ? WayFloTokens.bgPrimary
+        : WayFloTokens.textPrimary;
+    return Semantics(
+      selected: selected,
+      child: OutlinedButton(
+        onPressed: onPressed,
+        style:
+            OutlinedButton.styleFrom(
+              backgroundColor: fill,
+              disabledBackgroundColor: fill,
+              foregroundColor: foreground,
+              disabledForegroundColor: selected
+                  ? foreground
+                  : WayFloTokens.textSecondary,
+              side: BorderSide(
+                color: selected
+                    ? WayFloTokens.brandBlue
+                    : WayFloTokens.borderSubtle,
+              ),
+              shape: const RoundedRectangleBorder(
+                borderRadius: WayFloTokens.radiusButton,
+              ),
+              minimumSize: const Size(0, WayFloTokens.controlHeight),
+              padding: const EdgeInsets.symmetric(
+                horizontal: WayFloTokens.space8,
+                vertical: WayFloTokens.space8,
+              ),
+              textStyle: WayFloTypography.button.copyWith(
+                fontSize: WayFloTypography.footnoteSize,
+              ),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ).copyWith(
+              backgroundBuilder: (context, states, child) =>
+                  child ?? const SizedBox.shrink(),
+            ),
+        child: Text(mode.label, softWrap: false),
+      ),
     );
   }
 }
@@ -1301,7 +1373,7 @@ class _RouteArrivalPanelState extends State<RouteArrivalPanel> {
   );
 }
 
-/// "Thang máy đang bảo trì, dự kiến mở lại lúc 15:30. Đường đi vòng thêm 20 m."
+/// Shows the closure, its reopening date and time, and any extra distance.
 class RouteNoticeBanner extends StatelessWidget {
   const RouteNoticeBanner({super.key, required this.notices});
 
@@ -1312,7 +1384,7 @@ class RouteNoticeBanner extends StatelessWidget {
     if (notices.isEmpty) return const SizedBox.shrink();
     final extra = notices.first.detourExtraM;
     return InkWell(
-      borderRadius: MapGeometry.control,
+      borderRadius: WayFloTokens.radiusControl,
       onTap: () => showWayFloGlassSheet<void>(
         context: context,
         showDragHandle: true,
@@ -1351,28 +1423,69 @@ class RouteNoticeBanner extends StatelessWidget {
         ),
       ),
       child: Container(
-        margin: const EdgeInsets.only(bottom: 8),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        padding: const EdgeInsets.all(WayFloTokens.space12),
         decoration: BoxDecoration(
-          color: NavColors.amber.withValues(alpha: 0.14),
-          borderRadius: MapGeometry.control,
+          color: WayFloTokens.warningFill,
+          border: Border.all(color: WayFloTokens.warningBorder),
+          borderRadius: WayFloTokens.radiusControl,
         ),
         child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Icon(
-              Icons.alt_route_rounded,
-              size: 18,
-              color: NavColors.amber,
+            const SizedBox.square(
+              dimension: WayFloTokens.space40,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: WayFloTokens.warningBorder,
+                  borderRadius: WayFloTokens.radiusControl,
+                ),
+                child: Icon(
+                  Icons.alt_route_rounded,
+                  size: WayFloTokens.space24,
+                  color: WayFloTokens.warningText,
+                ),
+              ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: WayFloTokens.space12),
             Expanded(
-              child: Text(
-                [
-                  for (final notice in notices) notice.sentence,
-                  if (extra >= 1) 'Đường đi vòng thêm ${extra.round()} m.',
-                ].join(' '),
-                style: WayFloTypography.caption.copyWith(color: NavColors.ink),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final (index, notice) in notices.indexed) ...[
+                    if (index > 0) const SizedBox(height: WayFloTokens.space4),
+                    Text(
+                      notice.statusText,
+                      style: WayFloTypography.footnote.copyWith(
+                        fontWeight: WayFloTypography.bold,
+                        color: NavColors.ink,
+                      ),
+                    ),
+                    if (notice.reopeningSchedule(dateSeparator: ' · ')
+                        case final schedule?)
+                      Text(
+                        'Mở lại dự kiến $schedule',
+                        style: WayFloTypography.caption.copyWith(
+                          color: WayFloTokens.textSecondary,
+                        ),
+                      ),
+                  ],
+                  if (extra >= 1)
+                    Text.rich(
+                      TextSpan(
+                        text: 'Đi vòng thêm ',
+                        children: [
+                          TextSpan(
+                            text: '${extra.round()} m',
+                            style: const TextStyle(
+                              fontWeight: WayFloTypography.bold,
+                            ),
+                          ),
+                        ],
+                      ),
+                      style: WayFloTypography.footnote.copyWith(
+                        color: WayFloTokens.warningText,
+                      ),
+                    ),
+                ],
               ),
             ),
           ],
