@@ -7,6 +7,7 @@ import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:wayflo_mobile/core/errors/app_exception.dart';
 import 'package:wayflo_mobile/features/assistant/data/assistant_models.dart';
+import 'package:wayflo_mobile/features/navigation/data/models/route_models.dart';
 import '../data/visit_plan_models.dart';
 import '../data/visit_plan_source.dart';
 import 'visit_plan_page.dart';
@@ -136,7 +137,14 @@ class _VisitBrief extends StatefulWidget {
 class _VisitBriefState extends State<_VisitBrief> {
   final selected = <String>{};
   int minutes = 120;
-  bool accessible = false;
+  RouteMode mode = RouteMode.fastest;
+
+  static String _modeSentence(RouteMode mode) => switch (mode) {
+    RouteMode.fastest => 'Đi đường nhanh nhất, thang nào cũng được. ',
+    RouteMode.escalator => 'Mình chỉ muốn đi thang cuốn giữa các tầng. ',
+    RouteMode.elevator => 'Cần đường đi không có bậc, chỉ đi thang máy. ',
+  };
+
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
     child: Padding(
@@ -199,31 +207,36 @@ class _VisitBriefState extends State<_VisitBrief> {
             ],
           ),
           const SizedBox(height: 16),
-          SwitchListTile.adaptive(
-            contentPadding: EdgeInsets.zero,
-            title: const Text(
-              'Cần lối không có bậc',
-              style: WayFloTypography.headline,
-            ),
-            subtitle: const Text(
-              'Ưu tiên đường đi dùng thang máy',
-              style: WayFloTypography.caption,
-            ),
-            activeTrackColor: WayFloTokens.brandBlue,
-            value: accessible,
-            onChanged: (value) => setState(() => accessible = value),
+          const Text(
+            'Bạn muốn đi giữa các tầng thế nào?',
+            style: WayFloTypography.headline,
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              for (final value in RouteMode.values)
+                WayFloFilterChip(
+                  label: value.label,
+                  selected: value == mode,
+                  onSelected: (_) => setState(() => mode = value),
+                ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(mode.hint, style: WayFloTypography.caption),
+          const SizedBox(height: 20),
           WayFloButton(
             label: 'Lên lộ trình',
             onPressed: () => Navigator.pop(
               context,
               VisitBrief(
                 'Lên lộ trình trong tòa nhà cho mình khoảng $minutes phút. '
-                '${selected.isEmpty ? 'Mình chưa có mong muốn cụ thể, bạn gợi ý giúp.' : 'Mình muốn ${selected.join(', ').toLowerCase()}. '}'
-                '${accessible ? 'Cần đường đi không có bậc, dùng chế độ ELEVATOR. ' : ''}'
-                'Chừa khoảng 10 phút dự phòng, không cần cố xếp kín lịch.',
-                accessible ? 'ELEVATOR' : 'FASTEST',
+                '${selected.isEmpty ? 'Mình chưa có mong muốn cụ thể, bạn gợi ý giúp. ' : 'Mình muốn ${selected.join(', ').toLowerCase()}. '}'
+                '${_modeSentence(mode)}'
+                'Chừa khoảng 10 phút dự phòng.',
+                mode.code,
               ),
             ),
           ),
@@ -306,7 +319,7 @@ class _SavedVisitPlansPageState extends State<SavedVisitPlansPage> {
                   leading: const Icon(Icons.route_outlined),
                   title: Text('${plan.stops.length} điểm · ${plan.mode.label}'),
                   subtitle: Text(
-                    '${visitClock(plan.json['startAt'] as String?)} · ${switch (plan.status) {
+                    '${[?plan.day(), plan.start].join(' ')} · ${switch (plan.status) {
                       'ACTIVE' => 'Đang đi',
                       'PAUSED' => 'Tạm dừng',
                       'FINISHED' => 'Đã kết thúc',
