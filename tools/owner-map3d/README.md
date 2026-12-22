@@ -22,9 +22,9 @@ identifies the fallback when WebGL fails on mobile.
 
 Mobile 3D floor presentation: the all-floor overview shows no floor badges and no
 floating POI/event labels. Selecting a floor shows that floor's logo-and-name
-POI labels; other floors become faint, non-interactive slab silhouettes.
-The camera still frames the selected floor. Active navigation retains its
-isolated-floor rendering. Label collision handling remains enabled, without
+POI labels and frames that floor alone. The multi-floor route overview still
+shows the route floors and any intervening floor needed for context.
+Label collision handling remains enabled, without
 switching to a logo-only style at distant zoom. Run `node --test
 floor-presentation.test.mjs scene-polish.test.mjs` for the floor/label policy.
 
@@ -192,8 +192,9 @@ then restores screen resolution (up to 3 DPR / 2.4 million pixels) after camera
 damping settles. It reapplies the desired resolution after Canvas updates.
 
 iOS selects full graphics through the Flutter scene payload. This profile
-keeps the screen DPR during gestures, uses WebGL context antialiasing, enables
-the Kiosk lighting with shadows, and keeps detailed doors at all zoom levels.
+keeps the screen DPR during gestures, uses WebGL context antialiasing, and
+keeps detailed doors at all zoom levels. Like Kiosk, it uses the full lighting
+setup with cast shadows, contact shadows and indoor distance fog disabled.
 It renders on demand and skips the adaptive resolution and FXAA passes.
 
 Surface quality: `CameraDepthRig` tightens near/far clipping around the visible

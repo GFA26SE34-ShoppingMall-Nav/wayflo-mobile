@@ -11,6 +11,13 @@ html,body,#root,.canvas-unzoom{margin:0;width:100%;height:100%;overflow:hidden;t
 html{--wf-bg-subtle:#f5f8fc;background:var(--wf-bg-subtle)}
 canvas{display:block;touch-action:none}
 .canvas-unzoom{position:relative}
+.wayflo-kiosk-background{background-color:#ebf3fe}
+.wayflo-kiosk-backdrop{
+  position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(to bottom,rgba(255,255,255,.15),transparent 50%,rgba(255,255,255,.25)),
+    url("kiosk-3d-bg.png") center/cover no-repeat;
+  opacity:.5;filter:saturate(.8) brightness(1.12)
+}
 .wayflo-poi-label-layer{position:absolute;inset:0;z-index:1;overflow:hidden;pointer-events:none}
 .wayflo-poi-label{position:absolute;top:0;left:0;display:flex;align-items:center;gap:5px;box-sizing:border-box;height:25px;max-width:160px;padding:0 8px 0 5px;border:1px solid #d8e0eb;border-radius:13px;background:#fff;color:#334155;font:600 11.5px system-ui,sans-serif;white-space:nowrap}
 .wayflo-poi-label.selected{border-color:#1d4ed8;background:#2563eb;color:#fff;z-index:1}
