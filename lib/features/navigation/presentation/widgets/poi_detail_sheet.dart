@@ -570,7 +570,7 @@ class _PoiSavedButtonState extends State<_PoiSavedButton> {
   );
 }
 
-/// "Tạm đóng · đang bảo trì, dự kiến mở lại lúc 15:30".
+/// Shows the reason and the full reopening time when available.
 class _Closure extends StatelessWidget {
   const _Closure({required this.notice});
 
@@ -578,10 +578,6 @@ class _Closure extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final until = notice.endTime;
-    final clock = until == null
-        ? ''
-        : ', dự kiến mở lại lúc ${RouteNotice.clockOf(until)}';
     return Padding(
       padding: const EdgeInsets.only(top: 8),
       child: Wrap(
@@ -594,7 +590,7 @@ class _Closure extends StatelessWidget {
             style: WayFloTypography.button.copyWith(color: NavColors.red),
           ),
           Text(
-            '· ${RouteNotice.reasonText(notice.reasonCode)}$clock',
+            '· ${RouteNotice.reasonText(notice.reasonCode)}${notice.reopeningText}',
             style: WayFloTypography.body.copyWith(color: NavColors.ink),
           ),
         ],

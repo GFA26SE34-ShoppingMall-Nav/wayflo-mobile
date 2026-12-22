@@ -315,8 +315,25 @@ void main() {
 
       source.controller.add(const AssistantStreamReset());
       await tester.pump();
-      expect(find.textContaining('Highlands'), findsNothing);
+      expect(find.textContaining('Highlands ở tầng 2'), findsOneWidget);
       expect(find.byType(VisitorTypingIndicator), findsOneWidget);
+
+      source.controller.add(
+        const AssistantStreamPartial(AssistantReply(reply: 'Có')),
+      );
+      await tester.pump();
+      expect(find.textContaining('Highlands ở tầng 2'), findsOneWidget);
+      expect(find.byType(VisitorTypingIndicator), findsOneWidget);
+
+      source.controller.add(
+        const AssistantStreamPartial(
+          AssistantReply(reply: 'Có Highlands Coffee ở'),
+        ),
+      );
+      await tester.pump();
+      expect(find.textContaining('Có Highlands Coffee ở'), findsOneWidget);
+      expect(find.textContaining('Highlands ở tầng 2'), findsNothing);
+      expect(find.byType(VisitorTypingIndicator), findsNothing);
 
       source.controller.add(
         const AssistantStreamDone(

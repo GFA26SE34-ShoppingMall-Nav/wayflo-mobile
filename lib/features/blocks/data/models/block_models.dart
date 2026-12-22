@@ -77,6 +77,7 @@ class TemporaryBlock {
     this.line,
     this.x,
     this.y,
+    this.stops = const [],
   });
 
   final String blockId;
@@ -102,6 +103,7 @@ class TemporaryBlock {
   final List<List<double>>? line;
   final double? x;
   final double? y;
+  final List<({String floorId, double x, double y})> stops;
 
   bool get live => phase == BlockPhase.inForce || phase == BlockPhase.scheduled;
 
@@ -109,6 +111,7 @@ class TemporaryBlock {
     final target = BlockTarget.fromCode(json['targetType']?.toString());
     final label = json['label']?.toString() ?? '';
     final rawZone = json['zone'];
+    final rawStops = json['stops'];
     final Map<String, dynamic>? zone = rawZone is Map
         ? Map<String, dynamic>.from(rawZone)
         : null;
@@ -139,6 +142,18 @@ class TemporaryBlock {
       line: line,
       x: (json['x'] as num?)?.toDouble(),
       y: (json['y'] as num?)?.toDouble(),
+      stops: [
+        if (rawStops is List)
+          for (final stop in rawStops.whereType<Map>())
+            if (stop['floorId'] is String &&
+                stop['x'] is num &&
+                stop['y'] is num)
+              (
+                floorId: stop['floorId'] as String,
+                x: (stop['x'] as num).toDouble(),
+                y: (stop['y'] as num).toDouble(),
+              ),
+      ],
     );
   }
 }

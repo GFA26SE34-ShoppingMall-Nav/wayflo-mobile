@@ -11,8 +11,10 @@ import 'package:wayflo_mobile/features/building/data/models/building_map_models.
 import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
 import 'package:wayflo_mobile/features/building/presentation/pages/building_3d_page.dart';
 import 'package:wayflo_mobile/features/building/presentation/widgets/building_details_sheet.dart';
+import 'package:wayflo_mobile/features/navigation/data/models/route_models.dart';
 import 'building_poi_ui_test.dart' show FakePois;
 import 'support/fake_map_source.dart';
+import 'support/fake_route_source.dart';
 import 'support/fake_search_source.dart';
 
 const building = BuildingModel(
@@ -48,6 +50,51 @@ Widget _app(
 );
 
 void main() {
+  testWidgets('a same-floor route keeps only its floor in the 3D overview', (
+    tester,
+  ) async {
+    late Building3DController map;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Building3DPage(
+          building: building,
+          dataSource: FakeMapSource(),
+          searchSource: FakeSearchSource(),
+          mapBuilder: (_, controller, _) {
+            map = controller;
+            return const SizedBox.expand();
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final original = twoFloorRoute();
+    final sameFloor = RouteResult(
+      from: original.from,
+      to: original.to,
+      arrival: original.arrival,
+      distanceM: original.legs.first.distanceM,
+      durationS: 100,
+      legs: [original.legs.first],
+      transitions: const [],
+      steps: [original.steps.first],
+    );
+    await map.showRoute(sameFloor, wholeBuilding: true);
+    await tester.pumpAndSettle();
+    expect(find.text('3D · Tầng 1'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('map-display-control')));
+    await tester.pumpAndSettle();
+    expect(find.text('Tất cả'), findsNothing);
+    expect(find.byKey(const ValueKey('display-floor-f2')), findsNothing);
+    expect(find.byKey(const ValueKey('display-floor-f1')), findsOneWidget);
+    await tester.tap(find.byTooltip('Đóng'));
+    await tester.pumpAndSettle();
+    await map.showRoute(original, wholeBuilding: true);
+    await tester.pumpAndSettle();
+    expect(find.text('3D · Tất cả'), findsOneWidget);
+  });
+
   testWidgets(
     'POI open and close preserve native map surface size and identity',
     (tester) async {
@@ -200,7 +247,7 @@ void main() {
     });
   }
 
-  testWidgets('the directory offers QR inside its search field', (
+  testWidgets('swiping the compact card opens the full directory with QR', (
     tester,
   ) async {
     await tester.pumpWidget(_app(FakeMapSource()));
@@ -214,6 +261,11 @@ void main() {
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
+
+    final directory = find.byKey(const ValueKey('building-3d-explore-sheet'));
+    final screenHeight =
+        tester.view.physicalSize.height / tester.view.devicePixelRatio;
+    expect(tester.getSize(directory).height, closeTo(screenHeight, 1));
 
     final search = find.byType(TextField).hitTestable();
     expect(search, findsOneWidget);
@@ -244,6 +296,25 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     expect(tester.getSize(directory).height, closeTo(expandedHeight / 2, 1));
+  });
+
+  testWidgets('one downward swipe from full returns to the compact card', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_app(FakeMapSource(), initialCatalogTab: 0));
+    await tester.pumpAndSettle();
+
+    await tester.drag(
+      find.byTooltip('Đổi chiều cao danh sách'),
+      const Offset(0, 120),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const ValueKey('building-3d-explore-sheet')),
+      findsNothing,
+    );
+    expect(find.byKey(const ValueKey('indoor-directory-open')), findsOneWidget);
   });
 
   testWidgets('a building without a published map says so', (tester) async {

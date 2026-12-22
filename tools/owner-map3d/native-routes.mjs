@@ -12,6 +12,23 @@ export function nativeRoutes(selectedFloorId, features = [], legs = []) {
   return result;
 }
 
+// Vertical milestones have no walking slice. Keep the actual approach to
+// the transfer highlighted, allowing for the GeoJSON coordinate round trip.
+export function verticalStepApproach(lines, milestone) {
+  if (!milestone) return [];
+  let approach = [];
+  let closest = 0.04;
+  for (const line of lines) {
+    if (line.length < 2) continue;
+    const [x, y] = line.at(-1);
+    const gap = Math.hypot(x - milestone[0], y - milestone[1]);
+    if (gap >= closest) continue;
+    approach = line;
+    closest = gap;
+  }
+  return approach;
+}
+
 // Endpoint floors stay at full opacity in the overview.
 export function routeOverviewFloors(legs, transitions = []) {
   const firstRide = transitions[0];

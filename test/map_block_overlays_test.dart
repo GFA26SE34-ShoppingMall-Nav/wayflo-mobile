@@ -6,16 +6,17 @@ import 'support/fake_map_source.dart';
 
 void main() {
   test(
-    'block parser preserves precise backend geometry and overlays ignore stale floors',
+    'map refresh passes active closure geometry and lift stops to the scene',
     () async {
+      late MapBlocks current;
       final c = Building3DController(
         buildingId: 'b',
         anchor: const GeoAnchor(10, 106),
         dataSource: FakeMapSource(),
+        loadMapBlocks: (_) async => current,
       );
       addTearDown(c.dispose);
-      await c.load();
-      c.mapBlocks = MapBlocks.fromJson({
+      current = MapBlocks.fromJson({
         'version': 'v',
         'blocks': [
           {
@@ -46,6 +47,16 @@ void main() {
             ],
           },
           {
+            'blockId': 'lift',
+            'targetType': 'CONNECTOR',
+            'phase': 'IN_FORCE',
+            'reasonCode': 'MAINTENANCE',
+            'stops': [
+              {'floorId': 'f2', 'x': 0, 'y': 12},
+              {'floorId': 'f1', 'x': 0, 'y': null},
+            ],
+          },
+          {
             'blockId': 's',
             'targetType': 'NODE',
             'floorId': 'f1',
@@ -72,16 +83,24 @@ void main() {
           },
         ],
       });
+      await c.load();
+      expect(await c.refreshMapBlocks(), 'v');
       expect(c.mapBlocks!.blocks.first.zone, isNotNull);
       expect(c.mapBlocks!.blocks[1].line, [
         [1.0, 2.0],
         [3.0, 4.0],
       ]);
-      expect(c.ownerBlocks.map((b) => b['id']), ['z', 'e']);
-      expect(c.ownerBlocks[1]['geometry']['coordinates'], [
+      expect(c.ownerBlocks.map((b) => b['blockId']), ['z', 'e', 'lift']);
+      expect(c.ownerBlocks[1]['line'], [
         [1.0, 2.0],
         [3.0, 4.0],
       ]);
+      expect(c.ownerBlocks.last['stops'], [
+        {'floorId': 'f2', 'x': 0.0, 'y': 12.0},
+      ]);
+      current = const MapBlocks(version: 'v2', blocks: []);
+      expect(await c.refreshMapBlocks(), 'v2');
+      expect(c.ownerBlocks, isEmpty);
     },
   );
 }

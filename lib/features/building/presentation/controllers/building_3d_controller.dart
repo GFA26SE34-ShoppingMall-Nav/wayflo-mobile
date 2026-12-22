@@ -20,6 +20,7 @@ class Building3DController extends ChangeNotifier {
     required this.buildingId,
     required this.anchor,
     required BuildingMapRemoteDataSource dataSource,
+    this.loadMapBlocks,
     this.viewSource,
   }) : _dataSource = dataSource;
 
@@ -30,6 +31,7 @@ class Building3DController extends ChangeNotifier {
   /// Where the building sits, centred on its floors once known.
   GeoAnchor anchor;
   final BuildingMapRemoteDataSource _dataSource;
+  final Future<MapBlocks> Function(String buildingId)? loadMapBlocks;
 
   Building3DStatus status = Building3DStatus.loading;
   String? errorMessage;
@@ -41,6 +43,35 @@ class Building3DController extends ChangeNotifier {
   String query = '';
 
   MapBlocks? mapBlocks;
+  Timer? _blockTimer;
+  Future<String?>? _blockRequest;
+
+  Future<String?> refreshMapBlocks() async {
+    final source = loadMapBlocks;
+    if (_disposed || source == null) return null;
+    final pending = _blockRequest;
+    if (pending != null) return pending;
+    final generation = _loadGeneration;
+    final request = () async {
+      try {
+        final snapshot = await source(buildingId);
+        if (_disposed || generation != _loadGeneration) return null;
+        if (mapBlocks?.version != snapshot.version) {
+          mapBlocks = snapshot;
+          _notify();
+        }
+        return snapshot.version;
+      } on Object {
+        return null;
+      }
+    }();
+    _blockRequest = request;
+    try {
+      return await request;
+    } finally {
+      if (identical(_blockRequest, request)) _blockRequest = null;
+    }
+  }
 
   List<Map<String, dynamic>> get ownerBlocks {
     final blocks = mapBlocks?.blocks;
@@ -48,35 +79,45 @@ class Building3DController extends ChangeNotifier {
     final result = <Map<String, dynamic>>[];
     for (final b in blocks) {
       if (b.phase != BlockPhase.inForce) continue;
-      final floor = floors.where((f) => f.floorId == b.floorId).firstOrNull;
-      if (floor == null) continue;
-      if (b.floorVersionId != null &&
-          b.floorVersionId != floor.floorVersionId) {
-        continue;
+      if (b.floorId != null) {
+        final floor = floors.where((f) => f.floorId == b.floorId).firstOrNull;
+        if (floor == null ||
+            (b.floorVersionId != null &&
+                b.floorVersionId != floor.floorVersionId)) {
+          continue;
+        }
       }
-      Map<String, dynamic>? geometry;
-      if (b.zone != null) {
-        geometry = b.zone;
-      } else if (b.line != null) {
-        geometry = {'type': 'LineString', 'coordinates': b.line};
-      } else if (b.x != null && b.y != null) {
-        geometry = {
-          'type': 'Point',
-          'coordinates': [b.x, b.y],
-        };
-      }
-      if (geometry == null) continue;
       result.add({
-        'id': b.blockId,
-        'geometry': geometry,
-        'label': b.label,
+        'blockId': b.blockId,
+        'targetType': b.target.code,
+        'targetId': b.targetId,
         'floorId': b.floorId,
+        'reasonCode': b.reason.code,
+        'zone': b.zone,
+        'line': b.line,
+        'x': b.x,
+        'y': b.y,
+        'stops': [
+          for (final stop in b.stops)
+            {'floorId': stop.floorId, 'x': stop.x, 'y': stop.y},
+        ],
       });
     }
     return result;
   }
 
   List<MapUtilityStop> _utilityStops = const [];
+  List<Map<String, dynamic>> get elevatorRouteStops => [
+    for (final stop in _utilityStops)
+      if (stop.kind == 'ELEVATOR' && stop.routable && stop.connectorId != null)
+        for (final floor in floors.where((f) => f.floorId == stop.floorId))
+          {
+            'connectorId': stop.connectorId,
+            'floorId': stop.floorId,
+            'spaceId': stop.spaceId,
+            'point': [stop.x + floor.offsetX, stop.y + floor.offsetY],
+          },
+  ];
   Set<String> _escalatorTops = const {};
 
   List<SearchItem> get utilityItems => [
@@ -288,6 +329,7 @@ class Building3DController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _blockTimer?.cancel();
     super.dispose();
   }
 
@@ -298,6 +340,8 @@ class Building3DController extends ChangeNotifier {
   Future<void> load() async {
     final generation = ++_generation;
     final loadGeneration = ++_loadGeneration;
+    _blockTimer?.cancel();
+    _blockRequest = null;
     status = Building3DStatus.loading;
     errorMessage = null;
     _notify();
@@ -331,6 +375,12 @@ class Building3DController extends ChangeNotifier {
       fitCount++;
       unawaited(_loadPoiPaint(loadGeneration));
       unawaited(_loadKiosks(loadGeneration));
+      if (loadMapBlocks != null) {
+        unawaited(refreshMapBlocks());
+        _blockTimer = Timer.periodic(const Duration(seconds: 30), (_) {
+          if (route == null) unawaited(refreshMapBlocks());
+        });
+      }
     } on AppException catch (error) {
       if (generation != _generation) return;
       status = Building3DStatus.error;
@@ -365,6 +415,7 @@ class Building3DController extends ChangeNotifier {
       : floors.where((f) => f.floorId == selectedFloorId).firstOrNull;
 
   Future<void> selectFloor(String? floorId, {bool fit = true}) async {
+    floorId = route?.singleFloorId ?? floorId;
     if (floorId == selectedFloorId) return;
     final generation = ++_generation;
     selectedFloorId = floorId;
@@ -436,6 +487,7 @@ class Building3DController extends ChangeNotifier {
                 'name': s.name,
                 'spaceType': s.spaceType,
                 'category': s.category,
+                'areaM2': s.areaM2,
                 'amenityKind': s.amenityKind,
                 'amenityName': s.amenityName,
                 'amenityNote': s.amenityNote,
@@ -562,7 +614,9 @@ class Building3DController extends ChangeNotifier {
     focusedStep = null;
     _routeKey = null;
     selectedSpaceId = null;
-    final nextFloor = wholeBuilding ? null : result.floorIds.firstOrNull;
+    final nextFloor =
+        result.singleFloorId ??
+        (wholeBuilding ? null : result.floorIds.firstOrNull);
     if (selectedFloorId == nextFloor) {
       resetCamera();
     } else {
@@ -670,6 +724,10 @@ class Building3DController extends ChangeNotifier {
   }
 
   void showWholeBuilding() {
+    if (route?.singleFloorId case final floorId?) {
+      unawaited(showRouteFloor(floorId));
+      return;
+    }
     focusedStep = null;
     focusTarget = null;
     focusBearing = null;

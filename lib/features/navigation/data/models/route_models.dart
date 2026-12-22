@@ -407,6 +407,11 @@ class RouteResult {
     return ids;
   }
 
+  String? get singleFloorId {
+    final ids = floorIds;
+    return ids.length == 1 ? ids.single : null;
+  }
+
   String get durationLabel {
     final minutes = (durationS / 60).ceil().clamp(1, 24 * 60);
     if (minutes < 60) return '$minutes phút';

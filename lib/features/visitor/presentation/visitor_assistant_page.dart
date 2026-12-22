@@ -124,6 +124,7 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
   final List<VisitorChatMessage> _messages = [_welcome];
   bool _sending = false;
   AssistantReply? _draft;
+  bool _rewriting = false;
   String? _visitRouteMode;
   bool _openedFromHistory = false;
   bool _typingCode = false;
@@ -149,6 +150,11 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
     _focus.dispose();
     _scroll.dispose();
     super.dispose();
+  }
+
+  void _dropDraft() {
+    _draft = null;
+    _rewriting = false;
   }
 
   void _scrollDown() {
@@ -208,10 +214,21 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
       replyTo: replyTo,
       event: event,
     );
-    void show(AssistantReply? draft) {
+    void show(AssistantReply draft) {
       if (!mounted || generation != _generation) return;
-      setState(() => _draft = draft);
-      if (draft != null) _scrollDown();
+      final kept = _draft;
+      if (_rewriting &&
+          kept != null &&
+          draft.reply.length < kept.reply.length &&
+          draft.cards.isEmpty &&
+          draft.suggestions.isEmpty) {
+        return;
+      }
+      setState(() {
+        _draft = draft;
+        _rewriting = false;
+      });
+      _scrollDown();
     }
 
     AssistantReply? done;
@@ -221,7 +238,10 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
           case AssistantStreamPartial(:final reply):
             show(reply);
           case AssistantStreamReset():
-            show(null);
+            if (mounted && generation == _generation && _draft != null) {
+              setState(() => _rewriting = true);
+              _scrollDown();
+            }
           case AssistantStreamDone(:final reply):
             done = reply;
         }
@@ -229,7 +249,7 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
       if (done == null) throw StateError('empty response');
       return VisitorChatMessage(done.reply, isUser: false, reply: done);
     } finally {
-      if (mounted && generation == _generation) _draft = null;
+      if (mounted && generation == _generation) _dropDraft();
     }
   }
 
@@ -255,6 +275,7 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
     }
     final generation = ++_generation;
     setState(() {
+      _dropDraft();
       if (!retry) {
         _messages.add(VisitorChatMessage(text, isUser: true, picture: picture));
       }
@@ -397,6 +418,7 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
     if (lastUser < 0) return;
     final request = ++_generation;
     setState(() {
+      _dropDraft();
       _sending = true;
       _error = null;
     });
@@ -503,6 +525,7 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
     _openedFromHistory = false;
     _generation++;
     setState(() {
+      _dropDraft();
       _canonicalVisits.clear();
       _messages
         ..clear()
@@ -578,6 +601,7 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
     _openedFromHistory = true;
     final generation = ++_generation;
     setState(() {
+      _dropDraft();
       _sending = true;
       _error = null;
     });
@@ -973,8 +997,8 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
                         ),
                         latest: true,
                         partial: true,
-                      )
-                    else if (_sending)
+                      ),
+                    if (_sending && (_draft == null || _rewriting))
                       const Align(
                         alignment: Alignment.centerLeft,
                         child: VisitorTypingIndicator(),

@@ -33,6 +33,8 @@ dependencies:
   flutter_cache_manager: ^3.4.1
   firebase_core: ^4.0.0
   firebase_messaging: ^16.7.1
+  web: ^1.1.1
+  pointer_interceptor: ^0.10.1
 
 dev_dependencies:
   flutter_test:
