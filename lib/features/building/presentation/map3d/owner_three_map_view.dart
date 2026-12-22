@@ -258,9 +258,7 @@ class _OwnerThreeMapViewState extends State<OwnerThreeMapView> {
       };
       if (logos.isEmpty) continue;
       try {
-        await _runJs(
-          'window.WayFloMap?.addPoiLogos(${jsonEncode(logos)});',
-        );
+        await _runJs('window.WayFloMap?.addPoiLogos(${jsonEncode(logos)});');
         sent += logos.length;
       } on Object {
         return;
@@ -486,6 +484,7 @@ class _OwnerThreeMapViewState extends State<OwnerThreeMapView> {
       final focusedStep = _c.focusedStep;
       final steps = _c.route?.steps ?? const <RouteStep>[];
       final payload = {
+        'fullGraphics': !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS,
         if (!identical(models, _sentModels)) 'models': models,
         'elevatorStops': _c.elevatorRouteStops,
         'events': [

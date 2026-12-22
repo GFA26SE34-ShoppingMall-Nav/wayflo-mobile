@@ -756,6 +756,7 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
                                   OutlinedButton.styleFrom(
                                     backgroundColor: WayFloTokens.bgPrimary,
                                     foregroundColor: WayFloTokens.brandBlue,
+                                    textStyle: WayFloTypography.button,
                                     side: const BorderSide(
                                       color: WayFloTokens.lightAccent,
                                     ),
@@ -911,48 +912,6 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
                               ),
                             ),
                           ),
-                        if (plan.stops.any((s) => s.suggested))
-                          Padding(
-                            padding: const EdgeInsets.only(top: 12),
-                            child: Row(
-                              children: [
-                                const Icon(
-                                  Icons.auto_awesome_outlined,
-                                  size: 14,
-                                  color: WayFloTokens.textSecondary,
-                                ),
-                                const SizedBox(width: 6),
-                                Expanded(
-                                  child: Text(
-                                    'Điểm có biểu tượng này do trợ lý gợi ý thêm.',
-                                    style: WayFloTypography.caption.copyWith(
-                                      color: WayFloTokens.textSecondary,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        const SizedBox(height: 14),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Icon(
-                              Icons.shield_outlined,
-                              size: 15,
-                              color: WayFloTokens.textSecondary,
-                            ),
-                            const SizedBox(width: 6),
-                            Expanded(
-                              child: Text(
-                                'Thời gian là ước tính theo bản đồ và thời lượng ghé. Tiến độ do bạn xác nhận, không theo dõi vị trí liên tục.',
-                                style: WayFloTypography.caption.copyWith(
-                                  color: WayFloTokens.textSecondary,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
                       ],
                     ),
                   ),
@@ -1227,12 +1186,7 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
                 children: [
                   Text(title, style: WayFloTypography.headline),
                   if (subtitle != null)
-                    Text(
-                      subtitle,
-                      style: WayFloTypography.footnote.copyWith(
-                        color: WayFloTokens.textSecondary,
-                      ),
-                    ),
+                    Text(subtitle, style: WayFloTypography.subheadline),
                 ],
               ),
             ),
@@ -1242,9 +1196,12 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
     );
   }
 
-  /// One-line row for a finished / skipped stop; tap to expand.
+  /// Summary for a finished or skipped stop; tap to expand.
   Widget _collapsedStop(VisitStop stop, String state) {
     final skipped = state == 'SKIPPED';
+    final schedule = !skipped && stop.arrive != '—' && stop.leave != '—'
+        ? '${stop.arrive}–${stop.leave}'
+        : null;
     return Material(
       color: skipped
           ? WayFloTokens.bgTint.withValues(alpha: .72)
@@ -1261,7 +1218,7 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
       child: InkWell(
         onTap: () => setState(() => _expanded.add(stop.id)),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
           child: Row(
             children: [
               Icon(
@@ -1275,21 +1232,25 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: Text(
-                  stop.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: WayFloTypography.subheadline.copyWith(
-                    color: WayFloTokens.textSecondary,
-                    decoration: skipped ? TextDecoration.lineThrough : null,
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      stop.title,
+                      style: WayFloTypography.headline.copyWith(
+                        decoration: skipped ? TextDecoration.lineThrough : null,
+                      ),
+                    ),
+                    if (schedule != null)
+                      Text(schedule, style: WayFloTypography.subheadline),
+                  ],
                 ),
               ),
               const SizedBox(width: 6),
-              Text(
-                skipped ? '\u0110\u00e3 b\u1ecf qua' : '\u0110\u00e3 xong',
-                style: WayFloTypography.caption.copyWith(
-                  color: WayFloTokens.textSecondary,
+              Flexible(
+                child: Text(
+                  skipped ? 'Đã bỏ qua' : 'Đã xong',
+                  style: WayFloTypography.subheadline,
                 ),
               ),
               const Icon(
@@ -1449,8 +1410,7 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
                       Flexible(
                         child: Text(
                           '$walkMinutes phút đi bộ tới đây',
-                          style: WayFloTypography.caption.copyWith(
-                            color: WayFloTokens.textSecondary,
+                          style: WayFloTypography.subheadline.copyWith(
                             fontWeight: WayFloTypography.medium,
                           ),
                         ),
@@ -1507,7 +1467,7 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
                   children: [
                     Text(
                       stop.arrive,
-                      style: WayFloTypography.caption.copyWith(
+                      style: WayFloTypography.footnote.copyWith(
                         fontWeight: WayFloTypography.bold,
                         color: isSkipped
                             ? WayFloTokens.textSecondary
@@ -1518,7 +1478,6 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
                       Text(
                         stop.leave,
                         style: WayFloTypography.caption.copyWith(
-                          fontSize: 11,
                           color: WayFloTokens.textSecondary,
                         ),
                       ),
@@ -1971,6 +1930,23 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
     );
   }
 
+  Widget _askButton(bool editable) => OutlinedButton.icon(
+    style: OutlinedButton.styleFrom(
+      backgroundColor: WayFloTokens.bgPrimary,
+      foregroundColor: WfDashButtons.secondaryText,
+      iconColor: WfDashButtons.secondaryIcon,
+      textStyle: WayFloTypography.button,
+      minimumSize: const Size(0, WfDashButtons.minHeight),
+      side: const BorderSide(color: WfDashButtons.secondaryBorder),
+      shape: const RoundedRectangleBorder(
+        borderRadius: WayFloTokens.radiusControl,
+      ),
+    ),
+    onPressed: editable ? _ask : null,
+    icon: const Icon(Icons.auto_awesome_outlined, size: WfDashButtons.iconSize),
+    label: const Text('Hỏi trợ lý'),
+  );
+
   Widget _footer(VisitPlan plan, bool editable) => DecoratedBox(
     decoration: const BoxDecoration(
       color: WayFloTokens.bgPrimary,
@@ -2008,16 +1984,7 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
                 if (compactScale)
                   Row(
                     children: [
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: editable ? _ask : null,
-                          icon: const Icon(
-                            Icons.auto_awesome_outlined,
-                            size: 18,
-                          ),
-                          label: const Text('Hỏi trợ lý'),
-                        ),
-                      ),
+                      Expanded(child: _askButton(editable)),
                       if (plan.canUndo) ...[
                         const SizedBox(width: 10),
                         OutlinedButton.icon(
@@ -2036,11 +2003,7 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
                     spacing: 8,
                     runSpacing: 6,
                     children: [
-                      OutlinedButton.icon(
-                        onPressed: editable ? _ask : null,
-                        icon: const Icon(Icons.auto_awesome_outlined, size: 18),
-                        label: const Text('Hỏi trợ lý'),
-                      ),
+                      _askButton(editable),
                       if (plan.canUndo)
                         OutlinedButton.icon(
                           onPressed: editable

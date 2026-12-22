@@ -297,6 +297,7 @@ function App() {
   }
   return <SafeScene>
     <BuildingView3D models={models} selectedFloorId={data.selectedFloorId} hidden={hiddenFloors} dimmedFloors={dimmedFloors}
+      fullGraphics={data.fullGraphics === true}
       selectedSpaceId={data.selectedSpaceId} onlySelected={data.onlySelected}
       spaceColors={spaceColors}
       followingMilestone={Boolean(data.milestone)}

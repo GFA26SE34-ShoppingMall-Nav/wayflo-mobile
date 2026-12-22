@@ -93,6 +93,8 @@ type BuildingView3DProps = {
   onSelectEvents?: (ids: string[]) => void;
   /** false: bỏ nền và các nút phủ trên cảnh (kiosk có bộ nút riêng, điều khiển qua `command` và `tourSignal`). */
   chrome?: boolean;
+  /** iOS WebView: keep full screen resolution and detailed rendering during gestures. */
+  fullGraphics?: boolean;
   /** Lệnh camera từ bên ngoài: phóng to, thu nhỏ, về góc nhìn mặc định. Mỗi lệnh mới có `nonce` khác. */
   command?: { action: "in" | "out" | "fit"; nonce: number } | null;
   /** Đổi giá trị để bật / tắt camera đi theo lộ trình từ bên ngoài. */
@@ -628,7 +630,7 @@ function OverviewRouteTrail({ pathKey }: { pathKey: string }) {
   </group>;
 }
 
-export default function BuildingView3D({ models, selectedFloorId, hidden, onlySelected = false, spread = 1, selectedSpaceId = null, onSelectSpace, onSelectFloor, onPickOnFloor, showPois = true, routes, rides, spaceColors, events, onSelectEvents, chrome = true, command = null, tourSignal = 0, onTouring, marker, screenShiftLeft = 0, children, viewMode = "3d", dragMode = "rotate", orderedRouteLegs, routeTransitions, dimmedFloors, followingMilestone = false, routeEndpoints, labelFocus, blocks, routeBlockedAreas }: BuildingView3DProps) {
+export default function BuildingView3D({ models, selectedFloorId, hidden, onlySelected = false, spread = 1, selectedSpaceId = null, onSelectSpace, onSelectFloor, onPickOnFloor, showPois = true, routes, rides, spaceColors, events, onSelectEvents, chrome = true, fullGraphics = false, command = null, tourSignal = 0, onTouring, marker, screenShiftLeft = 0, children, viewMode = "3d", dragMode = "rotate", orderedRouteLegs, routeTransitions, dimmedFloors, followingMilestone = false, routeEndpoints, labelFocus, blocks, routeBlockedAreas }: BuildingView3DProps) {
   const gestureMoved = useRef(false);
   const onGestureChange = useCallback((moved: boolean) => { gestureMoved.current = moved; }, []);
   const palette = palettes.light;
@@ -659,7 +661,8 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
   // Hiệu ứng ánh sáng: người xem bật / tắt; máy yếu (khung hình tụt khi xoay) thì tự chuyển sang chế độ nhẹ cho phiên này.
   const [quality, setQuality] = useState<SceneQuality>(() => chrome ? storedQuality() : "low");
   const [degraded, setDegraded] = useState(false);
-  const effective: SceneQuality = degraded ? "low" : quality;
+  const effective: SceneQuality = fullGraphics ? "high" : degraded ? "low" : quality;
+  const useNativeQualityBudget = !chrome && !fullGraphics;
   const toggleQuality = () => {
     const next: SceneQuality = effective === "high" ? "low" : "high";
     setDegraded(false);
@@ -944,11 +947,10 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
         flat
         frameloop={touring ? "always" : "demand"}
         // Bóng lọc PCF thường: bóng chỉ tính một lần nên đã mịn, lọc mềm (PCFSoft) tốn hơn nhiều ở màn độ phân giải cao.
-        shadows={chrome && high}
-        // Stable mobile budget: native text overlays stay at their own resolution.
-        dpr={chrome ? [1, 1.75] : 1.75}
-        // Android's default MSAA uses four samples per pixel on the target phone.
-        gl={{ alpha: true, antialias: chrome }}
+        shadows={high}
+        // iOS uses the screen DPR throughout rotation and zoom.
+        dpr={fullGraphics ? window.devicePixelRatio : chrome ? [1, 1.75] : 1.75}
+        gl={{ alpha: true, antialias: !useNativeQualityBudget }}
         camera={{ position: homePosition, fov: 42, near: 0.1, far: reach * 30 }}
         aria-label="Toà nhà 3D"
         onPointerMissed={() => {
@@ -959,23 +961,23 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
       >
         {/* Chế độ nhẹ: ánh sáng phẳng như cũ. Hiệu ứng ánh sáng: ánh sáng môi trường + đèn chính có bóng (SceneEffects) gánh
             phần lớn, đèn nền giảm xuống để màu không bị bệt. */}
-        <ambientLight intensity={chrome ? (high ? 0.75 : palette.ambient) : 0.85} />
-        <hemisphereLight args={["#ffffff", "#9aa3b2", chrome ? (high ? 0.55 : palette.hemisphere) : 0.65]} />
+        <ambientLight intensity={high ? 0.75 : chrome ? palette.ambient : 0.85} />
+        <hemisphereLight args={["#ffffff", "#9aa3b2", high ? 0.55 : chrome ? palette.hemisphere : 0.65]} />
         {!high && <directionalLight position={[cx + reach, topY + reach * 1.4, -cy + reach * 0.6]} intensity={chrome ? 1.7 : 2.2} />}
-        <directionalLight position={[cx - reach, topY + reach * 0.6, -cy - reach]} intensity={chrome ? (high ? 0.35 : 0.5) : 0.45} />
+        <directionalLight position={[cx - reach, topY + reach * 0.6, -cy - reach]} intensity={high ? 0.35 : chrome ? 0.5 : 0.45} />
         <SceneEffects
           quality={effective}
-          shadows={chrome}
+          shadows={high}
           bounds={{ cx, cz: -cy, reach, bottomY, topY }}
           shadowKey={`${visible.map((model) => model.floorId).join(",")}|${factor}|${selectedFloorId}|${selectedSpaceId}|${touring}`}
           background={exterior ? SKY_HORIZON : background}
-          onSlow={chrome ? () => setDegraded(true) : undefined}
+          onSlow={chrome && !fullGraphics ? () => setDegraded(true) : undefined}
         />
         <OwnerOrbitControls target={followingMilestone ? undefined : baseTarget} frame={sceneFrame(cameraModels, factor)} dragMode={viewMode === "2d" ? "pan" : dragMode} flat={viewMode === "2d"} onGestureChange={onGestureChange} />
         <SceneFitRig frame={fitFrame} flat={viewMode === "2d"} nonce={`${resetKey}:${homeNonce}`} paused={followingMilestone} />
         {!chrome && <CameraDepthRig frame={sceneFrame(visible, factor)} />}
-        {!chrome && <NativeFxaa />}
-        {!chrome && <NativeQuality />}
+        {useNativeQualityBudget && <NativeFxaa />}
+        {useNativeQualityBudget && <NativeQuality />}
         {/* Lưới nền theo mét dưới chân toà (ô 5 m, ô lớn 25 m), nhạt dần theo khoảng cách. Một mặt phẳng shader, một lệnh vẽ. */}
         {!exterior && (
           <Grid
@@ -1002,7 +1004,7 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
           {liftModel && <Elevators3D model={liftModel} levels={models} spread={factor}
             visibleFloorIds={visible.filter((model) => (!touring || onTour(model)) &&
               (!contextFloors || !selectedFloorId || model.floorId === selectedFloorId) && !dimmedFloors?.has(model.floorId)).map((model) => model.floorId)}
-            lightweight={!chrome} shadows={chrome && high} animate={chrome && !onlySelected && !touring && !hasRoute} />}
+            lightweight={useNativeQualityBudget} shadows={high} animate={chrome && !onlySelected && !touring && !hasRoute} />}
           {escalatorsBelow.map(group => <group key={`below-${group.floorId}`} position={[0, 0, group.z]}>
             <Fixtures3D spaces={group.spaces} itemsOverride={group.items}
               rises={rises} shadows={high} hasElevators escalatorLandings={escalatorLinks.landings} />
@@ -1143,14 +1145,14 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
                 )}
                 {/* Mặt tiền kính của gian hàng (khối tường vật liệu "glass" trong bản vẽ). */}
                 <StorefrontDoors3D doors={doorways} logos={logosBySpace} shadows={high} realism={realism} wallScale={WALL_SCALE}
-                  detailDistance={chrome ? undefined : reach * 0.65} />
+                  detailDistance={useNativeQualityBudget ? reach * 0.65 : undefined} />
                 <BuildingDoors3D doors={entrances} shadows={high} realism={realism} wallScale={WALL_SCALE} exterior={exterior} />
                 {(() => {
                   const closure = closures.get(model.floorId);
                   if (!closure) return null;
                   return <>
                     {closure.zones.length > 0 && <BlockedZones zones={closure.zones} />}
-                    <BlockProps3D props={closure.props} wallScale={followingMilestone || hasRoute ? 1 : WALL_SCALE}
+                    <BlockProps3D props={closure.props}
                       labelHeight={Math.min(Math.max(reach * 0.02, 1.2), 2.4)} occluded={!selectedFloorId} />
                   </>;
                 })()}

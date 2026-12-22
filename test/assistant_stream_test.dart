@@ -73,7 +73,7 @@ ResponseBody _json(Object body, int status) => ResponseBody.fromString(
 );
 
 class _Streaming extends AssistantSource implements AssistantStreamSource {
-  final controller = StreamController<AssistantStreamEvent>();
+  var controller = StreamController<AssistantStreamEvent>();
 
   @override
   Future<AssistantReply> chat(
@@ -355,6 +355,54 @@ void main() {
         ),
       );
       expect(ready.onSelected, isNotNull);
+      expect(find.byType(VisitorTypingIndicator), findsNothing);
+    });
+
+    testWidgets('building choice keeps the draft visible across reset', (
+      tester,
+    ) async {
+      final source = await open(tester);
+      source.controller.add(
+        const AssistantStreamDone(
+          AssistantReply(
+            reply: 'Bạn muốn lên lộ trình ở tòa nhà nào?',
+            clarify: AssistantClarify(
+              id: 'building',
+              kind: 'CHOOSE_BUILDING',
+              question: 'Bạn muốn lên lộ trình ở tòa nhà nào?',
+              options: [
+                AssistantClarifyOption(label: 'WayFlo Mall', value: 'b1'),
+              ],
+            ),
+          ),
+        ),
+      );
+      await source.controller.close();
+      await tester.pumpAndSettle();
+
+      source.controller = StreamController<AssistantStreamEvent>();
+      await tester.tap(find.text('WayFlo Mall'));
+      await tester.pump();
+      source.controller.add(
+        const AssistantStreamPartial(AssistantReply(reply: 'Lộ trình nháp')),
+      );
+      await tester.pump();
+      expect(find.textContaining('Lộ trình nháp'), findsOneWidget);
+      expect(find.byType(VisitorTypingIndicator), findsNothing);
+
+      source.controller.add(const AssistantStreamReset());
+      await tester.pump();
+      expect(find.textContaining('Lộ trình nháp'), findsOneWidget);
+      expect(find.byType(VisitorTypingIndicator), findsOneWidget);
+
+      source.controller.add(
+        const AssistantStreamDone(
+          AssistantReply(reply: 'Lộ trình đã sẵn sàng'),
+        ),
+      );
+      await source.controller.close();
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Lộ trình đã sẵn sàng'), findsOneWidget);
       expect(find.byType(VisitorTypingIndicator), findsNothing);
     });
 

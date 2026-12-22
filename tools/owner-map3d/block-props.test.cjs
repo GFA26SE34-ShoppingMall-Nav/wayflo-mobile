@@ -17,7 +17,7 @@ test('draws only this floor’s lift stops and shifts each closure once', () => 
   const props = blockProps(floorBlocks([block], 'f2', [10, -5]), 'f2', [], []);
   assert.equal(props.length, 1);
   assert.equal(props[0].kind, 'barrier');
-  assert.deepEqual(props[0].center, [12, -2]);
+  assert.deepEqual(props[0].barriers, [{ x: 12, y: -2, angle: 0, length: 2.9 }]);
   assert.deepEqual(floorBlocks([block], 'f3', [10, -5]), []);
 });
 
@@ -34,4 +34,24 @@ test('a rendered fence suppresses its duplicate route overlay on the same floor'
   assert.deepEqual(routeOnlyZones(areas, 'f1', [2, 3], props), [
     [[[3, 3], [5, 3], [5, 5], [3, 3]]],
   ]);
+});
+
+test('closed storefronts use a barrier per door, or one at the room anchor', () => {
+  const block = { blockId: 'shop', targetType: 'POI', targetId: 'poi',
+    floorId: null, reasonCode: 'MAINTENANCE', x: null, y: null, stops: [] };
+  const spaces = [{ spaceId: 'shop-space', poiId: 'poi', anchorX: 4, anchorY: 5 }];
+  const doors = [
+    { spaceId: 'shop-space', x: 1, y: 2, angle: 0, width: 4 },
+    { spaceId: 'shop-space', x: 6, y: 7, angle: 0, width: 1 },
+  ];
+  const [shop] = blockProps([block], 'f1', spaces, doors);
+  assert.equal(shop.kind, 'barrier');
+  assert.equal(shop.ring, null);
+  assert.deepEqual(shop.barriers, [
+    { x: 1, y: 3.4, angle: 0, length: 4.6 },
+    { x: 6, y: 8.4, angle: 0, length: 2.9 },
+  ]);
+  const [withoutDoor] = blockProps([block], 'f1', spaces, []);
+  assert.equal(withoutDoor.kind, 'barrier');
+  assert.deepEqual(withoutDoor.barriers, [{ x: 4, y: 5, angle: 0, length: 2.9 }]);
 });

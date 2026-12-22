@@ -185,17 +185,22 @@ avoiding the SurfaceTexture/virtual-display path for its WebGL surface. The
 3D page scopes `LiquidGlassPerformanceScope` to disable backdrop sampling
 over the changing native view; tint, borders and controls stay in place. 2D
 and other pages retain their existing blur. Context antialiasing is disabled
-on mobile: the target phone otherwise allocates 4x MSAA in its default
+in the adaptive profile: the target Android phone otherwise allocates 4x MSAA in its default
 framebuffer. Desktop antialiasing remains enabled. Native text/DOM labels keep
 their own resolution. `NativeQuality` renders at up to 1.75 DPR during gestures,
 then restores screen resolution (up to 3 DPR / 2.4 million pixels) after camera
 damping settles. It reapplies the desired resolution after Canvas updates.
 
+iOS selects full graphics through the Flutter scene payload. This profile
+keeps the screen DPR during gestures, uses WebGL context antialiasing, enables
+the Kiosk lighting with shadows, and keeps detailed doors at all zoom levels.
+It renders on demand and skips the adaptive resolution and FXAA passes.
+
 Surface quality: `CameraDepthRig` tightens near/far clipping around the visible
 building to retain depth-buffer precision in overview. The previous 0.1–3092 m
 range caused broken/stippled seams between close CAD surfaces on the test map.
 Near clipping stays small inside/near the building bounds so detail zoom is
-retained. During gestures FXAA smooths raster edges. At rest the scene target
+retained. In the adaptive profile, FXAA smooths raster edges during gestures. At rest the scene target
 uses up to 4x MSAA when supported and bypasses FXAA to preserve fine details;
 the default WebGL framebuffer remains single-sampled. Native lighting uses a
 lower ambient fill and directional key to retain floor/wall contrast. Tests cover
