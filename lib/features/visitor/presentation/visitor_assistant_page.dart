@@ -488,7 +488,9 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
       ),
     );
     if (code == null || !mounted) return;
-    await _send(event: AssistantStartEvent(code: code, via: 'PHOTO'));
+    await _send(
+      event: AssistantStartEvent(code: code, via: 'PHOTO'),
+    );
   }
 
   /// Reads the QR on the phone and sends only its code: the photo itself never leaves the device.

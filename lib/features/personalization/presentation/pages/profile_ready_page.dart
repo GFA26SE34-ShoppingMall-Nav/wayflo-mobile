@@ -92,8 +92,9 @@ class _ProfileReadyPageState extends State<ProfileReadyPage> {
               ),
             ),
           ),
-          Center(
-            child: const WayFloLoading(
+          const Material(
+            type: MaterialType.transparency,
+            child: WayFloLoading(
               key: ValueKey('profile-saving-status'),
               label: 'Đang lưu lựa chọn của bạn…',
             ),

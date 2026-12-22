@@ -3,27 +3,31 @@
 import { useThree } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-
-
-import { fencePosts, reasonPaint, type BlockProp, type BlockReason } from "./block-props";
-import { storefrontHeader, type StorefrontDoor } from "./storefront-doors";
+import { fenceCorners, fencePosts, reasonIcon, reasonPaint, type BlockProp, type BlockReason } from "./block-props";
 import Label3D from "./Label3D";
+import { useReasonSign } from "./reason-sign";
 
-// Mô hình 3D của chỗ đang bảo trì: cửa cuốn ở gian hàng, hàng cọc + dây (thi công: vách tôn) quanh vùng, rào chữ A ở
-// điểm / thang; màu và đạo cụ theo lý do. Kích thước theo mét; cọc, biển, rào phóng to `PROP_SCALE` lần so với đời thật
-// để vẫn đọc được khi nhìn cả tầng trên kiosk (cửa cuốn thì khớp đúng ô cửa).
+// Mô hình 3D của chỗ đang bị chặn, chỉ hai dáng (đọc được từ xa trên kiosk):
+// - vùng vẽ tay: nền kẻ sọc chéo màu lý do + viền đậm, tấm rào nhựa liền nhau quanh mép, cọc giao thông ở góc;
+// - phòng, khu vực, gian hàng, thang, đoạn đường, điểm: rào chữ A chắn trước lối vào.
+// Cả hai có cột biển tròn mang icon lý do (luôn quay về phía người xem) và nhãn chữ ở trên. Kích thước theo mét; rào, cọc,
+// biển phóng to `P` lần so với đời thật.
 
 const reasonLabels: Record<BlockReason, string> = { MAINTENANCE: "Bảo trì", CLEANING: "Vệ sinh", CONSTRUCTION: "Thi công / Cải tạo", SAFETY: "Sự cố an toàn", EVENT: "Sự kiện", OTHER: "Tạm đóng" };
 
 type Point = [number, number];
 const noRaycast = () => null;
-const PROP_SCALE = 1.8;
-const POST_HEIGHT = 0.75 * PROP_SCALE;
-const TAPE_Z = 0.62 * PROP_SCALE;
-const PANEL_HEIGHT = 1.25 * PROP_SCALE;
-const P = PROP_SCALE;
+const P = 1.8;
+const CONE_HEIGHT = 0.75 * P;
+/** Tấm rào nhựa: cao, dày, cách mặt sàn (chân đế ở dưới). */
+const RAIL_HEIGHT = 0.5 * P;
+const RAIL_THICK = 0.09 * P;
+const RAIL_LIFT = 0.14 * P;
+/** Cột biển: tâm mặt biển tròn và bán kính. */
+const SIGN_Z = 2.1;
+const SIGN_RADIUS = 0.72;
 
-/** Sọc chéo hai màu (dây cảnh báo, vách, rào): lặp theo chiều dài. */
+/** Sọc chéo hai màu cho thanh của rào chữ A: lặp theo chiều dài. */
 function stripeTexture(main: string, accent: string) {
   const canvas = document.createElement("canvas");
   canvas.width = 64;
@@ -43,43 +47,31 @@ function stripeTexture(main: string, accent: string) {
   return texture;
 }
 
-function useStripes(reason: BlockReason, repeat: number) {
-  const { main, accent } = reasonPaint[reason];
-  const texture = useMemo(() => {
-    const value = stripeTexture(main, accent);
-    value.repeat.set(repeat, 1);
-    return value;
-  }, [main, accent, repeat]);
-  useEffect(() => () => texture.dispose(), [texture]);
+/** Sọc chéo màu lý do trên nền trong suốt, lặp theo mét (nền vùng bị chặn). */
+function hatchTexture(color: string) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 64;
+  canvas.height = 64;
+  const context = canvas.getContext("2d")!;
+  context.fillStyle = color;
+  context.globalAlpha = 0.16;
+  context.fillRect(0, 0, 64, 64);
+  context.globalAlpha = 0.5;
+  for (let offset = -64; offset < 128; offset += 32) {
+    context.beginPath();
+    context.moveTo(offset, 64); context.lineTo(offset + 64, 0); context.lineTo(offset + 76, 0); context.lineTo(offset + 12, 64);
+    context.fill();
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+  texture.colorSpace = THREE.SRGBColorSpace;
+  // ShapeGeometry lấy toạ độ (mét) làm UV: một ô sọc = 1,4 m.
+  texture.repeat.set(1 / 1.4, 1 / 1.4);
   return texture;
 }
 
-/** Nền vùng bị chặn: phủ màu lý do mờ và viền. */
-function BlockFloor({ ring, color }: { ring: Point[]; color: string }) {
-  const { fill, outline } = useMemo(() => {
-    const shape = new THREE.Shape(ring.map(([x, y]) => new THREE.Vector2(x, y)));
-    const edges = ring.flatMap(([x, y], index) => {
-      const [nx, ny] = ring[(index + 1) % ring.length];
-      return [x, y, 0, nx, ny, 0];
-    });
-    const lines = new THREE.BufferGeometry();
-    lines.setAttribute("position", new THREE.Float32BufferAttribute(edges, 3));
-    return { fill: new THREE.ShapeGeometry(shape), outline: lines };
-  }, [ring]);
-  useEffect(() => () => { fill.dispose(); outline.dispose(); }, [fill, outline]);
-  return (
-    <group position={[0, 0, 0.08]}>
-      <mesh geometry={fill} raycast={noRaycast} renderOrder={2}>
-        <meshBasicMaterial color={color} opacity={0.22} transparent depthWrite={false} side={THREE.DoubleSide} />
-      </mesh>
-      <lineSegments geometry={outline} raycast={noRaycast} renderOrder={3}>
-        <lineBasicMaterial color={color} />
-      </lineSegments>
-    </group>
-  );
-}
-
-/** Nhiều bản sao của một khối (cọc, dây): một lần vẽ cho cả hàng rào. */
+/** Nhiều bản sao của một khối (tấm rào, chân, cọc): một lần vẽ cho cả hàng rào. */
 function Instances({ matrices, geometry, material }: { matrices: THREE.Matrix4[]; geometry: THREE.BufferGeometry; material: THREE.Material }) {
   const ref = useRef<THREE.InstancedMesh>(null);
   const invalidate = useThree((state) => state.invalidate);
@@ -98,69 +90,60 @@ function Instances({ matrices, geometry, material }: { matrices: THREE.Matrix4[]
 const place = (x: number, y: number, z: number, angle = 0, scale: [number, number, number] = [1, 1, 1]) =>
   new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, angle)), new THREE.Vector3(...scale));
 
-/** Đoạn nối hai điểm: đặt ở giữa, quay theo hướng đoạn, kéo dài theo trục x. */
-const span = ([ax, ay]: Point, [bx, by]: Point, z: number, scale: [number, number]) =>
-  place((ax + bx) / 2, (ay + by) / 2, z, Math.atan2(by - ay, bx - ax), [Math.hypot(bx - ax, by - ay), scale[0], scale[1]]);
+/** Khối nằm dọc đoạn a–b: đặt ở giữa, quay theo hướng đoạn, dài `length`, mặt cắt `size`. */
+const along = ([ax, ay]: Point, [bx, by]: Point, z: number, length: number, size: [number, number]) =>
+  place((ax + bx) / 2, (ay + by) / 2, z, Math.atan2(by - ay, bx - ax), [length, size[0], size[1]]);
 
-/** Hàng rào dọc mép vùng: cọc giao thông + dây sọc; sự kiện: cột inox + dây nhung; thi công: vách tôn sọc. */
-function Fence({ ring, reason }: { ring: Point[]; reason: BlockReason }) {
-  const { posts, spans } = useMemo(() => fencePosts(ring, reason === "CONSTRUCTION" ? 2.4 : 1.8), [ring, reason]);
-  const { main } = reasonPaint[reason];
-  const stripes = useStripes(reason, reason === "CONSTRUCTION" ? 4 : 6);
+/** Vùng vẽ tay: nền kẻ sọc + dải viền, tấm rào liền nhau dọc mép (dải phản quang trắng, chân đế ở mối nối), cọc ở góc. */
+function Fence({ ring, color }: { ring: Point[]; color: string }) {
+  const fill = useMemo(() => new THREE.ShapeGeometry(new THREE.Shape(ring.map(([x, y]) => new THREE.Vector2(x, y)))), [ring]);
+  const hatch = useMemo(() => hatchTexture(color), [color]);
+  useEffect(() => () => { fill.dispose(); hatch.dispose(); }, [fill, hatch]);
+
   const parts = useMemo(() => {
-    if (reason === "CONSTRUCTION") {
-      return [
-        { matrices: spans.map(([a, b]) => span(a, b, PANEL_HEIGHT / 2, [0.08, PANEL_HEIGHT])), geometry: new THREE.BoxGeometry(1, 1, 1), material: new THREE.MeshStandardMaterial({ map: stripes, roughness: 0.7 }) },
-        { matrices: posts.map(([x, y]) => place(x, y, PANEL_HEIGHT / 2 + 0.03)), geometry: new THREE.BoxGeometry(0.14, 0.14, PANEL_HEIGHT + 0.08), material: new THREE.MeshStandardMaterial({ color: "#9ca3af", roughness: 0.5, metalness: 0.4 }) },
-      ];
-    }
-    if (reason === "EVENT") {
-      return [
-        { matrices: posts.map(([x, y]) => place(x, y, POST_HEIGHT / 2)), geometry: new THREE.CylinderGeometry(0.03 * P, 0.03 * P, POST_HEIGHT, 10).rotateX(Math.PI / 2), material: new THREE.MeshStandardMaterial({ color: "#d1d5db", roughness: 0.2, metalness: 0.9 }) },
-        { matrices: posts.map(([x, y]) => place(x, y, 0.015)), geometry: new THREE.CylinderGeometry(0.14 * P, 0.16 * P, 0.03 * P, 16).rotateX(Math.PI / 2), material: new THREE.MeshStandardMaterial({ color: "#9ca3af", roughness: 0.3, metalness: 0.8 }) },
-        { matrices: spans.map(([a, b]) => span(a, b, POST_HEIGHT - 0.1 * P, [0.04 * P, 0.04 * P])), geometry: new THREE.BoxGeometry(1, 1, 1), material: new THREE.MeshStandardMaterial({ color: main, roughness: 0.9 }) },
-      ];
-    }
+    const { posts, spans } = fencePosts(ring, 2.2);
+    const corners = fenceCorners(ring);
+    const edges = ring.map((point, index) => [point, ring[(index + 1) % ring.length]] as [Point, Point]);
+    const length = (a: Point, b: Point) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const box = () => new THREE.BoxGeometry(1, 1, 1);
+    const paint = (value: string, roughness = 0.55) => new THREE.MeshStandardMaterial({ color: value, roughness });
     return [
-      // Cọc giao thông: thân nón màu lý do, đế vuông tối.
-      { matrices: posts.map(([x, y]) => place(x, y, POST_HEIGHT / 2)), geometry: new THREE.ConeGeometry(0.15 * P, POST_HEIGHT, 14).rotateX(Math.PI / 2), material: new THREE.MeshStandardMaterial({ color: main, roughness: 0.6 }) },
-      { matrices: posts.map(([x, y]) => place(x, y, 0.02 * P)), geometry: new THREE.BoxGeometry(0.34 * P, 0.34 * P, 0.04 * P), material: new THREE.MeshStandardMaterial({ color: "#1f2937", roughness: 0.8 }) },
-      { matrices: posts.map(([x, y]) => place(x, y, POST_HEIGHT * 0.55)), geometry: new THREE.CylinderGeometry(0.086 * P, 0.1 * P, 0.1 * P, 14).rotateX(Math.PI / 2), material: new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.4 }) },
-      { matrices: spans.map(([a, b]) => span(a, b, TAPE_Z, [0.02, 0.07 * P])), geometry: new THREE.BoxGeometry(1, 1, 1), material: new THREE.MeshStandardMaterial({ map: stripes, roughness: 0.6 }) },
+      { matrices: edges.map(([a, b]) => along(a, b, 0.09, length(a, b), [0.22, 0.02])), geometry: box(), material: new THREE.MeshBasicMaterial({ color }) },
+      { matrices: spans.map(([a, b]) => along(a, b, RAIL_LIFT + RAIL_HEIGHT / 2, Math.max(0.1, length(a, b) - 0.08), [RAIL_THICK, RAIL_HEIGHT])), geometry: box(), material: paint(color) },
+      { matrices: spans.map(([a, b]) => along(a, b, RAIL_LIFT + RAIL_HEIGHT * 0.62, Math.max(0.1, length(a, b) - 0.08), [RAIL_THICK + 0.012, RAIL_HEIGHT * 0.2])), geometry: box(), material: paint("#ffffff", 0.35) },
+      { matrices: posts.map(([x, y], index) => { const [a, b] = spans[index]; return place(x, y, 0.03 * P, Math.atan2(b[1] - a[1], b[0] - a[0]) + Math.PI / 2, [0.42 * P, 0.1 * P, 0.06 * P]); }), geometry: box(), material: paint("#1f2937", 0.8) },
+      { matrices: posts.map(([x, y]) => place(x, y, (RAIL_LIFT + RAIL_HEIGHT) / 2 + 0.02, 0, [0.08 * P, 0.08 * P, RAIL_LIFT + RAIL_HEIGHT + 0.04])), geometry: box(), material: paint("#374151", 0.6) },
+      // Cọc giao thông ở góc: thân nón màu lý do, vòng trắng, đế vuông tối.
+      { matrices: corners.map(([x, y]) => place(x, y, CONE_HEIGHT / 2)), geometry: new THREE.ConeGeometry(0.17 * P, CONE_HEIGHT, 16).rotateX(Math.PI / 2), material: paint(color, 0.5) },
+      { matrices: corners.map(([x, y]) => place(x, y, CONE_HEIGHT * 0.55)), geometry: new THREE.CylinderGeometry(0.095 * P, 0.11 * P, 0.11 * P, 16).rotateX(Math.PI / 2), material: paint("#ffffff", 0.35) },
+      { matrices: corners.map(([x, y]) => place(x, y, 0.025 * P, 0, [0.4 * P, 0.4 * P, 0.05 * P])), geometry: box(), material: paint("#1f2937", 0.8) },
     ];
-  }, [posts, spans, reason, main, stripes]);
-  return <>{parts.map((part, index) => <Instances key={`${reason}-${index}`} {...part} />)}</>;
-}
+  }, [ring, color]);
 
-/** Biển chữ A đứng: hai tấm nghiêng màu lý do, sọc ở mép trên. */
-function SignStand({ x, y, angle, reason }: { x: number; y: number; angle: number; reason: BlockReason }) {
-  const { main } = reasonPaint[reason];
-  const stripes = useStripes(reason, 2);
   return (
-    <group position={[x, y, 0]} rotation={[0, 0, angle]} scale={P}>
-      {[1, -1].map((side) => (
-        <group key={side} position={[0, side * 0.16, 0.5]} rotation={[side * 0.32, 0, 0]}>
-          <mesh raycast={noRaycast}>
-            <boxGeometry args={[0.62, 0.03, 0.95]} />
-            <meshStandardMaterial color={main} roughness={0.5} />
-          </mesh>
-          <mesh position={[0, side * 0.017, 0.3]} raycast={noRaycast}>
-            <boxGeometry args={[0.6, 0.005, 0.16]} />
-            <meshStandardMaterial map={stripes} roughness={0.5} />
-          </mesh>
-        </group>
-      ))}
+    <group>
+      <mesh geometry={fill} position={[0, 0, 0.08]} raycast={noRaycast} renderOrder={2}>
+        <meshBasicMaterial map={hatch} transparent depthWrite={false} side={THREE.DoubleSide} />
+      </mesh>
+      {parts.map((part, index) => <Instances key={index} {...part} />)}
     </group>
   );
 }
 
-/** Rào chữ A chắn ngang (điểm dừng thang, nút, đoạn đường): hai chân và hai thanh sọc. */
-function Barrier({ x, y, angle, reason }: { x: number; y: number; angle: number; reason: BlockReason }) {
-  const stripes = useStripes(reason, 3);
+/** Rào chữ A chắn ngang lối vào: hai cặp chân ở hai đầu, hai thanh sọc màu lý do; dài `length` mét. */
+function Barrier({ x, y, angle, length, reason }: { x: number; y: number; angle: number; length: number; reason: BlockReason }) {
+  const { main, accent } = reasonPaint[reason];
+  const width = length / P;
+  const stripes = useMemo(() => {
+    const value = stripeTexture(main, accent);
+    value.repeat.set(Math.max(2, Math.round(width * 2)), 1);
+    return value;
+  }, [main, accent, width]);
+  useEffect(() => () => stripes.dispose(), [stripes]);
   return (
     <group position={[x, y, 0]} rotation={[0, 0, angle]} scale={P}>
-      {[-0.7, 0.7].map((offset) => (
-        <group key={offset} position={[offset, 0, 0]}>
+      {[-1, 1].map((end) => (
+        <group key={end} position={[end * (width / 2 - 0.1), 0, 0]}>
           {[1, -1].map((side) => (
             <mesh key={side} position={[0, side * 0.12, 0.42]} rotation={[side * 0.28, 0, 0]} raycast={noRaycast}>
               <boxGeometry args={[0.06, 0.04, 0.88]} />
@@ -171,7 +154,7 @@ function Barrier({ x, y, angle, reason }: { x: number; y: number; angle: number;
       ))}
       {[0.72, 0.42].map((z) => (
         <mesh key={z} position={[0, 0, z]} raycast={noRaycast}>
-          <boxGeometry args={[1.6, 0.04, 0.16]} />
+          <boxGeometry args={[width, 0.04, 0.16]} />
           <meshStandardMaterial map={stripes} roughness={0.5} />
         </mesh>
       ))}
@@ -179,54 +162,43 @@ function Barrier({ x, y, angle, reason }: { x: number; y: number; angle: number;
   );
 }
 
-/** Cửa cuốn kéo xuống kín ô cửa, thanh đáy màu lý do; vẽ trong nhóm đã hạ chiều cao tường như cửa kính. */
-function Shutter({ door, reason }: { door: StorefrontDoor; reason: BlockReason }) {
-  const { doorHeight } = storefrontHeader(door);
-  const slats = Math.max(4, Math.round(doorHeight / 0.28));
-  const stripes = useStripes(reason, Math.max(2, Math.round(door.width * 2)));
+/** Cột biển: chân đế, cột, mặt biển tròn có icon lý do luôn quay về phía người xem (sprite). */
+function SignPost({ x, y, reason }: { x: number; y: number; reason: BlockReason }) {
+  const invalidate = useThree((state) => state.invalidate);
+  const face = useReasonSign(reasonIcon[reason], reasonPaint[reason].main, invalidate);
   return (
-    <group position={[door.x - Math.sin(door.angle) * 0.06, door.y + Math.cos(door.angle) * 0.06, 0]} rotation={[0, 0, door.angle]}>
-      <mesh position={[0, 0, doorHeight / 2]} raycast={noRaycast}>
-        <boxGeometry args={[door.width, 0.05, doorHeight]} />
-        <meshStandardMaterial color="#7b8794" roughness={0.45} metalness={0.5} />
+    <group position={[x, y, 0]}>
+      <mesh position={[0, 0, 0.04]} rotation={[Math.PI / 2, 0, 0]} raycast={noRaycast}>
+        <cylinderGeometry args={[0.34, 0.4, 0.08, 20]} />
+        <meshStandardMaterial color="#374151" roughness={0.7} />
       </mesh>
-      {Array.from({ length: slats }, (_, index) => (
-        <mesh key={index} position={[0, 0.03, ((index + 0.5) * doorHeight) / slats]} raycast={noRaycast}>
-          <boxGeometry args={[door.width, 0.012, 0.035]} />
-          <meshStandardMaterial color="#5b6573" roughness={0.5} metalness={0.5} />
-        </mesh>
-      ))}
-      <mesh position={[0, 0.035, 0.16]} raycast={noRaycast}>
-        <boxGeometry args={[door.width, 0.04, 0.32]} />
-        <meshStandardMaterial map={stripes} roughness={0.5} />
+      <mesh position={[0, 0, SIGN_Z / 2]} rotation={[Math.PI / 2, 0, 0]} raycast={noRaycast}>
+        <cylinderGeometry args={[0.05, 0.05, SIGN_Z, 10]} />
+        <meshStandardMaterial color="#9ca3af" roughness={0.35} metalness={0.6} />
       </mesh>
+      <sprite position={[0, 0, SIGN_Z]} scale={[SIGN_RADIUS * 2, SIGN_RADIUS * 2, 1]} raycast={noRaycast} renderOrder={6}>
+        <spriteMaterial map={face} transparent toneMapped={false} />
+      </sprite>
     </group>
   );
 }
 
-export default function BlockProps3D({ props, wallScale, labelHeight, occluded }: { props: BlockProp[]; wallScale: number; labelHeight: number; occluded: boolean }) {
+export default function BlockProps3D({ props, labelHeight, occluded }: { props: BlockProp[]; labelHeight: number; occluded: boolean }) {
   if (props.length === 0) return null;
+  // Tầng đang bị tầng trên che (labelHeight 0): không dựng cột biển và nhãn để khỏi xuyên sàn tầng trên.
+  const visible = labelHeight > 0;
   return (
     <group>
       {props.map((prop) => {
         const { main } = reasonPaint[prop.reason];
-        const [cx, cy] = prop.center;
-        // Biển đứng của gian hàng: trước cửa đầu tiên, lùi ra hành lang 0,9 m; vùng: ở giữa vùng.
-        const front = prop.doors[0];
-        const sign = front ? { x: front.x - Math.sin(front.angle) * 1.6, y: front.y + Math.cos(front.angle) * 1.6, angle: front.angle } : { x: cx, y: cy, angle: 0 };
-        const labelAt = front ? [sign.x, sign.y] : [cx, cy];
+        const [sx, sy] = prop.sign;
+        const text = reasonLabels[prop.reason];
         return (
           <group key={prop.blockId}>
-            {prop.ring && <BlockFloor ring={prop.ring} color={main} />}
-            {prop.kind === "fence" && prop.ring && <Fence ring={prop.ring} reason={prop.reason} />}
-            {prop.kind === "shutters" && (
-              <group scale={[1, 1, wallScale]}>
-                {prop.doors.map((door) => <Shutter key={door.id} door={door} reason={prop.reason} />)}
-              </group>
-            )}
-            {prop.kind === "barrier" ? <Barrier x={cx} y={cy} angle={prop.angle} reason={prop.reason} /> : <SignStand {...sign} reason={prop.reason} />}
-            {/* Gian hàng đã có nhãn tên và "Tạm đóng" ở danh sách: không thêm nhãn lý do để khỏi đè nhãn tên. */}
-            {prop.kind !== "shutters" && labelHeight > 0 && <Label3D text={reasonLabels[prop.reason]} occluded={occluded} position={[labelAt[0], labelAt[1], 3.4]} height={labelHeight} background={main} color="#ffffff" />}
+            {prop.kind === "fence" && prop.ring && <Fence ring={prop.ring} color={main} />}
+            {prop.barriers.map((item, index) => <Barrier key={index} {...item} reason={prop.reason} />)}
+            {visible && <SignPost x={sx} y={sy} reason={prop.reason} />}
+            {visible && <Label3D text={text} occluded={occluded} position={[sx, sy, SIGN_Z + SIGN_RADIUS + labelHeight * 0.75]} height={labelHeight} background={main} color="#ffffff" />}
           </group>
         );
       })}

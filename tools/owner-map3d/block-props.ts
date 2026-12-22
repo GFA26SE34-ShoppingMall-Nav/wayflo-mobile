@@ -54,24 +54,48 @@ export const reasonPaint: Record<BlockReason, { main: string; accent: string }> 
   OTHER: { main: "#64748b", accent: "#ffffff" },
 };
 
+/** Icon trên biển báo tròn của chỗ bị chặn, theo lý do. */
+export const reasonIcon: Record<BlockReason, string> = {
+  MAINTENANCE: "wrench",
+  CLEANING: "sparkles",
+  CONSTRUCTION: "building",
+  SAFETY: "alert",
+  EVENT: "calendar",
+  OTHER: "info",
+};
+
 /**
- * - `shutters`: gian hàng / phòng có cửa ra hành lang: cửa cuốn kéo xuống ở từng cửa.
- * - `fence`: vùng vẽ tay, hoặc phòng không có cửa trong bản vẽ: hàng cọc + dây (thi công: vách tôn) dọc mép.
- * - `barrier`: một điểm (nút, đoạn đường, điểm dừng thang): rào chắn chữ A đặt ngang.
+ * Chỉ hai dáng:
+ * - `fence`: vùng vẽ tay: nền kẻ sọc, tấm rào quanh mép, cọc ở góc.
+ * - `barrier`: phòng, khu vực, gian hàng, thang, đoạn đường, điểm: rào chữ A chắn trước lối vào (gian hàng / phòng: trước
+ *   từng cửa; không có cửa trong bản vẽ thì ở giữa phòng).
  */
 export type BlockProp = {
   blockId: string;
   sourceId: string;
   reason: BlockReason;
-  kind: "shutters" | "fence" | "barrier";
-  /** Vòng ngoài của vùng bị chặn (mét, y hướng lên): tô nền và dựng hàng rào. */
+  kind: "fence" | "barrier";
+  /** Vòng ngoài của vùng vẽ tay (mét, y hướng lên), chỉ có ở `fence`. */
   ring: Point[] | null;
-  doors: StorefrontDoor[];
-  /** Điểm đặt rào chắn, biển và nhãn. */
-  center: Point;
-  /** Hướng của rào chắn (radian, theo trục x), chỉ dùng cho `barrier`. */
-  angle: number;
+  /** Các rào chữ A: tâm, hướng (radian, theo trục x) và chiều dài (mét). */
+  barriers: { x: number; y: number; angle: number; length: number }[];
+  /** Chỗ cắm cột biển tròn và nhãn lý do. */
+  sign: Point;
 };
+
+/** Rào chữ A dài mặc định (mét, đã phóng to để đọc được trên kiosk). */
+export const BARRIER_LENGTH = 2.9;
+/** Rào trước cửa lùi ra hành lang bao xa; cột biển cắm giữa rào và cửa. */
+const DOOR_GAP = 1.4;
+const SIGN_BEHIND = 1;
+
+/** Rào ở điểm `center` quay theo `angle`; cột biển ngay sau rào. */
+function barrierAt([x, y]: Point, angle = 0, length = BARRIER_LENGTH) {
+  return {
+    barriers: [{ x, y, angle, length }],
+    sign: [x - Math.sin(angle) * SIGN_BEHIND, y + Math.cos(angle) * SIGN_BEHIND] as Point,
+  };
+}
 
 function outerRing(geometry: Geometry | null | undefined): Point[] | null {
   if (!geometry) return null;
@@ -99,34 +123,43 @@ function centroid(ring: Point[]): Point {
 export function blockProps(blocks: Block[], floorId: string, spaces: Space[], doors: StorefrontDoor[]): BlockProp[] {
   return blocks.flatMap((block): BlockProp[] => {
     const reason = block.reasonCode;
-    const base = { blockId: block.blockId, sourceId: block.blockId, reason, angle: 0 };
+    const base = { blockId: block.blockId, sourceId: block.blockId, reason, kind: "barrier" as const, ring: null };
     if (block.targetType === "CONNECTOR" || block.targetType === "CONNECTOR_STOP") {
       // Chặn cả thang: rào ở mọi điểm dừng của tầng này; chỉ một tầng: rào ở điểm dừng đó.
       const stops = (block.stops ?? []).filter((stop) => stop.floorId === floorId && stop.x !== null && stop.y !== null);
       const points: Point[] = stops.length > 0 ? stops.map((stop) => [stop.x!, stop.y!]) : block.floorId === floorId && block.x !== null && block.y !== null ? [[block.x, block.y]] : [];
       if (block.targetType === "CONNECTOR_STOP" && block.floorId && block.floorId !== floorId) return [];
-      return points.map((center, index) => ({ ...base, blockId: `${block.blockId}:${index}`, kind: "barrier", ring: null, doors: [], center }));
+      return points.map((center, index) => ({ ...base, blockId: `${block.blockId}:${index}`, ...barrierAt(center) }));
     }
     // Gian hàng: bản đồ công khai không kèm tầng, tìm phòng của gian hàng trong các phòng của tầng này.
     if (block.floorId ? block.floorId !== floorId : block.targetType !== "POI") return [];
     if (block.targetType === "POI" || block.targetType === "SPACE") {
       const space = spaces.find((item) => (block.targetType === "POI" ? item.poiId === block.targetId : item.spaceId === block.targetId));
-      const ring = outerRing(space?.geometry);
-      if (!space || !ring) return [];
+      if (!space) return [];
       const own = doors.filter((door) => door.spaceId === space.spaceId);
-      return [{ ...base, kind: own.length > 0 ? "shutters" : "fence", ring, doors: own, center: [space.anchorX, space.anchorY] }];
+      if (own.length === 0) return [{ ...base, ...barrierAt([space.anchorX, space.anchorY]) }];
+      // Rào chắn trước từng cửa, lùi ra hành lang; cột biển ở cửa đầu tiên, giữa rào và cửa.
+      const out = (door: StorefrontDoor, distance: number): Point => [door.x - Math.sin(door.angle) * distance, door.y + Math.cos(door.angle) * distance];
+      return [{
+        ...base,
+        barriers: own.map((door) => {
+          const [x, y] = out(door, DOOR_GAP);
+          return { x, y, angle: door.angle, length: Math.max(BARRIER_LENGTH, door.width + 0.6) };
+        }),
+        sign: out(own[0], DOOR_GAP - SIGN_BEHIND),
+      }];
     }
     if (block.targetType === "ZONE") {
       const ring = outerRing(block.zone);
-      return ring ? [{ ...base, kind: "fence", ring, doors: [], center: centroid(ring) }] : [];
+      return ring ? [{ ...base, kind: "fence", ring, barriers: [], sign: centroid(ring) }] : [];
     }
     if (block.targetType === "EDGE" && block.line && block.line.length >= 2) {
       // Đoạn đường: rào đặt giữa đoạn, chắn ngang hướng đi.
       const [ax, ay] = block.line[0];
       const [bx, by] = block.line[block.line.length - 1];
-      return [{ ...base, kind: "barrier", ring: null, doors: [], center: [(ax + bx) / 2, (ay + by) / 2], angle: Math.atan2(by - ay, bx - ax) + Math.PI / 2 }];
+      return [{ ...base, ...barrierAt([(ax + bx) / 2, (ay + by) / 2], Math.atan2(by - ay, bx - ax) + Math.PI / 2) }];
     }
-    if (block.x !== null && block.y !== null) return [{ ...base, kind: "barrier", ring: null, doors: [], center: [block.x, block.y] }];
+    if (block.x !== null && block.y !== null) return [{ ...base, ...barrierAt([block.x, block.y]) }];
     return [];
   });
 }
@@ -141,4 +174,16 @@ export function fencePosts(ring: Point[], spacing = 1.5): { posts: Point[]; span
   });
   const spans = posts.map((post, index) => [post, posts[(index + 1) % posts.length]] as [Point, Point]);
   return { posts, spans };
+}
+
+/** Các góc thật của vòng `ring` (đổi hướng hơn `minTurn` radian): chỗ đặt cọc giao thông, cạnh cong nhiều đỉnh không bị rải cọc. */
+export function fenceCorners(ring: Point[], minTurn = 0.45): Point[] {
+  return ring.filter((point, index) => {
+    const [px, py] = ring[(index - 1 + ring.length) % ring.length];
+    const [nx, ny] = ring[(index + 1) % ring.length];
+    const a = Math.atan2(point[1] - py, point[0] - px);
+    const b = Math.atan2(ny - point[1], nx - point[0]);
+    const turn = Math.abs(Math.atan2(Math.sin(b - a), Math.cos(b - a)));
+    return turn >= minTurn;
+  });
 }

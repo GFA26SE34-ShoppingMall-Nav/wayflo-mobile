@@ -280,6 +280,13 @@ void main() {
         findsOneWidget,
       );
       expect(find.byType(BackdropFilter), findsOneWidget);
+      final status = tester.widget<RichText>(
+        find.descendant(
+          of: find.byKey(const ValueKey('profile-saving-status')),
+          matching: find.byType(RichText),
+        ),
+      );
+      expect(status.text.style?.decoration, isNot(TextDecoration.underline));
       await tester.tapAt(startPosition);
       await tester.pump(const Duration(seconds: 7));
       expect(calls, 1);
