@@ -2,9 +2,11 @@ import 'package:wayflo_mobile/core/analytics/view_source.dart';
 import 'package:wayflo_mobile/features/building/presentation/controllers/building_3d_controller.dart';
 import 'dart:async';
 
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:wayflo_mobile/core/errors/app_exception.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_map_models.dart';
@@ -50,6 +52,35 @@ Widget _app(
 );
 
 void main() {
+  testWidgets('compact directory fills the iPhone bottom inset', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.padding = const FakeViewPadding(top: 47, bottom: 34);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(_app(FakeMapSource()));
+    await tester.pumpAndSettle();
+
+    final card = find.byKey(const ValueKey('indoor-directory-open'));
+    expect(tester.getRect(card).bottom, 810);
+
+    final whiteSurfaces = find.byWidgetPredicate(
+      (widget) =>
+          widget is ColoredBox && widget.color == WayFloTokens.bgPrimary,
+    );
+    final coveredInset = Rect.fromLTWH(0, 810, 390, 34);
+    expect(
+      tester
+          .widgetList<ColoredBox>(whiteSurfaces)
+          .any(
+            (surface) => tester.getRect(find.byWidget(surface)) == coveredInset,
+          ),
+      isTrue,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('a same-floor route keeps only its floor in the 3D overview', (
     tester,
   ) async {
@@ -99,6 +130,22 @@ void main() {
     'POI open and close preserve native map surface size and identity',
     (tester) async {
       SharedPreferences.setMockInitialValues({});
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.padding = const FakeViewPadding(top: 47, bottom: 34);
+      addTearDown(tester.view.reset);
+      final interceptors = AppDependencies.dioClient.dio.interceptors;
+      final mockFeeds = InterceptorsWrapper(
+        onRequest: (request, handler) => handler.resolve(
+          Response(
+            requestOptions: request,
+            statusCode: 200,
+            data: {'success': true, 'data': <Object>[]},
+          ),
+        ),
+      );
+      interceptors.insert(0, mockFeeds);
+      addTearDown(() => interceptors.remove(mockFeeds));
       Building3DController? controller;
       const surfaceKey = ValueKey('stable-native-map-surface');
       await tester.pumpWidget(
@@ -120,9 +167,14 @@ void main() {
       final element = tester.element(surface);
       await controller!.openPoi(controller!.spaceById('a')!);
       await tester.pump();
+      await tester.pumpAndSettle();
       expect(controller!.detailPoiId, isNotNull);
       expect(tester.getSize(surface), size);
       expect(tester.element(surface), same(element));
+      final directions = find.widgetWithText(FilledButton, 'Chỉ đường');
+      expect(directions.hitTestable(), findsOneWidget);
+      final buttonBottom = tester.getRect(directions).bottom;
+      expect(844 - buttonBottom, inInclusiveRange(34, 56));
       await tester.tap(find.byTooltip('Đóng thông tin địa điểm'));
       await tester.pump();
       expect(controller!.detailPoiId, isNull);

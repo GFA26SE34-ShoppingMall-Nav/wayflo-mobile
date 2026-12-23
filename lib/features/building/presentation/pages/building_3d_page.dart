@@ -1,4 +1,4 @@
-  import 'package:wayflo_mobile/features/building/data/datasources/building_poi_source.dart';
+import 'package:wayflo_mobile/features/building/data/datasources/building_poi_source.dart';
 import 'package:wayflo_mobile/features/search/data/utility_group.dart';
 import 'utility_map_page.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_overlays.dart';
@@ -1044,6 +1044,7 @@ class _Building3DPageState extends State<Building3DPage>
     final statusBarInset = MediaQuery.paddingOf(context).top;
     final headerInset = statusBarInset + _headerHeight(context);
     final insetBodyTop = _routeActive && !_visitorGuidance;
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
     return ListenableBuilder(
       listenable: _controller,
       builder: (context, _) => LiquidGlassPerformanceScope(
@@ -1063,95 +1064,127 @@ class _Building3DPageState extends State<Building3DPage>
                       _directoryOverlay
                   ? null
                   : _buildAppBar(context),
-              body: SafeArea(
-                top: insetBodyTop,
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    _availableHeight =
-                        constraints.maxHeight -
-                        MediaQuery.paddingOf(context).top;
-                    return ClipRect(
-                      child: Stack(
-                        children: [
-                          Positioned.fill(
-                            child: TickerMode(
-                              enabled: _utilityMapGroup == null,
-                              child: Offstage(
-                                offstage: _utilityMapGroup != null,
-                                child: Stack(
-                                  children: [
-                                    // POI and directory panels must not resize the native map.
-                                    if (_controller.status ==
-                                            Building3DStatus.ready &&
-                                        !_routeActive &&
-                                        _utilityMapGroup == null)
-                                      Positioned.fill(
-                                        child: _buildMapSurface(context),
-                                      ),
-                                    Column(
+              body: Stack(
+                fit: StackFit.expand,
+                children: [
+                  // Paint the system inset as part of the compact directory.
+                  // The SafeArea still keeps the interactive content above it.
+                  if (bottomInset > 0 &&
+                      _controller.status == Building3DStatus.ready &&
+                      !_routeActive &&
+                      !_preparingDirections &&
+                      !_directoryOverlay &&
+                      _utilityMapGroup == null &&
+                      _controller.detailPoiId == null)
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      height: bottomInset,
+                      child: const ColoredBox(color: WayFloTokens.bgPrimary),
+                    ),
+                  SafeArea(
+                    top: insetBodyTop,
+                    bottom: !_poiSheetExtendsToBottom,
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        _availableHeight =
+                            constraints.maxHeight -
+                            MediaQuery.paddingOf(context).top;
+                        return ClipRect(
+                          child: Stack(
+                            children: [
+                              Positioned.fill(
+                                child: TickerMode(
+                                  enabled: _utilityMapGroup == null,
+                                  child: Offstage(
+                                    offstage: _utilityMapGroup != null,
+                                    child: Stack(
                                       children: [
-                                        Expanded(
-                                          child: Stack(
-                                            fit: StackFit.expand,
-                                            children: [
-                                              if (_routeActive &&
-                                                  _controller.status ==
-                                                      Building3DStatus.ready)
-                                                _buildMapSurface(context),
-                                              _buildCanvas(
-                                                context,
-                                                topInset: insetBodyTop
-                                                    ? 0
-                                                    : statusBarInset,
-                                              ),
-                                            ],
+                                        // POI and directory panels must not resize the native map.
+                                        if (_controller.status ==
+                                                Building3DStatus.ready &&
+                                            !_routeActive &&
+                                            _utilityMapGroup == null)
+                                          Positioned.fill(
+                                            // Let the sheet cover the home indicator without resizing the map.
+                                            bottom: _poiSheetExtendsToBottom
+                                                ? bottomInset
+                                                : 0,
+                                            child: _buildMapSurface(context),
                                           ),
+                                        Column(
+                                          children: [
+                                            Expanded(
+                                              child: Stack(
+                                                fit: StackFit.expand,
+                                                children: [
+                                                  if (_routeActive &&
+                                                      _controller.status ==
+                                                          Building3DStatus
+                                                              .ready)
+                                                    _buildMapSurface(context),
+                                                  _buildCanvas(
+                                                    context,
+                                                    topInset: insetBodyTop
+                                                        ? 0
+                                                        : statusBarInset,
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                            PointerInterceptor(
+                                              child: _buildBottom(),
+                                            ),
+                                          ],
                                         ),
-                                        PointerInterceptor(child: _buildBottom()),
+                                        if (!_routeActive &&
+                                            (_controller.detailPoiId != null ||
+                                                _directoryOverlay))
+                                          Positioned(
+                                            top: 0,
+                                            left: 0,
+                                            right: 0,
+                                            height: headerInset,
+                                            child: _buildAppBar(context),
+                                          ),
+                                        if (_directoryOverlay)
+                                          Positioned.fill(
+                                            child: _buildExplore(),
+                                          ),
+                                        ?_buildPoiSheet(),
+                                        ?_buildKioskSheet(),
+                                        ?_buildAmenitySheet(),
+                                        if (_preparingDirections)
+                                          const Positioned.fill(
+                                            child: DirectionsLoadingView(),
+                                          ),
                                       ],
                                     ),
-                                    if (!_routeActive &&
-                                        (_controller.detailPoiId != null ||
-                                            _directoryOverlay))
-                                      Positioned(
-                                        top: 0,
-                                        left: 0,
-                                        right: 0,
-                                        height: headerInset,
-                                        child: _buildAppBar(context),
-                                      ),
-                                    if (_directoryOverlay)
-                                      Positioned.fill(child: _buildExplore()),
-                                    ?_buildPoiSheet(),
-                                    ?_buildKioskSheet(),
-                                    ?_buildAmenitySheet(),
-                                    if (_preparingDirections)
-                                      const Positioned.fill(
-                                        child: DirectionsLoadingView(),
-                                      ),
-                                  ],
+                                  ),
                                 ),
                               ),
-                            ),
+                              if (_utilityMapGroup case final group?)
+                                Positioned.fill(
+                                  child: UtilityMapPage(
+                                    controller: _controller,
+                                    building: building,
+                                    group: group,
+                                    mapBuilder: widget.mapBuilder,
+                                    nativeMapKey: _nativeMapKey,
+                                    onClose: () =>
+                                        unawaited(_closeUtilityMap()),
+                                    onDirections: (item) =>
+                                        unawaited(_closeUtilityMap(item)),
+                                  ),
+                                ),
+                            ],
                           ),
-                          if (_utilityMapGroup case final group?)
-                            Positioned.fill(
-                              child: UtilityMapPage(
-                                controller: _controller,
-                                building: building,
-                                group: group,
-                                mapBuilder: widget.mapBuilder,
-                                nativeMapKey: _nativeMapKey,
-                                onClose: () => unawaited(_closeUtilityMap()),
-                                onDirections: (item) =>
-                                    unawaited(_closeUtilityMap(item)),
-                              ),
-                            ),
-                        ],
-                      ),
-                    );
-                  },
-                ),
+                        );
+                      },
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -1767,6 +1800,12 @@ class _Building3DPageState extends State<Building3DPage>
     if (created == true && mounted) _endRoute();
   }
 
+  bool get _poiSheetExtendsToBottom =>
+      _controller.status == Building3DStatus.ready &&
+      !_routeActive &&
+      _utilityMapGroup == null &&
+      _controller.detailPoiId != null;
+
   /// The open POI as a sheet over the map; null when none or a route is shown.
   Widget? _buildPoiSheet() {
     if (_controller.status != Building3DStatus.ready ||
@@ -1820,62 +1859,68 @@ class _Building3DPageState extends State<Building3DPage>
 
   double _poiRestingSize(VisitorPoi poi) {
     final scaler = MediaQuery.textScalerOf(context);
-    final available = _availableHeight;
-    final rowWidth =
-        (MediaQuery.sizeOf(context).width -
-                WayFloTokens.pageInset * 2 -
-                WayFloTokens.space40 -
-                WayFloTokens.mapControlSize * 2 -
-                WayFloTokens.space12)
-            .clamp(1.0, double.infinity);
-    double textHeight(String text, TextStyle style, {double? width}) {
+    final safeInsets = MediaQuery.paddingOf(context);
+    final width =
+        MediaQuery.sizeOf(context).width -
+        safeInsets.horizontal -
+        WayFloTokens.pageInset * 2;
+
+    double textHeight(String text, TextStyle style, double maxWidth) {
       final painter = TextPainter(
         text: TextSpan(text: text, style: style),
         textScaler: scaler,
         textDirection: Directionality.of(context),
-      )..layout(maxWidth: width ?? rowWidth);
+      )..layout(maxWidth: maxWidth.clamp(1.0, double.infinity));
       final height = painter.height;
       painter.dispose();
       return height;
     }
 
+    final titleHeight = textHeight(
+      poi.name,
+      WayFloTypography.title1,
+      width -
+          WayFloTokens.space40 -
+          WayFloTokens.space12 -
+          WayFloTokens.mapControlSize * 2,
+    ).clamp(WayFloTokens.mapControlSize, double.infinity);
     final location = [
       poi.buildingName,
       poi.floorName,
     ].whereType<String>().join(' · ');
-    final titleHeight = textHeight(poi.name, WayFloTypography.title1);
-    final headerHeight = titleHeight > WayFloTokens.mapControlSize
-        ? titleHeight
-        : WayFloTokens.mapControlSize;
-    final metadataHeight =
-        textHeight(
-          location,
-          WayFloTypography.body,
-          width:
-              (MediaQuery.sizeOf(context).width -
-                      WayFloTokens.pageInset * 2 -
-                      WayFloTokens.space32)
-                  .clamp(1.0, double.infinity),
-        ) +
-        scaler.scale(WayFloTypography.bodySize) *
-            WayFloTypography.body.height! *
-            2 +
-        WayFloTokens.space12 +
-        WayFloTokens.space8;
-    final actionHeight = scaler.scale(WayFloTypography.compactBodySize) > 19
-        ? WayFloTokens.controlHeight * 2 + WayFloTokens.space32
-        : WayFloTokens.controlHeight + WayFloTokens.space20;
+    final metadataWidth = width - 29;
+    final locationHeight = textHeight(
+      location.isEmpty ? 'Chưa cập nhật vị trí' : location,
+      WayFloTypography.subheadline,
+      metadataWidth,
+    ).clamp(20.0, double.infinity);
+    final metadataLineHeight = textHeight(
+      'Chưa cập nhật giờ mở cửa',
+      WayFloTypography.subheadline,
+      metadataWidth,
+    ).clamp(20.0, double.infinity);
+    final actionHeight =
+        (scaler.scale(WayFloTypography.bodySize) *
+                    WayFloTypography.button.height! +
+                WayFloTokens.space12 * 2)
+            .clamp(WayFloTokens.controlHeight, double.infinity);
+
+    // Match the compact POI content and account for the home inset only once.
     final height =
-        WayFloTokens.space40 +
         WayFloTokens.space12 +
-        headerHeight +
+        const AppSheetHandle().height +
         WayFloTokens.space12 +
-        metadataHeight +
+        titleHeight +
+        10 +
+        locationHeight +
+        WayFloTokens.space12 +
+        metadataLineHeight +
+        WayFloTokens.space8 +
+        metadataLineHeight +
         WayFloTokens.space12 +
         actionHeight +
-        WayFloTokens.space12 +
-        MediaQuery.paddingOf(context).bottom;
-    return (height / available).clamp(.30, .70);
+        safeInsets.bottom.clamp(WayFloTokens.space12, double.infinity);
+    return (height / _availableHeight).clamp(.15, .70);
   }
 
   VisitorPoi _selectedVisitorPoi() {
