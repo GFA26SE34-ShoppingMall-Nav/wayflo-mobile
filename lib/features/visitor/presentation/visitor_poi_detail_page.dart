@@ -56,6 +56,7 @@ class VisitorPoiDetailPage extends StatefulWidget {
     this.onDirections,
     this.directionsLabel,
     this.sheetScrollController,
+    this.sheetDragRegion,
     this.sheetLoading = false,
     this.onSheetReady,
     this.sheetError,
@@ -75,6 +76,7 @@ class VisitorPoiDetailPage extends StatefulWidget {
   final String? journeyTitle, directionsLabel;
   final Future<void> Function()? onDirections;
   final ScrollController? sheetScrollController;
+  final Widget Function(Widget child)? sheetDragRegion;
   final bool sheetLoading;
   final VoidCallback? onSheetReady;
   final String? sheetError;
@@ -629,6 +631,14 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
     },
   );
 
+  Widget _sheetHandle({double top = 0, double bottom = 0}) {
+    final handle = Padding(
+      padding: EdgeInsets.only(top: top, bottom: bottom),
+      child: const AppSheetHandle(color: WayFloTokens.textSecondary),
+    );
+    return widget.sheetDragRegion?.call(handle) ?? handle;
+  }
+
   Widget _buildDetail(BuildContext context, BoxConstraints bounds) {
     if (!_contentReady || widget.sheetLoading) {
       if (widget.sheetScrollController == null) {
@@ -775,10 +785,16 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
           ),
       ],
     );
-    final content = CustomScrollView(
+    // Both layouts keep the same scroll view so resizing can finish across
+    // the breakpoint without detaching the sheet's scroll position.
+    Widget scrollView({required List<Widget> slivers}) => CustomScrollView(
       controller: widget.sheetScrollController ?? _scroll,
       physics: embedded ? const AlwaysScrollableScrollPhysics() : null,
       key: ValueKey(embedded ? 'poi-details-scroll' : 'poi-detail-scroll'),
+      slivers: slivers,
+    );
+
+    final expandedContent = scrollView(
       slivers: [
         if (embedded)
           PinnedHeaderSliver(
@@ -787,11 +803,11 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
                 // Cover scrolling content with the same slice of the sheet artwork.
                 const Positioned.fill(child: IndoorMapSheetBackground()),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const AppSheetHandle(color: WayFloTokens.textSecondary),
+                      _sheetHandle(top: WayFloTokens.space8),
                       titleRow,
                     ],
                   ),
@@ -933,43 +949,40 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
         ),
       ],
     );
+    final content = compact
+        ? scrollView(
+            slivers: [
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: WayFloTokens.pageInset,
+                ),
+                sliver: SliverList.list(
+                  children: [
+                    _sheetHandle(
+                      top: WayFloTokens.space12,
+                      bottom: WayFloTokens.space12,
+                    ),
+                    identity,
+                    const SizedBox(height: WayFloTokens.space12),
+                    SafeArea(
+                      top: false,
+                      minimum: const EdgeInsets.only(
+                        bottom: WayFloTokens.space12,
+                      ),
+                      child: actions,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          )
+        : expandedContent;
     if (embedded) {
       return LayoutBuilder(
         builder: (context, constraints) => Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Expanded(
-              child: compact
-                  ? ListView(
-                      key: const ValueKey('poi-details-scroll'),
-                      controller: widget.sheetScrollController,
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.fromLTRB(
-                        WayFloTokens.pageInset,
-                        WayFloTokens.space12,
-                        WayFloTokens.pageInset,
-                        0,
-                      ),
-                      children: [
-                        const Center(
-                          child: AppSheetHandle(
-                            color: WayFloTokens.textSecondary,
-                          ),
-                        ),
-                        const SizedBox(height: WayFloTokens.space12),
-                        identity,
-                        const SizedBox(height: WayFloTokens.space12),
-                        SafeArea(
-                          top: false,
-                          minimum: const EdgeInsets.only(
-                            bottom: WayFloTokens.space12,
-                          ),
-                          child: actions,
-                        ),
-                      ],
-                    )
-                  : content,
-            ),
+            Expanded(child: content),
             if (!compact && constraints.maxHeight >= 160)
               SafeArea(
                 top: false,

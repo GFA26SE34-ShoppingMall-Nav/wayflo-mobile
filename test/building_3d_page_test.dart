@@ -4,16 +4,19 @@ import 'dart:async';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:wayflo_mobile/core/errors/app_exception.dart';
+import 'package:wayflo_mobile/core/widgets/app_sheet_handle.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_map_models.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
 import 'package:wayflo_mobile/features/building/presentation/pages/building_3d_page.dart';
 import 'package:wayflo_mobile/features/building/presentation/widgets/building_details_sheet.dart';
 import 'package:wayflo_mobile/features/navigation/data/models/route_models.dart';
+import 'package:wayflo_mobile/features/visitor/presentation/visitor_poi_detail_page.dart';
 import 'building_poi_ui_test.dart' show FakePois;
 import 'support/fake_map_source.dart';
 import 'support/fake_route_source.dart';
@@ -127,7 +130,7 @@ void main() {
   });
 
   testWidgets(
-    'POI open and close preserve native map surface size and identity',
+    'iPhone POI grab handle expands, collapses and closes without changing the map',
     (tester) async {
       SharedPreferences.setMockInitialValues({});
       tester.view.devicePixelRatio = 1;
@@ -148,35 +151,91 @@ void main() {
       addTearDown(() => interceptors.remove(mockFeeds));
       Building3DController? controller;
       const surfaceKey = ValueKey('stable-native-map-surface');
+      const frameKey = ValueKey('building-map-frame');
       await tester.pumpWidget(
-        MaterialApp(
-          home: Building3DPage(
-            building: building,
-            dataSource: FakeMapSource(),
-            searchSource: FakeSearchSource(),
-            mapBuilder: (context, current, onTap) {
-              controller = current;
-              return const ColoredBox(key: surfaceKey, color: Colors.white);
-            },
+        RepaintBoundary(
+          key: frameKey,
+          child: MaterialApp(
+            theme: ThemeData(platform: TargetPlatform.iOS),
+            home: Building3DPage(
+              building: building,
+              dataSource: FakeMapSource(),
+              searchSource: FakeSearchSource(),
+              mapBuilder: (context, current, onTap) {
+                controller = current;
+                return const ColoredBox(
+                  key: surfaceKey,
+                  color: Color(0xFF63B7C4),
+                );
+              },
+            ),
           ),
         ),
       );
+      Future<int?> visibleMapPixel() => tester.runAsync(() async {
+        final frame = tester.renderObject<RenderRepaintBoundary>(
+          find.byKey(frameKey),
+        );
+        final image = await frame.toImage();
+        try {
+          const sampleX = 190;
+          const sampleY = 290;
+          final pixelOffset = (sampleY * image.width + sampleX) * 4;
+          return (await image.toByteData())!.getUint32(pixelOffset);
+        } finally {
+          image.dispose();
+        }
+      });
       await tester.pumpAndSettle();
       final surface = find.byKey(surfaceKey);
       final size = tester.getSize(surface);
       final element = tester.element(surface);
+      final originalPixel = await visibleMapPixel();
+      expect(originalPixel, 0x63B7C4FF);
       await controller!.openPoi(controller!.spaceById('a')!);
       await tester.pump();
       await tester.pumpAndSettle();
       expect(controller!.detailPoiId, isNotNull);
       expect(tester.getSize(surface), size);
       expect(tester.element(surface), same(element));
+      expect(await visibleMapPixel(), originalPixel);
       final directions = find.widgetWithText(FilledButton, 'Chỉ đường');
       expect(directions.hitTestable(), findsOneWidget);
       final buttonBottom = tester.getRect(directions).bottom;
       expect(844 - buttonBottom, inInclusiveRange(34, 56));
-      await tester.tap(find.byTooltip('Đóng thông tin địa điểm'));
-      await tester.pump();
+
+      final detail = find.byType(VisitorPoiDetailPage);
+      final handle = find.descendant(
+        of: detail,
+        matching: find.byType(AppSheetHandle),
+      );
+      final sheet = tester.widget<DraggableScrollableSheet>(
+        find.byType(DraggableScrollableSheet),
+      );
+      final extent = sheet.controller!;
+      const dragDuration = Duration(milliseconds: 700);
+      await tester.timedDrag(handle, const Offset(0, -440), dragDuration);
+      await tester.pumpAndSettle();
+      expect(extent.size, 1);
+
+      final scroll = tester.widget<CustomScrollView>(
+        find.byKey(const ValueKey('poi-details-scroll')),
+      );
+      final scrollPosition = scroll.controller!.position;
+      await tester.timedDrag(
+        find.byKey(const ValueKey('poi-details-scroll')),
+        const Offset(0, -180),
+        dragDuration,
+      );
+      await tester.pumpAndSettle();
+      expect(scrollPosition.pixels, greaterThan(70));
+      await tester.timedDrag(handle, const Offset(0, 70), dragDuration);
+      await tester.pumpAndSettle();
+      expect(extent.size, closeTo(sheet.initialChildSize, .01));
+      expect(directions.hitTestable(), findsOneWidget);
+
+      await tester.timedDrag(handle, const Offset(0, 70), dragDuration);
+      await tester.pumpAndSettle();
       expect(controller!.detailPoiId, isNull);
       expect(tester.getSize(surface), size);
       expect(tester.element(surface), same(element));
