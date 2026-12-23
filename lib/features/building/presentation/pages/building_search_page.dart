@@ -76,8 +76,10 @@ class BuildingSearchPage extends StatefulWidget {
     this.nextBuildingPage = 1,
     this.promotionLoader,
     this.promotionSearchLoader,
+    this.initialQuery = '',
   });
   final List<BuildingModel> initialBuildings;
+  final String initialQuery;
   final bool isLoading, hasLoadError;
   final double? Function(BuildingModel building) distanceForBuilding;
   final Future<List<PoiCategoryModel>> Function()? categoryLoader;
@@ -201,7 +203,7 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
     });
   }
 
-  final _text = TextEditingController();
+  late final _text = TextEditingController(text: widget.initialQuery.trim());
   Timer? _debounce;
   CancelToken? _cancel;
   int _generation = 0, _page = 0;
@@ -303,6 +305,9 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
     unawaited(_loadRecent());
     unawaited(_loadEvents());
     _resultsScroll.addListener(_loadNearEnd);
+    if (_text.text.isNotEmpty) {
+      unawaited(_search(trigger: SearchTrigger.submit));
+    }
   }
 
   @override
@@ -718,6 +723,7 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
     final result = await showWayFloGlassSheet<SearchCategorySelection>(
       context: context,
       isScrollControlled: true,
+      showCloseButton: false,
       sheetAnimationStyle: wayFloSheetAnimationStyle(context),
       backgroundColor: WayFloTokens.mapCanvas,
       shape: const RoundedRectangleBorder(

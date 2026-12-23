@@ -335,14 +335,6 @@ class _SearchCategorySheetState extends State<SearchCategorySheet> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            width: 32,
-            height: 4,
-            decoration: BoxDecoration(
-              color: WfDashColors.cardBorder,
-              borderRadius: BorderRadius.circular(2),
-            ),
-          ),
           Row(
             children: [
               Expanded(

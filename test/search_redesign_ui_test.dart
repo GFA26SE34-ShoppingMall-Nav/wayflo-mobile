@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wayflo_mobile/app/di/app_dependencies.dart';
+import 'package:wayflo_mobile/core/widgets/app_sheet_handle.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
 import 'package:wayflo_mobile/features/building/presentation/pages/building_search_page.dart';
 import 'package:wayflo_mobile/features/personalization/data/models/poi_category_model.dart';
@@ -34,6 +35,7 @@ Widget page({
   Future<List<PoiCategoryModel>> Function()? loader,
   double scale = 1,
 }) => MaterialApp(
+  theme: ThemeData(platform: TargetPlatform.iOS),
   builder: (context, child) => MediaQuery(
     data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)),
     child: RepaintBoundary(
@@ -89,6 +91,10 @@ void main() {
   testWidgets(
     'all categories filters by BE ID, marks selection, closes and clears',
     (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(393, 852);
+      tester.view.padding = const FakeViewPadding(top: 59, bottom: 34);
+      addTearDown(tester.view.reset);
       final requests = <RequestOptions>[];
       final interceptor = InterceptorsWrapper(
         onRequest: (r, h) {
@@ -150,8 +156,23 @@ void main() {
             .selected,
         isTrue,
       );
-      await tester.tap(find.byTooltip('Đóng'));
+      final sheet = find.byType(BottomSheet);
+      final handle = find.descendant(
+        of: sheet,
+        matching: find.byType(AppSheetHandle),
+      );
+      expect(handle.hitTestable(), findsOneWidget);
+      expect(
+        find.descendant(of: sheet, matching: find.byTooltip('Đóng')),
+        findsNothing,
+      );
+      await tester.timedDrag(
+        handle,
+        const Offset(0, 320),
+        const Duration(milliseconds: 250),
+      );
       await tester.pumpAndSettle();
+      expect(find.byType(SearchCategorySheet), findsNothing);
       expect(find.text('Điện tử & Công nghệ'), findsOneWidget);
       await tester.tap(find.byTooltip('Mở danh mục'));
       await tester.pumpAndSettle();
@@ -217,8 +238,9 @@ void main() {
       await tester.tap(find.text('Tất cả'));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-      await tester.tap(find.byTooltip('Đóng'));
+      await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
+      expect(find.byType(SearchCategorySheet), findsNothing);
       tester.view.viewInsets = const FakeViewPadding(bottom: 280);
       await tester.tap(find.byType(TextField));
       await tester.pumpAndSettle();
