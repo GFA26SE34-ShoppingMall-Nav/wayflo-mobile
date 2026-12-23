@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
 import 'package:wayflo_mobile/features/building/presentation/widgets/building_events_section.dart';
 import 'package:wayflo_mobile/features/visitor/data/visitor_event_source.dart';
+import 'package:wayflo_mobile/features/visitor/presentation/poi_events_section.dart';
 import 'package:wayflo_mobile/features/visitor/presentation/visitor_events_page.dart';
 
 const building = BuildingModel(
@@ -37,6 +38,40 @@ VisitorEvent event(int i) => VisitorEvent(
   icon: Icons.event,
 );
 void main() {
+  testWidgets('POI event badge uses a calendar icon and opens the event', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.padding = const FakeViewPadding(top: 47, bottom: 34);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(platform: TargetPlatform.iOS),
+        home: Scaffold(
+          body: SafeArea(
+            child: PoiEventsSection(
+              building: building,
+              poiId: 'highlands',
+              initialFeed: Future.value([event(1)]),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final badge = find.text('Sự kiện');
+    final row = find.ancestor(of: badge, matching: find.byType(Row)).first;
+    expect(
+      find.descendant(of: row, matching: find.byIcon(Icons.event_outlined)),
+      findsOneWidget,
+    );
+    await tester.tap(badge);
+    await tester.pumpAndSettle();
+    expect(find.text('Nội dung 1'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'empty event feed is not reloaded when scrolling past its sliver',
     (tester) async {
