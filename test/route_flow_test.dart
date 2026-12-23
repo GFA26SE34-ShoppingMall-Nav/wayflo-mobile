@@ -1,6 +1,7 @@
 import 'package:wayflo_mobile/core/widgets/liquid_glass_surface.dart';
 import 'support/indoor_directory_action.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wayflo_mobile/core/errors/app_exception.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
@@ -8,8 +9,10 @@ import 'package:wayflo_mobile/features/building/presentation/pages/building_3d_p
 import 'package:wayflo_mobile/features/building/presentation/controllers/building_3d_controller.dart';
 import 'package:wayflo_mobile/features/navigation/data/models/route_models.dart';
 import 'package:wayflo_mobile/features/navigation/presentation/controllers/route_controller.dart';
+import 'package:wayflo_mobile/features/recommendation/data/recommendation_models.dart';
 
 import 'support/fake_map_source.dart';
+import 'support/fake_recommendation_source.dart';
 import 'support/fake_route_source.dart';
 
 const _building = BuildingModel(
@@ -124,6 +127,110 @@ Future<void> _chooseStart(WidgetTester tester, String name) async {
 }
 
 void main() {
+  for (final viewport in [const Size(360, 780), const Size(390, 844)]) {
+    testWidgets(
+      'route footers cover the iPhone home inset in every phase at $viewport',
+      (tester) async {
+        const insets = FakeViewPadding(top: 47, bottom: 34);
+        final route = twoFloorRoute();
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = viewport;
+        tester.view.padding = insets;
+        tester.view.viewPadding = insets;
+        addTearDown(tester.view.reset);
+        const frameKey = ValueKey('route-frame');
+        await tester.pumpWidget(
+          RepaintBoundary(
+            key: frameKey,
+            child: MaterialApp(
+              theme: ThemeData(platform: TargetPlatform.iOS),
+              home: Building3DPage(
+                building: _building,
+                dataSource: FakeMapSource(),
+                routeDataSource: FakeRouteSource(result: route),
+                mapBuilder: _mapSurface,
+                preparedRoute: const PreparedRoute(
+                  destination: RouteDestination(
+                    poiId: 'Haidilao',
+                    name: 'Haidilao',
+                  ),
+                  start: StartPoint(
+                    endpoint: PoiEndpoint('Zara'),
+                    title: 'Zara',
+                  ),
+                ),
+                recommendationSource: FakeRecommendationSource(
+                  const Recommendations(
+                    sections: [
+                      RecommendationSection(
+                        kind: RecommendationSectionKind.forYou,
+                        title: 'Đi tiếp đâu?',
+                        items: [
+                          PoiRecommendation(id: 'gong-cha', name: 'Gong Cha'),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await pumpIndoorTransition(tester);
+
+        Future<void> expectFooter(Finder action) async {
+          expect(action.hitTestable(), findsOneWidget);
+          expect(
+            tester.getBottomLeft(action).dy,
+            lessThanOrEqualTo(viewport.height - insets.bottom),
+          );
+          final frame = tester.renderObject<RenderRepaintBoundary>(
+            find.byKey(frameKey),
+          );
+          final colors = await tester.runAsync(() async {
+            final image = await frame.toImage();
+            try {
+              final bytes = (await image.toByteData())!;
+              return [
+                for (final x in [1, image.width ~/ 2, image.width - 2])
+                  bytes.getUint32(((image.height - 2) * image.width + x) * 4),
+              ];
+            } finally {
+              image.dispose();
+            }
+          });
+          expect(colors, [0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF]);
+        }
+
+        final start = find.widgetWithText(FilledButton, 'Bắt đầu');
+        await expectFooter(start);
+        await tester.drag(
+          find.byKey(const ValueKey('route-sheet-drag-handle')),
+          const Offset(0, -100),
+        );
+        await pumpIndoorTransition(tester);
+        await expectFooter(start);
+        await tester.tap(start);
+        await pumpIndoorTransition(tester);
+        final next = find.byKey(const ValueKey('route-next-step'));
+        for (var step = 0; step < route.steps.length; step++) {
+          await tester.ensureVisible(next);
+          await expectFooter(next);
+          await tester.tap(next);
+          await pumpIndoorTransition(tester);
+        }
+        expect(find.text('Bạn đã đến Haidilao'), findsOneWidget);
+        expect(find.text('Gong Cha'), findsOneWidget);
+        final finish = find.widgetWithText(FilledButton, 'Hoàn thành');
+        await expectFooter(finish);
+        await tester.tap(finish);
+        await pumpIndoorTransition(tester);
+        expect(finish, findsNothing);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
   testWidgets(
     'visit destination without a confirmed start opens setup and keeps accessibility',
     (tester) async {

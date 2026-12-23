@@ -37,6 +37,7 @@ class PoiDetailSheet extends StatefulWidget {
     this.contentBuilder,
     this.controller,
     this.restingSize = .5,
+    this.showScrim = true,
   });
 
   final String name;
@@ -55,6 +56,7 @@ class PoiDetailSheet extends StatefulWidget {
   final ScrollableWidgetBuilder? contentBuilder;
   final DraggableScrollableController? controller;
   final double restingSize;
+  final bool showScrim;
 
   @override
   State<PoiDetailSheet> createState() => _PoiDetailSheetState();
@@ -66,7 +68,7 @@ class _PoiDetailSheetState extends State<PoiDetailSheet> {
   final _extent = ValueNotifier<double?>(null);
 
   bool _onExtentChanged(DraggableScrollableNotification notification) {
-    if (notification.depth == 0) {
+    if (notification.depth == 0 && widget.showScrim) {
       _extent.value = notification.extent.clamp(0.0, widget.restingSize);
     }
     if (notification.depth == 0 && notification.extent <= 0.02 && !_closing) {
@@ -141,19 +143,20 @@ class _PoiDetailSheetState extends State<PoiDetailSheet> {
           builder: (context, progress, child) => Stack(
             fit: StackFit.expand,
             children: [
-              IgnorePointer(
-                child: ValueListenableBuilder<double?>(
-                  valueListenable: _extent,
-                  builder: (_, extent, _) => ColoredBox(
-                    color: WayFloTokens.scrim.withValues(
-                      alpha:
-                          .24 *
-                          progress *
-                          ((extent ?? rest) / rest).clamp(0.0, 1.0),
+              if (widget.showScrim)
+                IgnorePointer(
+                  child: ValueListenableBuilder<double?>(
+                    valueListenable: _extent,
+                    builder: (_, extent, _) => ColoredBox(
+                      color: WayFloTokens.scrim.withValues(
+                        alpha:
+                            .24 *
+                            progress *
+                            ((extent ?? rest) / rest).clamp(0.0, 1.0),
+                      ),
                     ),
                   ),
                 ),
-              ),
               Transform.translate(
                 offset: Offset(
                   0,

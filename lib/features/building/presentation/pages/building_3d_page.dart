@@ -1085,7 +1085,8 @@ class _Building3DPageState extends State<Building3DPage>
                     ),
                   SafeArea(
                     top: insetBodyTop,
-                    bottom: !_poiSheetExtendsToBottom,
+                    // Route panels and the POI sheet pad their own content.
+                    bottom: !_routeActive && !_poiSheetExtendsToBottom,
                     child: LayoutBuilder(
                       builder: (context, constraints) {
                         _availableHeight =
@@ -1816,11 +1817,14 @@ class _Building3DPageState extends State<Building3DPage>
     final detail = _controller.poiDetail;
     final floor = space == null ? null : _controller.floorOf(space);
     final poi = _selectedVisitorPoi();
+    final sheetController = _poiSheetControllerFor(_controller.detailPoiId!);
+    final restingSize = _poiRestingSize(poi);
     return Positioned.fill(
       top: MediaQuery.paddingOf(context).top,
       child: PoiDetailSheet(
-        controller: _poiSheetControllerFor(_controller.detailPoiId!),
-        restingSize: _poiRestingSize(poi),
+        showScrim: false,
+        controller: sheetController,
+        restingSize: restingSize,
         key: ValueKey(_controller.detailPoiId),
         name: detail?.name ?? space?.title ?? '',
         poiId: _controller.detailPoiId,
@@ -1840,6 +1844,11 @@ class _Building3DPageState extends State<Building3DPage>
           poi: poi,
           building: building,
           sheetScrollController: scroll,
+          sheetDragRegion: (child) => _PoiSheetDragRegion(
+            controller: sheetController,
+            restingSize: restingSize,
+            child: child,
+          ),
           onSheetReady: () {
             _poiPresented = true;
             _releaseInitialLoading();
@@ -2151,6 +2160,68 @@ class _Building3DPageState extends State<Building3DPage>
 }
 
 /// What the amenity sheet shows and where a route to it ends.
+/// The pinned grab handle moves the panel even while its content is scrolled.
+class _PoiSheetDragRegion extends StatefulWidget {
+  const _PoiSheetDragRegion({
+    required this.controller,
+    required this.restingSize,
+    required this.child,
+  });
+
+  final DraggableScrollableController controller;
+  final double restingSize;
+  final Widget child;
+
+  @override
+  State<_PoiSheetDragRegion> createState() => _PoiSheetDragRegionState();
+}
+
+class _PoiSheetDragRegionState extends State<_PoiSheetDragRegion> {
+  double _startY = 0;
+
+  void _snap({required bool expand}) {
+    final controller = widget.controller;
+    if (!controller.isAttached) return;
+    final target = expand
+        ? 1.0
+        : controller.size > widget.restingSize + .01
+        ? widget.restingSize
+        : 0.0;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      controller.jumpTo(target);
+    } else {
+      unawaited(
+        controller.animateTo(
+          target,
+          duration: WayFloTokens.motionStandard,
+          curve: WayFloTokens.motionCurve,
+        ),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: 'Điều chỉnh thẻ địa điểm',
+    onIncrease: () => _snap(expand: true),
+    onDecrease: () => _snap(expand: false),
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onVerticalDragDown: (details) => _startY = details.globalPosition.dy,
+      onVerticalDragEnd: (details) {
+        final distance = details.globalPosition.dy - _startY;
+        final velocity = details.primaryVelocity ?? 0;
+        if (distance.abs() >= 24) {
+          _snap(expand: distance < 0);
+        } else if (velocity.abs() >= 150) {
+          _snap(expand: velocity < 0);
+        }
+      },
+      child: widget.child,
+    ),
+  );
+}
+
 class _Amenity {
   const _Amenity({
     required this.key,

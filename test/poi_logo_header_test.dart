@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:wayflo_mobile/core/widgets/wayflo_network_image.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_map_models.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_review.dart';
 import 'package:wayflo_mobile/features/building/data/models/poi_metadata.dart';
@@ -140,10 +141,10 @@ void main() {
       final logoImage = t.widget<Image>(
         find.descendant(of: logo, matching: find.byType(Image)),
       );
-      expect(
-        (logoImage.image as NetworkImage).url,
-        'https://example.com/logo.png',
+      final logoSource = t.widget<WayFloNetworkImage>(
+        find.descendant(of: logo, matching: find.byType(WayFloNetworkImage)),
       );
+      expect(logoSource.url, 'https://example.com/logo.png');
       expect(logoImage.fit, BoxFit.contain);
       await show(850);
       expect(

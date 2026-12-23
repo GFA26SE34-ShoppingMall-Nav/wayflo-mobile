@@ -45,8 +45,12 @@ void main() {
       (t) async {
         t.view.physicalSize = const Size(393, 852);
         t.view.devicePixelRatio = 1;
+        t.view.padding = const FakeViewPadding(top: 59, bottom: 34);
+        t.view.viewPadding = t.view.padding;
         addTearDown(t.view.resetPhysicalSize);
         addTearDown(t.view.resetDevicePixelRatio);
+        addTearDown(t.view.resetPadding);
+        addTearDown(t.view.resetViewPadding);
         final routes = DelayedRoutes();
         await t.pumpWidget(
           RepaintBoundary(
@@ -109,6 +113,8 @@ void main() {
         await pumpIndoorTransition(t);
         expect(find.byType(RouteSetupPage), findsNothing);
         expect(find.byType(RouteCalculationPanel), findsOneWidget);
+        final panel = find.byType(RouteCalculationPanel);
+        expect(t.getRect(panel).bottom, 852);
         expect(find.byType(WayFloLoading), findsWidgets);
         expect(find.byType(CircularProgressIndicator), findsNothing);
         expect(find.text('test-map'), findsOneWidget);
@@ -144,6 +150,8 @@ void main() {
           await pumpIndoorTransition(t);
           expect(find.text('Mất kết nối'), findsOneWidget);
           expect(find.text('Thử lại'), findsOneWidget);
+          expect(t.getRect(panel).bottom, 852);
+          expect(t.getRect(find.text('Sửa lộ trình')).bottom, lessThan(818));
           routes.pending = Completer<RouteResult>();
           await t.tap(find.text('Thử lại'));
           await pumpIndoorTransition(t);
