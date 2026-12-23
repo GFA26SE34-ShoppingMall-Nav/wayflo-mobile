@@ -11,6 +11,7 @@ import 'package:wayflo_mobile/core/widgets/app_back_button.dart';
 import 'package:wayflo_mobile/core/widgets/approved_entry_background.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_components.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
+import 'package:wayflo_mobile/core/widgets/directions_loading_view.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_favorite_icon.dart';
 import 'package:wayflo_mobile/core/widgets/app_sheet_handle.dart';
@@ -31,6 +32,7 @@ import '../data/visitor_poi_source.dart';
 import 'package:wayflo_mobile/features/incidents/presentation/incident_report_page.dart';
 import 'poi_preview_content.dart';
 import '../../building/data/models/building_review.dart';
+import '../../building/presentation/widgets/building_photo_gallery.dart';
 import '../../building/presentation/widgets/building_reviews_section.dart';
 import '../../reviews/presentation/visitor_review_pages.dart';
 import '../../promotions/presentation/poi_promotions_section.dart';
@@ -527,6 +529,7 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
   }
 
   Future<void> _openMap() async {
+    if (_opening) return;
     setState(() => _opening = true);
     try {
       var building = widget.building;
@@ -1064,6 +1067,12 @@ class _VisitorPoiDetailPageState extends State<VisitorPoiDetailPage> {
               ),
             ),
           ),
+          if (_opening && ModalRoute.isCurrentOf(context) != false)
+            const Positioned.fill(
+              child: BlockSemantics(
+                child: DirectionsLoadingView(label: 'Đang tải bản đồ 3D…'),
+              ),
+            ),
         ],
       ),
     );
@@ -1151,13 +1160,27 @@ class _PoiGallery extends StatelessWidget {
               borderRadius: WayFloTokens.radiusCard,
               child: images.isEmpty
                   ? (loading ? skeleton : fallback)
-                  : WayFloNetworkImage(
-                      images[index],
-                      isLogo: images[index] == logoUrl,
-                      fit: BoxFit.cover,
-                      frameBuilder: (_, child, frame, synchronous) =>
-                          synchronous || frame != null ? child : skeleton,
-                      errorBuilder: (_, _, _) => fallback,
+                  : Semantics(
+                      button: true,
+                      label: 'Xem ảnh địa điểm ${index + 1}',
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => openBuildingPhotos(
+                          context,
+                          [for (final image in images) BuildingPhoto(image)],
+                          initialIndex: index,
+                          title: 'Ảnh địa điểm',
+                        ),
+                        child: WayFloNetworkImage(
+                          images[index],
+                          isLogo: images[index] == logoUrl,
+                          fit: BoxFit.cover,
+                          excludeFromSemantics: true,
+                          frameBuilder: (_, child, frame, synchronous) =>
+                              synchronous || frame != null ? child : skeleton,
+                          errorBuilder: (_, _, _) => fallback,
+                        ),
+                      ),
                     ),
             );
             final tag = photoHeroTag;

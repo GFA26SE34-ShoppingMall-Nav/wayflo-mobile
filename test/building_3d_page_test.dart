@@ -11,6 +11,7 @@ import 'package:wayflo_mobile/app/di/app_dependencies.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:wayflo_mobile/core/errors/app_exception.dart';
 import 'package:wayflo_mobile/core/widgets/app_sheet_handle.dart';
+import 'package:wayflo_mobile/core/widgets/directions_loading_view.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_map_models.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
 import 'package:wayflo_mobile/features/building/presentation/pages/building_3d_page.dart';
@@ -446,29 +447,59 @@ void main() {
     expect(find.text('Thử lại'), findsOneWidget);
   });
 
-  testWidgets('3D button opens selected building and Back returns to sheet', (
-    tester,
-  ) async {
-    SharedPreferences.setMockInitialValues({});
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: BuildingDetailsSheet(building: building, onClose: () {}),
+  testWidgets(
+    '3D button shows the selected building loader and Back returns to sheet',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final mapRequest = Completer<void>();
+      final interceptors = AppDependencies.dioClient.dio.interceptors;
+      final holdMap = InterceptorsWrapper(
+        onRequest: (request, handler) async {
+          if (!request.uri.path.endsWith('/buildings/${building.id}/map')) {
+            handler.next(request);
+            return;
+          }
+          await mapRequest.future;
+          handler.resolve(
+            Response(
+              requestOptions: request,
+              statusCode: 200,
+              data: {
+                'success': true,
+                'data': {'buildingId': building.id, 'floors': <Object>[]},
+              },
+            ),
+          );
+        },
+      );
+      interceptors.insert(0, holdMap);
+      addTearDown(() => interceptors.remove(holdMap));
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: BuildingDetailsSheet(building: building, onClose: () {}),
+          ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Xem 3D'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 500));
-    expect(find.byType(Building3DPage), findsOneWidget);
-    expect(
-      tester.widget<Building3DPage>(find.byType(Building3DPage)).building.id,
-      building.id,
-    );
-    await tester.tap(find.byTooltip('Quay lại tòa nhà'));
-    await tester.pumpAndSettle();
-    expect(find.byType(Building3DPage), findsNothing);
-    expect(find.byType(BuildingDetailsSheet), findsOneWidget);
-  });
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Xem 3D'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.byType(Building3DPage), findsOneWidget);
+      expect(
+        tester.widget<Building3DPage>(find.byType(Building3DPage)).building.id,
+        building.id,
+      );
+      final loading = find.byType(DirectionsLoadingView);
+      expect(loading, findsOneWidget);
+      await tester.tap(
+        find.descendant(of: loading, matching: find.byTooltip('Quay lại')),
+      );
+      await tester.pump();
+      mapRequest.complete();
+      await tester.pumpAndSettle();
+      expect(find.byType(Building3DPage), findsNothing);
+      expect(find.byType(BuildingDetailsSheet), findsOneWidget);
+    },
+  );
 }

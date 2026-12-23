@@ -5,7 +5,14 @@ import 'approved_entry_background.dart';
 
 /// Preparation state for directions opened from a place or an offer.
 class DirectionsLoadingView extends StatelessWidget {
-  const DirectionsLoadingView({super.key});
+  const DirectionsLoadingView({
+    super.key,
+    this.label = 'Đang tải bản đồ…',
+    this.onBack,
+  });
+
+  final String label;
+  final VoidCallback? onBack;
 
   @override
   Widget build(BuildContext context) => Stack(
@@ -19,10 +26,10 @@ class DirectionsLoadingView extends StatelessWidget {
               alignment: AlignmentDirectional.centerStart,
               child: AppBackButton(
                 tooltip: 'Quay lại',
-                onPressed: () => Navigator.maybePop(context),
+                onPressed: onBack ?? () => Navigator.maybePop(context),
               ),
             ),
-            const Expanded(child: WayFloLoading(label: 'Đang tải bản đồ…')),
+            Expanded(child: WayFloLoading(label: label)),
           ],
         ),
       ),
