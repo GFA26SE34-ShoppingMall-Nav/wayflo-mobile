@@ -1,4 +1,4 @@
-import 'package:wayflo_mobile/core/widgets/wayflo_overlays.dart';
+import 'package:wayflo_mobile/core/widgets/liquid_glass_surface.dart';
 import 'package:wayflo_mobile/core/widgets/trimmed_input.dart';
 import 'assistant_glass_ui.dart';
 import 'package:wayflo_mobile/core/analytics/view_source.dart';
@@ -453,14 +453,9 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
   /// Says where the visitor stands: a photo of the QR sticker (taken now or picked), or its code typed in the box.
   Future<void> _openQrSheet() async {
     if (_sending || _locationBusy) return;
-    final way = await showWayFloGlassSheet<AssistantQrSource>(
+    _focus.unfocus();
+    final way = await showAssistantGlassSheet<AssistantQrSource>(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: WayFloTokens.transparent,
-      barrierColor: WayFloTokens.scrim,
-      shape: const RoundedRectangleBorder(
-        borderRadius: WayFloTokens.radiusSheet,
-      ),
       builder: (_) => const AssistantQrSourceSheet(),
     );
     if (way == null || !mounted) return;
@@ -591,9 +586,23 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
 
   /// Lists the earlier conversations; the one picked comes back into the chat, to carry on with it.
   Future<void> _openHistory() async {
-    final picked = await Navigator.of(context).push<Object>(
-      MaterialPageRoute(builder: (_) => AssistantHistoryPage(source: _source)),
-    );
+    _focus.unfocus();
+    final page = AssistantHistoryPage(source: _source);
+    final duration = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : WayFloTokens.motionFast;
+    // On iOS, fade in the full-width search field instead of sliding it
+    // through the edge of the screen.
+    final route = Theme.of(context).platform == TargetPlatform.iOS
+        ? PageRouteBuilder<Object>(
+            pageBuilder: (_, _, _) => page,
+            transitionDuration: duration,
+            reverseTransitionDuration: duration,
+            transitionsBuilder: (_, animation, _, child) =>
+                FadeTransition(opacity: animation, child: child),
+          )
+        : MaterialPageRoute<Object>(builder: (_) => page);
+    final picked = await Navigator.of(context).push(route);
     if (picked == null || !mounted) return;
     if (picked == true) {
       _newChat();
@@ -879,7 +888,19 @@ class _VisitorAssistantPageState extends State<VisitorAssistantPage> {
   }
 
   @override
-  Widget build(BuildContext context) => PopScope(
+  Widget build(BuildContext context) {
+    final page = _buildChat(context);
+    if (!LiquidGlassPerformanceScope.preferFlutterOnly(context)) return page;
+    // The chat is a Flutter surface; UIKit interceptors can split its layers
+    // while an opaque sheet animates above it.
+    return LiquidGlassPerformanceScope(
+      allowBackdropBlur: false,
+      interceptPointers: false,
+      child: page,
+    );
+  }
+
+  Widget _buildChat(BuildContext context) => PopScope(
     canPop: !_hasConversation,
     onPopInvokedWithResult: (didPop, result) {
       if (!didPop && _hasConversation) _backToAssistant();

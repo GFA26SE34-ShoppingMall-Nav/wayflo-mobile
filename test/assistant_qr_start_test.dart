@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pointer_interceptor/pointer_interceptor.dart';
 import 'package:wayflo_mobile/app/theme/app_theme.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:wayflo_mobile/features/assistant/data/assistant_models.dart';
@@ -122,6 +123,51 @@ Future<void> _useSheet(WidgetTester tester, String way) async {
 }
 
 void main() {
+  testWidgets(
+    'iOS QR sheet keeps all choices visible with Flutter-only glass',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.padding = const FakeViewPadding(top: 47, bottom: 34);
+      addTearDown(tester.view.reset);
+      await _open(tester, _Assistant([_done]));
+      await tester.enterText(find.byType(TextField), 'Tin nhắn đang soạn');
+      final composerFocus = tester
+          .widget<EditableText>(find.byType(EditableText))
+          .focusNode;
+
+      await tester.tap(find.byTooltip('Gửi ảnh mã QR'));
+      await tester.pumpAndSettle();
+
+      expect(composerFocus.hasFocus, isFalse);
+      for (final label in [
+        'Chọn điểm bắt đầu',
+        'Quét mã QR',
+        'Chọn ảnh có sẵn',
+        'Nhập mã dưới tem',
+      ]) {
+        expect(find.text(label).hitTestable(), findsOneWidget);
+      }
+      expect(
+        find.byWidgetPredicate(
+          (widget) => widget is PointerInterceptor && widget.intercepting,
+        ),
+        findsNothing,
+      );
+      expect(
+        find.byWidgetPredicate(
+          (widget) => widget is BackdropFilter && widget.enabled,
+        ),
+        findsNothing,
+      );
+      await tester.tap(find.text('Nhập mã dưới tem'));
+      await tester.pumpAndSettle();
+      expect(composerFocus.hasFocus, isTrue);
+      expect(tester.takeException(), isNull);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+  );
+
   testWidgets(
     'Quét mã QR opens the live camera scanner and sends only the scanned code',
     (tester) async {

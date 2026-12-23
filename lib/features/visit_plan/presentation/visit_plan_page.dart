@@ -197,6 +197,9 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
       isScrollControlled: true,
       showDragHandle: true,
       useSafeArea: true,
+      useFlutterOnlyGlass: LiquidGlassPerformanceScope.preferFlutterOnly(
+        context,
+      ),
       builder: (context) => VisitProposalSheet(proposal: proposal),
     );
     if (apply != true || !mounted) return;
@@ -304,6 +307,9 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
       context: context,
       showDragHandle: true,
       useSafeArea: true,
+      useFlutterOnlyGlass: LiquidGlassPerformanceScope.preferFlutterOnly(
+        context,
+      ),
       isScrollControlled: true,
       builder: (context) => SingleChildScrollView(
         child: Padding(
@@ -357,6 +363,9 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
+      useFlutterOnlyGlass: LiquidGlassPerformanceScope.preferFlutterOnly(
+        context,
+      ),
       showDragHandle: true,
       builder: (_) =>
           _ReplacementSheet(source: _source, planId: widget.planId, stop: stop),
@@ -375,6 +384,9 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
       context: context,
       showDragHandle: true,
       useSafeArea: true,
+      useFlutterOnlyGlass: LiquidGlassPerformanceScope.preferFlutterOnly(
+        context,
+      ),
       isScrollControlled: true,
       builder: (context) => SingleChildScrollView(
         child: Column(
@@ -448,6 +460,9 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
       showDragHandle: true,
       isScrollControlled: true,
       useSafeArea: true,
+      useFlutterOnlyGlass: LiquidGlassPerformanceScope.preferFlutterOnly(
+        context,
+      ),
       builder: (_) => _AskSheet(initial: initial),
     );
     if (text == null || !mounted || _plan == null) return;
@@ -615,6 +630,16 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
 
   @override
   Widget build(BuildContext context) {
+    final page = _buildPlan(context);
+    if (!LiquidGlassPerformanceScope.preferFlutterOnly(context)) return page;
+    return LiquidGlassPerformanceScope(
+      allowBackdropBlur: false,
+      interceptPointers: false,
+      child: page,
+    );
+  }
+
+  Widget _buildPlan(BuildContext context) {
     final plan = _plan;
     final editable = !_busy && !_stale && plan != null && !plan.finished;
     return ContinuousPageBackground(
@@ -697,6 +722,7 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
           ],
         ),
         body: SafeArea(
+          bottom: plan == null || plan.finished,
           child: Column(
             children: [
               if (_busy) const LinearProgressIndicator(minHeight: 2),
@@ -916,7 +942,7 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
                     ),
                   ),
                 ),
-                _footer(plan, editable),
+                if (!plan.finished) _footer(plan, editable),
               ],
             ],
           ),
@@ -1953,34 +1979,35 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
       border: Border(top: BorderSide(color: WayFloTokens.borderSubtle)),
       boxShadow: WayFloTokens.shadowControl,
     ),
-    child: Padding(
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
-      child: LayoutBuilder(
-        builder: (context, box) {
-          final compactScale =
-              box.maxWidth >= 280 &&
-              MediaQuery.textScalerOf(context).scale(1) <= 1.35;
-          return Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (!plan.finished && !plan.active) ...[
-                FilledButton.icon(
-                  onPressed: editable && plan.feasible
-                      ? () => _progress(
-                          plan.status == 'PAUSED' ? 'RESUME' : 'START',
-                        )
-                      : null,
-                  icon: const Icon(Icons.play_arrow_rounded),
-                  label: Text(
-                    plan.status == 'PAUSED'
-                        ? 'Tiếp tục buổi đi'
-                        : 'Bắt đầu buổi đi',
+    child: SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final compactScale =
+                box.maxWidth >= 280 &&
+                MediaQuery.textScalerOf(context).scale(1) <= 1.35;
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (!plan.active) ...[
+                  FilledButton.icon(
+                    onPressed: editable && plan.feasible
+                        ? () => _progress(
+                            plan.status == 'PAUSED' ? 'RESUME' : 'START',
+                          )
+                        : null,
+                    icon: const Icon(Icons.play_arrow_rounded),
+                    label: Text(
+                      plan.status == 'PAUSED'
+                          ? 'Tiếp tục buổi đi'
+                          : 'Bắt đầu buổi đi',
+                    ),
                   ),
-                ),
-                const SizedBox(height: 6),
-              ],
-              if (!plan.finished)
+                  const SizedBox(height: 6),
+                ],
                 if (compactScale)
                   Row(
                     children: [
@@ -2014,9 +2041,10 @@ class _VisitPlanPageState extends State<VisitPlanPage> {
                         ),
                     ],
                   ),
-            ],
-          );
-        },
+              ],
+            );
+          },
+        ),
       ),
     ),
   );

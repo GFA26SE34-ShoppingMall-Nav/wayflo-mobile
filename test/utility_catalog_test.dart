@@ -9,11 +9,13 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wayflo_mobile/app/theme/app_theme.dart';
 import 'package:wayflo_mobile/core/analytics/view_source.dart';
+import 'package:wayflo_mobile/core/widgets/approved_entry_background.dart';
 import 'package:wayflo_mobile/core/widgets/wayflo_components.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_map_models.dart';
 import 'package:wayflo_mobile/features/building/data/models/building_model.dart';
 import 'package:wayflo_mobile/features/building/presentation/controllers/building_3d_controller.dart';
 import 'package:wayflo_mobile/features/building/presentation/map3d/indoor_geojson.dart';
+import 'package:wayflo_mobile/features/building/presentation/pages/building_3d_page.dart';
 import 'package:wayflo_mobile/features/building/presentation/pages/utility_map_page.dart';
 import 'package:wayflo_mobile/features/building/presentation/widgets/utility_catalog.dart';
 import 'package:wayflo_mobile/features/search/data/search_models.dart';
@@ -289,11 +291,72 @@ void main() {
     },
   );
 
-  for (final scale in [1.0, 2.0]) {
+  testWidgets('utility overlay receives the home inset from the building map', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.padding = const FakeViewPadding(top: 47, bottom: 34);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light.copyWith(platform: TargetPlatform.iOS),
+        home: Building3DPage(
+          building: _building,
+          initialCatalogTab: 0,
+          catalogSource: FakePois(),
+          dataSource: _StopsMap(),
+          searchSource: FakeSearchSource(),
+          mapBuilder: (_, _, _) => const ColoredBox(color: Colors.white),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Lọc theo danh mục'));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.widgetWithText(CheckedPopupMenuItem<String>, 'Tiện ích'),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('utility-group:ELEVATOR')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('utility-floor:f2')));
+    await tester.pumpAndSettle();
+    final page = find.byType(UtilityMapPage);
+    final sheet = find.descendant(
+      of: page,
+      matching: find.byType(IndoorMapSheetBackground),
+    );
+    expect(tester.getRect(sheet).bottom, 844);
+    expect(
+      tester.getRect(find.byKey(const ValueKey('utility-directions'))).bottom,
+      798,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  const restroom = SearchItem(
+    type: SearchResultType.amenity,
+    id: 'wc1',
+    name: 'Nhà vệ sinh',
+    floorId: 'f1',
+    floorName: 'Tầng 1',
+    amenity: 'RESTROOM',
+  );
+  for (final (kind, item, scale) in [
+    ('ELEVATOR', _second, 1.0),
+    ('ELEVATOR', _second, 2.0),
+    ('RESTROOM', restroom, 1.0),
+    ('RESTROOM', restroom, 2.0),
+  ]) {
     testWidgets(
-      'map picker requires a selection and fits compact text scale $scale',
+      '$kind map sheet covers the iOS bottom inset at text scale $scale',
       (t) async {
-        t.view.physicalSize = const Size(360, 780);
+        final size = scale == 1 ? const Size(390, 844) : const Size(360, 780);
+        const bottomInset = 34.0;
+        t.view.physicalSize = size;
+        t.view.padding = const FakeViewPadding(top: 47, bottom: bottomInset);
+        addTearDown(t.view.resetPadding);
         t.view.devicePixelRatio = 1;
         addTearDown(t.view.resetPhysicalSize);
         addTearDown(t.view.resetDevicePixelRatio);
@@ -308,7 +371,7 @@ void main() {
         final capture = GlobalKey();
         await t.pumpWidget(
           MaterialApp(
-            theme: AppTheme.light,
+            theme: AppTheme.light.copyWith(platform: TargetPlatform.iOS),
             builder: (context, child) => MediaQuery(
               data: MediaQuery.of(
                 context,
@@ -324,7 +387,7 @@ void main() {
                       builder: (_) => UtilityMapPage(
                         controller: controller,
                         building: _building,
-                        group: const UtilityGroup('ELEVATOR', [_second]),
+                        group: UtilityGroup(kind, [item]),
                         mapBuilder: (_, _, _) => const ColoredBox(
                           color: Color(0xFFEDF5FE),
                           child: Center(child: Text('Bản đồ · Tầng 2')),
@@ -349,7 +412,7 @@ void main() {
           isNull,
         );
         final position = find.byKey(
-          const ValueKey('utility-position:AMENITY:stop2'),
+          ValueKey('utility-position:AMENITY:${item.id}'),
         );
         await t.scrollUntilVisible(
           position,
@@ -374,6 +437,14 @@ void main() {
         await t.tap(position);
         await t.pumpAndSettle();
         expect(t.takeException(), isNull);
+        final background = find.byType(IndoorMapSheetBackground);
+        final directions = find.byKey(const ValueKey('utility-directions'));
+        expect(t.getRect(background).bottom, closeTo(size.height, .1));
+        expect(
+          t.getRect(directions).bottom,
+          closeTo(size.height - bottomInset - 12, .1),
+        );
+        expect(directions.hitTestable(), findsOneWidget);
         expect(
           t
               .widget<WayFloButton>(
@@ -382,7 +453,7 @@ void main() {
               .onPressed,
           isNotNull,
         );
-        if (scale == 1) {
+        if (kind == 'ELEVATOR' && scale == 1) {
           await t.runAsync(() async {
             final boundary =
                 capture.currentContext!.findRenderObject()
@@ -397,7 +468,7 @@ void main() {
         }
         await t.tap(find.text('Chỉ đường'));
         await t.pumpAndSettle();
-        expect(selected, same(_second));
+        expect(selected, same(item));
       },
     );
   }

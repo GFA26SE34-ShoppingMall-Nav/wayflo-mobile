@@ -178,6 +178,7 @@ Future<T?> showAssistantGlassSheet<T>({
   context: context,
   isScrollControlled: true,
   useSafeArea: true,
+  useFlutterOnlyGlass: LiquidGlassPerformanceScope.preferFlutterOnly(context),
   builder: (context) => Padding(
     padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
     child: builder(context),
