@@ -141,6 +141,7 @@ class PoiDetailGallery extends StatelessWidget {
         photos,
         initialIndex: index,
         title: 'Ảnh địa điểm',
+        initiallyFullscreen: true,
       ),
       child: SizedBox.expand(child: BuildingPhotoImage(photo: photos[index])),
     ),
@@ -285,6 +286,7 @@ class PoiReviewTile extends StatelessWidget {
                         review.photos,
                         initialIndex: i,
                         title: 'Ảnh đánh giá minh họa',
+                        initiallyFullscreen: true,
                       ),
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(8),

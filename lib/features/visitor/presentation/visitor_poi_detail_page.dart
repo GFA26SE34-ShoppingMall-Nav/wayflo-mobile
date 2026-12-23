@@ -1170,6 +1170,7 @@ class _PoiGallery extends StatelessWidget {
                           [for (final image in images) BuildingPhoto(image)],
                           initialIndex: index,
                           title: 'Ảnh địa điểm',
+                          initiallyFullscreen: true,
                         ),
                         child: WayFloNetworkImage(
                           images[index],

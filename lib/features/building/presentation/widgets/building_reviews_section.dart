@@ -723,6 +723,7 @@ class BuildingReviewTile extends StatelessWidget {
                   review.photos,
                   initialIndex: index,
                   title: 'Ảnh trong đánh giá',
+                  initiallyFullscreen: true,
                 ),
                 borderRadius: BorderRadius.circular(8),
                 child: ClipRRect(

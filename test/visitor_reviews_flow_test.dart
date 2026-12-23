@@ -1,4 +1,3 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'building_events_section_test.dart' show Events;
 import 'package:flutter_test/flutter_test.dart';
@@ -578,6 +577,75 @@ void main() {
     await tester.pumpAndSettle();
     expect(source.deletedId, 'r1');
   });
+
+  for (final ownReview in [false, true]) {
+    testWidgets(
+      'review photos open fullscreen and close on pull (own=$ownReview)',
+      (tester) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.padding = const FakeViewPadding(top: 47, bottom: 34);
+        addTearDown(tester.view.reset);
+        const photos = [
+          BuildingPhoto('assets/images/sky_glass/facade.png'),
+          BuildingPhoto('assets/images/sky_glass/coffee.png'),
+        ];
+        final reviewWithPhotos = <String, dynamic>{
+          ...review,
+          'photos': [
+            for (final photo in photos) {'url': photo.source},
+          ],
+        };
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: ThemeData(platform: TargetPlatform.iOS),
+            home: ownReview
+                ? VisitorReviewDetailPage(
+                    reviewId: 'r1',
+                    source: FakeReviews()..detailReview = reviewWithPhotos,
+                    initialReview: reviewWithPhotos,
+                  )
+                : const Scaffold(
+                    body: SafeArea(
+                      child: BuildingReviewTile(
+                        review: BuildingReview(
+                          name: 'Gia Gia',
+                          initials: 'GG',
+                          dateLabel: 'Hôm nay',
+                          stars: 4,
+                          comment: 'Không gian đẹp.',
+                          photos: photos,
+                        ),
+                      ),
+                    ),
+                  ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final second = find.bySemanticsLabel(
+          ownReview
+              ? 'Xem ảnh 2 trong đánh giá'
+              : 'Xem ảnh 2 trong đánh giá của Gia Gia',
+        );
+        await tester.ensureVisible(second);
+        await tester.tap(second);
+        await tester.pumpAndSettle();
+        expect(find.byType(InteractiveViewer), findsOneWidget);
+        expect(find.text('2 / 2'), findsOneWidget);
+        await tester.drag(find.byType(PageView), const Offset(320, 0));
+        await tester.pumpAndSettle();
+        expect(find.text('1 / 2'), findsOneWidget);
+        await tester.timedDrag(
+          find.byType(InteractiveViewer),
+          const Offset(0, 200),
+          const Duration(milliseconds: 400),
+        );
+        await tester.pumpAndSettle();
+        expect(second.hitTestable(), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
 
   testWidgets('review notification exposes navigation affordance', (
     tester,

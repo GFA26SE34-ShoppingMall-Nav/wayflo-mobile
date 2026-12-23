@@ -178,7 +178,7 @@ void main() {
           find.bySemanticsLabel('Xem ảnh 1 trong đánh giá của Minh Lê'),
         );
         await tester.pumpAndSettle();
-        expect(find.text('Ảnh trong đánh giá'), findsOneWidget);
+        expect(find.byType(InteractiveViewer), findsOneWidget);
         expect(find.text('1 / 3'), findsOneWidget);
         await tester.tap(find.byTooltip('Đóng ảnh'));
         await tester.pumpAndSettle();

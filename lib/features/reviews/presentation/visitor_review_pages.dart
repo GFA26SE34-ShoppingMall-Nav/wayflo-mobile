@@ -18,6 +18,8 @@ import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'package:wayflo_mobile/core/widgets/app_design_widgets.dart'
     show AppImageThumbnail;
 import 'package:wayflo_mobile/core/widgets/app_top_notification.dart';
+import 'package:wayflo_mobile/features/building/data/models/building_review.dart';
+import 'package:wayflo_mobile/features/building/presentation/widgets/building_photo_gallery.dart';
 import 'package:wayflo_mobile/features/reviews/data/review_source.dart';
 
 String? _reviewRestrictionReason(Map<String, dynamic> summary) {
@@ -1627,28 +1629,41 @@ class _PhotoStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final urls = [
+    final gallery = [
       if (photos case final List items)
         for (final raw in items.whereType<Map>())
           if (raw['url']?.toString().trim().isNotEmpty == true)
-            raw['url'].toString(),
+            BuildingPhoto(raw['url'].toString().trim()),
     ];
-    if (urls.isEmpty) return const SizedBox.shrink();
+    if (gallery.isEmpty) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(top: WayFloTokens.space12),
       child: SizedBox(
         height: size,
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
-          itemCount: urls.length,
+          itemCount: gallery.length,
           separatorBuilder: (_, _) =>
               const SizedBox(width: WayFloTokens.space8),
-          itemBuilder: (_, index) => AppImageThumbnail(
-            url: urls[index],
-            width: size,
-            height: size,
-            radius: WayFloTokens.radiusControlValue,
-            icon: Icons.broken_image_outlined,
+          itemBuilder: (context, index) => Semantics(
+            button: true,
+            label: 'Xem ảnh ${index + 1} trong đánh giá',
+            child: InkWell(
+              borderRadius: WayFloTokens.radiusControl,
+              onTap: () => openBuildingPhotos(
+                context,
+                gallery,
+                initialIndex: index,
+                initiallyFullscreen: true,
+              ),
+              child: AppImageThumbnail(
+                url: gallery[index].source,
+                width: size,
+                height: size,
+                radius: WayFloTokens.radiusControlValue,
+                icon: Icons.broken_image_outlined,
+              ),
+            ),
           ),
         ),
       ),
