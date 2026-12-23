@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
+import 'app_sheet_handle.dart';
 import 'liquid_glass_surface.dart';
 
 /// Shared material for existing dialogs; callers retain their callbacks/routes.
@@ -272,20 +273,16 @@ class WayFloGlassSheetSurface extends StatelessWidget {
           children: [
             if (dismissible || showHandle)
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 12, 4),
+                padding: EdgeInsets.fromLTRB(16, 8, dismissible ? 12 : 16, 4),
                 child: SizedBox(
                   height: 44,
                   child: Stack(
                     alignment: Alignment.center,
                     children: [
                       if (showHandle)
-                        Container(
-                          width: WayFloTokens.sheetHandleWidth,
-                          height: 4,
-                          decoration: BoxDecoration(
-                            color: WayFloTokens.separatorOpaque,
-                            borderRadius: BorderRadius.circular(2),
-                          ),
+                        const AppSheetHandle(
+                          height: WayFloTokens.minimumTouchTarget,
+                          color: WayFloTokens.separatorOpaque,
                         ),
                       if (dismissible)
                         Align(
@@ -334,6 +331,7 @@ Future<T?> showWayFloGlassSheet<T>({
   BoxConstraints? constraints,
   bool? requestFocus,
   bool useFlutterOnlyGlass = false,
+  bool showCloseButton = true,
 }) => showModalBottomSheet<T>(
   context: context,
   isScrollControlled: isScrollControlled,
@@ -350,7 +348,7 @@ Future<T?> showWayFloGlassSheet<T>({
   sheetAnimationStyle: sheetAnimationStyle,
   builder: (context) {
     final surface = WayFloGlassSheetSurface(
-      dismissible: isDismissible,
+      dismissible: isDismissible && showCloseButton,
       showHandle: enableDrag,
       child: Builder(builder: builder),
     );

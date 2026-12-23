@@ -723,6 +723,7 @@ class _BuildingSearchPageState extends State<BuildingSearchPage> {
     final result = await showWayFloGlassSheet<SearchCategorySelection>(
       context: context,
       isScrollControlled: true,
+      showCloseButton: false,
       sheetAnimationStyle: wayFloSheetAnimationStyle(context),
       backgroundColor: WayFloTokens.mapCanvas,
       shape: const RoundedRectangleBorder(
