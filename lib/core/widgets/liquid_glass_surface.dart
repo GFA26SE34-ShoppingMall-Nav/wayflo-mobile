@@ -1,19 +1,31 @@
 import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'dart:ui';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:pointer_interceptor/pointer_interceptor.dart';
 
-/// Avoid backdrop sampling over a continuously changing platform view.
-/// Tint, borders and control layout remain unchanged.
+/// Controls blur and platform pointer interception for glass surfaces.
 class LiquidGlassPerformanceScope extends InheritedWidget {
   const LiquidGlassPerformanceScope({
     super.key,
     required this.allowBackdropBlur,
+    this.interceptPointers = true,
     required super.child,
   });
 
   final bool allowBackdropBlur;
+  final bool interceptPointers;
+
+  /// Flutter-only screens can skip UIKit glass layers when sheets animate.
+  static bool preferFlutterOnly(BuildContext context) =>
+      !kIsWeb && Theme.of(context).platform == TargetPlatform.iOS;
+
+  static bool interceptsPointers(BuildContext context) =>
+      context
+          .dependOnInheritedWidgetOfExactType<LiquidGlassPerformanceScope>()
+          ?.interceptPointers ??
+      true;
 
   static bool allowsBackdropBlur(BuildContext context) =>
       context
@@ -23,7 +35,8 @@ class LiquidGlassPerformanceScope extends InheritedWidget {
 
   @override
   bool updateShouldNotify(LiquidGlassPerformanceScope oldWidget) =>
-      allowBackdropBlur != oldWidget.allowBackdropBlur;
+      allowBackdropBlur != oldWidget.allowBackdropBlur ||
+      interceptPointers != oldWidget.interceptPointers;
 }
 
 /// Map-safe approximation of Apple's translucent material.
@@ -54,6 +67,7 @@ class LiquidGlassSurface extends StatelessWidget {
     final baseTint = tint ?? WayFloTokens.bgTint;
     // On web a platform view (the 3D iframe) would swallow clicks on glass controls above it.
     return PointerInterceptor(
+      intercepting: LiquidGlassPerformanceScope.interceptsPointers(context),
       child: DecoratedBox(
         decoration: BoxDecoration(
           borderRadius: borderRadius,

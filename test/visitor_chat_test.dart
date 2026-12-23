@@ -36,13 +36,13 @@ class _FakeAssistant implements AssistantSource {
   }
 
   List<AssistantConversationSummary> earlier = const [];
+  Future<List<AssistantConversationSummary>>? historyRequest;
   AssistantConversation? opened;
   String? openedId;
 
   @override
-  Future<List<AssistantConversationSummary>> conversations({
-    int limit = 20,
-  }) async => earlier;
+  Future<List<AssistantConversationSummary>> conversations({int limit = 20}) =>
+      historyRequest ?? Future.value(earlier);
 
   @override
   Future<AssistantConversation> conversation(String conversationId) async {
@@ -77,6 +77,46 @@ class _FakeAssistant implements AssistantSource {
 }
 
 void main() {
+  testWidgets('iOS history search fits from the first transition frames', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.padding = const FakeViewPadding(top: 47);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+    addTearDown(tester.view.reset);
+    final pending = Completer<List<AssistantConversationSummary>>();
+    final source = _FakeAssistant(const AssistantReply(reply: 'Chào bạn'))
+      ..historyRequest = pending.future;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light.copyWith(platform: TargetPlatform.iOS),
+        home: VisitorAssistantPage(source: source),
+      ),
+    );
+    await tester.enterText(find.byType(TextField), 'Tin nhắn đang soạn');
+    final composerFocus = tester
+        .widget<EditableText>(find.byType(EditableText))
+        .focusNode;
+    expect(composerFocus.hasFocus, isTrue);
+
+    await tester.tap(find.byTooltip('Lịch sử trò chuyện'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    final search = find.widgetWithText(TextField, 'Tìm cuộc trò chuyện');
+    final searchRect = tester.getRect(search);
+    expect(searchRect.left, closeTo(16, .1));
+    expect(searchRect.right, closeTo(374, .1));
+    expect(find.text('Đang tải lịch sử…'), findsOneWidget);
+    expect(composerFocus.hasFocus, isFalse);
+
+    pending.complete(const []);
+    tester.view.resetViewInsets();
+    await tester.pumpAndSettle();
+    expect(search.hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   for (final scale in [1.0, 2.0]) {
     testWidgets('multiline composer keeps send outside input at scale $scale', (
       t,

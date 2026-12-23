@@ -103,7 +103,13 @@ class _UtilityMapPageState extends State<UtilityMapPage> {
   }
 
   @override
-  Widget build(BuildContext context) => DashVisitorTheme(
+  Widget build(BuildContext context) =>
+      _buildMap(context, MediaQuery.paddingOf(context).bottom);
+
+  Widget _buildMap(
+    BuildContext context,
+    double bottomInset,
+  ) => DashVisitorTheme(
     child: Scaffold(
       backgroundColor: WayFloTokens.mapCanvas,
       appBar: AppBar(
@@ -147,9 +153,11 @@ class _UtilityMapPageState extends State<UtilityMapPage> {
       ),
       body: SafeArea(
         top: false,
+        bottom: false,
         child: Stack(
           children: [
             Positioned.fill(
+              bottom: bottomInset,
               child: ListenableBuilder(
                 listenable: widget.controller,
                 builder: (context, _) =>
@@ -188,13 +196,22 @@ class _UtilityMapPageState extends State<UtilityMapPage> {
                         context,
                       ).scale(WayFloTypography.bodySize) /
                       WayFloTypography.bodySize;
-                  final rest =
-                      ((WayFloTokens.controlHeight *
-                                      (_selected == null ? 6 : 4) +
-                                  WayFloTokens.space24 * 3) *
-                              scale /
-                              bounds.maxHeight)
-                          .clamp(.35, .9);
+                  final usableHeight = bounds.maxHeight - bottomInset;
+                  final contentHeight =
+                      (WayFloTokens.controlHeight *
+                              (_selected == null ? 6 : 4) +
+                          WayFloTokens.space24 * 3) *
+                      scale;
+                  // Preserve the content extent and let the sheet's artwork
+                  // cover the home indicator below it.
+                  final rest = usableHeight <= 0
+                      ? .5
+                      : (contentHeight.clamp(
+                                  usableHeight * .35,
+                                  usableHeight * .9,
+                                ) +
+                                bottomInset) /
+                            bounds.maxHeight;
                   _sheetRest = rest;
                   return PoiDetailSheet(
                     controller: _sheetController,
@@ -327,7 +344,8 @@ class _UtilityMapPageState extends State<UtilityMapPage> {
                                   ),
                                 ),
                                 if (sheetBounds.maxHeight >=
-                                    WayFloTokens.controlHeight * 3)
+                                    WayFloTokens.controlHeight * 3 +
+                                        bottomInset)
                                   SafeArea(
                                     top: false,
                                     child: Padding(

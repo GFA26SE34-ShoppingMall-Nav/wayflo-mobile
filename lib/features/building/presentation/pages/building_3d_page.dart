@@ -1164,26 +1164,25 @@ class _Building3DPageState extends State<Building3DPage>
                                   ),
                                 ),
                               ),
-                              if (_utilityMapGroup case final group?)
-                                Positioned.fill(
-                                  child: UtilityMapPage(
-                                    controller: _controller,
-                                    building: building,
-                                    group: group,
-                                    mapBuilder: widget.mapBuilder,
-                                    nativeMapKey: _nativeMapKey,
-                                    onClose: () =>
-                                        unawaited(_closeUtilityMap()),
-                                    onDirections: (item) =>
-                                        unawaited(_closeUtilityMap(item)),
-                                  ),
-                                ),
                             ],
                           ),
                         );
                       },
                     ),
                   ),
+                  if (_utilityMapGroup case final group?)
+                    Positioned.fill(
+                      child: UtilityMapPage(
+                        controller: _controller,
+                        building: building,
+                        group: group,
+                        mapBuilder: widget.mapBuilder,
+                        nativeMapKey: _nativeMapKey,
+                        onClose: () => unawaited(_closeUtilityMap()),
+                        onDirections: (item) =>
+                            unawaited(_closeUtilityMap(item)),
+                      ),
+                    ),
                 ],
               ),
             ),

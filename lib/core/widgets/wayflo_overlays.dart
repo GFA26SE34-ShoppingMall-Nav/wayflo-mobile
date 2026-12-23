@@ -333,6 +333,7 @@ Future<T?> showWayFloGlassSheet<T>({
   AnimationStyle? sheetAnimationStyle,
   BoxConstraints? constraints,
   bool? requestFocus,
+  bool useFlutterOnlyGlass = false,
 }) => showModalBottomSheet<T>(
   context: context,
   isScrollControlled: isScrollControlled,
@@ -347,9 +348,17 @@ Future<T?> showWayFloGlassSheet<T>({
   showDragHandle: false,
   constraints: constraints,
   sheetAnimationStyle: sheetAnimationStyle,
-  builder: (context) => WayFloGlassSheetSurface(
-    dismissible: isDismissible,
-    showHandle: enableDrag,
-    child: builder(context),
-  ),
+  builder: (context) {
+    final surface = WayFloGlassSheetSurface(
+      dismissible: isDismissible,
+      showHandle: enableDrag,
+      child: Builder(builder: builder),
+    );
+    if (!useFlutterOnlyGlass) return surface;
+    return LiquidGlassPerformanceScope(
+      allowBackdropBlur: false,
+      interceptPointers: false,
+      child: surface,
+    );
+  },
 );

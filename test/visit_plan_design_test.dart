@@ -4,12 +4,68 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pointer_interceptor/pointer_interceptor.dart';
 import 'package:wayflo_mobile/app/theme/app_theme.dart';
+import 'package:wayflo_mobile/app/theme/wayflo_dash_tokens.dart';
 import 'package:wayflo_mobile/features/visit_plan/data/visit_plan_models.dart';
 import 'package:wayflo_mobile/features/visit_plan/presentation/visit_plan_page.dart';
 import 'visit_plan_test.dart' as fixtures;
 
 void main() {
+  testWidgets(
+    'iOS itinerary footer covers the home inset and edit sheets use Flutter glass',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.padding = const FakeViewPadding(top: 47, bottom: 34);
+      addTearDown(tester.view.reset);
+      await fixtures.open(tester, fixtures.FakeVisits());
+
+      final start = find.ancestor(
+        of: find.text('Bắt đầu buổi đi'),
+        matching: find.byWidgetPredicate((widget) => widget is FilledButton),
+      );
+      final ask = find.ancestor(
+        of: find.text('Hỏi trợ lý'),
+        matching: find.byWidgetPredicate((widget) => widget is OutlinedButton),
+      );
+      final surface = find.ancestor(
+        of: start,
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is DecoratedBox &&
+              widget.decoration is BoxDecoration &&
+              (widget.decoration as BoxDecoration).color ==
+                  WayFloTokens.bgPrimary,
+        ),
+      );
+      expect(tester.getRect(surface).bottom, 844);
+      expect(tester.getRect(ask).bottom, lessThanOrEqualTo(810));
+      expect(start.hitTestable(), findsOneWidget);
+      expect(ask.hitTestable(), findsOneWidget);
+
+      final duration = find.text('Thời lượng').first;
+      await tester.scrollUntilVisible(
+        duration,
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await Scrollable.ensureVisible(tester.element(duration), alignment: .5);
+      await tester.pumpAndSettle();
+      await tester.tap(duration);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('bao lâu?').hitTestable(), findsOneWidget);
+      expect(
+        find.byWidgetPredicate(
+          (widget) => widget is PointerInterceptor && widget.intercepting,
+        ),
+        findsNothing,
+      );
+      expect(tester.takeException(), isNull);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+  );
+
   setUpAll(() async {
     await (FontLoader(
       'Geist',
