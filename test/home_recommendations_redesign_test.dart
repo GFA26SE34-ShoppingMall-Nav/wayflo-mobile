@@ -23,8 +23,10 @@ Recommendations _data({int count = 4}) => Recommendations(
         (i) => PoiRecommendation(
           id: 'personal-$i',
           name: ['Gong Cha', 'Katinat', 'Highlands Coffee', '30Shine'][i % 4],
-          subtitle: 'WayFlo Mall · Tầng 3',
-          reason: i == 0 ? 'Vì bạn thích trà sữa' : 'Vì bạn hay ghé cà phê',
+          subtitle: i.isEven ? 'WayFlo Mall · Tầng 3' : '',
+          buildingName: 'WayFlo Mall',
+          floorName: 'Tầng 3',
+          reason: i == 0 ? 'Hợp với sở thích của bạn' : 'Vì bạn hay ghé cà phê',
         ),
       ),
     ),
@@ -73,7 +75,7 @@ Future<void> _mount(
 }) async {
   await tester.pumpWidget(
     MaterialApp(
-      theme: ThemeData(fontFamily: 'Geist'),
+      theme: ThemeData(fontFamily: 'Geist', platform: TargetPlatform.iOS),
       builder: (context, child) => MediaQuery(
         data: MediaQuery.of(
           context,
@@ -219,10 +221,36 @@ void main() {
       testWidgets('grid stays readable $size text=$scale', (tester) async {
         tester.view.physicalSize = size;
         tester.view.devicePixelRatio = 1;
-        addTearDown(tester.view.resetPhysicalSize);
-        addTearDown(tester.view.resetDevicePixelRatio);
+        tester.view.padding = const FakeViewPadding(top: 47, bottom: 34);
+        addTearDown(tester.view.reset);
         await _mount(tester, FakeRecommendationSource(_data()), scale: scale);
         expect(tester.takeException(), isNull);
+        const locationText = 'WayFlo Mall · Tầng\u00A03';
+        for (final index in [0, 1]) {
+          final card = find.byKey(ValueKey('home-poi-personal-$index'));
+          await tester.scrollUntilVisible(
+            card,
+            140,
+            scrollable: find.byType(Scrollable).first,
+          );
+          final location = find.descendant(
+            of: card,
+            matching: find.text(locationText),
+          );
+          final paragraph = tester.renderObject<RenderParagraph>(location);
+          final floor = paragraph.getBoxesForSelection(
+            TextSelection(
+              baseOffset: locationText.indexOf('Tầng'),
+              extentOffset: locationText.length,
+            ),
+          );
+          expect(floor, isNotEmpty);
+          expect(floor.map((box) => box.top).toSet(), hasLength(1));
+          expect(
+            tester.getRect(card).bottom - tester.getRect(location).bottom,
+            greaterThanOrEqualTo(11),
+          );
+        }
         await tester.scrollUntilVisible(
           find.byKey(const ValueKey('home-poi-personal-3')),
           250,
