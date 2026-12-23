@@ -507,8 +507,11 @@ class _BuildingDetailsSheetState extends State<BuildingDetailsSheet> {
 
   void _openMap() => Navigator.of(context).push<void>(
     MaterialPageRoute(
-      builder: (_) =>
-          Building3DPage(building: _building, openedFrom: widget.openedFrom),
+      builder: (_) => Building3DPage(
+        building: _building,
+        openedFrom: widget.openedFrom,
+        showInitialMapLoading: true,
+      ),
     ),
   );
 

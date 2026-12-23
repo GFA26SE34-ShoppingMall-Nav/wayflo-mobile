@@ -77,6 +77,7 @@ class Building3DPage extends StatefulWidget {
     this.initialPoiId,
     this.openDirectionsToInitialPoi = false,
     this.prepareInitialPoi = false,
+    this.showInitialMapLoading = false,
     this.journeyTitle,
     this.onJourneyCompleted,
     this.preparedRoute,
@@ -99,6 +100,7 @@ class Building3DPage extends StatefulWidget {
   final String? initialPoiId;
   final bool openDirectionsToInitialPoi;
   final bool prepareInitialPoi;
+  final bool showInitialMapLoading;
   final String? journeyTitle;
   final VoidCallback? onJourneyCompleted;
 
@@ -152,25 +154,26 @@ class _Building3DPageState extends State<Building3DPage>
   Timer? _initialLoadingDeadline;
 
   void _releaseInitialLoading() {
-    if (!mounted || !_preparingDirections || !_initialDataReady) return;
-    final failed =
-        _controller.status != Building3DStatus.ready ||
-        _controller.detailPoiId == null;
-    if (failed ||
-        ((_scenePresented || widget.mapBuilder != null) && _poiPresented)) {
+    if (!mounted || !_showInitialLoading || !_initialDataReady) return;
+    final failed = _controller.status != Building3DStatus.ready;
+    final mapPresented = _scenePresented || widget.mapBuilder != null;
+    final poiReady = _controller.detailPoiId == null || _poiPresented;
+    if (failed || (mapPresented && poiReady)) {
       _dismissInitialLoading();
     }
   }
 
   void _dismissInitialLoading() {
     _initialLoadingDeadline?.cancel();
-    if (mounted && _preparingDirections) {
-      setState(() => _preparingDirections = false);
+    if (mounted && _showInitialLoading) {
+      setState(() => _showInitialLoading = false);
     }
   }
 
-  late bool _preparingDirections =
-      widget.openDirectionsToInitialPoi || widget.prepareInitialPoi;
+  late bool _showInitialLoading =
+      widget.openDirectionsToInitialPoi ||
+      widget.prepareInitialPoi ||
+      widget.showInitialMapLoading;
   final _compactDirectoryKey = GlobalKey();
   late final _directoryCoversMap = ValueNotifier(widget.initialCatalogTab == 0);
   final _poiCoversMap = ValueNotifier(false);
@@ -376,7 +379,7 @@ class _Building3DPageState extends State<Building3DPage>
           : null,
       viewSource: widget.openedFrom,
     );
-    if (_preparingDirections) {
+    if (_showInitialLoading) {
       // Let the map and POI show their own loading or error states if the
       // combined presentation is delayed or the WebView misses a frame.
       _initialLoadingDeadline = Timer(
@@ -391,7 +394,7 @@ class _Building3DPageState extends State<Building3DPage>
     try {
       await _prepareInitialMap();
     } finally {
-      if (mounted && _preparingDirections) {
+      if (mounted && _showInitialLoading) {
         _initialDataReady = true;
         _releaseInitialLoading();
       }
@@ -1059,7 +1062,7 @@ class _Building3DPageState extends State<Building3DPage>
               appBar:
                   _utilityMapGroup != null ||
                       _routeActive ||
-                      _preparingDirections ||
+                      _showInitialLoading ||
                       _controller.detailPoiId != null ||
                       _directoryOverlay
                   ? null
@@ -1072,7 +1075,7 @@ class _Building3DPageState extends State<Building3DPage>
                   if (bottomInset > 0 &&
                       _controller.status == Building3DStatus.ready &&
                       !_routeActive &&
-                      !_preparingDirections &&
+                      !_showInitialLoading &&
                       !_directoryOverlay &&
                       _utilityMapGroup == null &&
                       _controller.detailPoiId == null)
@@ -1156,10 +1159,6 @@ class _Building3DPageState extends State<Building3DPage>
                                         ?_buildPoiSheet(),
                                         ?_buildKioskSheet(),
                                         ?_buildAmenitySheet(),
-                                        if (_preparingDirections)
-                                          const Positioned.fill(
-                                            child: DirectionsLoadingView(),
-                                          ),
                                       ],
                                     ),
                                   ),
@@ -1182,6 +1181,24 @@ class _Building3DPageState extends State<Building3DPage>
                         onClose: () => unawaited(_closeUtilityMap()),
                         onDirections: (item) =>
                             unawaited(_closeUtilityMap(item)),
+                      ),
+                    ),
+                  if (_showInitialLoading)
+                    Positioned.fill(
+                      child: BlockSemantics(
+                        child: PointerInterceptor(
+                          child: DirectionsLoadingView(
+                            label: widget.openDirectionsToInitialPoi
+                                ? 'Đang tải bản đồ…'
+                                : 'Đang tải bản đồ 3D…',
+                            onBack:
+                                widget.onBack ??
+                                () {
+                                  final navigator = Navigator.of(context);
+                                  if (navigator.canPop()) navigator.pop();
+                                },
+                          ),
+                        ),
                       ),
                     ),
                 ],
@@ -1298,7 +1315,7 @@ class _Building3DPageState extends State<Building3DPage>
           onSpaceTap: _onMapTap,
           routeStart: _routeActive ? _route?.start?.endpoint : null,
           routeDestination: _routeActive ? _route?.destination.endpoint : null,
-          onPresentationChanged: !_preparingDirections
+          onPresentationChanged: !_showInitialLoading
               ? null
               : (ready) {
                   _scenePresented = ready;

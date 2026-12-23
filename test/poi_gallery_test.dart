@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wayflo_mobile/core/widgets/app_design_widgets.dart';
+import 'package:wayflo_mobile/features/building/data/models/building_review.dart';
 import 'package:wayflo_mobile/features/building/data/models/poi_metadata.dart';
 import 'package:wayflo_mobile/features/building/presentation/widgets/poi_gallery.dart';
 import 'package:wayflo_mobile/features/visitor/data/visitor_poi_source.dart';
+import 'package:wayflo_mobile/features/visitor/presentation/visitor_poi_detail_page.dart';
+import 'support/fake_favorites_source.dart';
 
 void main() {
   test(
@@ -80,4 +83,67 @@ void main() {
     );
     expect(find.text('Brand · ★ 4.5 (42 đánh giá)'), findsOneWidget);
   });
+
+  for (final embedded in [false, true]) {
+    testWidgets('POI opens the tapped photo in the viewer (sheet=$embedded)', (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.padding = const FakeViewPadding(top: 47, bottom: 34);
+      addTearDown(tester.view.reset);
+
+      Widget detail([ScrollController? scroll]) => VisitorPoiDetailPage(
+        poi: const VisitorPoi(
+          id: 'p',
+          name: 'Nhà thuốc Long Châu',
+          metadata: PoiMetadata(
+            images: ['https://example.com/1.jpg', 'https://example.com/2.jpg'],
+          ),
+        ),
+        sheetScrollController: scroll,
+        favorites: FakeFavoritesSource(),
+        initialReviews: const BuildingReviewCollection(
+          items: [],
+          isMock: false,
+        ),
+        onDirections: () async {},
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(platform: TargetPlatform.iOS),
+          home: embedded
+              ? Scaffold(
+                  body: DraggableScrollableSheet(
+                    initialChildSize: 1,
+                    builder: (_, scroll) => detail(scroll),
+                  ),
+                )
+              : detail(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final strip = find.byKey(const ValueKey('poi-photo-strip'));
+      await tester.ensureVisible(strip);
+      await tester.pumpAndSettle();
+      await tester.drag(strip, const Offset(-240, 0));
+      await tester.pumpAndSettle();
+      expect(find.text('Ảnh địa điểm'), findsNothing);
+
+      final secondPhoto = find.bySemanticsLabel('Xem ảnh địa điểm 2');
+      await tester.tap(secondPhoto);
+      await tester.pumpAndSettle();
+      expect(find.text('Ảnh địa điểm'), findsOneWidget);
+      expect(find.text('2 / 2'), findsOneWidget);
+      await tester.drag(find.byType(PageView), const Offset(320, 0));
+      await tester.pumpAndSettle();
+      expect(find.text('1 / 2'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Đóng ảnh'));
+      await tester.pumpAndSettle();
+      expect(secondPhoto.hitTestable(), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
 }
