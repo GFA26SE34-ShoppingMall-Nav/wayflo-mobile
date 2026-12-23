@@ -86,6 +86,7 @@ Future<void> openBuildingPhotos(
   List<BuildingPhoto> photos, {
   int initialIndex = 0,
   String title = 'Ảnh tòa nhà',
+  bool initiallyFullscreen = false,
 }) async {
   if (photos.isEmpty) return;
   await Navigator.of(context).push<void>(
@@ -95,6 +96,7 @@ Future<void> openBuildingPhotos(
         photos: photos,
         initialIndex: initialIndex.clamp(0, photos.length - 1),
         title: title,
+        initiallyFullscreen: initiallyFullscreen,
       ),
     ),
   );
@@ -235,10 +237,12 @@ class _BuildingPhotoViewer extends StatefulWidget {
     required this.photos,
     required this.initialIndex,
     required this.title,
+    required this.initiallyFullscreen,
   });
   final List<BuildingPhoto> photos;
   final int initialIndex;
   final String title;
+  final bool initiallyFullscreen;
   @override
   State<_BuildingPhotoViewer> createState() => _BuildingPhotoViewerState();
 }
@@ -247,9 +251,18 @@ class _BuildingPhotoViewerState extends State<_BuildingPhotoViewer> {
   late final _pages = PageController(initialPage: widget.initialIndex);
   final _thumbnails = ScrollController();
   late int _index = widget.initialIndex;
-  bool _fullscreen = false;
+  late bool _fullscreen = widget.initiallyFullscreen;
   bool _controlsVisible = true;
   bool _zoomed = false;
+  bool get _canClose => !_fullscreen || widget.initiallyFullscreen;
+
+  void _back() {
+    if (_canClose) {
+      Navigator.of(context).pop();
+    } else {
+      _setFullscreen(false);
+    }
+  }
 
   @override
   void initState() {
@@ -306,9 +319,8 @@ class _BuildingPhotoViewerState extends State<_BuildingPhotoViewer> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         AppBackButton(
-          tooltip: _fullscreen ? 'Thoát toàn màn hình' : 'Đóng ảnh',
-          onPressed: () =>
-              _fullscreen ? _setFullscreen(false) : Navigator.pop(context),
+          tooltip: _canClose ? 'Đóng ảnh' : 'Thoát toàn màn hình',
+          onPressed: _back,
         ),
         const SizedBox(width: 8),
         Expanded(
@@ -336,6 +348,13 @@ class _BuildingPhotoViewerState extends State<_BuildingPhotoViewer> {
                         : WayFloTokens.textSecondary,
                   ),
                 ),
+                if (_fullscreen && widget.photos[_index].isMock)
+                  Text(
+                    'Ảnh minh họa',
+                    style: WayFloTypography.caption.copyWith(
+                      color: WayFloTokens.textInverse,
+                    ),
+                  ),
               ],
             ),
           ),
@@ -422,6 +441,7 @@ class _BuildingPhotoViewerState extends State<_BuildingPhotoViewer> {
       return _ZoomableBuildingPhoto(
         key: ValueKey('building-photo-zoom-$i'),
         onTap: () => setState(() => _controlsVisible = !_controlsVisible),
+        onDismiss: widget.initiallyFullscreen ? _back : null,
         onZoomChanged: (zoomed) {
           if (i == _index && _zoomed != zoomed) {
             setState(() => _zoomed = zoomed);
@@ -475,9 +495,9 @@ class _BuildingPhotoViewerState extends State<_BuildingPhotoViewer> {
           ? SystemUiOverlayStyle.light
           : SystemUiOverlayStyle.dark,
       child: PopScope<void>(
-        canPop: !_fullscreen,
+        canPop: _canClose,
         onPopInvokedWithResult: (didPop, result) {
-          if (!didPop && _fullscreen) _setFullscreen(false);
+          if (!didPop && !_canClose) _setFullscreen(false);
         },
         child: Scaffold(
           backgroundColor: WayFloTokens.bgPrimary,
@@ -588,10 +608,12 @@ class _ZoomableBuildingPhoto extends StatefulWidget {
     required this.child,
     required this.onTap,
     required this.onZoomChanged,
+    this.onDismiss,
   });
   final Widget child;
   final VoidCallback onTap;
   final ValueChanged<bool> onZoomChanged;
+  final VoidCallback? onDismiss;
   @override
   State<_ZoomableBuildingPhoto> createState() => _ZoomableBuildingPhotoState();
 }
@@ -599,6 +621,8 @@ class _ZoomableBuildingPhoto extends StatefulWidget {
 class _ZoomableBuildingPhotoState extends State<_ZoomableBuildingPhoto> {
   final _transform = TransformationController();
   Offset _doubleTapPosition = Offset.zero;
+  Offset? _dismissStart;
+  double _pullDown = 0;
   bool get _zoomed => _transform.value.getMaxScaleOnAxis() > 1.01;
   @override
   void dispose() {
@@ -619,6 +643,36 @@ class _ZoomableBuildingPhotoState extends State<_ZoomableBuildingPhoto> {
     widget.onZoomChanged(_zoomed);
   }
 
+  void _startPull(ScaleStartDetails details) {
+    _dismissStart = details.pointerCount == 1 && !_zoomed
+        ? details.focalPoint
+        : null;
+  }
+
+  void _updatePull(ScaleUpdateDetails details) {
+    final start = _dismissStart;
+    if (start == null) return;
+    if (details.pointerCount != 1 || _zoomed) {
+      _dismissStart = null;
+      if (_pullDown > 0) setState(() => _pullDown = 0);
+      return;
+    }
+    final delta = details.focalPoint - start;
+    final distance = delta.dy > delta.dx.abs() ? delta.dy : 0.0;
+    if (_pullDown != distance) setState(() => _pullDown = distance);
+  }
+
+  void _endPull(ScaleEndDetails details) {
+    if (_dismissStart == null) return;
+    _dismissStart = null;
+    if (_pullDown >= 100 ||
+        (_pullDown >= 24 && details.velocity.pixelsPerSecond.dy > 650)) {
+      widget.onDismiss?.call();
+    } else if (_pullDown > 0) {
+      setState(() => _pullDown = 0);
+    }
+  }
+
   @override
   Widget build(BuildContext context) => GestureDetector(
     onTap: widget.onTap,
@@ -629,10 +683,20 @@ class _ZoomableBuildingPhotoState extends State<_ZoomableBuildingPhoto> {
       minScale: 1,
       maxScale: 4,
       panEnabled: _zoomed,
-      onInteractionUpdate: (_) {
+      onInteractionStart: widget.onDismiss == null ? null : _startPull,
+      onInteractionUpdate: (details) {
         widget.onZoomChanged(_zoomed);
+        _updatePull(details);
       },
-      child: SizedBox.expand(child: Center(child: widget.child)),
+      onInteractionEnd: widget.onDismiss == null ? null : _endPull,
+      child: SizedBox.expand(
+        child: Center(
+          child: Transform.translate(
+            offset: Offset(0, _pullDown),
+            child: widget.child,
+          ),
+        ),
+      ),
     ),
   );
 }

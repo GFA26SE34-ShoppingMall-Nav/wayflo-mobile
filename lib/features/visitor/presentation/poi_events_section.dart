@@ -167,11 +167,22 @@ class _EventCard extends StatelessWidget {
                 color: WayFloTokens.bgPrimary,
                 borderRadius: BorderRadius.circular(20),
               ),
-              child: Text(
-                '▦ Sự kiện',
-                style: WayFloTypography.caption.copyWith(
-                  color: WayFloTokens.actionBlue,
-                ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.event_outlined,
+                    size: 14,
+                    color: WayFloTokens.actionBlue,
+                  ),
+                  const SizedBox(width: WayFloTokens.space4),
+                  Text(
+                    'Sự kiện',
+                    style: WayFloTypography.caption.copyWith(
+                      color: WayFloTokens.actionBlue,
+                    ),
+                  ),
+                ],
               ),
             ),
           ),

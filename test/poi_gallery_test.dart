@@ -85,7 +85,7 @@ void main() {
   });
 
   for (final embedded in [false, true]) {
-    testWidgets('POI opens the tapped photo in the viewer (sheet=$embedded)', (
+    testWidgets('POI opens the tapped photo full screen (sheet=$embedded)', (
       tester,
     ) async {
       tester.view.devicePixelRatio = 1;
@@ -134,13 +134,45 @@ void main() {
       final secondPhoto = find.bySemanticsLabel('Xem ảnh địa điểm 2');
       await tester.tap(secondPhoto);
       await tester.pumpAndSettle();
-      expect(find.text('Ảnh địa điểm'), findsOneWidget);
+      expect(find.text('Ảnh địa điểm'), findsNothing);
       expect(find.text('2 / 2'), findsOneWidget);
+      expect(find.byType(InteractiveViewer), findsOneWidget);
+      expect(find.byTooltip('Xem toàn màn hình'), findsNothing);
       await tester.drag(find.byType(PageView), const Offset(320, 0));
       await tester.pumpAndSettle();
       expect(find.text('1 / 2'), findsOneWidget);
 
-      await tester.tap(find.byTooltip('Đóng ảnh'));
+      final photo = find.byType(InteractiveViewer);
+      if (embedded) {
+        await tester.tap(find.byTooltip('Đóng ảnh'));
+      } else {
+        final zoom = tester
+            .widget<InteractiveViewer>(photo)
+            .transformationController!;
+        await tester.tap(photo);
+        await tester.pump(const Duration(milliseconds: 100));
+        await tester.tap(photo);
+        await tester.pumpAndSettle();
+        expect(zoom.value.getMaxScaleOnAxis(), greaterThan(1));
+        await tester.timedDrag(
+          photo,
+          const Offset(0, 220),
+          const Duration(milliseconds: 400),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('1 / 2'), findsOneWidget);
+
+        await tester.tap(photo);
+        await tester.pump(const Duration(milliseconds: 100));
+        await tester.tap(photo);
+        await tester.pumpAndSettle();
+        expect(zoom.value.getMaxScaleOnAxis(), 1);
+        await tester.timedDrag(
+          photo,
+          const Offset(0, 220),
+          const Duration(milliseconds: 400),
+        );
+      }
       await tester.pumpAndSettle();
       expect(secondPhoto.hitTestable(), findsOneWidget);
       expect(tester.takeException(), isNull);

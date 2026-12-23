@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Vector3 } from "three";
+import { PerspectiveCamera, Vector3 } from "three";
 import { BUILDING_SPREAD, cameraPose, routeFrame, routeOverviewElevation } from "./scene-framing.mjs";
 import { cameraLimits } from "./camera-limits.mjs";
 
@@ -43,6 +43,24 @@ test("a route on one floor keeps the usual steep overview", () => {
   const frame = routeFrame(building, { L1: routes.L1 }, BUILDING_SPREAD);
   assert.equal(frame.routeFloors, 1);
   assert.ok(elevationOf(cameraPose(frame, 392 / 643, 42)) > 35);
+});
+
+test("portrait guidance fits every leg on the selected floor", () => {
+  const floor = building[2];
+  const floorRoute = {
+    L3: [[[6, 10], [6, 36], [60, 36]], [[60, 36], [106, 36], [106, 45]]],
+  };
+  const aspect = 390 / 541;
+  const frame = routeFrame([floor], floorRoute, BUILDING_SPREAD);
+  const pose = cameraPose(frame, aspect);
+  const camera = new PerspectiveCamera(42, aspect, .1, 1000);
+  camera.position.fromArray(pose.position);
+  camera.lookAt(new Vector3(...pose.target));
+  camera.updateMatrixWorld();
+  for (const [x, y] of floorRoute.L3.flat()) {
+    const point = new Vector3(x, floor.elevation * BUILDING_SPREAD + .95, -y).project(camera);
+    assert.ok(Math.abs(point.x) < .9 && Math.abs(point.y) < .9, `clipped point (${x}, ${y})`);
+  }
 });
 
 test("the orbit zoom limit leaves room for the low overview", () => {

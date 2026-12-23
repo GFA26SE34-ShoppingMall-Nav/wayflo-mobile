@@ -17,6 +17,15 @@ class HomeRecommendationCard extends StatelessWidget {
   final double imageHeight;
   final bool showReason;
 
+  // Use the same typography for the grid's height calculation and the card.
+  static final titleStyle = WayFloTypography.headline.copyWith(inherit: false);
+  static final detailStyle = WayFloTypography.footnote.copyWith(inherit: false);
+  static const locationIconSize = 16.0;
+  static final _floorLabel = RegExp(
+    r'\b(Tầng)[ \u00A0]+(?=\S)',
+    caseSensitive: false,
+  );
+
   static bool validArtworkUrl(String? value) {
     final uri = Uri.tryParse(value?.trim() ?? '');
     return uri != null &&
@@ -30,11 +39,19 @@ class HomeRecommendationCard extends StatelessWidget {
       poi.imageUrl!.trim() != poi.logoUrl?.trim();
 
   static String location(PoiRecommendation poi) {
-    if (poi.subtitle.trim().isNotEmpty) return poi.subtitle;
-    return [
-      poi.buildingName,
-      poi.floorName,
-    ].whereType<String>().where((s) => s.trim().isNotEmpty).join(' · ');
+    final subtitle = poi.subtitle.trim();
+    final location = subtitle.isNotEmpty
+        ? subtitle
+        : [poi.buildingName, poi.floorName]
+              .whereType<String>()
+              .map((part) => part.trim())
+              .where((part) => part.isNotEmpty)
+              .join(' · ');
+    // Leave a wrap opportunity before the floor, but keep its label and number together.
+    return location.replaceAllMapped(
+      _floorLabel,
+      (match) => '${match[1]}\u00A0',
+    );
   }
 
   static String reason(PoiRecommendation poi) =>
@@ -72,7 +89,7 @@ class HomeRecommendationCard extends StatelessWidget {
                     poi.name,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: WayFloTypography.headline,
+                    style: titleStyle,
                   ),
                   if (showReason) ...[
                     const SizedBox(height: WayFloTokens.space4),
@@ -80,7 +97,7 @@ class HomeRecommendationCard extends StatelessWidget {
                       reason(poi),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: WayFloTypography.footnote,
+                      style: detailStyle,
                     ),
                   ],
                   if (location(poi).isNotEmpty) ...[
@@ -90,7 +107,7 @@ class HomeRecommendationCard extends StatelessWidget {
                       children: [
                         const Icon(
                           Icons.location_on_outlined,
-                          size: 16,
+                          size: locationIconSize,
                           color: WfDashColors.textSecondary,
                         ),
                         const SizedBox(width: WayFloTokens.space4),
@@ -99,7 +116,7 @@ class HomeRecommendationCard extends StatelessWidget {
                             location(poi),
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: WayFloTypography.footnote,
+                            style: detailStyle,
                           ),
                         ),
                       ],

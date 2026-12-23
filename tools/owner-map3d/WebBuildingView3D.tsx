@@ -913,8 +913,8 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
   const gaps = stacked.slice(1).map((model, index) => (model.elevation - stacked[index].elevation) * factor);
   const tourHeight = Math.min(Math.max(reach * 0.15, 10), gaps.length > 0 ? Math.max(Math.min(...gaps) * 0.65, 2.5) : Infinity);
   const tourBack = Math.min(Math.max(reach * 0.17, 12), tourHeight * 2.2);
-  const fitFrame = (!followingMilestone && hasRoute
-    ? routeFrame(visible, routes, factor) : null) ?? sceneFrame(visible, factor);
+  const routeFitFrame = hasRoute ? routeFrame(visible, routes, factor) : null;
+  const fitFrame = routeFitFrame ?? sceneFrame(visible, factor);
   const shift = screenShiftLeft * reach;
   const dx = shift * 0.83;
   const dz = shift * 0.56;
@@ -977,7 +977,9 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
           onSlow={chrome && !fullGraphics ? () => setDegraded(true) : undefined}
         />
         <OwnerOrbitControls target={followingMilestone ? undefined : baseTarget} frame={sceneFrame(visible, factor)} dragMode={viewMode === "2d" ? "pan" : dragMode} flat={viewMode === "2d"} onGestureChange={onGestureChange} />
-        <SceneFitRig frame={fitFrame} flat={viewMode === "2d"} nonce={`${resetKey}:${homeNonce}`} paused={followingMilestone} />
+        <SceneFitRig frame={fitFrame} flat={viewMode === "2d"}
+          nonce={`${resetKey}:${homeNonce}:${selectedFloorId}:${followingMilestone}`}
+          paused={followingMilestone && !routeFitFrame} />
         {!chrome && <CameraDepthRig frame={sceneFrame(visible, factor)} />}
         {useNativeQualityBudget && <NativeFxaa />}
         {useNativeQualityBudget && <NativeQuality />}
@@ -1192,10 +1194,9 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
                   if (points.length < 2) return null;
                   return (
                     <group key={`route-${index}`} position={[originX, originY, 0.95]}>
-                      {!followingMilestone && <Line points={points} color="#ffffff" lineWidth={9}
-                        depthTest={!selectedFloorId} depthWrite={false} transparent renderOrder={999} />}
-                      <Line points={points} color={followingMilestone ? "#729FFF" : "#1664FF"}
-                        lineWidth={followingMilestone ? 3 : 5} depthTest={!selectedFloorId}
+                      <Line points={points} color="#ffffff" lineWidth={9}
+                        depthTest={!selectedFloorId} depthWrite={false} transparent renderOrder={999} />
+                      <Line points={points} color="#1664FF" lineWidth={5} depthTest={!selectedFloorId}
                         depthWrite={false} transparent renderOrder={1000} />
                     </group>
                   );

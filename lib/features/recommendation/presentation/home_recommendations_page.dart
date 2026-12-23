@@ -311,10 +311,17 @@ class _HomeRecommendationsPageState extends State<HomeRecommendationsPage> {
     final contentWidth = width - WayFloTokens.space12 * 2;
     double measure(String text, TextStyle style, double available) {
       final painter = TextPainter(
-        text: TextSpan(text: text, style: style),
+        text: TextSpan(
+          text: text,
+          style: MediaQuery.boldTextOf(context)
+              ? style.copyWith(fontWeight: FontWeight.bold)
+              : style,
+        ),
         textDirection: Directionality.of(context),
         textScaler: MediaQuery.textScalerOf(context),
+        locale: Localizations.maybeLocaleOf(context),
         maxLines: 2,
+        ellipsis: '…',
       )..layout(maxWidth: available);
       final height = painter.height;
       painter.dispose();
@@ -323,24 +330,27 @@ class _HomeRecommendationsPageState extends State<HomeRecommendationsPage> {
 
     var textHeight = 0.0;
     for (final item in items) {
+      final location = HomeRecommendationCard.location(item);
       final height =
-          measure(item.name, WayFloTypography.headline, contentWidth) +
+          measure(item.name, HomeRecommendationCard.titleStyle, contentWidth) +
           (_personal
               ? WayFloTokens.space4 +
                     measure(
                       HomeRecommendationCard.reason(item),
-                      WayFloTypography.footnote,
+                      HomeRecommendationCard.detailStyle,
                       contentWidth,
                     )
               : 0) +
-          (HomeRecommendationCard.location(item).isNotEmpty
+          (location.isNotEmpty
               ? WayFloTokens.space8 +
                     math.max(
-                      16,
+                      HomeRecommendationCard.locationIconSize,
                       measure(
-                        HomeRecommendationCard.location(item),
-                        WayFloTypography.footnote,
-                        contentWidth - 20,
+                        location,
+                        HomeRecommendationCard.detailStyle,
+                        contentWidth -
+                            HomeRecommendationCard.locationIconSize -
+                            WayFloTokens.space4,
                       ),
                     )
               : 0);
