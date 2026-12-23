@@ -12,6 +12,7 @@ import 'package:wayflo_mobile/core/widgets/wayflo_loading.dart';
 import 'package:flutter/foundation.dart';
 import '../home_building_marker.dart';
 import 'package:wayflo_mobile/features/home/presentation/widgets/home_map_toolbar.dart';
+import 'package:wayflo_mobile/features/home/presentation/widgets/voice_search_dialog.dart';
 import 'package:wayflo_mobile/core/widgets/dash_visitor_ui.dart';
 import 'dart:async';
 import 'dart:math';
@@ -343,10 +344,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     );
   }
 
-  Future<void> _openBuildingSearch() async {
+  Future<void> _openBuildingSearch({String initialQuery = ''}) async {
     final building = await Navigator.of(context).push<BuildingModel>(
       MaterialPageRoute<BuildingModel>(
         builder: (context) => BuildingSearchPage(
+          initialQuery: initialQuery,
           initialBuildings: _buildings,
           hasMoreBuildings: _hasMoreBuildings,
           nextBuildingPage: _buildingPage + 1,
@@ -562,11 +564,22 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     _startMapLoadTimeout();
   }
 
-  void _showComingSoon(String feature) {
-    AppTopNotification.showInfo(
-      context,
-      '$feature sẽ được kết nối ở bước tiếp theo.',
-    );
+  bool _voiceSearchOpen = false;
+
+  Future<void> _openVoiceSearch() async {
+    if (_voiceSearchOpen) return;
+    _voiceSearchOpen = true;
+    try {
+      final query = await showDialog<String>(
+        context: context,
+        builder: (_) => const VoiceSearchDialog(),
+      );
+      if (mounted && query != null && ModalRoute.isCurrentOf(context) == true) {
+        await _openBuildingSearch(initialQuery: query);
+      }
+    } finally {
+      _voiceSearchOpen = false;
+    }
   }
 
   Future<void> _restoreAndRefreshLocation() async {
@@ -1677,7 +1690,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         children: [
           HomeMapToolbar(
             onSearch: _openBuildingSearch,
-            onVoice: () => _showComingSoon('Tìm kiếm bằng giọng nói'),
+            onVoice: _openVoiceSearch,
             onNearby: () => _showNearbyBuildingsOnly
                 ? _closeNearby()
                 : unawaited(_moveToCurrentArea(showNearby: true)),
