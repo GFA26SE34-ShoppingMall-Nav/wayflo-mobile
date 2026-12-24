@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { escalatorRide } from './escalator-ride.mjs';
+import { escalatorEntrance, escalatorRide } from './escalator-ride.mjs';
 import { routePath } from './route-path.mjs';
 
 const box = (x0, y0, x1, y1) => ({ type: 'Polygon', coordinates: [[[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]]] });
@@ -25,6 +25,16 @@ test('stacked escalator ride runs between the real open ends, not the cut half o
 test('no landing near the entry or exit gives no ride', () => {
   assert.equal(escalatorRide(t2, [40, 12], t3, [62.9, 33.5]), null);
   assert.equal(escalatorRide(t2, [62.8, 16.5], t3.map(({ landing, ...space }) => space), [62.9, 33.5]), null);
+});
+
+test('boarding ignores the arriving lane and ambiguous neighboring entrances', () => {
+  const lane = (at, role) => ({spaceType:'escalator',landing:{at,role}});
+  const incoming = lane([1, 1], 'arrive');
+  const boarding = lane([1, 2], 'board');
+  const exit = lane([5, 2], 'arrive');
+  assert.deepEqual(escalatorEntrance([incoming, boarding], [1, 1.4], [exit], [5, 2]), [1, 2]);
+  assert.equal(escalatorEntrance([boarding, lane([1, 2.05], 'board')], [1, 1.4], [exit], [5, 2]), null);
+  assert.equal(escalatorEntrance([boarding], [1, 1.4], [lane([5, 2], 'board')], [5, 2]), null);
 });
 
 test('route path climbs an escalator from its lower open end to its upper open end', () => {

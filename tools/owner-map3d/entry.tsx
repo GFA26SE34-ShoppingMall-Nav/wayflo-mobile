@@ -18,7 +18,7 @@ import { floorOccluders, sightBlocked } from "./milestone-occlusion.mjs";
 import { spaceKind } from "./space-kinds";
 import { fixtureKind } from "./WebFixtures3D";
 import { dimmedRouteFloors, nativeRoutes, routeOverviewFloors } from "./native-routes.mjs";
-import { elevatorApproaches, elevatorDoorAt, withElevatorApproach } from "./elevator-route";
+import { connectorApproaches, connectorEntranceAt, withConnectorApproach } from "./connector-approach";
 import { routeHeading } from './plan-heading.mjs';
 import { roundFloorStep } from "./rounded-route.mjs";
 
@@ -80,8 +80,8 @@ type StepFraming = {
   direction: [number, number] | null;
 };
 
-function NativeCamera({ data, elevation, framing, occluders }: {
-  data: any; elevation: number; framing: StepFraming; occluders: ReturnType<typeof floorOccluders>;
+function NativeCamera({ data, elevation, framing, occluders, waitingOnFloor }: {
+  data: any; elevation: number; framing: StepFraming; occluders: ReturnType<typeof floorOccluders>; waitingOnFloor: boolean;
 }) {
   const { camera, controls, size, invalidate } = useThree();
   const routeOverview = !data.milestone && data.routeLegs?.length > 0;
@@ -101,6 +101,11 @@ function NativeCamera({ data, elevation, framing, occluders }: {
   useEffect(() => {
     const orbit = controls as any;
     if (!orbit?.target) return;
+    // Keep the focus command pending until the destination floor has an elevation.
+    if (waitingOnFloor) {
+      animation.current = null;
+      return;
+    }
     if (data.camera !== seenCommands.current.camera) {
       const offset = camera.position.clone().sub(orbit.target);
       const spherical = new THREE.Spherical().setFromVector3(offset);
@@ -154,7 +159,7 @@ function NativeCamera({ data, elevation, framing, occluders }: {
     seenCommands.current.focus = data.focus;
     orbit.update();
     invalidate();
-  }, [data.camera, data.focus, data.fit, data.focusedStep, framing, occluders, routeOverview, camera, controls, invalidate, elevation, size.width, size.height]);
+  }, [data.camera, data.focus, data.fit, data.focusedStep, framing, occluders, routeOverview, waitingOnFloor, camera, controls, invalidate, elevation, size.width, size.height]);
   useFrame(() => {
     const move = animation.current;
     const orbit = controls as any;
@@ -247,7 +252,7 @@ function App() {
   const routeLegs = useMemo(() => JSON.parse(routeLegKey), [routeLegKey]);
   const transferKey = JSON.stringify(data?.transitions ?? []);
   const elevatorStopKey = JSON.stringify(data?.elevatorStops ?? []);
-  const liftApproaches = useMemo(() => elevatorApproaches(models, routeLegs, JSON.parse(transferKey), JSON.parse(elevatorStopKey)),
+  const approaches = useMemo(() => connectorApproaches(models, routeLegs, JSON.parse(transferKey), JSON.parse(elevatorStopKey)),
     [models, routeLegs, transferKey, elevatorStopKey]);
   const routes = useMemo(() => {
     const features = JSON.parse(routeKey);
@@ -260,15 +265,15 @@ function App() {
   const framing = useMemo<StepFraming>(() => {
     const segment = JSON.parse(routeKey).find((feature: any) => feature.kind === "step")?.points ?? [];
     const at: [number, number] | undefined = mx == null || my == null ? undefined : [mx, my];
-    const door = verticalStep ? elevatorDoorAt(at, selectedFloorId, liftApproaches) : undefined;
+    const entrance = verticalStep ? connectorEntranceAt(at, selectedFloorId, approaches) : undefined;
     const points = verticalStep
-      ? at && door ? [at, door] : []
-      : withElevatorApproach(segment, selectedFloorId, liftApproaches);
+      ? at && entrance ? [at, entrance] : []
+      : withConnectorApproach(segment, selectedFloorId, approaches);
     const direction = mx == null || my == null
       ? null
       : milestoneDirection([mx, my], points, routeLegs, selectedFloorId);
     return { points, direction };
-  }, [routeKey, routeLegs, selectedFloorId, verticalStep, liftApproaches, mx, my]);
+  }, [routeKey, routeLegs, selectedFloorId, verticalStep, approaches, mx, my]);
   const occluderFloor = models.find((m) => m.floorId === selectedFloorId);
   // Same rooms WebBuildingView3D caps with a roof (event kiosks aside).
   const occluders = useMemo(() => floorOccluders(occluderFloor, (occluderFloor?.spaces ?? []).filter((space: any) =>
@@ -277,8 +282,8 @@ function App() {
   const elevation = (occluderFloor?.elevation ?? 0) * spread;
   const drawnLines = useMemo(() => {
     if (!occluderFloor) return [];
-    return (routes[occluderFloor.floorId] ?? []).map(line => withElevatorApproach(line, occluderFloor.floorId, liftApproaches));
-  }, [routes, occluderFloor, liftApproaches]);
+    return (routes[occluderFloor.floorId] ?? []).map(line => withConnectorApproach(line, occluderFloor.floorId, approaches));
+  }, [routes, occluderFloor, approaches]);
   const guiding = data?.focusedStep != null && milestone != null;
   const dotLines = useMemo(() => {
     if (!guiding || data?.lastStep || !occluderFloor || framing.points.length < 2) return [];
@@ -321,20 +326,21 @@ function App() {
       onSelectSpace={(id) => send("space", id)}
       onSelectFloor={(id) => send("floor", id)}
       onPickOnFloor={(floor, version, space) => space ? send("space", space) : send("floor", floor)}
-      routes={activeFloor && liftApproaches.length ? { ...routes, [activeFloor.floorId]: drawnLines } : routes}>
+      routes={activeFloor && approaches.length ? { ...routes, [activeFloor.floorId]: drawnLines } : routes}>
       <UtilityPins data={data} models={models} spread={spread} onPick={(id: string) => send('utility', id)} />
       <CanvasHealth />
-      <NativeCamera data={data} elevation={elevation} framing={framing} occluders={occluders} />
+      <NativeCamera data={data} elevation={elevation} framing={framing} occluders={occluders}
+        waitingOnFloor={guiding && !activeFloor} />
       {dotLines.length > 0 && <RouteTrail key={`${selectedFloorId}:${data.focusedStep}`} lines={dotLines}
         offset={routeOrigin} place={placeDot} size={0.18} loops={3} dotOnly />}
-      {milestone && data.focusedStep != null && (
+      {milestone && data.focusedStep != null && activeFloor && (
         <group position={[milestone[0], elevation + 0.03, -milestone[1]]}>
           <RoutePerson position={[0, 0, 0]} angle={framing.direction
             ? Math.atan2(framing.direction[1], framing.direction[0]) + Math.PI / 2
-            : 0} height={milestonePersonHeight} occluded={!activeFloor}
+            : 0} height={milestonePersonHeight} occluded={false}
             showDirection={!data.lastStep && framing.direction != null} />
           <Label3D text={`Mốc ${data.focusedStep + 1}`} position={[0, milestoneLabelY, 0]}
-            height={0.44} background="#1664FF" color="#ffffff" occluded={!activeFloor} />
+            height={0.44} background="#1664FF" color="#ffffff" occluded={false} />
         </group>
       )}
       <RoutePins data={data} models={models} spread={spread} />
