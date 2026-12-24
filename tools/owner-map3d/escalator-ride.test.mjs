@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { escalatorEntrance, escalatorRide } from './escalator-ride.mjs';
 import { routePath } from './route-path.mjs';
+import { roundFloorRoute } from './rounded-route.mjs';
 
 const box = (x0, y0, x1, y1) => ({ type: 'Polygon', coordinates: [[[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]]] });
 const escalator = (spaceId, geometry, at, role) => ({ spaceId, spaceType: 'escalator', geometry, landing: { at, role } });
@@ -37,15 +38,44 @@ test('boarding ignores the arriving lane and ambiguous neighboring entrances', (
   assert.equal(escalatorEntrance([boarding], [1, 1.4], [lane([5, 2], 'board')], [5, 2]), null);
 });
 
-test('route path climbs an escalator from its lower open end to its upper open end', () => {
+test('the route meets the same escalator lane in a straight line at both ends, up and down', () => {
   const models = [{ floorId: 'T2', elevation: 4, spaces: t2 }, { floorId: 'T3', elevation: 8, spaces: t3 }];
-  const legs = [{ floorId: 'T2', points: [[53.4, 15.3], [62.8, 16.5]] }, { floorId: 'T3', points: [[62.9, 33.5], [68.2, 33.5]] }];
-  assert.deepEqual(routePath(models, legs, 2, ['escalator']), [
-    [53.4, 8.9, -15.3], [62.8, 8.9, -16.5], [62.837, 8.9, -17.375], [62.862, 16.9, -32.625], [62.9, 16.9, -33.5], [68.2, 16.9, -33.5],
-  ]);
-  assert.deepEqual(routePath(models, legs, 2, ['elevator']), [
+  const up = [{ floorId: 'T2', points: [[53.4, 15.3], [62.8, 16.5]] }, { floorId: 'T3', points: [[62.9, 33.5], [68.2, 33.5]] }];
+  const down = [{ floorId: 'T3', points: [[68.2, 34], [65, 33.6]] }, { floorId: 'T2', points: [[65.1, 16.5], [70, 16.5]] }];
+  for (const [legs, boarding, exit] of [
+    [up, [62.837, 8.9, -17.375], [62.862, 16.9, -32.625]],
+    [down, [65.003, 16.9, -32.657], [65.066, 8.9, -17.375]],
+  ]) {
+    const path = routePath(models, legs, 2, ['escalator']);
+    assert.deepEqual(path.slice(2, 4), [boarding, exit]);
+    for (const point of [path[1], path[4]]) {
+      assert.ok(Math.abs((point[0] - boarding[0]) * (exit[2] - boarding[2]) -
+        (point[2] - boarding[2]) * (exit[0] - boarding[0])) < 1e-9);
+    }
+    assert.deepEqual(path[0], [legs[0].points[0][0], boarding[1], -legs[0].points[0][1]]);
+    assert.deepEqual(path.at(-1), [legs[1].points[1][0], exit[1], -legs[1].points[1][1]]);
+  }
+  assert.deepEqual(routePath(models, up, 2, ['elevator']), [
     [53.4, 8.9, -15.3], [62.8, 8.9, -16.5], [62.8, 16.9, -16.5], [62.9, 16.9, -33.5], [68.2, 16.9, -33.5],
   ]);
+});
+
+test('the overview preserves a real corridor turn and does not pull walking lines through a wall', () => {
+  const tail = [[2, -6], [2, -1], [0.2, -1]];
+  const from = { floorId: 'A', elevation: 0, spaces: [escalator('up', box(-1, 0, 1, 6), [0, 0], 'board')] };
+  const to = { floorId: 'B', elevation: 4, spaces: [escalator('exit', box(-1, 0, 1, 6), [0, 6], 'arrive')] };
+  const legs = [{ floorId: 'A', points: tail }, { floorId: 'B', points: [[0.8, 7], [2, 7]] }];
+  const route = routePath([from, to], legs, 1, ['escalator'], roundFloorRoute);
+  const boarding = route.findIndex(([x, y, z]) => x === 0 && y === 0.9 && z === 0);
+  assert.ok(boarding > 3);
+  assert.ok(route[boarding - 1][0] === 0 && route[boarding - 1][2] < 1);
+  assert.ok(route.some(([x, y, z]) => x > 1 && x < 2 && y === 0.9 && z > 1));
+  assert.ok(routePath([from, to], legs, 1, ['escalator']).some(([x, y, z]) => x === 0.8 && y === 4.9 && z === -7));
+
+  const withColumn = { ...from, structure: { columns: { features: [{ geometry: box(0.02, -1.12, 0.09, -0.88) }] } } };
+  const blocked = routePath([withColumn, to], legs, 1, ['escalator']);
+  assert.ok(blocked.some(([x, y, z]) => x === 0.2 && y === 0.9 && z === 1));
+  assert.deepEqual(legs[0].points, [[2, -6], [2, -1], [0.2, -1]]);
 });
 
 test('lift drops straight down at the end of the walk, then walks to the next leg start like Kiosk', () => {

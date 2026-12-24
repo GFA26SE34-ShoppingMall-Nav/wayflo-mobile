@@ -65,7 +65,7 @@ const routeHeight = 0.95;
 function wallBounds(model) {
   if (floorWallBounds.has(model)) return floorWallBounds.get(model);
   const bounds = [];
-  const features = [...model.structure.solids.features, ...model.structure.columns.features];
+  const features = [...(model.structure?.solids?.features ?? []), ...(model.structure?.columns?.features ?? [])];
   for (const { geometry, properties } of features) {
     if ((properties?.z0M ?? 0) > routeHeight || (properties?.z1M ?? Infinity) < 0.9) continue;
     const polygons = geometry.type === "Polygon" ? [geometry.coordinates]
@@ -86,19 +86,22 @@ function wallBounds(model) {
   return bounds;
 }
 
-// A quadratic stays inside the triangle of its three control points. Use its
-// bounds conservatively: near walls, keep the exact polyline from routing.
-export function roundFloorRoute(points, model, range) {
+// Keep display adjustments within the original path near walls and columns.
+export function routeTriangleClear(model, start, corner, end) {
   const walls = wallBounds(model);
-  return roundRouteCorners(points.map(([x, y]) => [x, y, 0]), 2, (start, corner, end) => {
-    const left = Math.min(start[0], corner[0], end[0]);
-    const bottom = Math.min(start[1], corner[1], end[1]);
-    const right = Math.max(start[0], corner[0], end[0]);
-    const top = Math.max(start[1], corner[1], end[1]);
-    return !walls.some(([wallLeft, wallBottom, wallRight, wallTop]) =>
-      left <= wallRight && right >= wallLeft && bottom <= wallTop && top >= wallBottom
-    );
-  }, range).map(([x, y]) => [x, y]);
+  const left = Math.min(start[0], corner[0], end[0]);
+  const bottom = Math.min(start[1], corner[1], end[1]);
+  const right = Math.max(start[0], corner[0], end[0]);
+  const top = Math.max(start[1], corner[1], end[1]);
+  return !walls.some(([wallLeft, wallBottom, wallRight, wallTop]) =>
+    left <= wallRight && right >= wallLeft && bottom <= wallTop && top >= wallBottom
+  );
+}
+
+// A quadratic stays inside the triangle of its three control points.
+export function roundFloorRoute(points, model, range) {
+  return roundRouteCorners(points.map(([x, y]) => [x, y, 0]), 2,
+    (start, corner, end) => routeTriangleClear(model, start, corner, end), range).map(([x, y]) => [x, y]);
 }
 
 // Use the same corner samples as the base line. Consecutive steps meet at the
