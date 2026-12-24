@@ -480,7 +480,8 @@ class _OwnerThreeMapViewState extends State<OwnerThreeMapView> {
               .toSet()) {
         utilityIcons[kind] = await utilityPinIconPng(kind);
       }
-      if (!mounted) return;
+      // The destination floor and route geometries must come from the same step.
+      if (!mounted || _failed || key != _key) return;
       final focusedStep = _c.focusedStep;
       final steps = _c.route?.steps ?? const <RouteStep>[];
       final payload = {
@@ -603,8 +604,8 @@ class _OwnerThreeMapViewState extends State<OwnerThreeMapView> {
       _fail('data');
     } finally {
       _sending = false;
+      if (mounted && !_failed && _sentKey != _key) unawaited(_sync());
     }
-    if (mounted && !_failed && _sentKey != _key) _sync();
   }
 
   @override

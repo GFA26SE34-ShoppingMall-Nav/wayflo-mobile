@@ -1,10 +1,11 @@
 import type { ElevatorLevel } from "./elevator-model";
+import { escalatorEntrance } from "./escalator-ride.mjs";
 
 type Point = [number, number];
 type Leg = { floorId: string; points: Point[] };
 type Stop = { connectorId: string; floorId: string; spaceId: string | null; point: Point };
 type Transfer = { type: string; afterLeg: number; fromFloorId: string; toFloorId: string };
-type Approach = { floorId: string; stop: Point; door: Point };
+type Approach = { floorId: string; stop: Point; entrance: Point };
 
 const stopTolerance = 0.07; // Route features round-trip through GeoJSON.
 const sameStop = (a: Point, b: Point) => Math.hypot(a[0] - b[0], a[1] - b[1]) <= stopTolerance;
@@ -37,30 +38,35 @@ function doorOutside(level: ElevatorLevel, stop: Stop): Point | undefined {
   return candidates[0]?.door;
 }
 
-/** Add an approach only for a published lift uniquely identified by both stops. */
-export function elevatorApproaches(levels: ElevatorLevel[], legs: Leg[], transfers: Transfer[], stops: Stop[]): Approach[] {
-  if (!stops.length) return [];
+/** Connect the departure stop to the published boarding point. */
+export function connectorApproaches(levels: ElevatorLevel[], legs: Leg[], transfers: Transfer[], stops: Stop[]): Approach[] {
   return transfers.flatMap(t => {
-    if (!/^(elevator|lift)$/i.test(t.type)) return [];
     const before = legs[t.afterLeg], after = legs[t.afterLeg + 1];
     const start = before?.points.at(-1), end = after?.points[0];
     if (!start || !end || before.floorId !== t.fromFloorId || after.floorId !== t.toFloorId) return [];
+    const level = levels.find(item => item.floorId === t.fromFloorId);
+    if (!level) return [];
+    if (t.type.toLowerCase() === "escalator") {
+      const exit = levels.find(item => item.floorId === t.toFloorId);
+      const entrance = exit && escalatorEntrance(level.spaces, start, exit.spaces, end);
+      return entrance && !sameStop(start, entrance) ? [{ floorId: t.fromFloorId, stop: start, entrance }] : [];
+    }
+    if (!/^(elevator|lift)$/i.test(t.type)) return [];
     const starts = stops.filter(stop => stop.floorId === t.fromFloorId && sameStop(stop.point, start));
     const ends = stops.filter(stop => stop.floorId === t.toFloorId && sameStop(stop.point, end));
     const matched = starts.filter(from => ends.filter(to => to.connectorId === from.connectorId).length === 1);
-    const level = levels.find(item => item.floorId === t.fromFloorId);
-    if (matched.length !== 1 || !level) return [];
-    const door = doorOutside(level, matched[0]);
-    return door ? [{ floorId: t.fromFloorId, stop: start, door }] : [];
+    if (matched.length !== 1) return [];
+    const entrance = doorOutside(level, matched[0]);
+    return entrance ? [{ floorId: t.fromFloorId, stop: start, entrance }] : [];
   });
 }
 
-export function elevatorDoorAt(at: Point | undefined, floorId: string | undefined, approaches: Approach[]) {
-  return at ? approaches.find(approach => approach.floorId === floorId && sameStop(approach.stop, at))?.door : undefined;
+export function connectorEntranceAt(at: Point | undefined, floorId: string | undefined, approaches: Approach[]) {
+  return at ? approaches.find(approach => approach.floorId === floorId && sameStop(approach.stop, at))?.entrance : undefined;
 }
 
-export function withElevatorApproach(points: Point[], floorId: string | undefined, approaches: Approach[]) {
+export function withConnectorApproach(points: Point[], floorId: string | undefined, approaches: Approach[]) {
   if (points.length < 2 || !approaches.length) return points;
-  const door = elevatorDoorAt(points.at(-1), floorId, approaches);
-  return door ? [...points, door] : points;
+  const entrance = connectorEntranceAt(points.at(-1), floorId, approaches);
+  return entrance ? [...points, entrance] : points;
 }
