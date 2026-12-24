@@ -1,11 +1,13 @@
 "use client";
 
-import { Edges, Grid, Line, OrbitControls } from "@react-three/drei";
+import { Edges, Grid, OrbitControls } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { area, centroid, wallLength, type Column, type Marker, type Plan, type Room, type Solid, type Wall } from "./plan";
+import { createRouteTrail, routePointAt } from "./route-reveal.mjs";
+import { RouteStroke, type RouteTrailData } from "./RouteStroke";
 
 export type SceneSelection = { type: "wall" | "room" | "marker" | "floor"; id: string } | null;
 export type SceneView = "perspective" | "top";
@@ -184,34 +186,30 @@ function Stage({ reach }: { reach: number }) {
   );
 }
 
-type Trail = { points: [number, number, number][]; lengths: number[]; total: number };
-type DashedLine = { material: { dashOffset: number } };
+type Trail = RouteTrailData & { animation: { progress: THREE.Vector2; baseColor?: string; baseWidth?: number } };
 
 /**
  * Lộ trình trong cảnh 3D, có hiệu ứng: một nét mờ cho thấy cả đường đi, và một nét cam đậm CHẠY DẦN từ điểm đi tới điểm
  * đến, có chấm sáng dẫn đầu; tới nơi thì dừng một nhịp rồi chạy lại. Chấm xanh là điểm đi, chấm đỏ là điểm đến.
- * Nét chạy dùng nét đứt của Line2: mỗi chặng là một "gạch" dài đúng bằng chặng đó, lộ dần bằng cách dịch `dashOffset`.
+ * Một dải 3D liền khối chạy dần tới đích, với chấm sáng bám theo cùng đường.
  * Cảnh chỉ vẽ lại khi cần (frameloop="demand") nên trong lúc có lộ trình, mỗi khung hình tự xin khung kế tiếp.
  */
-export function RouteTrail({ lines, offset, size, place, loops = Infinity, revealOnly = false }: { lines: { x: number; y: number }[][]; offset: THREE.Vector2; size: number; /** Đặt một điểm của lộ trình vào cảnh; mặc định cảnh trục y hướng lên, mặt bằng nằm trên mặt phẳng xz. */ place?: (point: { x: number; y: number }) => [number, number, number]; /** Số lần chạy lại trước khi đứng yên (hiện cả đường). Mặc định chạy mãi (kiosk). Giới hạn lại ở cảnh nặng để máy không phải vẽ 60 khung hình mỗi giây suốt lúc có lộ trình. */ loops?: number; revealOnly?: boolean }) {
+export function RouteTrail({ lines, offset, size, place, loops = Infinity, revealOnly = false, dotOnly = false }: { lines: { x: number; y: number }[][]; offset: THREE.Vector2; size: number; /** Đặt một điểm của lộ trình vào cảnh; mặc định cảnh trục y hướng lên, mặt bằng nằm trên mặt phẳng xz. */ place?: (point: { x: number; y: number }) => [number, number, number]; /** Số lần chạy lại trước khi đứng yên (hiện cả đường). Mặc định chạy mãi (kiosk). Giới hạn lại ở cảnh nặng để máy không phải vẽ 60 khung hình mỗi giây suốt lúc có lộ trình. */ loops?: number; revealOnly?: boolean; dotOnly?: boolean }) {
   const trails = useMemo<Trail[]>(
-    () =>
-      lines
-        .filter((line) => line.length > 1)
-        .map((line) => {
-          const points = line.map((point): [number, number, number] => (
-            place ? place(point) : [point.x - offset.x, 0.6, point.y - offset.y]
-          ));
-          const lengths = [0];
-          for (let index = 1; index < points.length; index++) lengths.push(lengths[index - 1] + Math.hypot(points[index][0] - points[index - 1][0], points[index][1] - points[index - 1][1], points[index][2] - points[index - 1][2]));
-          return { points, lengths, total: Math.max(lengths[lengths.length - 1], 0.01) };
-        }),
-    [lines, offset, place],
+    () => lines.flatMap((line) => {
+      const trail = createRouteTrail(line.map(point => (
+          place ? place(point) : [point.x - offset.x, 0.6, point.y - offset.y]
+      )));
+      if (!trail) return [];
+      const progress = new THREE.Vector2();
+      const animation = revealOnly || dotOnly ? { progress } : { progress, baseColor: "#fdba74", baseWidth: 4 };
+      return [{ ...trail, animation }];
+    }),
+    [lines, offset, place, revealOnly, dotOnly],
   );
   const total = trails.reduce((sum, trail) => sum + trail.total, 0);
   // Chạy hết đường trong 2,5–7 giây tuỳ độ dài, rồi nghỉ 1,4 giây trước khi chạy lại.
   const duration = THREE.MathUtils.clamp(total / 14, 2.5, 7);
-  const refs = useRef<(DashedLine | null)[]>([]);
   const head = useRef<THREE.Mesh>(null);
   const started = useRef<number | null>(null);
   const invalidate = useThree((state) => state.invalidate);
@@ -228,23 +226,17 @@ export function RouteTrail({ lines, offset, size, place, loops = Infinity, revea
     const cycle = elapsed % (duration + 1.4);
     const eased = finished ? 1 : Math.min(1, cycle / duration);
     if (head.current) {
-      head.current.visible = !revealOnly || eased < 1;
+      head.current.visible = !(revealOnly || dotOnly) || eased < 1;
       if (eased === 0) head.current.position.set(...trails[0].points[0]);
     }
     let left = total * (1 - (1 - eased) * (1 - eased)); // chậm dần khi tới nơi
     trails.forEach((trail, index) => {
       const shown = THREE.MathUtils.clamp(left, 0, trail.total);
       left -= trail.total;
-      const line = refs.current[index];
-      if (line) line.material.dashOffset = trail.total - shown;
+      trail.animation.progress.x = shown / trail.total;
       // Chấm dẫn đầu nằm trên chặng đang chạy.
       if (head.current && shown > 0 && (shown < trail.total || index === trails.length - 1)) {
-        let segment = 1;
-        while (segment < trail.lengths.length - 1 && trail.lengths[segment] < shown) segment++;
-        const [from, to] = [trail.points[segment - 1], trail.points[segment]];
-        const span = trail.lengths[segment] - trail.lengths[segment - 1] || 1;
-        const ratio = THREE.MathUtils.clamp((shown - trail.lengths[segment - 1]) / span, 0, 1);
-        head.current.position.set(from[0] + (to[0] - from[0]) * ratio, from[1] + (to[1] - from[1]) * ratio, from[2] + (to[2] - from[2]) * ratio);
+        routePointAt(trail, shown, head.current.position);
       }
     });
     // Hết số lần chạy thì dừng xin khung hình mới: cảnh trở lại chỉ vẽ khi có thay đổi.
@@ -255,32 +247,14 @@ export function RouteTrail({ lines, offset, size, place, loops = Infinity, revea
   const [first, last] = [trails[0].points[0], trails[trails.length - 1].points[trails[trails.length - 1].points.length - 1]];
   return (
     <group>
-      {trails.map((trail, index) => (
-        <group key={index}>
-          {!revealOnly && <Line points={trail.points} color="#fdba74" lineWidth={4} depthTest={false} transparent opacity={0.45} renderOrder={899} />}
-          <Line
-            ref={(line) => {
-              refs.current[index] = line as unknown as DashedLine | null;
-            }}
-            points={trail.points}
-            color={revealOnly ? "#1664FF" : "#f97316"}
-            lineWidth={revealOnly ? 5 : 7}
-            dashed
-            dashSize={trail.total}
-            gapSize={trail.total}
-            dashOffset={trail.total}
-            depthTest={revealOnly}
-            depthWrite={false}
-            transparent
-            renderOrder={900}
-          />
-        </group>
-      ))}
-      <mesh ref={head} position={first} renderOrder={902}>
+      {!dotOnly && trails.map((trail, index) => <RouteStroke key={index} trail={trail}
+        color={revealOnly ? "#1664FF" : "#f97316"} width={revealOnly ? 5 : 7}
+        depthTest={revealOnly} order={900} animation={trail.animation} />)}
+      <mesh ref={head} position={first} renderOrder={dotOnly ? 902.5 : 902}>
         <sphereGeometry args={[size * 0.75, 20, 20]} />
-        <meshBasicMaterial color={revealOnly ? "#ffffff" : "#fff7ed"} depthTest={revealOnly} depthWrite={false} transparent />
+        <meshBasicMaterial color={revealOnly || dotOnly ? "#ffffff" : "#fff7ed"} depthTest={revealOnly} depthWrite={false} transparent />
       </mesh>
-      {!revealOnly && <><mesh position={first} renderOrder={901}>
+      {!revealOnly && !dotOnly && <><mesh position={first} renderOrder={901}>
         <sphereGeometry args={[size, 20, 20]} />
         <meshBasicMaterial color="#16a34a" depthTest={false} transparent />
       </mesh>

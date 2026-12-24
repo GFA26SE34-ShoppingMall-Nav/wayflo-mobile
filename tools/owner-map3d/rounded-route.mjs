@@ -1,8 +1,8 @@
-// Sample the same quadratic corner used by Kiosk without adding tube meshes.
+// Sample each quadratic corner before building the continuous route mesh.
 // Points are already in scene metres. Keep corners that touch changing elevations
 // sharp so stair and escalator segments still meet their original landings.
 const maxCornerTrim = 0.8;
-const cornerSamples = 6;
+const cornerSamples = 12;
 const epsilon = 0.001;
 
 /**

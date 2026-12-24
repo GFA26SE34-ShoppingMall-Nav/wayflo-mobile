@@ -45,7 +45,7 @@ test("a route on one floor keeps the usual steep overview", () => {
   assert.ok(elevationOf(cameraPose(frame, 392 / 643, 42)) > 35);
 });
 
-test("portrait guidance fits every leg on the selected floor", () => {
+test("portrait overview fits every leg on the selected floor", () => {
   const floor = building[2];
   const floorRoute = {
     L3: [[[6, 10], [6, 36], [60, 36]], [[60, 36], [106, 36], [106, 45]]],
