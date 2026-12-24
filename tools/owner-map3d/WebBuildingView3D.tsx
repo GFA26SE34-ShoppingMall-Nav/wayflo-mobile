@@ -2,6 +2,8 @@
 
 import { routePath } from "./route-path.mjs";
 import { roundFloorRoute } from "./rounded-route.mjs";
+import { createRouteTrail } from "./route-reveal.mjs";
+import { RouteStroke } from "./RouteStroke";
 import { RouteTrail } from "./Scene3D";
 import { supportsWebGL } from "./webgl";
 import { Edges, Grid, Line, OrbitControls } from "@react-three/drei";
@@ -630,6 +632,22 @@ function OverviewRouteTrail({ pathKey }: { pathKey: string }) {
   </group>;
 }
 
+function FloorRouteStroke({ lineKey, model, guiding, depthTest }: {
+  lineKey: string; model: FloorModel; guiding: boolean; depthTest: boolean;
+}) {
+  const { origin, trail } = useMemo(() => {
+    const line: [number, number][] = JSON.parse(lineKey);
+    const [x0, y0] = line[0];
+    const points = roundFloorRoute(line, model).map(([x, y]): [number, number, number] => [x - x0, y - y0, 0]);
+    return { origin: [x0, y0, 0.95] as [number, number, number], trail: createRouteTrail(points) };
+  }, [lineKey, model]);
+  if (!trail) return null;
+  // Keep the floor route behind the person marker while following a step.
+  return <group position={origin}>
+    <RouteStroke trail={trail} color="#1664FF" width={5} outline={9} depthTest={depthTest} order={guiding ? 902 : 1000} />
+  </group>;
+}
+
 export default function BuildingView3D({ models, selectedFloorId, hidden, onlySelected = false, spread = 1, selectedSpaceId = null, onSelectSpace, onSelectFloor, onPickOnFloor, showPois = true, routes, rides, spaceColors, events, onSelectEvents, chrome = true, fullGraphics = false, command = null, tourSignal = 0, onTouring, marker, screenShiftLeft = 0, children, viewMode = "3d", dragMode = "rotate", orderedRouteLegs, routeTransitions, dimmedFloors, followingMilestone = false, routeEndpoints, labelFocus, blocks, routeBlockedAreas }: BuildingView3DProps) {
   const gestureMoved = useRef(false);
   const onGestureChange = useCallback((moved: boolean) => { gestureMoved.current = moved; }, []);
@@ -978,8 +996,8 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
         />
         <OwnerOrbitControls target={followingMilestone ? undefined : baseTarget} frame={sceneFrame(visible, factor)} dragMode={viewMode === "2d" ? "pan" : dragMode} flat={viewMode === "2d"} onGestureChange={onGestureChange} />
         <SceneFitRig frame={fitFrame} flat={viewMode === "2d"}
-          nonce={`${resetKey}:${homeNonce}:${selectedFloorId}:${followingMilestone}`}
-          paused={followingMilestone && !routeFitFrame} />
+          nonce={`${resetKey}:${homeNonce}:${selectedFloorId}`}
+          paused={followingMilestone} />
         {!chrome && <CameraDepthRig frame={sceneFrame(visible, factor)} />}
         {useNativeQualityBudget && <NativeFxaa />}
         {useNativeQualityBudget && <NativeQuality />}
@@ -1188,19 +1206,10 @@ export default function BuildingView3D({ models, selectedFloorId, hidden, onlySe
                   </mesh>
                 )}
                 {chrome && trails[model.floorId] ? <RouteTrail lines={trails[model.floorId]} offset={ORIGIN} size={Math.max(reach * 0.007, 0.4)} place={placeRoute} loops={3} /> : null}
-                {!chrome && !orderedRouteLegs && (routes?.[model.floorId] ?? []).filter(line => line.length > 1).map((line, index) => {
-                  const [originX, originY] = line[0];
-                  const points = roundFloorRoute(line, model).map(([x, y]): [number, number, number] => [x - originX, y - originY, 0]);
-                  if (points.length < 2) return null;
-                  return (
-                    <group key={`route-${index}`} position={[originX, originY, 0.95]}>
-                      <Line points={points} color="#ffffff" lineWidth={9}
-                        depthTest={!selectedFloorId} depthWrite={false} transparent renderOrder={999} />
-                      <Line points={points} color="#1664FF" lineWidth={5} depthTest={!selectedFloorId}
-                        depthWrite={false} transparent renderOrder={1000} />
-                    </group>
-                  );
-                })}
+                {!chrome && !orderedRouteLegs && (routes?.[model.floorId] ?? []).filter(line => line.length > 1).map((line, index) => (
+                  <FloorRouteStroke key={`route-${index}`} lineKey={JSON.stringify(line)} model={model}
+                    guiding={followingMilestone} depthTest={!selectedFloorId} />
+                ))}
                 <Fixtures3D spaces={model.spaces} rises={rises} shadows={castShadows} hasElevators={Boolean(liftModel)} escalatorLandings={escalatorLinks.landings} />
                 <Atm3D spots={atms} shadows={castShadows} />
                 <MapKiosks3D spaces={model.spaces}
